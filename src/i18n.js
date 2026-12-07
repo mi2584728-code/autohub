@@ -22,6 +22,7 @@ const LANGUAGES = [
 /** Whole strings: headings, buttons, labels, hints. */
 const EXACT = {
   // Navigation and shell
+  'Video': 'فيديو',
   'Browse cars': 'تصفح السيارات',
   Services: 'الخدمات',
   Branches: 'الفروع',
