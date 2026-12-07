@@ -145,7 +145,7 @@ function landing(ctx) {
       ${carArt(featured[0] || { CarID: 0, Brand: 'Auto Hub', Model: 'Showroom', Year: 2026 })}
       <div class="hero-art-tag">
         <span class="muted small">In stock now</span>
-        <strong>${featured[0] ? `${h(featured[0].Brand)} ${h(featured[0].Model)}` : 'Browse our stock'}</strong>
+        <strong>${featured[0] ? `<span class="hero-car-brand">${h(featured[0].Brand)}</span> <span class="hero-car-model">${h(featured[0].Model)}</span>` : 'Browse our stock'}</strong>
         ${featured[0] ? `<span class="muted small">${money(featured[0].Price)}</span>` : ''}
       </div>
     </div>
@@ -247,9 +247,14 @@ function browse(ctx) {
   const status = typeof q.status === 'string' && q.status ? q.status : 'Available';
   const where = [];
   const params = [];
+  // The first car of each model, so the page can lead with one example per model
+  // instead of filling up with five identical listings.
   const FROM = `FROM Car c
       JOIN Branch b ON b.BranchID = c.BranchID
-      LEFT JOIN CarSpec sp ON sp.CarID = c.CarID`;
+      LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+      LEFT JOIN (SELECT (Brand || ' ' || Model) AS ModelKey, MIN(CarID) AS FirstCar
+                 FROM Car GROUP BY Brand || ' ' || Model) fc
+        ON fc.ModelKey = (c.Brand || ' ' || c.Model)`;
 
   if (status !== 'All') {
     where.push('c.Status = ?');
@@ -316,15 +321,23 @@ function browse(ctx) {
       orderSql = SORTS['price-asc'];
     }
   }
+  // Photographs first: a car with its own uploaded photo, then a car whose model
+  // we hold a photograph of, then the rest. Page one shows pictures, not drawings.
+  const photoModels = Object.keys(require('../car-photos').MODEL_PHOTOS);
+  const photoRank = `CASE
+      WHEN EXISTS (SELECT 1 FROM CarPhoto cp WHERE cp.CarID = c.CarID) THEN 0
+      WHEN (c.Brand || ' ' || c.Model) IN (${photoModels.map(() => '?').join(',')}) THEN 1
+      ELSE 2 END`;
+  const orderBy = `${photoRank}, CASE WHEN ${photoRank} = 1 AND c.CarID = fc.FirstCar THEN 0 ELSE 1 END, ${orderSql}`;
   const total = db.prepare(`SELECT COUNT(*) AS c ${FROM} ${whereSql}`).get(...params).c;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
   const cars = db
     .prepare(
       `SELECT c.*, b.Name AS BranchName, sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.Power
-       ${FROM} ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`,
+       ${FROM} ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
     )
-    .all(...params, ...orderParams, PER_PAGE, (page - 1) * PER_PAGE);
+    .all(...params, ...photoModels, ...photoModels, ...orderParams, PER_PAGE, (page - 1) * PER_PAGE);
   photos.attachPhotos(db, cars);
 
   const years = db.prepare('SELECT MIN(Year) AS minYear, MAX(Year) AS maxYear FROM Car').get();
@@ -449,12 +462,17 @@ function browse(ctx) {
 
 function carGalleryBlock(ctx, car, carPhotos) {
   const art = require('../art');
+  const carPhotoMap = require('../car-photos');
   const views = art.VIEWS.map((view) => ({
     Url: `/car-art/${car.CarID}/${view.key}.svg`,
     Caption: `${car.Brand} ${car.Model} - ${view.label.toLowerCase()}`,
   }));
   const photos = carPhotos && carPhotos.length ? carPhotos : [];
-  const gallery = ui.carGallery(car, photos.length ? photos : views);
+  // No photo of this exact car was uploaded: open on the catalogue photograph of
+  // the model (or the same body type) and keep the six drawn views behind it.
+  const photo = photos.length ? null : carPhotoMap.photoFor(car);
+  const list = photos.length ? photos : photo ? [{ Url: photo, Caption: `${car.Brand} ${car.Model}` }, ...views] : views;
+  const gallery = ui.carGallery(car, list);
   const videos = (() => {
     try {
       const rows = ctx.db.prepare('SELECT Title, Url FROM CarVideo WHERE CarID = ? ORDER BY VideoID').all(car.CarID);

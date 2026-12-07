@@ -7,6 +7,8 @@
  * stops stored XSS.
  */
 
+const carPhotos = require('./car-photos');
+
 /* ---------------------------------------------------------------------------
  * Formatting
  * ------------------------------------------------------------------------- */
@@ -115,14 +117,20 @@ function statusPill(status) {
 }
 
 /**
- * A car's picture. A real photo when the car has one, otherwise the generated
- * artwork, so no card is ever empty.
+ * A car's picture. In order: the showroom's own photo, a photograph of the same
+ * model (or the same body type and colour) from the shared photo map, and the
+ * generated artwork as the last resort, so no card is ever empty and a dead
+ * photo link falls back to the drawing instead of a broken image.
  */
 function carArt(car, className = '') {
   const alt = `${car.Brand || ''} ${car.Model || ''}`.trim() || 'Car';
-  const src = car.PhotoUrl || `/car-art/${h(car.CarID)}.svg`;
-  const extra = car.PhotoUrl ? ' car-photo' : '';
-  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" loading="lazy">`;
+  const drawn = Number.isFinite(Number(car.CarID)) ? `/car-art/${h(car.CarID)}.svg` : null;
+  const photo = car.PhotoUrl || carPhotos.photoFor(car);
+  const src = photo || drawn;
+  if (!src) return '';
+  const extra = photo ? ' car-photo' : '';
+  const fallback = photo && drawn ? ` onerror="this.onerror=null;this.src='${drawn}'"` : '';
+  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" loading="lazy" decoding="async"${fallback}>`;
 }
 
 /** Photo gallery for the car page: a main picture and clickable thumbnails. */

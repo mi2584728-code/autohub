@@ -656,10 +656,22 @@ const WORDS = {
 
 /** Whole-string patterns for values that carry numbers. */
 const PATTERNS = [
+  // A car's spec line on a card: "Sedan · 2025 · Silver · Auto Hub Cairo".
+  [/^(.+?) \u00b7 (\d{4}) \u00b7 (.+?) \u00b7 (.+)$/,
+    (m) => `${translateText(m[1])} \u00b7 ${m[2]} \u00b7 ${translateText(m[3])} \u00b7 ${translateText(m[4])}`],
+  // "SUV · 299" in the body-type breakdown on a branch page.
+  [/^(.+?) \u00b7 ([\d,]+)$/, (m) => `${translateText(m[1])} \u00b7 ${m[2]}`],
+  // "Up to EGP 800,000" in the price filter.
+  [/^Up to EGP ([\d,]+)$/, (m) => `حتى ${m[1]} ج.م`],
+  // "2,984 cars in stock, page 1 of 125." on the browse page.
+  [/^([\d,]+)\s+cars in stock, page (\d+) of (\d+)\.$/,
+    (m) => `${m[1]} سيارة في المخزون، صفحة ${m[2]} من ${m[3]}.`],
   [/^EGP\s+([\d,]+)$/, (m) => `ج.م ${m[1]}`],
+  // "EGP 14,761 / month" in the instalment calculator.
+  [/^EGP\s+([\d,]+)\s*\/\s*month$/, (m) => `${m[1]} ج.م في الشهر`],
   [/^(\d+)\s+cars match your filters\.$/, (m) => `${m[1]} سيارة تطابق البحث.`],
-  [/^(\d+)\s+cars in stock$/, (m) => `${m[1]} سيارة في المخزون`],
-  [/^Page (\d+) of (\d+) · (\d+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
+  [/^([\d,]+)\s+cars in stock$/, (m) => `${m[1]} سيارة في المخزون`],
+  [/^Page (\d+) of (\d+) · ([\d,]+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
   [/^(\d+) cars$/, (m) => `${m[1]} سيارة`],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
   // "Reports · Auto Hub" and other page titles (the entity form is what the
@@ -696,13 +708,57 @@ const PATTERNS = [
   [/^(\d+)\s+cars have an expired insurance policy or licence\.$/, (m) => `${m[1]} سيارة تأمينها أو ترخيصها منتهي.`],
   [/^(\d+)\s+test drives? and (\d+)\s+service jobs? this month\.$/,
     (m) => `${m[1]} تجربة قيادة و${m[2]} عمل صيانة هذا الشهر.`],
+
+  // Active filter chips: "Brand: Toyota", "Body: SUV".
+  [/^(Brand|Model|Body type|Body|Fuel|Gearbox|Branch|Year|Price|Status|Colour|Color|Sort by|Search): (.+)$/,
+    (m) => `${EXACT[m[1]] || m[1]}: ${translateText(m[2])}`],
+  [/^Show photo (\d+)$/, (m) => `اعرض الصورة ${m[1]}`],
+  // Engine size and power.
+  [/^(\d[\d,]*)\s*cc$/, (m) => `${m[1]} سي سي`],
+  [/^(\d[\d,]*)\s*hp$/, (m) => `${m[1]} حصان`],
+  // "stock AH-0018" in a car's spec line. The rest of the line ("· bought ...") is
+  // translated too: this rule used to swallow it and leave it in English.
+  [/^stock (.+)$/, (m) => `رقم المخزون ${translateText(m[1])}`],
+  // Branch names, only the five real ones, so a sentence that merely starts with
+  // "Auto Hub" is left to the whole-string rules above.
+  [/^Auto Hub (Alexandria|Cairo|Giza|New Cairo|6th of October)$/, (m) => `أوتو هب ${EXACT[m[1]]}`],
+
+  // Last resort for the lines the templates build from parts: translate each part
+  // and keep the separator. Only reached when no whole-string rule matched.
+  [/^(.+?) \u00b7 (.+?) \u00b7 (.+?) \u00b7 (.+)$/,
+    (m) => [m[1], m[2], m[3], m[4]].map(translateText).join(' \u00b7 ')],
+  [/^(.+?) \u00b7 (.+)$/, (m) => `${translateText(m[1])} \u00b7 ${translateText(m[2])}`],
+  // The drawn gallery captions: "Chery Tiggo 7 - front".
+  // "0 cars saved. Compare up to three side by side."
+  [/^(\d+) cars saved\. Compare up to three side by side\.$/,
+    (m) => `${m[1]} عربية محفوظة. تقدر تقارن لحد تلاتة جنب بعض.`],
+  // "Hello, Ahmed" on the account page.
+  [/^Hello, (.+)$/, (m) => `أهلاً ${m[1]}`],
+  // "bought Sat, 7 Nov 2026, 1:00 pm" in the garage list.
+  [/^\s*bought\s+(.+?)\s*$/, (m) => `تم الشراء ${translateText(m[1])}`],
+  // "Sat, 7 Nov 2026, 1:00 pm" - the app's own date format.
+  [/^\s*(\w{3}), (\d{1,2}) (\w{3,4}) (\d{4}), (\d{1,2}):(\d{2}) (am|pm)\s*$/,
+    (m) => `${WEEKDAYS[m[1]] || m[1]} ${m[2]} ${MONTHS[m[3]] || m[3]} ${m[4]}، ${m[5]}:${m[6]} ${m[7] === 'am' ? 'ص' : 'م'}`],
+  [/^(.+?) - (front|side|rear|interior|engine|chassis)$/,
+    (m) => `${m[1]} - ${{ front: 'أمامي', side: 'جانبي', rear: 'خلفي', interior: 'داخلي', engine: 'المحرك', chassis: 'الشاسيه' }[m[2]]}`],
 ];
 
+/** The templates write &middot; and &amp; in the HTML; look the string up as text. */
+function decodeEntities(text) {
+  return text
+    .replace(/&middot;/g, '\u00b7')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
 function translateText(text) {
-  const trimmed = text.trim();
+  const decoded = decodeEntities(text);
+  const trimmed = decoded.trim();
   if (!trimmed) return text;
-  const lead = text.slice(0, text.indexOf(trimmed));
-  const tail = text.slice(text.indexOf(trimmed) + trimmed.length);
+  const lead = decoded.slice(0, decoded.indexOf(trimmed));
+  const tail = decoded.slice(decoded.indexOf(trimmed) + trimmed.length);
 
   let result = EXACT[trimmed];
   if (!result) {
@@ -717,7 +773,7 @@ function translateText(text) {
   // No word-by-word fallback on purpose: it turned "Auto Hub New Cairo" into
   // half Arabic and left sentences like "4 سيارات are reserved". A string is
   // either translated as a whole or left exactly as written.
-  if (!result) result = trimmed;
+  if (!result) return text;
   return `${lead}${result}${tail}`;
 }
 
@@ -773,6 +829,53 @@ Object.assign(EXACT, {
   "Colour, gearbox, options, delivery city": "اللون، ناقل الحركة، الإضافات، مدينة التسليم",
   "Company or self-employed": "شركة أو عمل حر",
   "Compare this car": "قارن هذه السيارة",
+  "Compare": "قارن",
+  "Create your account": "أنشئ حسابك",
+  "One account to book test drives, buy a car and follow every service visit.":
+    "حساب واحد لحجز تجربة قيادة، وشراء عربية، ومتابعة كل زيارة صيانة.",
+  "Book a test drive in a few clicks": "احجز تجربة قيادة في خطوات قليلة",
+  "Buy online and download your contract and invoice": "اشتري أونلاين ونزّل العقد والفاتورة",
+  "Keep the service history of your car in one place": "تاريخ صيانة عربيتك في مكان واحد",
+  "Confirm password": "تأكيد كلمة المرور",
+  "Already registered?": "عندك حساب بالفعل؟",
+  "Save this car": "احفظ هذه السيارة",
+  "Saved to your cars": "محفوظة في سياراتك",
+  "Load more cars": "عرض المزيد من السيارات",
+  "Loading...": "جارٍ التحميل...",
+  "Page not found": "الصفحة غير موجودة",
+  "That page does not exist. It may have been moved or removed.":
+    "الصفحة دي مش موجودة. يمكن تكون اتغير مكانها أو اتشالت.",
+  "Back to Auto Hub": "رجوع إلى أوتو هب",
+  "Chery, Tiggo, SUV, Alexandria": "شيري، تيجو، دفع رباعي، الإسكندرية",
+  "Your cars, bookings and documents in one place.": "سياراتك وحجوزاتك ومستنداتك في مكان واحد.",
+  "My garage": "جراجي",
+  "Back to my account": "رجوع إلى حسابي",
+  "Open test drives": "تجارب القيادة المفتوحة",
+  "Open services": "الصيانات المفتوحة",
+  "Service appointments": "مواعيد الصيانة",
+  "Everything you have asked the showroom for, and where each one stands.":
+    "كل اللي طلبته من المعرض، وكل طلب واصل لإيه.",
+  "My requests": "طلباتي",
+  "No import requests": "مفيش طلبات استيراد",
+  "No valuations yet": "مفيش تقييمات لسه",
+  "No stock alerts": "مفيش تنبيهات وصول",
+  "No price alerts": "مفيش تنبيهات أسعار",
+  "No applications": "مفيش طلبات تقسيط",
+  "No transfers": "مفيش تحويلات",
+  "Ask for a model we do not stock.": "اطلب موديل مش عندنا.",
+  "Open a car and ask us to watch its price.": "افتح أي عربية واطلب مننا نتابع سعرها.",
+  "Ask us to call you when a model arrives.": "اطلب مننا نكلمك لما الموديل يوصل.",
+  "Value your current car in a minute.": "قيّم عربيتك الحالية في دقيقة.",
+  "Apply for instalments from any car page.": "اطلب تقسيط من أي صفحة عربية.",
+  "Choose at least two cars to compare.": "اختار عربيتين على الأقل للمقارنة.",
+  "Pay a deposit from a car page when you are ready.": "ادفع مقدم من صفحة العربية لما تكون جاهز.",
+  'No saved cars yet. Open any car and press "Save this car" to keep it here.':
+    "مفيش عربيات محفوظة لسه. افتح أي عربية واضغط \"احفظ هذه السيارة\" تفضل هنا.",
+  "No connection": "مفيش اتصال",
+  "Try again": "جرّب تاني",
+  "Offline": "بدون اتصال",
+  "Auto Hub could not reach the showroom. The cars you already opened are still here; check your connection and try again.":
+    "أوتو هب مش قادر يوصل للمعرض. العربيات اللي فتحتها لسه موجودة؛ اتأكد من الاتصال وجرّب تاني.",
   "Condition": "الحالة",
   "Confirm": "تأكيد",
   "Confirmation and reminder messages, and their real delivery state.": "رسائل التأكيد والتذكير، وحالة الإرسال الحقيقية لها.",
@@ -952,6 +1055,183 @@ Object.assign(EXACT, {
   "South Africa": "جنوب أفريقيا",
   "Slovakia": "سلوفاكيا",
   "Hungary": "المجر",
+});
+
+
+/* ---- brands, body types, colours and the last of the public-page wording ---- */
+Object.assign(EXACT, {
+  'Abarth': 'أبارث',
+  'Acura': 'أكيورا',
+  'Alfa Romeo': 'ألفا روميو',
+  'Aston Martin': 'أستون مارتن',
+  'Audi': 'أودي',
+  'BAIC': 'بايك',
+  'BMW': 'بي إم دبليو',
+  'BYD': 'بي واي دي',
+  'Bentley': 'بنتلي',
+  'Brilliance': 'بريليانس',
+  'Buick': 'بيوك',
+  'Cadillac': 'كاديلاك',
+  'Changan': 'تشانجان',
+  'Chery': 'شيري',
+  'Chevrolet': 'شيفروليه',
+  'Chrysler': 'كرايسلر',
+  'Citroen': 'ستروين',
+  'Cupra': 'كوبرا',
+  'DS': 'دي إس',
+  'Dacia': 'داتشيا',
+  'Deepal': 'ديبال',
+  'Dodge': 'دودج',
+  'Dongfeng': 'دونج فينج',
+  'Exeed': 'إكسيد',
+  'Ferrari': 'فيراري',
+  'Fiat': 'فيات',
+  'Ford': 'فورد',
+  'GMC': 'جي إم سي',
+  'Geely': 'جيلي',
+  'Genesis': 'جينيسيس',
+  'Great Wall': 'جريت وول',
+  'Haval': 'هافال',
+  'Honda': 'هوندا',
+  'Hongqi': 'هونجي',
+  'Hyundai': 'هيونداي',
+  'Infiniti': 'إنفينيتي',
+  'Isuzu': 'إيسوزو',
+  'JAC': 'جاك',
+  'Jaecoo': 'جايكو',
+  'Jaguar': 'جاجوار',
+  'Jeep': 'جيب',
+  'Jetour': 'جيتور',
+  'KGM': 'كي جي إم',
+  'Kaiyi': 'كايي',
+  'Kia': 'كيا',
+  'Kia Commercial': 'كيا التجارية',
+  'Lada': 'لادا',
+  'Lamborghini': 'لامبورجيني',
+  'Lancia': 'لانشيا',
+  'Land Rover': 'لاند روفر',
+  'Leapmotor': 'ليب موتور',
+  'Lexus': 'لكزس',
+  'Li Auto': 'لي أوتو',
+  'Lincoln': 'لينكولن',
+  'MG': 'إم جي',
+  'Mahindra': 'ماهيندرا',
+  'Maserati': 'مازيراتي',
+  'Mazda': 'مازدا',
+  'McLaren': 'ماكلارين',
+  'Mercedes-Benz': 'مرسيدس-بنز',
+  'Mini': 'ميني',
+  'Mitsubishi': 'ميتسوبيشي',
+  'NIO': 'نيو',
+  'Nissan': 'نيسان',
+  'Omoda': 'أومودا',
+  'Opel': 'أوبل',
+  'Ora': 'أورا',
+  'Perodua': 'بيرودوا',
+  'Peugeot': 'بيجو',
+  'Porsche': 'بورش',
+  'Proton': 'بروتون',
+  'Ram': 'رام',
+  'Renault': 'رينو',
+  'Rolls-Royce': 'رولز رويس',
+  'Seat': 'سيات',
+  'Seres': 'سيريس',
+  'Skoda': 'سكودا',
+  'Smart': 'سمارت',
+  'Soueast': 'سوإيست',
+  'Subaru': 'سوبارو',
+  'Suzuki': 'سوزوكي',
+  'Tank': 'تانك',
+  'Tata': 'تاتا',
+  'Tesla': 'تيسلا',
+  'Toyota': 'تويوتا',
+  'Volkswagen': 'فولكس فاجن',
+  'Volvo': 'فولفو',
+  'Xpeng': 'إكس بينج',
+  'Zeekr': 'زيكر',
+});
+
+Object.assign(EXACT, {
+  'SUV': 'دفع رباعي',
+  'Hatchback': 'هاتشباك',
+  'Coupe': 'كوبيه',
+  'Pickup': 'بيك أب',
+  'Van': 'فان',
+  'MPV': 'عائلية',
+  'Wagon': 'ستيشن',
+  'Beige': 'بيج',
+  'Black': 'أسود',
+  'Blue': 'أزرق',
+  'Bronze': 'برونزي',
+  'Green': 'أخضر',
+  'Grey': 'رمادي',
+  'Gray': 'رمادي',
+  'Pearl White': 'أبيض لؤلؤي',
+  'Red': 'أحمر',
+  'White': 'أبيض',
+  'Yellow': 'أصفر',
+  'Petrol': 'بنزين',
+  'Diesel': 'ديزل',
+  'Hybrid': 'هايبرد',
+  'Electric': 'كهربائي',
+  'Automatic': 'أوتوماتيك',
+  'Manual': 'مانيوال',
+  'CVT': 'أوتوماتيك متغير (CVT)',
+  'DCT': 'أوتوماتيك مزدوج (DCT)',
+});
+
+Object.assign(EXACT, {
+  'Search': 'بحث',
+  'Brand, model or body type': 'ابحث بالماركة أو الموديل',
+  'Filter by brand, body type, fuel, year, price and branch to find the right car fast.': 'فلتر بالماركة ونوع الجسم والوقود وسنة الصنع والسعر والفرع للوصول للعربية المناسبة بسرعة.',
+  'Choose a car': 'اختر سيارة',
+  'Log in to book': 'سجّل الدخول للحجز',
+  'Log in to buy': 'سجّل الدخول للشراء',
+  'Staff page': 'صفحة الموظفين',
+  'Sales dashboard': 'لوحة المبيعات',
+  'Today\'s test drives, open requests and the stock that needs attention.': 'تجارب القيادة النهارده والطلبات المفتوحة والمخزون اللي محتاج متابعة.',
+  'Open the console': 'افتح اللوحة',
+  'Open inventory': 'افتح المخزون',
+  'Open reports': 'افتح التقارير',
+  'Stock per branch, transfers between branches and a CSV export.': 'المخزون في كل فرع، والتحويل بين الفروع، وتصدير ملف CSV.',
+  'Sales by branch and by employee, stock value and maintenance cost.': 'المبيعات بحسب الفرع والموظف، وقيمة المخزون وتكلفة الصيانة.',
+  'Users and roles': 'المستخدمون والصلاحيات',
+  'Staff accounts and the customers registered on the site.': 'حسابات الموظفين والعملاء المسجلين في الموقع.',
+  'Admin only': 'للمسؤول فقط',
+  'Four of the staff screens, open to try. They need a staff login: a customer who opens one is told which demo account to use.': 'أربع شاشات من شاشات الموظفين مفتوحة للتجربة، وتحتاج تسجيل دخول موظف: العميل اللي يفتحها بتقوله أي حساب تجريبي يستخدم.',
+  'Nearest branch first': 'الأقرب فرعاً أولاً',
+  'Newest arrivals': 'الأحدث وصولاً',
+  'Price: low to high': 'السعر: من الأقل للأعلى',
+  'Price: high to low': 'السعر: من الأعلى للأقل',
+  'Newest model year': 'أحدث سنة موديل',
+  'Ask anything, for example: قسط تيجو 8 كام؟': 'اسأل عن أي حاجة، مثال: قسط تيجو 8 كام؟',
+  'Browse our stock': 'تصفح المخزون',
+});
+
+Object.assign(EXACT, {
+  'Auto Hub': 'أوتو هب',
+  'Car showroom': 'معرض السيارات',
+  'Body': 'نوع الجسم',
+  'Model': 'الموديل',
+  'Open my account': 'افتح حسابي',
+  'e.g. Corolla': 'مثال: كورولا',
+  'Front three-quarter': 'أمامي جانبي',
+  'Rear three-quarter': 'خلفي جانبي',
+  'Front': 'أمامي',
+  'Side': 'جانبي',
+  'Rear': 'خلفي',
+  'Interior': 'داخلي',
+  'Chassis': 'الشاسيه',
+  'QR code for this car': 'رمز QR لهذه العربية',
+  'In stock now': 'متوفر الآن',
+});
+
+Object.assign(EXACT, {
+  '14 El Nasr Street, Smouha, Alexandria': '14 شارع النصر، سموحة، الإسكندرية',
+  '22 Abbas El Akkad Street, Nasr City, Cairo': '22 شارع عباس العقاد، مدينة نصر، القاهرة',
+  '5 Mehwar El Sheikh Zayed, Giza': '5 محور الشيخ زايد، الجيزة',
+  '90th Street, Fifth Settlement, New Cairo': 'شارع التسعين، التجمع الخامس، القاهرة الجديدة',
+  'Central Axis, 6th of October City, Giza': 'المحور المركزي، مدينة 6 أكتوبر، الجيزة',
 });
 
 module.exports = { LANGUAGES, translatePage, translateText };

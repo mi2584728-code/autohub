@@ -15,6 +15,7 @@ const crypto = require('node:crypto');
 const { loadUser } = require('./auth');
 const ui = require('./ui');
 const i18n = require('./i18n');
+const carPhotos = require('./car-photos');
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -399,6 +400,7 @@ class App {
       }
 
       ctx.params = match.params;
+      carPhotos.resetUsed();
       const result = await match.handler(ctx);
       if (!result) {
         throw new Error(`Handler for ${req.method} ${pathname} returned no response`);

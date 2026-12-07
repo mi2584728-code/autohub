@@ -1,0 +1,16 @@
+# Demo database and its backups - recreated automatically on the first start
+data/
+*.db
+*.db-journal
+
+# Uploaded car photos and receipts (runtime files)
+public/uploads/
+
+# Dependencies - the project has none, these are only here as a guard
+node_modules/
+package-lock.json
+
+# Logs and OS junk
+*.log
+.DS_Store
+Thumbs.db

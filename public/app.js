@@ -1,4 +1,5 @@
 /* Small progressive enhancements. The site works without JavaScript. */
+var AR = document.documentElement.lang === 'ar';
 document.addEventListener('click', function (event) {
   var toggle = event.target.closest('[data-menu-toggle]');
   if (toggle) {
@@ -32,8 +33,8 @@ function updateInstalment(box) {
   var monthly = rate > 0 ? (financed * rate) / (1 - Math.pow(1 + rate, -months)) : financed / months;
   box.querySelector('[data-down-out]').textContent = down + '%';
   box.querySelector('[data-years-out]').textContent = String(years);
-  box.querySelector('[data-monthly]').textContent =
-    'EGP ' + Math.round(monthly).toLocaleString('en-US') + ' / month';
+  var amount = Math.round(monthly).toLocaleString('en-US');
+  box.querySelector('[data-monthly]').textContent = AR ? amount + ' ج.م في الشهر' : 'EGP ' + amount + ' / month';
 }
 
 document.addEventListener('input', function (event) {
@@ -74,11 +75,11 @@ if ('serviceWorker' in navigator) {
   var button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn-ghost load-more';
-  button.textContent = 'Load more cars';
+  button.textContent = AR ? 'عرض المزيد من السيارات' : 'Load more cars';
   pager.parentNode.insertBefore(button, pager);
   button.addEventListener('click', function () {
     button.disabled = true;
-    button.textContent = 'Loading...';
+    button.textContent = AR ? 'جارٍ التحميل...' : 'Loading...';
     fetch(next.href)
       .then(function (response) { return response.text(); })
       .then(function (html) {
@@ -94,7 +95,7 @@ if ('serviceWorker' in navigator) {
         if (freshNext && !freshNext.classList.contains('is-disabled')) {
           next.href = freshNext.href;
           button.disabled = false;
-          button.textContent = 'Load more cars';
+          button.textContent = AR ? 'عرض المزيد من السيارات' : 'Load more cars';
         } else {
           button.remove();
         }
@@ -102,7 +103,7 @@ if ('serviceWorker' in navigator) {
       })
       .catch(function () {
         button.disabled = false;
-        button.textContent = 'Load more cars';
+        button.textContent = AR ? 'عرض المزيد من السيارات' : 'Load more cars';
       });
   });
 })();

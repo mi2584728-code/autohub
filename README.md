@@ -16,14 +16,16 @@ Nothing else: no database server, no build step, no configuration.
 
 ```bash
 cd autohub
-npm install        # nothing to download, safe to run
 npm start
 ```
+
+On Windows you can skip the terminal completely: double-click **`START-AutoHub.bat`** in the
+project folder. It starts the server and opens the browser by itself.
 
 Then open **http://localhost:3000**.
 
 On the first start the app creates `data/autohub.db` and fills it with demo data
-(3 branches, 5 employees, 6 customers, 26 cars, sales, test drives, service records).
+(five branches, seven employees, six customers, 2,999 cars, sales, test drives, service records).
 Later starts reuse that file.
 
 | Command | What it does |
@@ -206,6 +208,12 @@ Every demo car comes with a photo. A sales employee or the admin can add more fr
 and upload. The first photo is the **main photo** (the one on the car cards and at the
 top of the car page); "Make main" switches it, "Remove" deletes it and its file. A car
 with no photo falls back to the generated showroom artwork, so no screen is ever empty.
+
+The generated catalogue works the same way: `src/car-photos.js` maps twelve models to a
+real photograph when we hold a picture of that exact model (eleven models), and the drawn artwork otherwise.
+Those pictures come from Wikimedia Commons, are stored in `public/photos/catalogue/`, and every
+URL, author and licence is in `docs/PHOTO-CREDITS.md`. If one fails to load, the page
+swaps in the drawn artwork, so a dead link never leaves an empty card.
 
 Uploaded files are stored in `public/uploads/cars/` and served like any other asset;
 the demo photos are in `public/photos/cars/`. The file type is checked against a

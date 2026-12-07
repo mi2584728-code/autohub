@@ -65,6 +65,20 @@ const server = app.listen(PORT, HOST, () => {
   console.log('');
 });
 
+// If the port is taken, say so in plain words instead of printing a stack trace.
+server.on('error', (error) => {
+  if (error && error.code === 'EADDRINUSE') {
+    console.error('');
+    console.error(`  Port ${PORT} is already in use, so Auto Hub cannot start.`);
+    console.error('  Auto Hub is probably already running - open it in your browser:');
+    console.error(`  http://localhost:${PORT}`);
+    console.error('  To start fresh, close the other window and try again.');
+    console.error('');
+    process.exit(1);
+  }
+  throw error;
+});
+
 // A backup every 24 hours while the app is running (approved extra 31).
 startScheduler(db, { hours: 24, log: (message) => console.log(`  ${message}`) });
 
