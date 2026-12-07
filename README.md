@@ -1,0 +1,382 @@
+# Auto Hub — Car Showroom Management System
+
+Assignment 2 project · team **Automatrix**
+
+A web application for a multi-branch car showroom: customers browse stock, book test
+drives, buy cars online and keep a service history; staff and administrators manage
+cars, test drives, sales, invoices, maintenance, inventory and reports from one
+dashboard.
+
+---
+
+## 1. Run it
+
+You need [Node.js](https://nodejs.org) **22.13 or newer** (SQLite is built in).
+Nothing else: no database server, no build step, no configuration.
+
+```bash
+cd autohub
+npm install        # nothing to download, safe to run
+npm start
+```
+
+Then open **http://localhost:3000**.
+
+On the first start the app creates `data/autohub.db` and fills it with demo data
+(3 branches, 5 employees, 6 customers, 26 cars, sales, test drives, service records).
+Later starts reuse that file.
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Start on port 3000 |
+| `PORT=4000 npm start` | Start on another port |
+| `node server.js --reset` | Delete the database and re-create the demo data |
+| `npm test` | Run the automated tests (20 of them, no extra tools needed) |
+| `npm run docs` | Regenerate the ER diagrams, the schema notes and the Postman collection |
+| `docker compose up` | Run it in Docker, on port 3000, with the database on a volume |
+
+If you are on Node older than 22.13, run `npm install better-sqlite3` once and the app
+uses that driver instead — no code changes.
+
+With Docker there is nothing to install but Docker itself:
+
+```bash
+docker compose up --build
+```
+
+The `Dockerfile` uses `node:22-alpine`, runs as a normal user, keeps the database on
+the `autohub-data` volume and has a health check. `AUTOHUB_DB` and `PORT` are the only
+settings; both have defaults.
+
+Two extras ship with the source: the Arabic run guide for someone who has never used a
+terminal (`docs/run-guide-ar.pdf`, also as `.md`), and a 65-second recording of the app
+being used role by role (`docs/walkthrough.mp4`).
+
+## 2. Demo accounts
+
+| Role | Email | Password | What they can do |
+| --- | --- | --- | --- |
+| Admin | `admin@autohub.eg` | `Admin@123` | Everything: all branches, users, branches, reports, activity log |
+| Sales employee | `karim@autohub.eg` | `Sales@123` | Cars, test drives, sales, invoices, maintenance for **Auto Hub Alexandria** |
+| Sales employee | `salma@autohub.eg` | `Sales@123` | Same, for **Auto Hub Cairo** |
+| Sales employee | `youssef@autohub.eg` | `Sales@123` | Same, for **Auto Hub Giza** |
+| Customer | `customer@autohub.eg` | `Customer@123` | Browse, book a test drive, buy, book a service, see own documents |
+
+Other customers (`mona.khaled@example.com`, `hassan.ali@example.com`, …) use the same
+customer password. Customers can also register their own account from the home page.
+
+## 3. A five-minute tour
+
+1. **Home page** — live stock count, branch list, and a search box that jumps into the
+   filtered list.
+2. **Cars** — filter by brand, model, year, price and branch; sort by price or year.
+   Open a car to see its specs, branch and status.
+3. **As a customer** — book a test drive, request to buy (the car becomes *Reserved*),
+   and book a service on a car you own.
+4. **As the branch (sales employee)** — confirm the test drive, confirm the purchase
+   request (this creates the sale, the car becomes *Sold*), move a service job from
+   *Scheduled* to *In Progress* to *Completed*, transfer stock between branches.
+5. **As the customer again** — the sale now has a printable **sales contract** and
+   **invoice**, and the car has a **service history**.
+6. **As the admin** — the dashboard charts (sales per branch, top models, maintenance
+   cost), reports for every branch, employee management, branches, and the activity
+   log of every change.
+7. **As the customer again** — save cars, put two or three side by side on the compare
+   page, and rate a completed service visit.
+8. **As the sales employee** — the customer file with its interaction notes, the
+   ready-made message templates, and the week's test drives and deliveries on one
+   calendar.
+9. **On the cars page** — one search box across brand, model and colour, and a
+   "nearest branch first" sort.
+10. **On the reports page** — how test drives turn into sales, the top customer, and a
+    branch-by-branch comparison month by month.
+11. **Switch the interface** — العربية / English and Dark / Light in the header, or at
+    the bottom of the staff sidebar.
+
+## 4. Project structure
+
+```
+autohub/
+├── server.js              entry point: opens the database, registers routes, listens
+├── package.json
+├── db/
+│   ├── schema.sql         MySQL schema (the submission version of the data layer)
+│   └── schema.sqlite.sql  the same schema for SQLite, used by the running app
+├── src/
+│   ├── app.js             tiny web framework: routing, sessions, CSRF, static files
+│   ├── db.js              opens SQLite, creates and seeds the database on first run
+│   ├── seed.js            demo data
+│   ├── auth.js            password hashing (scrypt), sessions, role guards (RBAC)
+│   ├── validate.js        input validation for every form
+│   ├── cars.js            the car status rules (Available / Reserved / Sold / In Maintenance)
+│   ├── activity.js        writes the activity log
+│   ├── documents.js       sales contract and invoice
+│   ├── art.js             generated car artwork (SVG, no external images)
+│   ├── charts.js          bar and donut charts drawn as inline SVG, no chart library
+│   ├── i18n.js            the Arabic translation pass and its dictionary
+│   ├── photos.js          car photos: gallery, upload, primary photo
+│   ├── pdf.js             a small PDF writer for the invoice, contract and reports
+│   ├── qr.js              turns the vendored QR matrix into an SVG
+│   ├── backup.js          database backups: manual from the admin panel, plus a 24-hour scheduler
+│   ├── ui.js              HTML layout and components
+│   └── routes/
+│       ├── public.js      home, cars, car details, service history, login, register
+│       ├── customer.js    account dashboard, test drives, purchases, maintenance
+│       ├── staff.js       dashboard, cars, test drives, sales, maintenance, inventory, reports
+│       ├── operations.js  suppliers, purchase orders, CSV import/export, compliance, cancellations, backups
+│       ├── growth.js      favourites, compare, service ratings, CRM, message templates, calendar
+│       └── admin.js       users, branches, activity log
+├── scripts/
+│   ├── er-diagram.mjs     draws the ER diagrams from db/schema.sql
+│   ├── schema-notes.mjs   writes docs/schema-notes.md from the same schema
+│   ├── postman.mjs        builds the Postman collection
+│   ├── pwa-icons.mjs      renders the app icons
+│   └── docs-copy.mjs      copies the documents into public/docs for the app to serve
+├── tests/                 automated tests (node --test), one file per area
+├── docs/                  ER diagrams, schema notes, API reference
+├── postman/               the Postman collection
+├── Dockerfile             one-command run, node:22-alpine
+├── docker-compose.yml     the same with a named volume for the database
+├── public/
+│   ├── styles.css         the whole design system
+│   ├── app.js             small progressive enhancements
+│   └── favicon.svg
+└── screenshots/           every major screen, captured from the running app
+```
+
+Photos of the cars live in `public/photos/cars/` (the demo set) and
+`public/uploads/cars/` (anything uploaded through the app).
+
+The three tiers of the architecture are visible in the folders: `public/` and `ui.js`
+are the presentation layer, `routes/` and the modules in `src/` are the application
+layer, and `db/` plus `src/db.js` are the data layer.
+
+## 5. Database
+
+The seven tables of the assignment diagram are implemented exactly as drawn:
+`Branch`, `Employee`, `Customer`, `Car`, `Sale`, `TestDrive`, `Maintenance`, with the
+same primary keys, foreign keys and attributes.
+
+Four supporting tables are added for things the diagram does not model, so that the
+seven entities stay untouched:
+
+| Table | Why it exists |
+| --- | --- |
+| `StaffAccount` | Employee login (email + password). The diagram stores a password only for `Customer`. |
+| `PurchaseRequest` | A customer's online request to buy. It becomes a `Sale` row only when a sales employee confirms it. |
+| `ServiceStatus` | The workshop state of a `Maintenance` record (Scheduled / In Progress / Completed / Cancelled). |
+| `ActivityLog` | The "activity logs for sales and data changes" security measure from the document. |
+| `CarPhoto` | Photos of a car: the main one on the cards, the rest in the gallery on the car page. |
+| `BranchTaxInfo` | Tax registration and commercial register numbers used on the tax invoice. |
+| `Supplier` | Who the showroom buys stock, parts and consumables from. |
+| `PurchaseOrder` / `PurchaseOrderItem` | Orders sent to a supplier, with their lines and status. |
+| `CarPriceHistory` | Every price change of a car, with the reason and who made it. |
+| `CarCompliance` | Insurance provider, policy number, insurance expiry and licence expiry per car. |
+| `SaleCancellation` | A cancelled sale with the reason, kept after the sale is removed. |
+| `Favourite` | A car a customer saved, for the saved-cars and compare pages. |
+| `ServiceRating` | Stars and an optional comment a customer leaves on a completed service visit. |
+| `InteractionLog` | Notes the team writes on a customer file: phone call, WhatsApp, visit, email. |
+
+`db/schema.sql` is the MySQL version for the submission. The app itself runs on
+SQLite with the same tables (`db/schema.sqlite.sql`) so it can be opened without
+installing a database server. To load the MySQL schema on a machine that has MySQL:
+
+```bash
+mysql -u root -p < db/schema.sql
+```
+
+### Car status rules
+
+The status is never typed in by hand. It is derived from the records, so it cannot
+disagree with them:
+
+| Status | When |
+| --- | --- |
+| **In Maintenance** | the car has a service job that is Scheduled or In Progress |
+| **Sold** | a sale exists for the car |
+| **Reserved** | a purchase request is pending, or a test drive is confirmed for a future date |
+| **Available** | none of the above |
+
+Every action that touches a car re-derives its status (`src/cars.js`).
+
+## 6. Car photos
+
+Every demo car comes with a photo. A sales employee or the admin can add more from
+**Staff → Cars → Edit → Photos**: choose a JPG, PNG or WebP up to 6 MB, add a caption
+and upload. The first photo is the **main photo** (the one on the car cards and at the
+top of the car page); "Make main" switches it, "Remove" deletes it and its file. A car
+with no photo falls back to the generated showroom artwork, so no screen is ever empty.
+
+Uploaded files are stored in `public/uploads/cars/` and served like any other asset;
+the demo photos are in `public/photos/cars/`. The file type is checked against a
+whitelist, the size against a limit, and the name on disk is random, so a visitor
+cannot choose a path on the server.
+
+## 7. Arabic interface and dark mode
+
+The header carries two switches: **العربية / English** and **Dark / Light**. Both are
+remembered in the session, so they follow you from page to page.
+
+Arabic mode sets the page to `dir="rtl"`: the layout mirrors, tables align right, and
+the interface vocabulary is translated. The translation is done in one pass over the
+finished page (`src/i18n.js`): a dictionary for whole phrases, a few patterns for
+prices, dates and counts, and a word list for colours, weekdays and months. Anything
+without an entry stays in English, so a missing translation never breaks a page, and
+data such as car models, customer names and street addresses is left as entered.
+
+Dark mode is a second set of CSS custom properties plus a few component overrides.
+The printed contract and invoice stay white on purpose, so they print the same way in
+either theme.
+
+## 8. PDF documents and the instalment estimate
+
+The contract and the invoice open as printable pages and can also be downloaded as
+PDF: the **Download PDF** button on either document calls the same data and writes a
+PDF file directly (`src/pdf.js`), so there is no PDF library and no headless browser
+involved. The PDF is A4, uses the built-in Helvetica fonts and contains the same
+numbers as the page.
+
+The **Egyptian tax invoice** (فاتورة ضريبية) is a third document: the branch's tax
+registration and commercial register numbers (kept in the `BranchTaxInfo` table, so the
+diagram's Branch entity is untouched), the buyer, the price before VAT, VAT at 14% and
+the total. It has a page and a PDF, and it is linked from the invoice.
+
+The **service history of a car** prints from its page and downloads as a PDF, with every
+visit, its status and the total cost of completed work.
+
+Every car page carries a **QR code** that opens that car on a phone (handy on the
+showroom floor), with a link to download the SVG. The encoder is Project Nayuki's
+MIT-licensed library, vendored in `src/vendor/qrcodegen.js` so there is still nothing
+to install; `src/qr.js` turns the matrix into an SVG.
+
+Operations (approved extras): a **suppliers** list and **purchase orders** with their
+lines and status, **inventory import and export** as CSV that opens in Excel (UTF-8
+with a BOM, so Arabic survives), **backups** you can take from the admin panel plus a
+scheduled one every 24 hours, a **price change history** written automatically when a
+car's price is edited, **insurance and licence tracking** with expired and
+expiring-soon warnings, and **cancellation reasons** with a small breakdown.
+
+The car page carries an **instalment calculator**: move the down payment and the term
+and it shows the estimated monthly payment for a 21.5% annual rate. It is labelled as
+an estimate, because the real rate depends on the bank.
+
+## 9. The REST API
+
+Every part of the showroom is also available as JSON, for a mobile client or an
+integration: cars, branches, sales, test drives, service jobs and the report numbers.
+Sign in with the same email and password, then send the token:
+
+```bash
+curl -X POST http://localhost:3000/api/token \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@autohub.eg","password":"Admin@123"}'
+
+curl -H "Authorization: Bearer <token>" http://localhost:3000/api/cars
+```
+
+* The full reference is `docs/api.md`, and the running app shows the same list at
+  **/staff/api**.
+* The Postman collection is `postman/AutoHub.postman_collection.json`; run
+  "Auth / Get token (admin)" first and it fills the token for every other request.
+* The API authenticates with the bearer token, not the session cookie, which is why it
+  does not need the CSRF token the forms carry.
+* A sales employee's token only sees their own branch; a customer's token can book a
+  test drive and nothing else.
+
+## 10. Install it on a phone (PWA)
+
+The app is a Progressive Web App: open it on a phone and "Add to home screen" installs
+it with its own icon, a splash colour and no browser bar. `public/manifest.webmanifest`
+holds the name, icons and shortcuts; `public/sw.js` is the service worker, which caches
+the design system and serves a friendly **/offline** page when the phone has no
+connection. Pages are network-first, so a signed-in screen is never a stale copy.
+
+## 11. Security
+
+* **Password hashing** — scrypt with a random salt per password (Node's `crypto`), never
+  stored in clear text. The document mentions `crypt`; scrypt is the modern replacement
+  and needs no extra dependency.
+* **Role-based access control** — every staff and customer route is wrapped in a guard
+  (`requireStaff`, `requireAdmin`, `requireCustomer`). A sales employee only sees their
+  own branch; a customer only sees their own cars, bookings and documents.
+* **SQL injection** — every query uses bound parameters (`?`), never string
+  concatenation. Sort options come from a fixed whitelist.
+* **XSS** — every value printed into HTML goes through an escape function.
+* **CSRF** — every form carries a per-session token that is checked on submit.
+* **Input validation** — every field is checked for type, length and range before it
+  reaches the database (`src/validate.js`), with friendly error messages.
+* **Activity log** — sales, car changes, bookings, account changes and logins are
+  written to `ActivityLog` and shown to the admin.
+* **Session handling** — server-side sessions, `HttpOnly` + `SameSite=Lax` cookie, and
+  password-check comparison in constant time.
+
+HTTPS is a deployment concern: put the app behind a reverse proxy (nginx, Caddy) that
+terminates TLS.
+
+## 12. Screenshots
+
+`screenshots/` holds 77 captures from the running application:
+
+`01-landing` · `02-browse-cars` · `03-car-detail` · `04-register` · `05-login` ·
+`06-customer-account` · `07-car-booking` · `08-contract` · `09-invoice` ·
+`10-service-history` · `11-staff-dashboard` · `12-staff-cars` · `13-staff-car-form` ·
+`14-staff-test-drives` · `15-staff-sales` · `16-staff-new-sale` · `17-staff-maintenance` ·
+`18-staff-inventory` · `19-staff-reports` · `20-admin-users` · `21-admin-branches` ·
+`22-admin-activity` · `23-admin-reports` · `24-mobile-cars` · `25-mobile-landing` ·
+`26-home-photos` · `27-car-gallery` · `28-staff-photo-manager` · `29-staff-cars-list` ·
+`30-arabic-home` · `31-arabic-cars` · `32-arabic-car-page` · `33-dark-home` ·
+`34-dark-browse` · `35-arabic-dark-staff` · `36-staff-dashboard-charts` ·
+`37-dark-staff-dashboard` · `38-arabic-dark-staff` · `39-arabic-staff-light` ·
+`40-car-instalments` · `41-invoice-pdf-button` · `42-tax-invoice` ·
+`43-invoice-with-links` · `44-service-history-page` · `45-tax-invoice-pdf` ·
+`46-service-history-pdf` · `47-car-page-qr` · `48-qr-card-close` ·
+`49-car-page-mobile` · `50-invoice-pdf` · `51-contract-pdf` · `60-suppliers` ·
+`61-purchase-orders` · `62-purchase-order-detail` · `63-inventory-import-export` ·
+`64-insurance-licences` · `65-insurance-edit` · `66-cancellations` ·
+`67-price-history` · `68-backups` · `70-dashboard-notifications` · `71-customers-crm` ·
+`72-customer-file` · `73-calendar` · `74-message-templates` · `75-car-page-save` ·
+`76-saved-cars` · `77-compare-cars` · `78-service-rating` · `79-car-search` ·
+`80-reports-analytics` · `81-users-roles` · `81b-user-edit` · `82-landing` ·
+`83-schema-diagram` · `84-api-reference` · `85-offline-page`
+
+
+## What round 2 added
+
+The catalogue is now the whole showroom: 686 models across 89 brands, from a
+Dacia Sandero to a Rolls-Royce Cullinan, and 2,999 physical cars spread over the
+five branches. Every car carries full specifications (body, fuel, gearbox,
+seats, engine, power, origin) and six rendered studio views: front, side, rear,
+interior, engine and chassis. Staff can upload real photographs for a car and
+they replace the renders on its gallery.
+
+What a customer can do without phoning:
+
+| Feature | Where it lives |
+| --- | --- |
+| Instalment calculator, QR code, six-view gallery, video | the car page |
+| WhatsApp message pre-filled with the car and price | the car page |
+| Compare two or three cars side by side | /compare-cars |
+| Notify me when the model arrives | /notify-me |
+| Price-drop watch on a car | the car page, and My requests |
+| Import request for a model we do not stock | /import-request |
+| Trade-in valuation with a price range | /trade-in |
+| Service and parts booking | the account area |
+| Finance application to the showroom's finance desk | /finance |
+| Deposit by InstaPay or mobile wallet, with a receipt upload | the car page, staff confirm in the console |
+| Branch pages with hours, map link and their own stock | /branches and /b/<branch> |
+| Chat assistant in Arabic and English, with handoff to a person | /chat and the staff chat inbox |
+| A page per model with Arabic and English meta, plus a sitemap | /models/<brand>/<model>, /sitemap.xml |
+
+What the staff and the owner get: a requests desk for every customer request,
+the chat inbox, deposit checking, a message outbox that shows the real delivery
+state of every WhatsApp message, Excel and printable (Arabic-correct PDF via the
+browser) exports of seven reports, an owner dashboard with profit per car, dead
+stock, turnover and low-stock warnings, and a settings page for the values the
+owner should not need code to change.
+
+Two things are deliberately not built: a certified electronic signature (the
+contract is printed and signed in person) and a published native app (the site
+installs to a phone home screen and the JSON API is documented, which is the
+honest half of that job). WhatsApp Business messages are written to the outbox
+and marked "Not connected" until a Meta business account exists; the connections
+page lists exactly what each integration needs.

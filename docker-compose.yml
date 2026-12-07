@@ -1,0 +1,25 @@
+services:
+  autohub:
+    build: .
+    image: autohub:latest
+    container_name: autohub
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      HOST: 0.0.0.0
+      AUTOHUB_DB: /data/autohub.db
+    volumes:
+      # The database lives on a named volume, so `docker compose down` and up
+      # again keeps every car, sale and service record.
+      - autohub-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  autohub-data:

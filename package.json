@@ -1,0 +1,17 @@
+{
+  "name": "autohub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Auto Hub - Car Showroom Management System (Assignment 2, team Automatrix)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node server.js --reset",
+    "test": "node --test tests/*.test.mjs",
+    "docs": "node scripts/er-diagram.mjs && node scripts/schema-notes.mjs && node scripts/postman.mjs && node scripts/docs-copy.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "license": "MIT"
+}
