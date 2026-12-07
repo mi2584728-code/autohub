@@ -1,0 +1,410 @@
+'use strict';
+/**
+ * Customer area: account dashboard, test drive booking, purchase requests and
+ * maintenance appointments.
+ */
+const { Form } = require('../validate');
+const ui = require('../ui');
+const { queueMessage } = require('./commerce');
+const { h, money, fmtDateTime, statusPill, carArt, icon, csrfField } = ui;
+const { requireCustomer } = require('../auth');
+const { refreshCarStatus, nowString } = require('../cars');
+const { logActivity } = require('../activity');
+const documents = require('../documents');
+const photos = require('../photos');
+
+/** A purchase request is assigned to a sales employee of the car's branch. */
+function employeeForBranch(db, branchId) {
+  const employee =
+    db.prepare("SELECT EmployeeID FROM Employee WHERE BranchID = ? AND Role = 'Sales Employee' ORDER BY EmployeeID LIMIT 1").get(branchId) ||
+    db.prepare('SELECT EmployeeID FROM Employee WHERE BranchID = ? ORDER BY EmployeeID LIMIT 1').get(branchId) ||
+    db.prepare('SELECT EmployeeID FROM Employee ORDER BY EmployeeID LIMIT 1').get();
+  return employee ? employee.EmployeeID : null;
+}
+
+function hourOf(time) {
+  return Number(String(time).slice(0, 2));
+}
+
+function firstErrors(errors) {
+  return Object.values(errors).join(' ');
+}
+
+/* ---------------------------------------------------------------------------
+ * Dashboard
+ * ------------------------------------------------------------------------- */
+
+function accountPage(ctx) {
+  const db = ctx.db;
+  const userId = ctx.user.id;
+
+  const purchases = db
+    .prepare(
+      `SELECT s.*, c.Brand, c.Model, c.Year, c.Color, b.Name AS BranchName, e.Name AS EmployeeName
+       FROM Sale s
+       JOIN Car c ON c.CarID = s.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       JOIN Employee e ON e.EmployeeID = s.EmployeeID
+       WHERE s.CustomerID = ? ORDER BY s.SaleDate DESC`,
+    )
+    .all(userId);
+
+  const requests = db
+    .prepare(
+      `SELECT r.*, c.Brand, c.Model, c.Year, b.Name AS BranchName, e.Name AS EmployeeName
+       FROM PurchaseRequest r
+       JOIN Car c ON c.CarID = r.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       JOIN Employee e ON e.EmployeeID = r.EmployeeID
+       WHERE r.CustomerID = ? ORDER BY r.RequestedAt DESC`,
+    )
+    .all(userId);
+
+  const myCars = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName, s.SaleID, s.SaleDate
+       FROM Sale s
+       JOIN Car c ON c.CarID = s.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE s.CustomerID = ? ORDER BY s.SaleDate DESC`,
+    )
+    .all(userId);
+  photos.attachPhotos(db, myCars);
+
+  const testDrives = db
+    .prepare(
+      `SELECT t.*, c.Brand, c.Model, c.Year, b.Name AS BranchName
+       FROM TestDrive t
+       JOIN Car c ON c.CarID = t.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE t.CustomerID = ? ORDER BY t.DriveDate DESC`,
+    )
+    .all(userId);
+
+  const services = db
+    .prepare(
+      `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus, c.Brand, c.Model, c.Year, b.Name AS BranchName
+       FROM Maintenance m
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE m.CustomerID = ? ORDER BY m.ServiceDate DESC`,
+    )
+    .all(userId);
+
+  const openDrives = testDrives.filter((row) => ['Pending', 'Confirmed'].includes(row.Status)).length;
+  const openServices = services.filter((row) => ['Scheduled', 'In Progress'].includes(row.ServiceStatus)).length;
+
+  const carRows = myCars.length
+    ? myCars
+        .map(
+          (car) => `
+      <div class="garage-item">
+        ${carArt(car, 'garage-art')}
+        <div class="garage-body">
+          <p class="garage-title">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</p>
+          <p class="muted small">${h(car.Color)} &middot; stock AH-${String(car.CarID).padStart(4, '0')} &middot; bought ${h(fmtDateTime(car.SaleDate))}</p>
+        </div>
+        <div class="garage-actions">
+          <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/history">Service history</a>
+          <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}">Book a service</a>
+        </div>
+      </div>`,
+        )
+        .join('')
+    : ui.emptyState('No cars yet', 'When you buy a car it appears here with its service history.');
+
+  const purchaseRows = purchases.length
+    ? purchases
+        .map(
+          (sale) => `
+      <tr>
+        <td>
+          <strong>${h(sale.Brand)} ${h(sale.Model)}</strong>
+          <div class="muted small">${h(sale.Year)} &middot; ${h(sale.BranchName)}</div>
+        </td>
+        <td>${h(fmtDateTime(sale.SaleDate))}</td>
+        <td>${h(sale.EmployeeName)}</td>
+        <td>${statusPill('Completed')}</td>
+        <td class="num">${money(sale.Amount)}</td>
+        <td class="row-actions">
+          <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/contract">Contract</a>
+          <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/invoice">Invoice</a>
+        </td>
+      </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="6" class="muted">No purchases yet. <a href="/cars">Browse the cars in stock</a>.</td></tr>`;
+
+  const requestRows = requests
+    .map(
+      (request) => `
+      <tr>
+        <td><strong>${h(request.Brand)} ${h(request.Model)}</strong><div class="muted small">${h(request.BranchName)}</div></td>
+        <td>${h(fmtDateTime(request.RequestedAt))}</td>
+        <td>${h(request.EmployeeName)}</td>
+        <td>${statusPill(request.Status)}</td>
+        <td class="num">${money(request.Amount)}</td>
+        <td>${request.SaleID ? `<a class="btn btn-ghost btn-sm" href="/account/sales/${request.SaleID}/contract">Contract</a>` : '<span class="muted small">Waiting for the branch</span>'}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const driveRows = testDrives.length
+    ? testDrives
+        .map(
+          (row) => `
+      <tr>
+        <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${h(row.BranchName)}</div></td>
+        <td>${h(fmtDateTime(row.DriveDate))}</td>
+        <td>${statusPill(row.Status)}</td>
+      </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="3" class="muted">No test drives booked yet.</td></tr>`;
+
+  const serviceRows = services.length
+    ? services
+        .map(
+          (row) => `
+      <tr>
+        <td><strong>${h(row.Brand)} ${h(row.Model)}</strong></td>
+        <td>${h(row.Description)}</td>
+        <td>${h(fmtDateTime(row.ServiceDate))}</td>
+        <td>${statusPill(row.ServiceStatus)}</td>
+        <td class="num">${money(row.Cost)}</td>
+      </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="5" class="muted">No service appointments yet.</td></tr>`;
+
+  const requestSection = requestRows
+    ? `<section class="card">
+        <h2>Purchase requests</h2>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Car</th><th>Requested</th><th>Sales employee</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead>
+            <tbody>${requestRows}</tbody>
+          </table>
+        </div>
+      </section>`
+    : '';
+
+  const body = `
+  <div class="page-head">
+    <div>
+      <h1>Hello, ${h(ctx.user.name.split(' ')[0])}</h1>
+      <p class="muted">Your cars, bookings and documents in one place.</p>
+    </div>
+    <div class="main-actions">
+      <a class="btn btn-primary" href="/cars">${icon('search')} Browse cars</a>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><span class="stat-label">My cars</span><strong>${myCars.length}</strong></div>
+    <div class="stat"><span class="stat-label">Open test drives</span><strong>${openDrives}</strong></div>
+    <div class="stat"><span class="stat-label">Open services</span><strong>${openServices}</strong></div>
+    <div class="stat"><span class="stat-label">Purchases</span><strong>${purchases.length}</strong></div>
+  </div>
+
+  <section class="card">
+    <h2>My garage</h2>
+    <div class="garage">${carRows}</div>
+  </section>
+
+  ${requestSection}
+
+  <section class="card">
+    <h2>Test drives</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Car</th><th>When</th><th>Status</th></tr></thead>
+        <tbody>${driveRows}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Purchases</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Car</th><th>Date</th><th>Sales employee</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody>${purchaseRows}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Service appointments</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Car</th><th>Work</th><th>Date</th><th>Status</th><th class="num">Cost</th></tr></thead>
+        <tbody>${serviceRows}</tbody>
+      </table>
+    </div>
+  </section>`;
+
+  return ctx.html(ui.layout(ctx, { title: 'My account', body }));
+}
+
+/* ---------------------------------------------------------------------------
+ * Book a test drive
+ * ------------------------------------------------------------------------- */
+
+function bookTestDrive(ctx) {
+  const db = ctx.db;
+  const form = new Form(ctx.body);
+  const carId = form.int('carId', 'Car', { min: 1 });
+  const when = form.dateTime('date', 'time', 'Test drive', { minDays: 0, maxDays: 60 });
+  const car = carId
+    ? db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(carId)
+    : null;
+
+  if (!car) {
+    ctx.flash('error', 'That car does not exist.');
+    return ctx.redirect('/cars');
+  }
+  if (hourOf(ctx.body.time) < 9) form.fail('time', 'Test drives start at 9:00 AM or later.');
+  if (hourOf(ctx.body.time) >= 19) form.fail('time', 'The last test drive starts at 6:00 PM.');
+
+  const duplicate = db
+    .prepare("SELECT TestDriveID FROM TestDrive WHERE CarID = ? AND CustomerID = ? AND Status IN ('Pending', 'Confirmed')")
+    .get(carId, ctx.user.id);
+  if (duplicate) form.fail('carId', 'You already have a test drive booked for this car.');
+  if (car.Status !== 'Available') form.fail('carId', `This car is ${car.Status.toLowerCase()} and cannot be booked right now.`);
+
+  if (!form.valid()) {
+    ctx.flash('error', firstErrors(form.errors));
+    return ctx.redirect(`/cars/${carId}`);
+  }
+
+  db.prepare('INSERT INTO TestDrive (CarID, CustomerID, DriveDate, Status) VALUES (?, ?, ?, ?)').run(
+    carId,
+    ctx.user.id,
+    when,
+    'Pending',
+  );
+  refreshCarStatus(db, carId);
+  logActivity(db, {
+    actorType: 'customer',
+    actorId: ctx.user.id,
+    actorName: ctx.user.name,
+    action: 'Test drive requested',
+    details: `${car.Brand} ${car.Model} at ${car.BranchName} on ${when}`,
+  });
+  // The confirmation is written to the outbox with its real delivery state: no
+  // WhatsApp Business account is connected yet, so it waits there, unsent.
+  queueMessage(db, {
+    toPhone: ctx.user.phone,
+    template: 'test_drive_booked',
+    body: `Auto Hub: we received your test drive request for ${fmtDateTime(when)} on the ${car.Brand} ${car.Model}. ${car.BranchName} will confirm it.`,
+    relatedType: 'TestDrive',
+  });
+  ctx.flash('success', `Test drive requested for ${fmtDateTime(when)}. ${car.BranchName} will confirm it.`);
+  return ctx.redirect('/account');
+}
+
+/* ---------------------------------------------------------------------------
+ * Purchase request
+ * ------------------------------------------------------------------------- */
+
+function requestPurchase(ctx) {
+  const db = ctx.db;
+  const form = new Form(ctx.body);
+  const carId = form.int('carId', 'Car', { min: 1 });
+  const paymentMethod = form.oneOf('paymentMethod', 'Payment method', ['Cash', 'Card', 'Bank Transfer', 'Installments']);
+  const car = carId
+    ? db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(carId)
+    : null;
+
+  if (!car) {
+    ctx.flash('error', 'That car does not exist.');
+    return ctx.redirect('/cars');
+  }
+  if (car.Status !== 'Available') form.fail('carId', `This car is ${car.Status.toLowerCase()} and cannot be bought right now.`);
+  const employeeId = employeeForBranch(db, car.BranchID);
+  if (!employeeId) form.fail('carId', 'No sales employee is available for this branch.');
+
+  if (!form.valid()) {
+    ctx.flash('error', firstErrors(form.errors));
+    return ctx.redirect(`/cars/${carId}`);
+  }
+
+  db.prepare(
+    `INSERT INTO PurchaseRequest (CarID, CustomerID, EmployeeID, Amount, PaymentMethod, RequestedAt, Status)
+     VALUES (?, ?, ?, ?, ?, ?, 'Pending')`,
+  ).run(carId, ctx.user.id, employeeId, car.Price, paymentMethod, nowString());
+  refreshCarStatus(db, carId);
+  logActivity(db, {
+    actorType: 'customer',
+    actorId: ctx.user.id,
+    actorName: ctx.user.name,
+    action: 'Purchase requested',
+    details: `${car.Brand} ${car.Model} for EGP ${Number(car.Price).toLocaleString('en-US')} (${paymentMethod})`,
+  });
+  ctx.flash('success', `Purchase request sent to ${car.BranchName}. The car is reserved for you until they confirm.`);
+  return ctx.redirect('/account');
+}
+
+/* ---------------------------------------------------------------------------
+ * Maintenance appointment
+ * ------------------------------------------------------------------------- */
+
+function bookMaintenance(ctx) {
+  const db = ctx.db;
+  const form = new Form(ctx.body);
+  const carId = form.int('carId', 'Car', { min: 1 });
+  const when = form.dateTime('date', 'time', 'Service', { minDays: 0, maxDays: 90 });
+  const description = form.text('description', 'Work needed', { max: 300 });
+  const car = carId
+    ? db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(carId)
+    : null;
+
+  if (!car) {
+    ctx.flash('error', 'That car does not exist.');
+    return ctx.redirect('/cars');
+  }
+  const owned = db.prepare('SELECT SaleID FROM Sale WHERE CarID = ? AND CustomerID = ?').get(carId, ctx.user.id);
+  if (!owned) form.fail('carId', 'You can book a service only for a car you bought from Auto Hub.');
+  if (hourOf(ctx.body.time) < 8 || hourOf(ctx.body.time) >= 18) {
+    form.fail('time', 'The workshop takes appointments between 8:00 AM and 6:00 PM.');
+  }
+
+  if (!form.valid()) {
+    ctx.flash('error', firstErrors(form.errors));
+    return ctx.redirect(`/cars/${carId}`);
+  }
+
+  const result = db
+    .prepare('INSERT INTO Maintenance (CarID, CustomerID, ServiceDate, Description, Cost) VALUES (?, ?, ?, ?, 0)')
+    .run(carId, ctx.user.id, when, description);
+  db.prepare('INSERT INTO ServiceStatus (MaintenanceID, Status, UpdatedAt) VALUES (?, ?, ?)').run(
+    Number(result.lastInsertRowid),
+    'Scheduled',
+    nowString(),
+  );
+  refreshCarStatus(db, carId);
+  logActivity(db, {
+    actorType: 'customer',
+    actorId: ctx.user.id,
+    actorName: ctx.user.name,
+    action: 'Service booked',
+    details: `${car.Brand} ${car.Model} on ${when}: ${description}`,
+  });
+  ctx.flash('success', `Service booked for ${fmtDateTime(when)} at ${car.BranchName}.`);
+  return ctx.redirect('/account');
+}
+
+module.exports = function registerCustomer(app) {
+  app.get('/account', requireCustomer(accountPage));
+  app.post('/test-drives', requireCustomer(bookTestDrive));
+  app.post('/purchases', requireCustomer(requestPurchase));
+  app.post('/maintenance', requireCustomer(bookMaintenance));
+  app.get('/account/sales/:id/contract', requireCustomer(documents.contract));
+  app.get('/account/sales/:id/invoice', requireCustomer(documents.invoice));
+  app.get('/account/sales/:id/contract.pdf', requireCustomer(documents.contractPdf));
+  app.get('/account/sales/:id/invoice.pdf', requireCustomer(documents.invoicePdf));
+  app.get('/account/sales/:id/tax-invoice', requireCustomer(documents.taxInvoice));
+  app.get('/account/sales/:id/tax-invoice.pdf', requireCustomer(documents.taxInvoicePdf));
+};

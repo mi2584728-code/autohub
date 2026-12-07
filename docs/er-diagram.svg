@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 892 768" width="892" height="768" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="dot" markerWidth="4" markerHeight="4" refX="2" refY="2"><circle cx="2" cy="2" r="1.6" fill="#475569"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="34" y="30" font-size="19" font-weight="600" fill="#0f172a">Auto Hub - the seven entities of the assignment diagram</text>
+<text x="34" y="50" font-size="12" fill="#64748b">Branch, Employee, Customer, Car, Sale, TestDrive, Maintenance, exactly as drawn in Assignment 2.</text>
+<path d="M 152 301 C 152 264.6666666666667, 80 228.33333333333334, 80 192" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 152 301 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 152 294 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 152 294 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 80 192 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 74 199 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 446 301 C 446 264.6666666666667, 224 228.33333333333334, 224 192" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 446 301 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 446 294 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 446 294 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 224 192 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 218 199 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 152 567 C 152 536.3333333333334, 374 505.6666666666667, 374 475" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 152 567 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 152 560 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 152 560 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 374 475 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 368 482 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 224 567 C 224 447.6666666666667, 374 328.3333333333333, 374 209" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 224 567 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 224 560 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 224 560 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 374 209 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 368 216 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 80 567 C 80 525, 152 483, 152 441" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 80 567 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 80 560 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 80 560 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 152 441 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 146 448 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 374 567 C 374 536.3333333333334, 446 505.6666666666667, 446 475" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 374 567 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 374 560 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 374 560 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 446 475 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 440 482 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 518 567 C 518 447.6666666666667, 446 328.3333333333333, 446 209" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 518 567 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 518 560 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 518 560 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 446 209 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 440 216 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 668 567 C 668 536.3333333333334, 518 505.6666666666667, 518 475" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 668 567 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 668 560 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 668 560 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 518 475 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 512 482 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 812 567 C 812 447.6666666666667, 518 328.3333333333333, 518 209" fill="none" stroke="#94a3b8" stroke-width="1.3"/>
+<path d="M 812 567 l 0 -7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 812 560 l -7 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 812 560 l 7 7" stroke="#475569" stroke-width="1.4" fill="none"/>
+<path d="M 518 209 l 0 7" stroke="#475569" stroke-width="1.4" fill="none"/><path d="M 512 216 l 12 0" stroke="#475569" stroke-width="1.4" fill="none"/>
+<g><rect x="34" y="86" width="236" height="106" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<path d="M 34 116 h 236" stroke="#1d4ed8" stroke-width="1"/>
+<text x="46" y="106" font-size="13" font-weight="600" fill="#1e3a8a">Branch</text>
+<text x="44" y="128" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
+<text x="66" y="128" font-size="11" fill="#0f172a">BranchID</text>
+<text x="260" y="128" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="66" y="145" font-size="11" fill="#0f172a">Name</text>
+<text x="260" y="145" font-size="10" fill="#64748b" text-anchor="end">varchar(100)</text>
+<text x="66" y="162" font-size="11" fill="#0f172a">Location</text>
+<text x="260" y="162" font-size="10" fill="#64748b" text-anchor="end">varchar(200)</text>
+<text x="66" y="179" font-size="11" fill="#0f172a">Phone</text>
+<text x="260" y="179" font-size="10" fill="#64748b" text-anchor="end">varchar(30)</text>
+</g>
+<g><rect x="328" y="86" width="236" height="123" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<path d="M 328 116 h 236" stroke="#1d4ed8" stroke-width="1"/>
+<text x="340" y="106" font-size="13" font-weight="600" fill="#1e3a8a">Customer</text>
+<text x="338" y="128" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
+<text x="360" y="128" font-size="11" fill="#0f172a">CustomerID</text>
+<text x="554" y="128" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="360" y="145" font-size="11" fill="#0f172a">Name</text>
+<text x="554" y="145" font-size="10" fill="#64748b" text-anchor="end">varchar(100)</text>
+<text x="360" y="162" font-size="11" fill="#0f172a">Phone</text>
+<text x="554" y="162" font-size="10" fill="#64748b" text-anchor="end">varchar(30)</text>
+<text x="360" y="179" font-size="11" fill="#0f172a">Email</text>
+<text x="554" y="179" font-size="10" fill="#64748b" text-anchor="end">varchar(150)</text>
+<text x="360" y="196" font-size="11" fill="#0f172a">Password</text>
+<text x="554" y="196" font-size="10" fill="#64748b" text-anchor="end">varchar(255)</text>
+</g>
+<g><rect x="34" y="301" width="236" height="140" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<path d="M 34 331 h 236" stroke="#1d4ed8" stroke-width="1"/>
+<text x="46" y="321" font-size="13" font-weight="600" fill="#1e3a8a">Employee</text>
+<text x="44" y="343" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
+<text x="66" y="343" font-size="11" fill="#0f172a">EmployeeID</text>
+<text x="260" y="343" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="66" y="360" font-size="11" fill="#0f172a">Name</text>
+<text x="260" y="360" font-size="10" fill="#64748b" text-anchor="end">varchar(100)</text>
+<text x="66" y="377" font-size="11" fill="#0f172a">Role</text>
+<text x="260" y="377" font-size="10" fill="#64748b" text-anchor="end">enum</text>
+<text x="66" y="394" font-size="11" fill="#0f172a">Salary</text>
+<text x="260" y="394" font-size="10" fill="#64748b" text-anchor="end">decimal(12, 2)</text>
+<text x="66" y="411" font-size="11" fill="#0f172a">Phone</text>
+<text x="260" y="411" font-size="10" fill="#64748b" text-anchor="end">varchar(30)</text>
+<text x="44" y="428" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="66" y="428" font-size="11" fill="#0f172a">BranchID</text>
+<text x="260" y="428" font-size="10" fill="#64748b" text-anchor="end">int</text>
+</g>
+<g><rect x="328" y="301" width="236" height="174" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<path d="M 328 331 h 236" stroke="#1d4ed8" stroke-width="1"/>
+<text x="340" y="321" font-size="13" font-weight="600" fill="#1e3a8a">Car</text>
+<text x="338" y="343" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
+<text x="360" y="343" font-size="11" fill="#0f172a">CarID</text>
+<text x="554" y="343" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="360" y="360" font-size="11" fill="#0f172a">Brand</text>
+<text x="554" y="360" font-size="10" fill="#64748b" text-anchor="end">varchar(60)</text>
+<text x="360" y="377" font-size="11" fill="#0f172a">Model</text>
+<text x="554" y="377" font-size="10" fill="#64748b" text-anchor="end">varchar(80)</text>
+<text x="360" y="394" font-size="11" fill="#0f172a">Year</text>
+<text x="554" y="394" font-size="10" fill="#64748b" text-anchor="end">smallint</text>
+<text x="360" y="411" font-size="11" fill="#0f172a">Color</text>
+<text x="554" y="411" font-size="10" fill="#64748b" text-anchor="end">varchar(40)</text>
+<text x="360" y="428" font-size="11" fill="#0f172a">Price</text>
+<text x="554" y="428" font-size="10" fill="#64748b" text-anchor="end">decimal(12, 2)</text>
+<text x="360" y="445" font-size="11" fill="#0f172a">Status</text>
+<text x="554" y="445" font-size="10" fill="#64748b" text-anchor="end">enum</text>
+<text x="338" y="462" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="360" y="462" font-size="11" fill="#0f172a">BranchID</text>
+<text x="554" y="462" font-size="10" fill="#64748b" text-anchor="end">int</text>
+</g>
+<g><rect x="34" y="567" width="236" height="157" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<path d="M 34 597 h 236" stroke="#1d4ed8" stroke-width="1"/>
+<text x="46" y="587" font-size="13" font-weight="600" fill="#1e3a8a">Sale</text>
+<text x="44" y="609" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
+<text x="66" y="609" font-size="11" fill="#0f172a">SaleID</text>
+<text x="260" y="609" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="44" y="626" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="66" y="626" font-size="11" fill="#0f172a">CarID</text>
+<text x="260" y="626" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="44" y="643" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="66" y="643" font-size="11" fill="#0f172a">CustomerID</text>
+<text x="260" y="643" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="44" y="660" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="66" y="660" font-size="11" fill="#0f172a">EmployeeID</text>
+<text x="260" y="660" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="66" y="677" font-size="11" fill="#0f172a">SaleDate</text>
+<text x="260" y="677" font-size="10" fill="#64748b" text-anchor="end">datetime</text>
+<text x="66" y="694" font-size="11" fill="#0f172a">Amount</text>
+<text x="260" y="694" font-size="10" fill="#64748b" text-anchor="end">decimal(12, 2)</text>
+<text x="66" y="711" font-size="11" fill="#0f172a">PaymentMethod</text>
+<text x="260" y="711" font-size="10" fill="#64748b" text-anchor="end">enum</text>
+</g>
+<g><rect x="328" y="567" width="236" height="123" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<path d="M 328 597 h 236" stroke="#1d4ed8" stroke-width="1"/>
+<text x="340" y="587" font-size="13" font-weight="600" fill="#1e3a8a">TestDrive</text>
+<text x="338" y="609" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
+<text x="360" y="609" font-size="11" fill="#0f172a">TestDriveID</text>
+<text x="554" y="609" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="338" y="626" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="360" y="626" font-size="11" fill="#0f172a">CarID</text>
+<text x="554" y="626" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="338" y="643" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="360" y="643" font-size="11" fill="#0f172a">CustomerID</text>
+<text x="554" y="643" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="360" y="660" font-size="11" fill="#0f172a">DriveDate</text>
+<text x="554" y="660" font-size="10" fill="#64748b" text-anchor="end">datetime</text>
+<text x="360" y="677" font-size="11" fill="#0f172a">Status</text>
+<text x="554" y="677" font-size="10" fill="#64748b" text-anchor="end">enum</text>
+</g>
+<g><rect x="622" y="567" width="236" height="140" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<path d="M 622 597 h 236" stroke="#1d4ed8" stroke-width="1"/>
+<text x="634" y="587" font-size="13" font-weight="600" fill="#1e3a8a">Maintenance</text>
+<text x="632" y="609" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
+<text x="654" y="609" font-size="11" fill="#0f172a">MaintenanceID</text>
+<text x="848" y="609" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="632" y="626" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="654" y="626" font-size="11" fill="#0f172a">CarID</text>
+<text x="848" y="626" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="632" y="643" font-size="8.5" font-weight="700" fill="#0e7490">FK</text>
+<text x="654" y="643" font-size="11" fill="#0f172a">CustomerID</text>
+<text x="848" y="643" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="654" y="660" font-size="11" fill="#0f172a">ServiceDate</text>
+<text x="848" y="660" font-size="10" fill="#64748b" text-anchor="end">datetime</text>
+<text x="654" y="677" font-size="11" fill="#0f172a">Description</text>
+<text x="848" y="677" font-size="10" fill="#64748b" text-anchor="end">varchar(300)</text>
+<text x="654" y="694" font-size="11" fill="#0f172a">Cost</text>
+<text x="848" y="694" font-size="10" fill="#64748b" text-anchor="end">decimal(12, 2)</text>
+</g>
+<text x="34" y="746" font-size="10.5" fill="#64748b">One line to many: the crow's foot marks the table that holds the foreign key. Blue boxes are the seven entities of the assignment diagram.</text>
+</svg>

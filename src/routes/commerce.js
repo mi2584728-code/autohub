@@ -1,0 +1,639 @@
+'use strict';
+/**
+ * Money, exports, the owner's dashboard and the plug-in points.
+ *
+ * What is real here:
+ *   - a deposit paid by InstaPay or a mobile wallet: the customer sees the
+ *     receiving number, transfers with their own app, and uploads the receipt;
+ *     a member of staff checks it and marks the deposit confirmed
+ *   - Excel and PDF exports of every report
+ *   - the owner's dashboard: revenue, profit per car, dead stock, turnover,
+ *     low-stock warnings
+ *   - the settings the shop owner edits without touching code
+ *
+ * What is a plug-in point, and says so on screen:
+ *   - WhatsApp Business messages: written into the outbox, marked "Not
+ *     connected" until a Meta business account exists
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { Form } = require('../validate');
+const ui = require('../ui');
+const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, emptyState, textField, selectField } = ui;
+const reports = require('../reports');
+
+const UPLOAD_DIR = path.join(__dirname, '..', '..', 'public', 'uploads', 'receipts');
+const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+const RECEIPT_TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
+const DEPOSIT_RATE = 0.05;
+const DEPOSIT_MIN = 5000;
+
+function pad(value) {
+  return String(value).padStart(2, '0');
+}
+
+function nowString(date = new Date()) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function isStaff(ctx) {
+  return Boolean(ctx.user && (ctx.user.role === 'admin' || ctx.user.role === 'employee'));
+}
+
+function isAdmin(ctx) {
+  return Boolean(ctx.user && ctx.user.role === 'admin');
+}
+
+/* ---------------------------------------------------------------------------
+ * Settings - the values the owner edits
+ * ------------------------------------------------------------------------- */
+
+const SETTING_LABELS = {
+  'site.name': 'Showroom name',
+  'site.publicUrl': 'Website address',
+  'payment.enabled': 'Accept deposit transfers (1 = on, 0 = off)',
+  'payment.handle': 'InstaPay address / wallet number that receives deposits',
+  'payment.bankName': 'Bank name shown with the transfer instructions',
+  'whatsapp.connected': 'WhatsApp Business connected (1 = yes, 0 = no)',
+  'whatsapp.businessNumber': 'WhatsApp Business number',
+  'app.version': 'Version shown in the footer',
+};
+
+function getSetting(db, key, fallback = '') {
+  const row = db.prepare('SELECT Value FROM Setting WHERE Key = ?').get(key);
+  return row ? row.Value : fallback;
+}
+
+function setSetting(db, key, value) {
+  db.prepare(
+    `INSERT INTO Setting (Key, Value, UpdatedAt) VALUES (?, ?, ?)
+     ON CONFLICT (Key) DO UPDATE SET Value = excluded.Value, UpdatedAt = excluded.UpdatedAt`,
+  ).run(key, String(value), nowString());
+}
+
+/** Record a message that would go out on WhatsApp, with its real status. */
+function queueMessage(db, { toPhone, template, body, relatedType = null, relatedId = null, note = '' }) {
+  const connected = getSetting(db, 'whatsapp.connected', '0') === '1';
+  const status = connected ? 'Queued' : 'Not connected';
+  const result = db
+    .prepare(
+      'INSERT INTO Outbox (Channel, ToPhone, Template, Body, RelatedType, RelatedID, Status, CreatedAt, Note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run('WhatsApp', toPhone, template, body, relatedType, relatedId, status, nowString(), note || (connected ? 'Waiting for the connector to send.' : 'No WhatsApp Business account connected yet.'));
+  return { id: Number(result.lastInsertRowid), status };
+}
+
+/* ---------------------------------------------------------------------------
+ * Deposit transfer (InstaPay / mobile wallet)
+ * ------------------------------------------------------------------------- */
+
+function depositPage(ctx, { errors = {}, values = {}, carId } = {}) {
+  if (!ctx.user || ctx.user.role !== 'customer') return ctx.forbidden();
+  const db = ctx.db;
+  const car = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?`,
+    )
+    .get(Number(carId || ctx.params.carId));
+  if (!car) return ctx.notFound();
+  const enabled = getSetting(db, 'payment.enabled', '0') === '1';
+  const handle = getSetting(db, 'payment.handle', '');
+  const bank = getSetting(db, 'payment.bankName', '');
+  const suggested = Math.max(DEPOSIT_MIN, Math.round((car.Price * DEPOSIT_RATE) / 1000) * 1000);
+
+  const form = enabled
+    ? `<form class="card form" method="post" action="/account/deposit/${car.CarID}" enctype="multipart/form-data">
+        ${csrfField(ctx)}
+        <div class="deposit-handle">
+          <p class="muted small">Send the deposit to</p>
+          <p class="deposit-number">${h(handle || 'Not set')}</p>
+          <p class="muted small">InstaPay or any mobile wallet. ${bank ? `Bank: ${h(bank)}.` : ''} Put the car number ${h(String(car.CarID))} in the transfer note.</p>
+        </div>
+        <div class="field-row">
+          ${ui.textField({ label: 'Amount you transferred (EGP)', name: 'amount', type: 'number', value: values.amount || String(suggested), error: errors.amount, attrs: 'min="1" step="500"' })}
+          ${ui.selectField({ label: 'How you sent it', name: 'method', value: values.method || 'InstaPay', options: ['InstaPay', 'Vodafone Cash', 'Etisalat Cash', 'Orange Cash', 'Bank Transfer'] })}
+        </div>
+        ${ui.textField({ label: 'Transfer reference', name: 'reference', value: values.reference || '', error: errors.reference, placeholder: 'The reference your bank app shows' })}
+        ${ui.field({
+          label: 'Receipt picture',
+          hint: 'A screenshot of the transfer, up to 5 MB (PNG, JPG or WebP).',
+          error: errors.receipt,
+          control: '<input class="input" type="file" name="receipt" accept="image/png,image/jpeg,image/webp">',
+        })}
+        <p class="muted small">Nothing is charged automatically. A member of staff opens the receipt and confirms the deposit against your order.</p>
+        <button class="btn btn-primary" type="submit">Send the receipt</button>
+      </form>`
+    : `<div class="card stack">
+        <p class="empty-title">Deposit transfers are switched off</p>
+        <p class="muted">The showroom has not published a receiving number yet. Call the branch to pay a deposit, or ask the office to switch transfers on in Settings.</p>
+        <a class="btn btn-ghost" href="/cars/${car.CarID}">Back to the car</a>
+      </div>`;
+
+  const body = `
+  <section class="page-head"><div>
+    <h1>Pay a deposit</h1>
+    <p class="muted">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)} · ${money(car.Price)} · ${h(car.BranchName)}</p>
+  </div></section>
+  ${form}`;
+  return ctx.html(ui.layout(ctx, { title: 'Pay a deposit', body }));
+}
+
+function saveReceipt(file) {
+  if (!file || !file.data || !file.data.length) return { error: 'Attach the transfer receipt so we can check it.' };
+  const ext = RECEIPT_TYPES[file.contentType];
+  if (!ext) return { error: 'The receipt must be a PNG, JPG or WebP picture.' };
+  if (file.data.length > MAX_RECEIPT_BYTES) return { error: 'The receipt picture is larger than 5 MB.' };
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  const name = `receipt-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
+  fs.writeFileSync(path.join(UPLOAD_DIR, name), file.data);
+  return { url: `/assets/uploads/receipts/${name}` };
+}
+
+function depositSubmit(ctx) {
+  if (!ctx.user || ctx.user.role !== 'customer') return ctx.forbidden();
+  if (getSetting(ctx.db, 'payment.enabled', '0') !== '1') {
+    ctx.flash('error', 'Deposit transfers are switched off.');
+    return ctx.redirect(`/cars/${Number(ctx.params.carId)}`);
+  }
+  const car = ctx.db.prepare('SELECT CarID, Brand, Model FROM Car WHERE CarID = ?').get(Number(ctx.params.carId));
+  if (!car) return ctx.notFound();
+  const form = new Form(ctx.body);
+  const amount = form.money('amount', 'Amount', { min: 1 });
+  const method = form.oneOf('method', 'Method', ['InstaPay', 'Vodafone Cash', 'Etisalat Cash', 'Orange Cash', 'Bank Transfer']);
+  const reference = form.text('reference', 'Transfer reference', { max: 80 });
+  const receipt = saveReceipt((ctx.files || [])[0]);
+  if (receipt.error) form.fail('receipt', receipt.error);
+  if (!form.valid()) return depositPage(ctx, { errors: form.errors, values: form.values, carId: car.CarID });
+
+  const payment = ctx.db
+    .prepare(
+      'INSERT INTO Payment (CustomerID, Method, Amount, Reference, ReceiptPath, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(ctx.user.id, method, amount, reference, receipt.url, 'Awaiting review', nowString());
+  ctx.db
+    .prepare('INSERT INTO Notification (Kind, Title, Body, Link, CreatedAt) VALUES (?, ?, ?, ?, ?)')
+    .run(
+      'payment',
+      'Deposit receipt to check',
+      `${ctx.user.name} sent ${money(amount)} for the ${car.Brand} ${car.Model}.`,
+      '/staff/payments',
+      nowString(),
+    );
+  ctx.flash('success', `Receipt received for the ${car.Brand} ${car.Model}. The showroom checks it and confirms your deposit. Reference ${Number(payment.lastInsertRowid)}.`);
+  return ctx.redirect('/account/requests');
+}
+
+/* ---------------------------------------------------------------------------
+ * Staff: payments
+ * ------------------------------------------------------------------------- */
+
+function staffPayments(ctx) {
+  if (!isStaff(ctx)) return ctx.forbidden();
+  const db = ctx.db;
+  const rows = db
+    .prepare(
+      `SELECT p.*, cu.Name AS CustomerName, cu.Phone AS CustomerPhone
+       FROM Payment p JOIN Customer cu ON cu.CustomerID = p.CustomerID
+       ORDER BY (p.Status = 'Awaiting review') DESC, p.PaymentID DESC LIMIT 60`,
+    )
+    .all();
+  const awaiting = rows.filter((row) => row.Status === 'Awaiting review').length;
+  const table = rows.length
+    ? `<div class="table-wrap"><table class="table data">
+        <thead><tr><th>Customer</th><th>Amount</th><th>Method</th><th>Reference</th><th>Receipt</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${rows
+          .map(
+            (row) => `<tr>
+          <td>${h(row.CustomerName)}<br><span class="muted small">${h(row.CustomerPhone)}</span></td>
+          <td>${money(row.Amount)}<br><span class="muted small">${h(fmtDate(row.CreatedAt))}</span></td>
+          <td>${h(row.Method)}</td>
+          <td>${h(row.Reference || '—')}</td>
+          <td>${row.ReceiptPath ? `<a href="${h(row.ReceiptPath)}" target="_blank" rel="noopener"><img class="receipt-thumb" src="${h(row.ReceiptPath)}" alt="Receipt"></a>` : '<span class="muted small">none</span>'}</td>
+          <td>${statusPill(row.Status)}</td>
+          <td>${
+            row.Status === 'Awaiting review'
+              ? `<form class="inline-form" method="post" action="/staff/payments/${row.PaymentID}">
+                   ${csrfField(ctx)}
+                   <button class="btn btn-primary btn-sm" name="decision" value="Confirmed" type="submit">Confirm</button>
+                   <button class="btn btn-ghost btn-sm" name="decision" value="Rejected" type="submit">Reject</button>
+                 </form>`
+              : `<span class="muted small">${h(row.ReviewedAt || '')}</span>`
+          }</td>
+        </tr>`,
+          )
+          .join('')}</tbody></table></div>`
+    : emptyState('No transfers yet', 'Receipts customers upload appear here for checking.');
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Deposit transfers',
+      subtitle: `${awaiting} receipt${awaiting === 1 ? '' : 's'} waiting to be checked.`,
+      active: '/staff/payments',
+      body: `<div class="card">${table}</div>`,
+    }),
+  );
+}
+
+function staffPaymentDecision(ctx) {
+  if (!isStaff(ctx)) return ctx.forbidden();
+  const id = Number(ctx.params.id);
+  const decision = String((ctx.body && ctx.body.decision) || '');
+  const payment = ctx.db.prepare('SELECT * FROM Payment WHERE PaymentID = ?').get(id);
+  if (!payment) return ctx.notFound();
+  if (!['Confirmed', 'Rejected'].includes(decision)) {
+    ctx.flash('error', 'Choose confirm or reject.');
+    return ctx.redirect('/staff/payments');
+  }
+  ctx.db
+    .prepare('UPDATE Payment SET Status = ?, ReviewedBy = ?, ReviewedAt = ?, Note = ? WHERE PaymentID = ?')
+    .run(decision, ctx.user.id, nowString(), `Checked by ${ctx.user.name}`, id);
+  ctx.flash('success', `Deposit ${decision.toLowerCase()}.`);
+  return ctx.redirect('/staff/payments');
+}
+
+/* ---------------------------------------------------------------------------
+ * Exports
+ * ------------------------------------------------------------------------- */
+
+function exportReport(ctx) {
+  if (!isStaff(ctx)) return ctx.forbidden();
+  const report = reports.getReport(ctx.db, String(ctx.params.key));
+  if (!report) return ctx.notFound();
+  const format = String(ctx.params.format || 'xlsx').toLowerCase();
+  const stamp = new Date().toISOString().slice(0, 10);
+  const base = `autohub-${report.key}-${stamp}`;
+  if (format === 'xlsx') {
+    const body = reports.toXlsx(report);
+    return {
+      kind: 'binary',
+      body,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      headers: { 'Content-Disposition': `attachment; filename="${base}.xlsx"` },
+    };
+  }
+  if (format === 'pdf') {
+    // A browser prints Arabic correctly; a server-side PDF writer without an
+    // embedded, shaped Arabic font would not. So "PDF" opens the print view and
+    // the browser's print dialog does the shaping.
+    return ctx.redirect(`/staff/reports/${report.key}/print`);
+  }
+  return ctx.notFound();
+}
+
+
+/**
+ * The printable version of a report. The browser prints it to PDF, which means
+ * Arabic is shaped by the browser instead of by a font the server would have to
+ * embed. Same rows as the Excel export.
+ */
+function reportPrint(ctx) {
+  if (!isStaff(ctx)) return ctx.forbidden();
+  const report = reports.getReport(ctx.db, String(ctx.params.key));
+  if (!report) return ctx.notFound();
+  const isAr = ctx.session && ctx.session.lang === 'ar';
+  const head = report.columns.map((column) => `<th>${h(column)}</th>`).join('');
+  const rows = report.rows
+    .map((row) => `<tr>${row.map((value) => `<td>${h(typeof value === 'number' ? value.toLocaleString('en-US') : String(value === null || value === undefined ? '' : value))}</td>`).join('')}</tr>`)
+    .join('');
+  const body = `
+  <div class="print-toolbar no-print">
+    <button class="btn btn-primary" type="button" onclick="window.print()">${isAr ? 'طباعة أو حفظ PDF' : 'Print or save as PDF'}</button>
+    <a class="btn btn-ghost" href="/staff/reports?report=${h(report.key)}">${isAr ? 'رجوع للتقارير' : 'Back to reports'}</a>
+    <a class="btn btn-ghost" href="/staff/export/${h(report.key)}.xlsx">Excel</a>
+  </div>
+  <article class="print-sheet">
+    <header class="print-head">
+      <h1>${h(report.title)}</h1>
+      <p class="muted">${h(report.description)}</p>
+      <p class="muted small">Auto Hub &middot; ${h(new Date().toISOString().slice(0, 16).replace('T', ' '))} &middot; ${h(String(report.rows.length))} rows</p>
+    </header>
+    <table class="print-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+  </article>`;
+  return ctx.html(ui.layout(ctx, { title: report.title, body }));
+}
+
+/* ---------------------------------------------------------------------------
+ * The owner's dashboard
+ * ------------------------------------------------------------------------- */
+
+function ownerDashboard(ctx) {
+  if (!isStaff(ctx)) return ctx.forbidden();
+  const db = ctx.db;
+  const since = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const sold = db
+    .prepare(
+      `SELECT COUNT(*) AS count, COALESCE(SUM(s.Amount), 0) AS revenue,
+              COALESCE(SUM(s.Amount - COALESCE(i.Cost, c.Price * 0.88)), 0) AS profit
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID LEFT JOIN CarIntake i ON i.CarID = c.CarID
+       WHERE s.SaleDate >= ?`,
+    )
+    .get(since);
+  const stock = db.prepare("SELECT COUNT(*) AS c FROM Car WHERE Status = 'Available'").get().c;
+  const dead = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM Car c LEFT JOIN CarIntake i ON i.CarID = c.CarID
+       WHERE c.Status = 'Available' AND i.ArrivedAt IS NOT NULL
+         AND julianday('now') - julianday(i.ArrivedAt) > 90`,
+    )
+    .get().c;
+  const avgDays = db
+    .prepare(
+      `SELECT COALESCE(AVG(julianday('now') - julianday(i.ArrivedAt)), 0) AS d
+       FROM Car c JOIN CarIntake i ON i.CarID = c.CarID WHERE c.Status = 'Available'`,
+    )
+    .get().d;
+  const topProfit = db
+    .prepare(
+      `SELECT c.Brand || ' ' || c.Model AS Car, b.Name AS Branch, s.SaleDate, s.Amount,
+              COALESCE(i.Cost, c.Price * 0.88) AS Cost
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
+       LEFT JOIN CarIntake i ON i.CarID = c.CarID
+       ORDER BY (s.Amount - COALESCE(i.Cost, c.Price * 0.88)) DESC LIMIT 8`,
+    )
+    .all();
+  const deadList = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Price, b.Name AS Branch,
+              CAST(julianday('now') - julianday(i.ArrivedAt) AS INTEGER) AS Days
+       FROM Car c JOIN Branch b ON b.BranchID = c.BranchID JOIN CarIntake i ON i.CarID = c.CarID
+       WHERE c.Status = 'Available' ORDER BY Days DESC LIMIT 8`,
+    )
+    .all();
+  const lowStock = db
+    .prepare(
+      `SELECT c.Brand, c.Model, COUNT(*) AS Units, MIN(c.Price) AS Price
+       FROM Car c WHERE c.Status = 'Available'
+       GROUP BY c.Brand, c.Model HAVING COUNT(*) <= 2 ORDER BY Units ASC, c.Brand LIMIT 10`,
+    )
+    .all();
+  const branchRows = db
+    .prepare(
+      `SELECT b.Name AS Branch,
+              (SELECT COUNT(*) FROM Sale s JOIN Car c2 ON c2.CarID = s.CarID WHERE c2.BranchID = b.BranchID AND s.SaleDate >= ?) AS Sold,
+              (SELECT COUNT(*) FROM Car c3 WHERE c3.BranchID = b.BranchID AND c3.Status = 'Available') AS InStock
+       FROM Branch b ORDER BY b.BranchID`,
+    )
+    .all(since);
+  const margin = sold.revenue ? (sold.profit / sold.revenue) * 100 : 0;
+
+  const stat = (label, value, hint = '') =>
+    `<div class="stat"><p class="stat-label">${h(label)}</p><p class="stat-value">${h(value)}</p>${hint ? `<p class="muted small">${h(hint)}</p>` : ''}</div>`;
+
+  const body = `
+  <div class="stat-grid">
+    ${stat('Revenue, 12 months', money(sold.revenue), `${sold.count} cars delivered`)}
+    ${stat('Gross profit', money(sold.profit), `${margin.toFixed(1)}% margin`)}
+    ${stat('Cars in stock', stock.toLocaleString('en-US'), `average ${Math.round(avgDays)} days on the floor`)}
+    ${stat('Dead stock', Number(dead).toLocaleString('en-US'), 'over 90 days, still unsold')}
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">The cars that made the most</h2>
+    <div class="table-wrap"><table class="table data">
+      <thead><tr><th>Car</th><th>Branch</th><th>Sold</th><th>Sale price</th><th>Cost</th><th>Profit</th></tr></thead>
+      <tbody>${topProfit
+        .map(
+          (row) =>
+            `<tr><td>${h(row.Car)}</td><td>${h(row.Branch)}</td><td>${h(fmtDate(row.SaleDate))}</td><td>${money(row.Amount)}</td><td>${money(row.Cost)}</td><td><strong>${money(Number(row.Amount) - Number(row.Cost))}</strong></td></tr>`,
+        )
+        .join('') || '<tr><td colspan="6" class="muted">No sales recorded yet.</td></tr>'}</tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Sitting the longest</h2>
+    <div class="table-wrap"><table class="table data">
+      <thead><tr><th>Car</th><th>Branch</th><th>Price</th><th>Days in stock</th></tr></thead>
+      <tbody>${deadList
+        .map(
+          (row) =>
+            `<tr><td><a href="/cars/${row.CarID}">${h(row.Brand)} ${h(row.Model)}</a></td><td>${h(row.Branch)}</td><td>${money(row.Price)}</td><td>${h(String(row.Days))}</td></tr>`,
+        )
+        .join('')}</tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Running low</h2>
+    <p class="muted small">Models with two cars or fewer left in the whole group.</p>
+    ${lowStock.length === 0 ? '<p class="muted">Every model has more than two cars in stock, so nothing needs ordering.</p>' : `<div class="table-wrap"><table class="table data">
+      <thead><tr><th>Model</th><th>Units left</th><th>From</th></tr></thead>
+      <tbody>${lowStock
+        .map((row) => `<tr><td>${h(row.Brand)} ${h(row.Model)}</td><td>${h(String(row.Units))}</td><td>${money(row.Price)}</td></tr>`)
+        .join('')}</tbody>
+    </table></div>`}
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Turnover by branch</h2>
+    <div class="table-wrap"><table class="table data">
+      <thead><tr><th>Branch</th><th>Sold, 12 months</th><th>In stock</th><th>Share of stock sold</th></tr></thead>
+      <tbody>${branchRows
+        .map((row) => {
+          const share = (row.Sold / Math.max(1, row.InStock)) * 100;
+          const label = share >= 1 ? `${share.toFixed(1)}%` : `${share.toFixed(1)}%`;
+          return `<tr><td>${h(row.Branch)}</td><td>${h(String(row.Sold))}</td><td>${h(Number(row.InStock).toLocaleString('en-US'))}</td><td>${h(label)}</td></tr>`;
+        })
+        .join('')}</tbody>
+    </table></div>
+  </div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Owner dashboard',
+      subtitle: 'Revenue, profit, dead stock and turnover. Cost per car comes from the intake record; where a car has none, 88% of its list price is assumed.',
+      active: '/staff/owner',
+      actions: `<a class="btn btn-ghost" href="/staff/export/profit.xlsx">Profit to Excel</a>`,
+      body,
+    }),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * Integrations and the message outbox
+ * ------------------------------------------------------------------------- */
+
+const CONNECTORS = [
+  {
+    key: 'payment',
+    title: 'InstaPay / mobile wallet deposits',
+    state: (db) => (getSetting(db, 'payment.enabled', '0') === '1' ? 'On' : 'Off'),
+    detail: (db) =>
+      `Customers transfer to ${getSetting(db, 'payment.handle', 'not set')} and upload the receipt; staff confirm each one by hand.`,
+    needs: 'Nothing to obtain. To take card payments later you would need a Paymob or Fawry merchant account.',
+  },
+  {
+    key: 'whatsapp',
+    title: 'WhatsApp Business messages',
+    state: (db) => (getSetting(db, 'whatsapp.connected', '0') === '1' ? 'Connected' : 'Not connected'),
+    detail: () =>
+      'Booking confirmations and reminders are written to the message outbox and stay there, marked Not connected, until a business account exists.',
+    needs:
+      'A Meta Business account, a phone number verified for WhatsApp Business, the Cloud API access token, and approval for the message templates you send.',
+  },
+  {
+    key: 'app',
+    title: 'Mobile app',
+    state: () => 'Installable web app',
+    detail: () =>
+      'The site installs to an Android or iPhone home screen and works offline for pages already visited. The JSON API is documented at /staff/api.',
+    needs:
+      'A Google Play developer account ($25 once) and an Apple Developer account ($99 a year) to publish a native build in the stores.',
+  },
+  {
+    key: 'signature',
+    title: 'Certified electronic signature',
+    state: () => 'Not included',
+    detail: () => 'Contracts are printed and signed in person. Nothing in the system pretends to be a certified signature.',
+    needs: 'A provider such as DocuSign, Adobe Acrobat Sign or a local Egyptian certificate authority, with a paid plan.',
+  },
+];
+
+function integrationsPage(ctx) {
+  if (!isStaff(ctx)) return ctx.forbidden();
+  const db = ctx.db;
+  const rows = CONNECTORS.map((connector) => {
+    const state = connector.state(db);
+    const tone = /^(On|Connected|Installable)/.test(state) ? 'pill-good' : 'pill-warn';
+    return `<tr>
+      <td><strong>${h(connector.title)}</strong><br><span class="muted small">${h(connector.detail(db))}</span></td>
+      <td><span class="pill ${tone}">${h(state)}</span></td>
+      <td class="muted small">${h(connector.needs)}</td>
+    </tr>`;
+  }).join('');
+  const settings = db
+    .prepare('SELECT Key, Value FROM Setting ORDER BY Key')
+    .all()
+    .map(
+      (row) =>
+        `<tr><td>${h(SETTING_LABELS[row.Key] || row.Key)}</td><td><code>${h(row.Key)}</code></td><td>${h(row.Value || '(empty)')}</td></tr>`,
+    )
+    .join('');
+  const body = `
+  <div class="card">
+    <h2 class="card-title">What is connected</h2>
+    <div class="table-wrap"><table class="table data">
+      <thead><tr><th>Service</th><th>State</th><th>What it needs</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">Settings</h2>
+    <p class="muted small">These are the values the app reads at run time. Change them on the settings page; no code editing.</p>
+    <div class="table-wrap"><table class="table data">
+      <thead><tr><th>What it does</th><th>Key</th><th>Value</th></tr></thead>
+      <tbody>${settings}</tbody>
+    </table></div>
+    ${isAdmin(ctx) ? '<a class="btn btn-primary" href="/admin/settings">Edit settings</a>' : ''}
+  </div>`;
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Connections',
+      subtitle: 'What is live, what is waiting for an account, and what each one needs.',
+      active: '/staff/integrations',
+      body,
+    }),
+  );
+}
+
+function messagesPage(ctx) {
+  if (!isStaff(ctx)) return ctx.forbidden();
+  const db = ctx.db;
+  const connected = getSetting(db, 'whatsapp.connected', '0') === '1';
+  const rows = db.prepare('SELECT * FROM Outbox ORDER BY OutboxID DESC LIMIT 60').all();
+  const table = rows.length
+    ? `<div class="table-wrap"><table class="table data">
+        <thead><tr><th>To</th><th>Message</th><th>Template</th><th>Status</th><th>Created</th></tr></thead>
+        <tbody>${rows
+          .map(
+            (row) => `<tr>
+          <td>${h(row.ToPhone)}</td>
+          <td class="cell-clip">${h(row.Body)}</td>
+          <td><code>${h(row.Template)}</code></td>
+          <td>${statusPill(row.Status)}</td>
+          <td>${h(fmtDateTime(row.CreatedAt))}</td>
+        </tr>`,
+          )
+          .join('')}</tbody></table></div>`
+    : emptyState('No messages yet', 'Booking confirmations and reminders are written here.');
+  const body = `
+  <div class="card">
+    <p class="muted">${
+      connected
+        ? 'A WhatsApp Business account is marked as connected. Messages queue here for the connector.'
+        : 'No WhatsApp Business account is connected, so nothing is sent. Each message is written here with the exact text it would carry, which is what a connector would send once the account exists.'
+    }</p>
+    ${table}
+  </div>`;
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Message outbox',
+      subtitle: 'Confirmation and reminder messages, and their real delivery state.',
+      active: '/staff/messages',
+      body,
+    }),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * Settings page (admin)
+ * ------------------------------------------------------------------------- */
+
+function settingsPage(ctx, { errors = {}, values = {} } = {}) {
+  if (!isAdmin(ctx)) return ctx.forbidden();
+  const db = ctx.db;
+  const rows = db.prepare('SELECT Key, Value FROM Setting ORDER BY Key').all();
+  const fields = rows
+    .map((row) =>
+      ui.textField({
+        label: SETTING_LABELS[row.Key] || row.Key,
+        name: row.Key,
+        value: values[row.Key] !== undefined ? values[row.Key] : row.Value,
+        error: errors[row.Key],
+        hint: row.Key,
+      }),
+    )
+    .join('');
+  const body = `<form class="card form" method="post" action="/admin/settings">
+    ${csrfField(ctx)}
+    <p class="muted">Every value here is read at run time. The deposit block only appears on car pages when "Accept deposit transfers" is 1.</p>
+    ${fields}
+    <button class="btn btn-primary" type="submit">Save settings</button>
+  </form>`;
+  return ctx.html(ui.staffLayout(ctx, { title: 'Settings', subtitle: 'Names, numbers and switches.', active: '/admin/settings', body }));
+}
+
+function settingsSave(ctx) {
+  if (!isAdmin(ctx)) return ctx.forbidden();
+  const db = ctx.db;
+  const keys = db.prepare('SELECT Key FROM Setting').all().map((row) => row.Key);
+  for (const key of keys) {
+    const value = String((ctx.body && ctx.body[key]) || '').slice(0, 600);
+    setSetting(db, key, value);
+  }
+  ctx.flash('success', 'Settings saved.');
+  return ctx.redirect('/staff/integrations');
+}
+
+/* ---------------------------------------------------------------------------
+ * Routes
+ * ------------------------------------------------------------------------- */
+
+module.exports = function registerCommerce(app) {
+  app.get('/account/deposit/:carId', (ctx) => depositPage(ctx));
+  app.post('/account/deposit/:carId', depositSubmit);
+  app.get('/staff/payments', staffPayments);
+  app.post('/staff/payments/:id', staffPaymentDecision);
+  app.get('/staff/export/:key.:format', exportReport);
+  app.get('/staff/reports/:key/print', reportPrint);
+  app.get('/staff/owner', ownerDashboard);
+  app.get('/staff/integrations', integrationsPage);
+  app.get('/staff/messages', messagesPage);
+  app.get('/admin/settings', (ctx) => settingsPage(ctx));
+  app.post('/admin/settings', settingsSave);
+};
+
+module.exports.getSetting = getSetting;
+module.exports.setSetting = setSetting;
+module.exports.queueMessage = queueMessage;
+module.exports.CONNECTORS = CONNECTORS;

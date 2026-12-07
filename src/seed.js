@@ -1,0 +1,563 @@
+'use strict';
+/**
+ * Demo data.
+ *
+ * Realistic sample content so every screen has something in it on a fresh
+ * install: three branches, staff, customers, a stock of cars, sales spread
+ * over recent months, purchase requests, test drives and service records.
+ * Dates are relative to today, so the demo never looks stale.
+ *
+ * Car statuses are not written by hand: refreshAllCarStatuses() derives them
+ * from the records, exactly like the running application does.
+ */
+const { hashPassword } = require('./auth');
+const { refreshAllCarStatuses } = require('./cars');
+const { expandCatalog } = require('./catalog');
+
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+
+/** A date/time string relative to today: at(-5, 14, 30) = five days ago at 2:30 PM. */
+function at(dayOffset, hour = 10, minute = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + dayOffset);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(hour)}:${pad(minute)}`;
+}
+
+const BRANCHES = [
+  ['Auto Hub Alexandria', '14 El Nasr Street, Smouha, Alexandria', '+20 3 425 7788'],
+  ['Auto Hub Cairo', '22 Abbas El Akkad Street, Nasr City, Cairo', '+20 2 2670 1144'],
+  ['Auto Hub Giza', '5 Mehwar El Sheikh Zayed, Giza', '+20 2 3850 9922'],
+  ['Auto Hub New Cairo', '90th Street, Fifth Settlement, New Cairo', '+20 2 2560 4477'],
+  ['Auto Hub 6th of October', 'Central Axis, 6th of October City, Giza', '+20 2 3836 2211'],
+];
+
+const EMPLOYEES = [
+  // Name, Role, Salary, Phone, BranchID, login email, password
+  ['Mohamed Ibrahem', 'Admin', 45000, '+20 100 111 2233', 1, 'admin@autohub.eg', 'Admin@123'],
+  ['Karim Adel', 'Sales Employee', 18000, '+20 100 222 3344', 1, 'karim@autohub.eg', 'Sales@123'],
+  ['Salma Youssef', 'Sales Employee', 17500, '+20 100 333 4455', 2, 'salma@autohub.eg', 'Sales@123'],
+  ['Youssef Hany', 'Sales Employee', 17000, '+20 100 444 5566', 3, 'youssef@autohub.eg', 'Sales@123'],
+  ['Omar Sherif', 'Sales Employee', 16500, '+20 100 555 6677', 2, 'omar@autohub.eg', 'Sales@123'],
+  ['Nada Fouad', 'Sales Employee', 16800, '+20 100 666 7788', 4, 'nada@autohub.eg', 'Sales@123'],
+  ['Hany Mostafa', 'Sales Employee', 16400, '+20 100 777 8899', 5, 'hany@autohub.eg', 'Sales@123'],
+];
+
+const CUSTOMERS = [
+  // Name, Phone, Email, Password
+  ['Ahmed Samir', '+20 122 345 6789', 'customer@autohub.eg', 'Customer@123'],
+  ['Mona Khaled', '+20 128 771 2345', 'mona.khaled@example.com', 'Customer@123'],
+  ['Hassan Ali', '+20 111 908 4455', 'hassan.ali@example.com', 'Customer@123'],
+  ['Dalia Fathy', '+20 106 552 8899', 'dalia.fathy@example.com', 'Customer@123'],
+  ['Tarek Nabil', '+20 109 330 1122', 'tarek.nabil@example.com', 'Customer@123'],
+  ['Nourhan Adel', '+20 115 664 7788', 'nourhan.adel@example.com', 'Customer@123'],
+];
+
+const CARS = [
+  // Brand, Model, Year, Color, Price, BranchID
+  ['Toyota', 'Corolla', 2024, 'Pearl White', 1150000, 1],
+  ['Toyota', 'Yaris', 2023, 'Silver', 890000, 1],
+  ['Hyundai', 'Elantra', 2024, 'Grey', 1290000, 1],
+  ['Hyundai', 'Tucson', 2024, 'Black', 1850000, 2],
+  ['Kia', 'Sportage', 2024, 'White', 1950000, 2],
+  ['Kia', 'Cerato', 2023, 'Blue', 1050000, 1],
+  ['Nissan', 'Sunny', 2024, 'Silver', 780000, 3],
+  ['Nissan', 'X-Trail', 2023, 'Grey', 2150000, 2],
+  ['MG', '5', 2024, 'Red', 850000, 1],
+  ['MG', 'ZS', 2024, 'White', 980000, 3],
+  ['Chevrolet', 'Optra', 2023, 'Grey', 720000, 3],
+  ['BMW', '320i', 2023, 'Black', 3250000, 2],
+  ['BMW', 'X3', 2024, 'White', 4450000, 2],
+  ['Mercedes-Benz', 'C180', 2023, 'Silver', 3900000, 1],
+  ['Mercedes-Benz', 'GLA 250', 2024, 'Blue', 4100000, 2],
+  ['Skoda', 'Octavia', 2023, 'Grey', 1480000, 3],
+  ['Renault', 'Megane', 2023, 'Blue', 1190000, 1],
+  ['Chery', 'Tiggo 7', 2024, 'Red', 1320000, 3],
+  ['Fiat', 'Tipo', 2022, 'White', 690000, 3],
+  ['Toyota', 'Fortuner', 2023, 'Black', 3150000, 2],
+  ['Hyundai', 'Accent', 2024, 'Silver', 830000, 1],
+  ['Kia', 'Seltos', 2024, 'White', 1420000, 3],
+  ['Nissan', 'Juke', 2023, 'Yellow', 1180000, 2],
+  ['MG', 'HS', 2024, 'Grey', 1380000, 1],
+  ['Toyota', 'Land Cruiser', 2022, 'White', 6800000, 2],
+  ['Chevrolet', 'Captiva', 2023, 'Blue', 1250000, 3],
+];
+
+/**
+ * The specification of each of the cars above, in the same order:
+ * [body type, fuel, transmission, seats, engine cc, power hp, origin].
+ */
+const ORIGINAL_SPECS = [
+  ['Sedan', 'Petrol', 'CVT', 5, 1600, 122, 'Japan'],
+  ['Hatchback', 'Petrol', 'Automatic', 5, 1500, 110, 'Japan'],
+  ['Sedan', 'Petrol', 'CVT', 5, 1600, 128, 'Korea'],
+  ['SUV', 'Petrol', 'Automatic', 5, 1600, 180, 'Korea'],
+  ['SUV', 'Petrol', 'Automatic', 5, 1600, 180, 'Korea'],
+  ['Sedan', 'Petrol', 'CVT', 5, 1600, 128, 'Korea'],
+  ['Sedan', 'Petrol', 'CVT', 5, 1600, 118, 'Egypt'],
+  ['SUV', 'Petrol', 'CVT', 7, 2500, 181, 'Japan'],
+  ['Sedan', 'Petrol', 'CVT', 5, 1500, 112, 'China'],
+  ['SUV', 'Petrol', 'CVT', 5, 1500, 112, 'China'],
+  ['Sedan', 'Petrol', 'Automatic', 5, 1500, 110, 'Egypt'],
+  ['Sedan', 'Petrol', 'Automatic', 5, 2000, 184, 'Germany'],
+  ['SUV', 'Petrol', 'Automatic', 5, 2000, 245, 'Germany'],
+  ['Sedan', 'Petrol', 'Automatic', 5, 1500, 170, 'Germany'],
+  ['SUV', 'Petrol', 'DCT', 5, 2000, 224, 'Germany'],
+  ['Sedan', 'Petrol', 'DCT', 5, 1400, 150, 'Czechia'],
+  ['Hatchback', 'Petrol', 'DCT', 5, 1300, 115, 'Turkey'],
+  ['SUV', 'Petrol', 'DCT', 5, 1500, 147, 'China'],
+  ['Sedan', 'Petrol', 'Automatic', 5, 1600, 110, 'Turkey'],
+  ['SUV', 'Diesel', 'Automatic', 7, 2800, 204, 'Thailand'],
+  ['Sedan', 'Petrol', 'CVT', 5, 1400, 100, 'India'],
+  ['SUV', 'Petrol', 'CVT', 5, 1500, 115, 'India'],
+  ['SUV', 'Petrol', 'DCT', 5, 1000, 117, 'UK'],
+  ['SUV', 'Petrol', 'DCT', 5, 1500, 168, 'China'],
+  ['SUV', 'Petrol', 'Automatic', 7, 4000, 271, 'Japan'],
+  ['SUV', 'Petrol', 'CVT', 7, 1500, 145, 'China'],
+];
+
+/**
+ * One photo per car, in the same order as CARS. The files live in
+ * public/photos/cars and are part of the project.
+ */
+const CAR_PHOTO_FILES = [
+  'car-01-toyota-corolla.jpg',
+  'car-02-toyota-yaris.jpg',
+  'car-03-hyundai-elantra.jpg',
+  'car-04-hyundai-tucson.jpg',
+  'car-05-kia-sportage.jpg',
+  'car-06-kia-cerato.jpg',
+  'car-07-nissan-sunny.jpg',
+  'car-08-nissan-x-trail.jpg',
+  'car-09-mg-5.jpg',
+  'car-10-mg-zs.jpg',
+  'car-11-chevrolet-optra.jpg',
+  'car-12-bmw-320i.jpg',
+  'car-13-bmw-x3.jpg',
+  'car-14-mercedes-benz-c180.jpg',
+  'car-15-mercedes-benz-gla-250.jpg',
+  'car-16-skoda-octavia.jpg',
+  'car-17-renault-megane.jpg',
+  'car-18-chery-tiggo-7.jpg',
+  'car-19-fiat-tipo.jpg',
+  'car-20-toyota-fortuner.jpg',
+  'car-21-hyundai-accent.jpg',
+  'car-22-kia-seltos.jpg',
+  'car-23-nissan-juke.jpg',
+  'car-24-mg-hs.jpg',
+  'car-25-toyota-land-cruiser.jpg',
+  'car-26-chevrolet-captiva.jpg',
+];
+
+const SALES = [
+  // CarID, CustomerID, EmployeeID, dayOffset, hour, Amount, PaymentMethod
+  [1, 1, 2, -120, 11, 1150000, 'Bank Transfer'],
+  [3, 2, 2, -95, 15, 1270000, 'Installments'],
+  [5, 3, 3, -80, 12, 1950000, 'Cash'],
+  [7, 4, 4, -60, 10, 780000, 'Card'],
+  [12, 5, 3, -45, 16, 3200000, 'Bank Transfer'],
+  [14, 1, 2, -30, 13, 3850000, 'Installments'],
+  [16, 6, 4, -20, 11, 1460000, 'Cash'],
+  [20, 2, 5, -12, 17, 3100000, 'Card'],
+  [25, 3, 3, -5, 12, 6700000, 'Bank Transfer'],
+  [22, 6, 4, -2, 14, 1400000, 'Card'],
+  [24, 4, 2, -3, 15, 1350000, 'Card'],
+];
+
+const PURCHASE_REQUESTS = [
+  // CarID, CustomerID, EmployeeID, dayOffset, hour, Amount, PaymentMethod, Status
+  [2, 4, 2, -1, 10, 890000, 'Cash', 'Pending'],
+  [10, 5, 4, -1, 13, 980000, 'Card', 'Pending'],
+  [6, 6, 2, -40, 9, 1050000, 'Cash', 'Cancelled'],
+];
+
+const TEST_DRIVES = [
+  // CarID, CustomerID, dayOffset, hour, Status
+  [4, 2, 2, 11, 'Confirmed'],
+  [21, 3, 3, 16, 'Confirmed'],
+  [6, 1, 4, 12, 'Pending'],
+  [9, 2, -25, 10, 'Completed'],
+  [11, 4, -14, 15, 'Cancelled'],
+  [15, 5, -9, 13, 'Completed'],
+  [22, 6, 6, 17, 'Pending'],
+  [17, 1, 8, 11, 'Pending'],
+  [24, 3, -33, 14, 'Completed'],
+  [26, 4, 10, 10, 'Pending'],
+];
+
+const MAINTENANCE = [
+  // CarID, CustomerID, dayOffset, hour, Description, Cost, Status
+  [12, 5, 3, 9, 'Full periodic service at 40,000 km', 6500, 'Scheduled'],
+  [16, 6, -1, 10, 'Brake pads and discs replacement', 8900, 'In Progress'],
+  [7, 4, 5, 11, 'Air conditioning service and gas refill', 2400, 'Scheduled'],
+  [3, 2, 2, 9, 'Brake fluid change and full inspection', 3100, 'Scheduled'],
+  [1, 1, -100, 9, 'Periodic maintenance at 20,000 km', 4200, 'Completed'],
+  [1, 1, -35, 14, 'Tyre replacement, four tyres', 9800, 'Completed'],
+  [14, 1, -18, 10, 'Software update and full diagnostics', 3600, 'Completed'],
+  [3, 2, -70, 12, 'Oil and filter change', 2100, 'Completed'],
+  [5, 3, -50, 9, 'Periodic maintenance at 15,000 km', 5400, 'Completed'],
+  [20, 2, -9, 15, 'Suspension check and bushings', 7200, 'Completed'],
+  [25, 3, -4, 8, 'Pre-delivery inspection', 1800, 'Completed'],
+  [7, 4, -40, 13, 'Oil change', 1600, 'Completed'],
+  [22, 6, -2, 10, 'First service at 1,000 km', 1200, 'Completed'],
+  [12, 5, -80, 11, 'Wheel alignment and balancing', 2800, 'Completed'],
+];
+
+function seed(db) {
+  const insertBranch = db.prepare('INSERT INTO Branch (Name, Location, Phone) VALUES (?, ?, ?)');
+  const insertEmployee = db.prepare(
+    'INSERT INTO Employee (Name, Role, Salary, Phone, BranchID) VALUES (?, ?, ?, ?, ?)',
+  );
+  const insertStaffAccount = db.prepare('INSERT INTO StaffAccount (EmployeeID, Email, Password) VALUES (?, ?, ?)');
+  const insertCustomer = db.prepare('INSERT INTO Customer (Name, Phone, Email, Password) VALUES (?, ?, ?, ?)');
+  const insertCar = db.prepare(
+    'INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  );
+  const insertSpec = db.prepare(
+    'INSERT INTO CarSpec (CarID, BodyType, Fuel, Transmission, Seats, EngineCC, Power, Origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  );
+  const insertSale = db.prepare(
+    'INSERT INTO Sale (CarID, CustomerID, EmployeeID, SaleDate, Amount, PaymentMethod) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  const insertRequest = db.prepare(
+    `INSERT INTO PurchaseRequest (CarID, CustomerID, EmployeeID, Amount, PaymentMethod, RequestedAt, Status)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const insertTestDrive = db.prepare(
+    'INSERT INTO TestDrive (CarID, CustomerID, DriveDate, Status) VALUES (?, ?, ?, ?)',
+  );
+  const insertMaintenance = db.prepare(
+    'INSERT INTO Maintenance (CarID, CustomerID, ServiceDate, Description, Cost) VALUES (?, ?, ?, ?, ?)',
+  );
+  const insertServiceStatus = db.prepare('INSERT INTO ServiceStatus (MaintenanceID, Status, UpdatedAt) VALUES (?, ?, ?)');
+  const insertTaxInfo = db.prepare(
+    'INSERT INTO BranchTaxInfo (BranchID, TaxRegistrationNumber, CommercialRegister) VALUES (?, ?, ?)',
+  );
+  const insertPhoto = db.prepare(
+    'INSERT INTO CarPhoto (CarID, Url, FileName, Caption, IsPrimary, SortOrder, UploadedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  );
+  const insertLog = db.prepare(
+    'INSERT INTO ActivityLog (ActorType, ActorID, ActorName, Action, Details, CreatedAt) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+
+  db.exec('BEGIN');
+  try {
+    for (const branch of BRANCHES) insertBranch.run(...branch);
+
+    // Egyptian tax registration and commercial register numbers per branch.
+    const TAX_INFO = [
+      [1, '231-455-780', 'CR-118842'],
+      [2, '231-455-781', 'CR-204417'],
+      [3, '231-455-782', 'CR-330915'],
+      [4, '231-455-783', 'CR-441206'],
+      [5, '231-455-784', 'CR-552017'],
+    ];
+    for (const [branchId, taxNumber, registerNumber] of TAX_INFO) {
+      insertTaxInfo.run(branchId, taxNumber, registerNumber);
+    }
+
+    for (const [name, role, salary, phone, branchId, email, password] of EMPLOYEES) {
+      const result = insertEmployee.run(name, role, salary, phone, branchId);
+      insertStaffAccount.run(Number(result.lastInsertRowid), email, hashPassword(password));
+    }
+
+    for (const [name, phone, email, password] of CUSTOMERS) {
+      insertCustomer.run(name, phone, email, hashPassword(password));
+    }
+
+    const carIds = [];
+    for (const [brand, model, year, color, price, branchId] of CARS) {
+      const result = insertCar.run(brand, model, year, color, price, 'Available', branchId);
+      const carId = Number(result.lastInsertRowid);
+      carIds.push(carId);
+      const spec = ORIGINAL_SPECS[carIds.length - 1];
+      if (spec) insertSpec.run(carId, ...spec);
+    }
+
+    // The rest of the catalogue: every brand and model the showroom sells, one
+    // or two physical cars each, spread over the five branches.
+    for (const car of expandCatalog({ branches: BRANCHES.length })) {
+      const result = insertCar.run(car.brand, car.model, car.year, car.color, car.price, 'Available', car.branchId);
+      const carId = Number(result.lastInsertRowid);
+      carIds.push(carId);
+      insertSpec.run(carId, car.body, car.fuel, car.transmission, car.seats, car.engineCc, car.power, car.origin);
+    }
+
+    // One photo per car. The Corolla also gets a rear and an interior shot so the
+    // gallery on the car page has more than one picture to switch between.
+    carIds.forEach((carId, index) => {
+      const file = CAR_PHOTO_FILES[index];
+      if (!file) return;
+      insertPhoto.run(carId, `/assets/photos/cars/${file}`, file, 'Front three-quarter', 1, 0, at(-30, 9));
+    });
+    if (carIds[0]) {
+      insertPhoto.run(carIds[0], '/assets/photos/cars/car-01-toyota-corolla-rear.jpg', 'car-01-toyota-corolla-rear.jpg', 'Rear three-quarter', 0, 1, at(-30, 9));
+      insertPhoto.run(carIds[0], '/assets/photos/cars/car-01-toyota-corolla-interior.jpg', 'car-01-toyota-corolla-interior.jpg', 'Interior', 0, 2, at(-30, 9));
+    }
+
+    for (const [carId, customerId, employeeId, dayOffset, hour, amount, method] of SALES) {
+      const when = at(dayOffset, hour);
+      insertSale.run(carId, customerId, employeeId, when, amount, method);
+      insertLog.run(
+        'employee',
+        employeeId,
+        EMPLOYEES[employeeId - 1][0],
+        'Sale completed',
+        `Car #${carId} for ${CUSTOMERS[customerId - 1][0]} - EGP ${amount.toLocaleString('en-US')}`,
+        when,
+      );
+    }
+
+    for (const [carId, customerId, employeeId, dayOffset, hour, amount, method, status] of PURCHASE_REQUESTS) {
+      insertRequest.run(carId, customerId, employeeId, amount, method, at(dayOffset, hour), status);
+    }
+
+    for (const [carId, customerId, dayOffset, hour, status] of TEST_DRIVES) {
+      insertTestDrive.run(carId, customerId, at(dayOffset, hour), status);
+    }
+
+    for (const [carId, customerId, dayOffset, hour, description, cost, status] of MAINTENANCE) {
+      const when = at(dayOffset, hour);
+      const result = insertMaintenance.run(carId, customerId, when, description, cost);
+      insertServiceStatus.run(Number(result.lastInsertRowid), status, when);
+      if (status === 'Completed') {
+        insertLog.run(
+          'employee',
+          null,
+          'Workshop',
+          'Service completed',
+          `${description} for ${CUSTOMERS[customerId - 1][0]}`,
+          when,
+        );
+      }
+    }
+
+    // ---- Part 3: operations demo data (approved extras) ----
+    const insertSupplier = db.prepare(
+      'INSERT INTO Supplier (Name, ContactPerson, Phone, Email, Address, Category, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    );
+    const SUPPLIERS = [
+      ['Nile Motors Trading', 'Ahmed Fathy', '+20 100 555 1122', 'sales@nilemotors.eg', '12 Industrial Zone, Alexandria', 'Vehicles'],
+      ['Cairo Auto Parts', 'Mona Sabry', '+20 111 222 3344', 'orders@cairoautoparts.eg', '5 Giza Industrial St, Giza', 'Spare parts'],
+      ['Delta Tyres & Lubricants', 'Hossam Adel', '+20 122 777 8899', 'info@deltatyres.eg', '44 El Horreya Rd, Alexandria', 'Tyres and oils'],
+      ['Egyptian Detailing Supplies', 'Nour Hassan', '+20 106 333 4455', 'hello@egdetailing.eg', '9 Smouha, Alexandria', 'Consumables'],
+    ];
+    SUPPLIERS.forEach((supplier, index) => insertSupplier.run(...supplier, at(-90 + index * 5, 9)));
+
+    const insertOrder = db.prepare(
+      'INSERT INTO PurchaseOrder (SupplierID, BranchID, OrderDate, ExpectedDate, Status, TotalAmount, Notes, CreatedBy) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    const insertOrderItem = db.prepare(
+      'INSERT INTO PurchaseOrderItem (PurchaseOrderID, Description, Quantity, UnitCost) VALUES (?, ?, ?, ?)',
+    );
+    const ORDERS = [
+      [1, 1, -20, -5, 'Received', 'Two Corollas for the Alexandria showroom', [['Toyota Corolla 2024 - Pearl White', 2, 900000], ['Toyota Yaris 2024 - Silver', 1, 620000]]],
+      [3, 2, -10, 3, 'Ordered', 'Tyre and oil stock for the Cairo workshop', [['Tyre set 205/55 R16', 20, 2400], ['Engine oil 5W-30, 4 litres', 24, 950]]],
+      [2, 1, -3, 10, 'Ordered', 'Brake pads for the Alexandria workshop', [['Brake pads, front axle', 10, 1450]]],
+    ];
+    for (const [supplierId, branchId, orderOffset, expectedOffset, status, notes, items] of ORDERS) {
+      const total = items.reduce((sum, [, quantity, unitCost]) => sum + quantity * unitCost, 0);
+      const result = insertOrder.run(
+        supplierId,
+        branchId,
+        at(orderOffset, 10).slice(0, 10),
+        at(expectedOffset, 10).slice(0, 10),
+        status,
+        total,
+        notes,
+        EMPLOYEES.length ? 1 : null,
+      );
+      const orderId = Number(result.lastInsertRowid);
+      for (const [description, quantity, unitCost] of items) {
+        insertOrderItem.run(orderId, description, quantity, unitCost);
+      }
+    }
+
+    // Insurance and licence dates: one expired, one expiring soon, the rest fine.
+    const insertCompliance = db.prepare(
+      'INSERT INTO CarCompliance (CarID, InsuranceProvider, PolicyNumber, InsuranceExpiry, LicenceExpiry) VALUES (?, ?, ?, ?, ?)',
+    );
+    const COMPLIANCE = [
+      ['Misr Insurance', 'MI-2026-0451', '2026-12-20', '2027-01-10'],
+      ['Misr Insurance', 'MI-2025-0987', '2026-11-15', '2026-12-02'],
+      ['GIG Egypt', 'GIG-2026-3310', '2027-05-30', '2027-03-31'],
+    ];
+    carIds.forEach((carId, index) => {
+      const [provider, policy, insuranceExpiry, licenceExpiry] =
+        COMPLIANCE[index] || ['AXA Egypt', `AXA-2026-${4100 + index}`, '2027-08-31', '2027-06-30'];
+      insertCompliance.run(carId, provider, policy, insuranceExpiry, licenceExpiry);
+    });
+
+    // Two price changes, so the history page has something real to show.
+    const insertPrice = db.prepare(
+      'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    if (carIds[2]) insertPrice.run(carIds[2], 780000, 820000, 'Model year update', 1, at(-45, 11));
+    if (carIds[4]) insertPrice.run(carIds[4], 1250000, 1199000, 'Showroom promotion', 1, at(-12, 15));
+
+    // A sale that was cancelled before delivery, kept as a record.
+    db.prepare(
+      'INSERT INTO SaleCancellation (CarID, CustomerID, EmployeeID, SaleDate, Amount, Reason, Note, CancelledBy, CancelledAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      carIds[8] || carIds[0],
+      2,
+      1,
+      at(-60, 12).slice(0, 10),
+      950000,
+      'Finance not approved',
+      'The bank declined the instalment plan, so the customer withdrew.',
+      1,
+      at(-58, 10),
+    );
+
+    // When each car arrived and what it cost the showroom. Both are supporting
+    // data (the diagram's Car table keeps only its own attributes) and they are
+    // what the profit and dead-stock reports are calculated from.
+    db.prepare(
+      `INSERT INTO CarIntake (CarID, ArrivedAt, Cost)
+       SELECT CarID,
+              datetime('now', '-' || (5 + (CarID * 37) % 200) || ' days'),
+              ROUND(Price * 0.88, 0)
+       FROM Car`,
+    ).run();
+
+    /* ------------------- the 25 additions: demo rows ---------------------- */
+
+    // Branch pages: address, opening hours, map link, brand colour per branch.
+    const BRANCH_DETAILS = [
+      ['cairo', 'The original showroom, ten minutes from the ring road.', '09:00', '21:00', '14:00', 30.0459, 31.2354, '#1f4ea8'],
+      ['giza', 'Our biggest yard: new cars, trade-ins and the service centre.', '09:00', '22:00', '14:00', 29.9765, 31.1300, '#8a1c2b'],
+      ['alexandria', 'On the Corniche, with covered parking for test drives.', '10:00', '21:00', '15:00', 31.2001, 29.9187, '#0a6b4f'],
+      ['new-cairo', 'Delivery centre for east Cairo and the new cities.', '09:00', '20:00', '14:00', 30.0300, 31.4700, '#6a4a2f'],
+      ['6-october', 'West Cairo hub with the parts warehouse behind it.', '09:00', '20:00', '14:00', 29.9285, 30.9188, '#2b3a4a'],
+    ];
+    const insertBranchDetail = db.prepare(
+      `INSERT INTO BranchDetail (BranchID, Slug, Tagline, OpensAt, ClosesAt, FridayOpensAt, Latitude, Longitude, MapUrl, AccentColor, IsPublic)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+    );
+    BRANCH_DETAILS.forEach(([slug, tagline, opens, closes, friday, lat, lon, color], index) => {
+      const mapUrl = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`;
+      insertBranchDetail.run(index + 1, slug, tagline, opens, closes, friday, lat, lon, mapUrl, color);
+    });
+
+    // Configuration the owner edits in Settings. Nothing secret is seeded: the
+    // payment handle and the site address are values, not keys.
+    const SETTINGS = [
+      ['site.name', 'Auto Hub', 'The name on every page and document.'],
+      ['site.publicUrl', 'http://localhost:3000', 'The address customers use. Set this when the site goes live.'],
+      ['payment.enabled', '1', 'Accept deposit transfers to the receiving number below.'],
+      ['payment.handle', '01223291624', 'The InstaPay address / wallet number a customer transfers the deposit to.'],
+      ['payment.bankName', '', 'Optional: the bank name shown next to the transfer instructions.'],
+      ['whatsapp.connected', '0', 'Set to 1 only after a WhatsApp Business account is connected.'],
+      ['whatsapp.businessNumber', '201223291624', 'The number messages would be sent from.'],
+      ['signature.provider', 'local', 'local = the drawn signature we ship; a certified provider would replace it.'],
+      ['app.version', '2.0', 'Shown in the footer and in the API response headers.'],
+    ];
+    const insertSetting = db.prepare('INSERT INTO Setting (Key, Value, UpdatedAt) VALUES (?, ?, ?)');
+    for (const [key, value] of SETTINGS) insertSetting.run(key, value, at(-40, 9));
+
+    // A short walk-around video on the first few cars.
+    const insertVideo = db.prepare('INSERT INTO CarVideo (CarID, Title, Url, AddedAt) VALUES (?, ?, ?, ?)');
+    const VIDEOS = [
+      ['Walk-around: exterior and interior', 'https://www.youtube.com/results?search_query=toyota+corolla+2026+review'],
+      ['Cold start and engine bay', 'https://www.youtube.com/results?search_query=toyota+corolla+2026+engine'],
+    ];
+    carIds.slice(0, 3).forEach((carId, index) => {
+      const [title, url] = VIDEOS[index % VIDEOS.length];
+      insertVideo.run(carId, title, url, at(-20, 12));
+    });
+
+    // Customer requests of each kind, so the staff screens have something real.
+    const insertStockAlert = db.prepare(
+      'INSERT INTO StockAlert (CustomerID, Name, Phone, Brand, Model, BodyType, BranchID, CreatedAt, Status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    insertStockAlert.run(2, 'Mona Adel', '01001234567', 'Chery', 'Tiggo 9', 'SUV', 3, at(-6, 11), 'Waiting');
+    insertStockAlert.run(null, 'Hassan Kamal', '01122334455', 'Toyota', 'Land Cruiser', 'SUV', 1, at(-3, 16), 'Waiting');
+
+    const insertPriceAlert = db.prepare(
+      'INSERT INTO PriceAlert (CustomerID, CarID, Phone, TargetPrice, CreatedAt, Status) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    if (carIds[3]) insertPriceAlert.run(2, carIds[3], '01001234567', 1100000, at(-9, 13), 'Watching');
+
+    const insertImport = db.prepare(
+      'INSERT INTO ImportRequest (CustomerID, Name, Phone, Brand, Model, ModelYear, Budget, Notes, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    insertImport.run(2, 'Mona Adel', '01001234567', 'Volkswagen', 'Golf GTI', 2026, 2200000, 'Manual gearbox preferred, white or red.', 'New', at(-5, 10));
+    insertImport.run(null, 'Sherif Nabil', '01233445566', 'Ford', 'F-150', 2025, 5000000, 'Import from the Gulf if possible.', 'Quoted', at(-11, 14));
+
+    const insertTradeIn = db.prepare(
+      'INSERT INTO TradeIn (CustomerID, Name, Phone, Brand, Model, ModelYear, Mileage, Condition, OfferLow, OfferHigh, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    insertTradeIn.run(2, 'Mona Adel', '01001234567', 'Hyundai', 'Elantra', 2019, 96000, 'Good', 480000, 545000, 'Inspected', at(-8, 12));
+    insertTradeIn.run(null, 'Nour Salem', '01555667788', 'Kia', 'Cerato', 2017, 148000, 'Fair', 330000, 395000, 'Estimated', at(-2, 15));
+
+    const insertFinance = db.prepare(
+      'INSERT INTO FinanceApplication (CustomerID, CarID, Name, Phone, DownPayment, Months, MonthlyIncome, Employer, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    insertFinance.run(2, carIds[4] || carIds[0], 'Mona Adel', '01001234567', 300000, 48, 24000, 'Cairo University', 'Submitted', at(-4, 11));
+
+    // A deposit transfer waiting for the staff to check the receipt.
+    const pendingRequest = insertRequest.run(
+      carIds[9] || carIds[0],
+      3,
+      2,
+      900000,
+      'Bank Transfer',
+      at(-2, 10),
+      'Pending',
+    );
+    db.prepare(
+      'INSERT INTO Payment (PurchaseRequestID, CustomerID, Method, Amount, Reference, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(Number(pendingRequest.lastInsertRowid), 3, 'InstaPay', 50000, 'IP-88214', 'Awaiting review', at(-2, 11));
+
+    // One chat the bot answered and one that was handed to a person.
+    const insertThread = db.prepare(
+      'INSERT INTO ChatThread (CustomerID, GuestKey, Name, Phone, Status, CreatedAt, UpdatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    );
+    const threadOne = Number(
+      insertThread.run(2, null, 'Mona Adel', '01001234567', 'Answered', at(-1, 20), at(-1, 20)).lastInsertRowid,
+    );
+    const threadTwo = Number(
+      insertThread.run(null, 'guest-demo-1', 'Visitor', null, 'Waiting for staff', at(0, 9), at(0, 9)).lastInsertRowid,
+    );
+    const insertChat = db.prepare(
+      'INSERT INTO ChatMessage (ThreadID, Author, Body, CreatedAt) VALUES (?, ?, ?, ?)',
+    );
+    insertChat.run(threadOne, 'Customer', 'عايز أعرف قسط تيجو 8 على 5 سنين', at(-1, 20));
+    insertChat.run(threadOne, 'Bot', 'على 5 سنين بمقدم 20% القسط التقريبي حوالي 18,400 جنيه في الشهر. تحب أحوّلك لموظف يراجع الأرقام معاك؟', at(-1, 20));
+    insertChat.run(threadOne, 'Customer', 'لأ شكراً، كفاية كده', at(-1, 21));
+    insertChat.run(threadTwo, 'Customer', 'Is the Tiggo 8 available in Alexandria?', at(0, 9));
+
+    // A notice of the kind the desk raises on its own: a transfer waiting.
+    db.prepare(
+      'INSERT INTO Notification (Kind, Title, Body, Link, CreatedAt) VALUES (?, ?, ?, ?, ?)',
+    ).run('payment', 'Deposit waiting for review', 'A customer sent an InstaPay receipt. Confirm it on the deposit transfers page.', '/staff/payments', at(-1, 8));
+
+    // The message a booking confirmation would have sent, recorded as not
+    // connected because no WhatsApp Business account exists yet.
+    db.prepare(
+      'INSERT INTO Outbox (Channel, ToPhone, Template, Body, RelatedType, RelatedID, Status, CreatedAt, Note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      'WhatsApp',
+      '201001234567',
+      'test_drive_confirmed',
+      'Auto Hub: your test drive is confirmed for Saturday 11:30 am at the Cairo branch.',
+      'TestDrive',
+      1,
+      'Not connected',
+      at(-1, 9),
+      'No WhatsApp Business account connected yet.',
+    );
+
+    // Derive every car status from the records above.
+    refreshAllCarStatuses(db);
+
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+module.exports = { seed, at };

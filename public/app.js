@@ -1,0 +1,108 @@
+/* Small progressive enhancements. The site works without JavaScript. */
+document.addEventListener('click', function (event) {
+  var toggle = event.target.closest('[data-menu-toggle]');
+  if (toggle) {
+    document.body.classList.toggle('menu-open');
+  }
+
+  // Car page gallery: a thumbnail swaps the main picture.
+  var thumb = event.target.closest('[data-gallery-src]');
+  if (thumb) {
+    var gallery = thumb.closest('[data-gallery]');
+    var main = gallery && gallery.querySelector('[data-gallery-main]');
+    if (main) {
+      main.src = thumb.getAttribute('data-gallery-src');
+      main.alt = thumb.getAttribute('data-gallery-alt') || main.alt;
+      var thumbs = gallery.querySelectorAll('[data-gallery-src]');
+      for (var i = 0; i < thumbs.length; i += 1) {
+        thumbs[i].classList.toggle('is-active', thumbs[i] === thumb);
+      }
+    }
+  }
+});
+
+/* Instalment calculator on the car page: an annuity estimate, no dependencies. */
+function updateInstalment(box) {
+  var price = Number(box.getAttribute('data-price')) || 0;
+  var down = Number(box.querySelector('[data-down]').value);
+  var years = Number(box.querySelector('[data-years]').value);
+  var rate = 0.215 / 12;
+  var months = years * 12;
+  var financed = price * (1 - down / 100);
+  var monthly = rate > 0 ? (financed * rate) / (1 - Math.pow(1 + rate, -months)) : financed / months;
+  box.querySelector('[data-down-out]').textContent = down + '%';
+  box.querySelector('[data-years-out]').textContent = String(years);
+  box.querySelector('[data-monthly]').textContent =
+    'EGP ' + Math.round(monthly).toLocaleString('en-US') + ' / month';
+}
+
+document.addEventListener('input', function (event) {
+  var range = event.target.closest('[data-down], [data-years]');
+  if (range) updateInstalment(range.closest('[data-instalment]'));
+});
+
+document.querySelectorAll('[data-instalment]').forEach(updateInstalment);
+
+/* ------------------------------------------------------------------ PWA
+ * The app installs on a phone: the manifest is in the page head, and this
+ * registers the service worker that keeps the design system and the offline
+ * page available when the network is not.
+ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {
+      /* an install that fails is not a reason to break the page */
+    });
+  });
+}
+
+/* ---------------------------------------------------------------------------
+ * Lazy loading on the catalogue.
+ *
+ * The grid arrives with the first page; when the customer asks for more, the
+ * next page is fetched, its cards are appended and the address bar follows, so
+ * the list keeps growing instead of the page jumping. With JavaScript off the
+ * Previous / Next links still work.
+ * ------------------------------------------------------------------------- */
+(function lazyCars() {
+  var grid = document.querySelector('.car-grid');
+  var pager = document.querySelector('.pagination');
+  if (!grid || !pager) return;
+  var links = pager.querySelectorAll('a.page-btn');
+  var next = links.length ? links[links.length - 1] : null;
+  if (!next || next.classList.contains('is-disabled')) return;
+  var button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-ghost load-more';
+  button.textContent = 'Load more cars';
+  pager.parentNode.insertBefore(button, pager);
+  button.addEventListener('click', function () {
+    button.disabled = true;
+    button.textContent = 'Loading...';
+    fetch(next.href)
+      .then(function (response) { return response.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var cards = doc.querySelectorAll('.car-grid .car-card');
+        var fragment = document.createDocumentFragment();
+        for (var i = 0; i < cards.length; i += 1) {
+          fragment.appendChild(document.importNode(cards[i], true));
+        }
+        grid.appendChild(fragment);
+        var fresh = doc.querySelectorAll('.pagination a.page-btn');
+        var freshNext = fresh.length ? fresh[fresh.length - 1] : null;
+        if (freshNext && !freshNext.classList.contains('is-disabled')) {
+          next.href = freshNext.href;
+          button.disabled = false;
+          button.textContent = 'Load more cars';
+        } else {
+          button.remove();
+        }
+        window.history.replaceState(null, '', next.href);
+      })
+      .catch(function () {
+        button.disabled = false;
+        button.textContent = 'Load more cars';
+      });
+  });
+})();

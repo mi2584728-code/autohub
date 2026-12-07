@@ -1,0 +1,146 @@
+'use strict';
+/**
+ * Authentication and role based access control (RBAC).
+ *
+ * Passwords are never stored in clear text: each one is hashed with scrypt and
+ * a random salt, and checked with a constant time comparison.
+ */
+const crypto = require('node:crypto');
+
+const ROLES = {
+  ADMIN: 'admin',
+  EMPLOYEE: 'employee',
+  CUSTOMER: 'customer',
+};
+
+/** scrypt$<salt>$<hash> */
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `scrypt$${salt}$${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const parts = String(stored || '').split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, expectedHex] = parts;
+  const expected = Buffer.from(expectedHex, 'hex');
+  const candidate = crypto.scryptSync(String(password), salt, 64);
+  if (expected.length !== candidate.length) return false;
+  return crypto.timingSafeEqual(expected, candidate);
+}
+
+/** The Employee.Role column holds 'Admin' or 'Sales Employee'. */
+function roleFromEmployee(employee) {
+  return employee.Role === 'Admin' ? ROLES.ADMIN : ROLES.EMPLOYEE;
+}
+
+function loadUser(db, session) {
+  if (!session.userId) return null;
+  if (session.role === ROLES.CUSTOMER) {
+    const row = db.prepare('SELECT * FROM Customer WHERE CustomerID = ?').get(session.userId);
+    if (!row) return null;
+    return {
+      id: row.CustomerID,
+      role: ROLES.CUSTOMER,
+      name: row.Name,
+      email: row.Email,
+      phone: row.Phone,
+      branchId: null,
+    };
+  }
+  const row = db
+    .prepare(
+      `SELECT e.*, sa.Email AS LoginEmail FROM Employee e
+       JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID
+       WHERE e.EmployeeID = ?`,
+    )
+    .get(session.userId);
+  if (!row) return null;
+  return {
+    id: row.EmployeeID,
+    role: roleFromEmployee(row),
+    name: row.Name,
+    email: row.LoginEmail,
+    phone: row.Phone,
+    jobRole: row.Role,
+    branchId: row.BranchID,
+    salary: row.Salary,
+  };
+}
+
+/**
+ * Finds the account behind an email address. Customers keep their password in
+ * Customer (as the diagram shows); staff credentials live in StaffAccount.
+ */
+function findLoginAccount(db, email) {
+  const staff = db
+    .prepare(
+      `SELECT e.*, sa.Email AS LoginEmail, sa.Password AS LoginPassword
+       FROM StaffAccount sa JOIN Employee e ON e.EmployeeID = sa.EmployeeID
+       WHERE lower(sa.Email) = ?`,
+    )
+    .get(email);
+  if (staff) {
+    return {
+      kind: 'employee',
+      id: staff.EmployeeID,
+      name: staff.Name,
+      email: staff.LoginEmail,
+      password: staff.LoginPassword,
+      role: roleFromEmployee(staff),
+      employee: staff,
+    };
+  }
+  const customer = db.prepare('SELECT * FROM Customer WHERE lower(Email) = ?').get(email);
+  if (customer) {
+    return {
+      kind: 'customer',
+      id: customer.CustomerID,
+      name: customer.Name,
+      email: customer.Email,
+      password: customer.Password,
+      role: ROLES.CUSTOMER,
+      customer,
+    };
+  }
+  return null;
+}
+
+function startSession(session, user) {
+  session.userId = user.id;
+  session.role = user.role;
+}
+
+/** Wrap a handler so it only runs for the given roles. */
+function guard(...roles) {
+  return (handler) => (ctx) => {
+    if (!ctx.user) {
+      ctx.flash('error', 'Please log in to continue.');
+      const next = ctx.path === '/' ? '' : `?next=${encodeURIComponent(ctx.path)}`;
+      return ctx.redirect(`/login${next}`);
+    }
+    if (!roles.includes(ctx.user.role)) {
+      return ctx.forbidden();
+    }
+    return handler(ctx);
+  };
+}
+
+const requireCustomer = guard(ROLES.CUSTOMER);
+const requireStaff = guard(ROLES.ADMIN, ROLES.EMPLOYEE);
+const requireAdmin = guard(ROLES.ADMIN);
+
+module.exports = {
+  ROLES,
+  hashPassword,
+  verifyPassword,
+  roleFromEmployee,
+  loadUser,
+  findLoginAccount,
+  startSession,
+  guard,
+  requireCustomer,
+  requireStaff,
+  requireAdmin,
+};

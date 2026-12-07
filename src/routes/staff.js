@@ -1,0 +1,1597 @@
+'use strict';
+/**
+ * Staff area: dashboard, cars, test drives, sales, maintenance, inventory and
+ * management reports.
+ *
+ * Access control: an Admin sees every branch, a Sales Employee only the branch
+ * they belong to (scopeBranch returns their BranchID).
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { Form } = require('../validate');
+const ui = require('../ui');
+const { h, money, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField } = ui;
+const { requireStaff } = require('../auth');
+const { refreshCarStatus, nowString } = require('../cars');
+const { logUserActivity } = require('../activity');
+const documents = require('../documents');
+const growth = require('./growth');
+const photos = require('../photos');
+const charts = require('../charts');
+
+const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
+const CAR_STATUSES = ['Available', 'Reserved', 'Sold', 'In Maintenance'];
+
+/** null = every branch (admin), otherwise the employee's branch. */
+function scopeBranch(ctx) {
+  return ctx.user.role === 'admin' ? null : ctx.user.branchId;
+}
+
+function branches(db) {
+  return db.prepare('SELECT * FROM Branch ORDER BY Name').all();
+}
+
+function customers(db) {
+  return db.prepare('SELECT CustomerID, Name, Email FROM Customer ORDER BY Name').all();
+}
+
+function firstErrors(errors) {
+  return Object.values(errors).join(' ');
+}
+
+function findCarInScope(ctx, carId) {
+  const branchId = scopeBranch(ctx);
+  const car = ctx.db.prepare('SELECT * FROM Car WHERE CarID = ?').get(carId);
+  if (!car) return null;
+  if (branchId && car.BranchID !== branchId) return null;
+  return car;
+}
+
+/* ---------------------------------------------------------------------------
+ * Dashboard
+ * ------------------------------------------------------------------------- */
+
+function dashboard(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const scope = branchId ? ' AND c.BranchID = ?' : '';
+  const params = branchId ? [branchId] : [];
+  const monthStart = `${nowString().slice(0, 7)}-01 00:00`;
+
+  const countCars = (status) =>
+    db.prepare(`SELECT COUNT(*) AS n FROM Car c WHERE c.Status = ?${scope}`).get(status, ...params).n;
+
+  const salesThisMonth = db
+    .prepare(
+      `SELECT COUNT(*) AS n, COALESCE(SUM(s.Amount), 0) AS total
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       WHERE s.SaleDate >= ?${scope}`,
+    )
+    .get(monthStart, ...params);
+
+  const pendingRequests = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM PurchaseRequest r JOIN Car c ON c.CarID = r.CarID
+       WHERE r.Status = 'Pending'${scope}`,
+    )
+    .get(...params).n;
+
+  const pendingDrives = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM TestDrive t JOIN Car c ON c.CarID = t.CarID
+       WHERE t.Status = 'Pending'${scope}`,
+    )
+    .get(...params).n;
+
+  const openServices = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM Maintenance m
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       WHERE COALESCE(s.Status, 'Scheduled') IN ('Scheduled', 'In Progress')${scope}`,
+    )
+    .get(...params).n;
+
+  const upcomingDrives = db
+    .prepare(
+      `SELECT t.*, c.Brand, c.Model, cu.Name AS CustomerName, b.Name AS BranchName
+       FROM TestDrive t
+       JOIN Car c ON c.CarID = t.CarID
+       JOIN Customer cu ON cu.CustomerID = t.CustomerID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE t.Status IN ('Pending', 'Confirmed')${scope}
+       ORDER BY t.DriveDate LIMIT 6`,
+    )
+    .all(...params);
+
+  const recentSales = db
+    .prepare(
+      `SELECT s.*, c.Brand, c.Model, cu.Name AS CustomerName, e.Name AS EmployeeName
+       FROM Sale s
+       JOIN Car c ON c.CarID = s.CarID
+       JOIN Customer cu ON cu.CustomerID = s.CustomerID
+       JOIN Employee e ON e.EmployeeID = s.EmployeeID
+       WHERE 1 = 1${scope}
+       ORDER BY s.SaleDate DESC LIMIT 6`,
+    )
+    .all(...params);
+
+  const openJobs = db
+    .prepare(
+      `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus, c.Brand, c.Model, cu.Name AS CustomerName
+       FROM Maintenance m
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       JOIN Customer cu ON cu.CustomerID = m.CustomerID
+       WHERE COALESCE(s.Status, 'Scheduled') IN ('Scheduled', 'In Progress')${scope}
+       ORDER BY m.ServiceDate LIMIT 6`,
+    )
+    .all(...params);
+
+
+  /* -------------------------------------------------------------------------
+   * Chart data for the dashboard. Each chart is a list of { label, value }.
+   * ---------------------------------------------------------------------- */
+  const monthsAgo = (back) => {
+    const date = new Date();
+    date.setMonth(date.getMonth() - back, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const branchFilter = branchId ? 'WHERE b.BranchID = ?' : '';
+
+  const salesByBranch = db
+    .prepare(
+      `SELECT b.Name AS label, COUNT(s.SaleID) AS value
+       FROM Branch b
+       LEFT JOIN Car c ON c.BranchID = b.BranchID
+       LEFT JOIN Sale s ON s.CarID = c.CarID
+       ${branchFilter}
+       GROUP BY b.BranchID ORDER BY value DESC`,
+    )
+    .all(...params);
+
+  const salesByMonth = db
+    .prepare(
+      `SELECT substr(s.SaleDate, 1, 7) AS label, COUNT(*) AS value
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       WHERE s.SaleDate >= ?${scope}
+       GROUP BY label ORDER BY label`,
+    )
+    .all(`${monthsAgo(5)}-01 00:00`, ...params);
+
+  const topModels = db
+    .prepare(
+      `SELECT c.Brand AS brand, c.Model AS model, COUNT(*) AS value
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       WHERE 1 = 1${scope}
+       GROUP BY c.Brand, c.Model ORDER BY value DESC LIMIT 5`,
+    )
+    .all(...params)
+    .map((row) => ({ label: `${row.brand} ${row.model}`, value: row.value }));
+
+  const maintByBranch = db
+    .prepare(
+      `SELECT b.Name AS label, COALESCE(SUM(m.Cost), 0) AS value
+       FROM Branch b
+       LEFT JOIN Car c ON c.BranchID = b.BranchID
+       LEFT JOIN Maintenance m ON m.CarID = c.CarID
+       ${branchFilter}
+       GROUP BY b.BranchID ORDER BY value DESC`,
+    )
+    .all(...params);
+
+  const maintByMonth = db
+    .prepare(
+      `SELECT substr(m.ServiceDate, 1, 7) AS label, COALESCE(SUM(m.Cost), 0) AS value
+       FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       WHERE m.ServiceDate >= ?${scope}
+       GROUP BY label ORDER BY label`,
+    )
+    .all(`${monthsAgo(5)}-01 00:00`, ...params);
+
+  const chartOne = branchId
+    ? { title: 'Sales by month', rows: salesByMonth }
+    : { title: 'Sales by branch', rows: salesByBranch };
+  const chartThree = branchId
+    ? { title: 'Maintenance cost by month', rows: maintByMonth }
+    : { title: 'Maintenance cost by branch', rows: maintByBranch };
+
+  const driveRows = upcomingDrives.length
+    ? upcomingDrives
+        .map(
+          (row) => `<tr>
+            <td>${h(fmtDateTime(row.DriveDate))}</td>
+            <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${h(row.BranchName)}</div></td>
+            <td>${h(row.CustomerName)}</td>
+            <td>${statusPill(row.Status)}</td>
+          </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="4" class="muted">No test drives booked.</td></tr>`;
+
+  const saleRows = recentSales.length
+    ? recentSales
+        .map(
+          (row) => `<tr>
+            <td>${h(fmtDateTime(row.SaleDate))}</td>
+            <td><strong>${h(row.Brand)} ${h(row.Model)}</strong></td>
+            <td>${h(row.CustomerName)}</td>
+            <td>${h(row.EmployeeName)}</td>
+            <td class="num">${money(row.Amount)}</td>
+          </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="5" class="muted">No sales recorded yet.</td></tr>`;
+
+  const jobRows = openJobs.length
+    ? openJobs
+        .map(
+          (row) => `<tr>
+            <td>${h(fmtDateTime(row.ServiceDate))}</td>
+            <td><strong>${h(row.Brand)} ${h(row.Model)}</strong></td>
+            <td>${h(row.CustomerName)}</td>
+            <td>${statusPill(row.ServiceStatus)}</td>
+          </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="4" class="muted">No open service jobs.</td></tr>`;
+
+  const notices = growth.notifications(db, branchId);
+  const commission = ctx.user.role === 'employee' ? growth.commissionSummary(db, ctx.user.id) : null;
+
+  const body = `
+  <div class="stat-row">
+    <div class="stat"><span class="stat-label">Available</span><strong>${countCars('Available')}</strong><span class="muted small">cars in stock</span></div>
+    <div class="stat"><span class="stat-label">Reserved</span><strong>${countCars('Reserved')}</strong><span class="muted small">held for a customer</span></div>
+    <div class="stat"><span class="stat-label">In maintenance</span><strong>${countCars('In Maintenance')}</strong><span class="muted small">in the workshop</span></div>
+    <div class="stat"><span class="stat-label">Sold this month</span><strong>${salesThisMonth.n}</strong><span class="muted small">${money(salesThisMonth.total)}</span></div>
+    <div class="stat"><span class="stat-label">Purchase requests</span><strong>${pendingRequests}</strong><span class="muted small">waiting for confirmation</span></div>
+    <div class="stat"><span class="stat-label">Test drives to confirm</span><strong>${pendingDrives}</strong><span class="muted small">waiting for a slot</span></div>
+  </div>
+
+  ${notices.length ? `<section class="card">
+    <h2>Needs attention</h2>
+    <ul class="notice-list">
+      ${notices.map((notice) => `<li><a class="notice notice-${notice.tone}" href="${h(notice.href)}">${h(notice.text)}</a></li>`).join('')}
+    </ul>
+  </section>` : ''}
+
+  ${commission ? `<section class="card">
+    <h2>Your month</h2>
+    <div class="stat-row">
+      <div class="stat"><span class="stat-label">Sales this month</span><strong>${commission.sales}</strong><span class="muted small">${money(commission.total)} in total</span></div>
+      <div class="stat"><span class="stat-label">Commission so far</span><strong>${money(commission.commission)}</strong><span class="muted small">${(growth.COMMISSION_RATE * 100).toFixed(1)}% of what you sold</span></div>
+    </div>
+  </section>` : ''}
+
+  <div class="chart-row">
+    <div class="card chart-card">
+      <div class="card-head"><h2>${chartOne.title}</h2></div>
+      ${charts.barChart(chartOne.rows)}
+    </div>
+    <div class="card chart-card">
+      <div class="card-head"><h2>Top models</h2></div>
+      ${charts.donutChart(topModels)}
+    </div>
+    <div class="card chart-card">
+      <div class="card-head"><h2>${chartThree.title}</h2></div>
+      ${charts.barChart(chartThree.rows, { format: (value) => (value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)) })}
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head"><h2>Upcoming test drives</h2><a class="link" href="/staff/test-drives">Open</a></div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>When</th><th>Car</th><th>Customer</th><th>Status</th></tr></thead><tbody>${driveRows}</tbody></table></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Open service jobs</h2><a class="link" href="/staff/maintenance">Open</a></div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>When</th><th>Car</th><th>Customer</th><th>Status</th></tr></thead><tbody>${jobRows}</tbody></table></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Recent sales</h2><a class="link" href="/staff/sales">Open</a></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th>Car</th><th>Customer</th><th>Sold by</th><th class="num">Amount</th></tr></thead><tbody>${saleRows}</tbody></table></div>
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Dashboard',
+      subtitle: branchId ? 'Your branch at a glance' : 'All branches at a glance',
+      body,
+      active: '/staff',
+      actions: `<a class="btn btn-primary" href="/staff/sales/new">${icon('plus')} Record a sale</a>
+                <a class="btn btn-ghost" href="/staff/cars/new">Add a car</a>`,
+    }),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * Cars
+ * ------------------------------------------------------------------------- */
+
+function carList(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
+  const search = typeof ctx.query.q === 'string' ? ctx.query.q.slice(0, 60) : '';
+
+  let sql = `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE 1 = 1`;
+  const params = [];
+  if (branchId) {
+    sql += ' AND c.BranchID = ?';
+    params.push(branchId);
+  }
+  if (status) {
+    sql += ' AND c.Status = ?';
+    params.push(status);
+  }
+  if (search) {
+    sql += ' AND (c.Brand LIKE ? OR c.Model LIKE ?)';
+    params.push(`%${search}%`, `%${search}%`);
+  }
+  sql += ' ORDER BY c.CarID DESC';
+  const cars = db.prepare(sql).all(...params);
+  photos.attachPhotos(db, cars);
+
+  const rows = cars.length
+    ? cars
+        .map(
+          (car) => `<tr>
+            <td class="thumb-cell">${carArt(car, 'thumb')}</td>
+            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
+            <td>${h(car.Year)}</td>
+            <td>${h(car.Color)}</td>
+            <td class="num">${money(car.Price)}</td>
+            <td>${statusPill(car.Status)}</td>
+            <td>${h(car.BranchName)}</td>
+            <td class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/edit">Edit</a>
+              <form method="post" action="/staff/cars/${car.CarID}/delete" class="inline" onsubmit="return confirm('Delete this car?');">
+                ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="8" class="muted">No cars match.</td></tr>`;
+
+  const body = `
+  <form class="toolbar" method="get" action="/staff/cars">
+    <input class="input" type="search" name="q" value="${h(search)}" placeholder="Search brand or model">
+    <select class="input" name="status">
+      <option value="">All statuses</option>
+      ${CAR_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
+    </select>
+    <button class="btn btn-ghost" type="submit">Filter</button>
+    <span class="muted small">${cars.length} cars</span>
+  </form>
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th></th><th>Car</th><th>Year</th><th>Colour</th><th class="num">Price</th><th>Status</th><th>Branch</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Cars',
+      subtitle: 'Stock of your showroom',
+      body,
+      active: '/staff/cars',
+      actions: `<a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add a car</a>`,
+    }),
+  );
+}
+
+/**
+ * Photos of one car inside the staff car form: the current photos with a
+ * "make main" / "remove" button, and an upload field for a new one.
+ */
+function photoManager(ctx, car) {
+  const db = ctx.db;
+  const list = photos.photosForCar(db, car.CarID);
+  const tiles = list.length
+    ? list
+        .map(
+          (photo) => `<figure class="photo-tile">
+            <img src="${h(photo.Url)}" alt="${h(photo.Caption || `${car.Brand} ${car.Model}`)}">
+            <figcaption>
+              <span class="muted small">${h(photo.Caption || 'Photo')}</span>
+              ${photo.IsPrimary ? '<span class="pill pill-available">Main photo</span>' : ''}
+            </figcaption>
+            <div class="photo-actions">
+              ${
+                photo.IsPrimary
+                  ? ''
+                  : `<form method="post" action="/staff/cars/${car.CarID}/photos/${photo.PhotoID}/primary" class="inline">
+                       ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Make main</button>
+                     </form>`
+              }
+              <form method="post" action="/staff/cars/${car.CarID}/photos/${photo.PhotoID}/delete" class="inline" onsubmit="return confirm('Remove this photo?');">
+                ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Remove</button>
+              </form>
+            </div>
+          </figure>`,
+        )
+        .join('')
+    : '<p class="muted">No photos yet, so the car uses the showroom artwork. Upload one below.</p>';
+
+  return `
+  <section class="card form-card photo-manager">
+    <h2>Photos</h2>
+    <p class="muted small">The main photo is the one customers see on the car cards and at the top of the car page.</p>
+    <div class="photo-grid">${tiles}</div>
+    <form method="post" action="/staff/cars/${car.CarID}/photos" enctype="multipart/form-data" class="photo-upload">
+      ${csrfField(ctx)}
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">Add a photo</span>
+          <input class="input" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
+          <span class="field-hint">JPG, PNG or WebP, up to 6 MB.</span>
+        </label>
+        ${ui.textField({ label: 'Caption', name: 'caption', value: '', placeholder: 'Front three-quarter' })}
+      </div>
+      <button class="btn btn-primary" type="submit">Upload photo</button>
+    </form>
+  </section>`;
+}
+
+function carForm(ctx, car, errors = {}, values = {}) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  // The database columns are Brand, Model, ... while the form fields are lower
+  // case, so map them explicitly; reading car[field] left every edit form blank.
+  const current = car
+    ? { brand: car.Brand, model: car.Model, year: car.Year, color: car.Color, price: car.Price, branchId: car.BranchID }
+    : {};
+  const value = (field, fallback) => (values[field] !== undefined ? values[field] : current[field] !== undefined ? current[field] : fallback);
+  const branchChoices = branchId ? branches(db).filter((branch) => branch.BranchID === branchId) : branches(db);
+  const branchValue = value('branchId', branchId || (branchChoices[0] && branchChoices[0].BranchID) || '');
+
+  const body = `
+  <form method="post" action="${car ? `/staff/cars/${car.CarID}` : '/staff/cars'}" class="card form-card">
+    ${csrfField(ctx)}
+    <div class="form-grid">
+      ${ui.textField({ label: 'Brand', name: 'brand', value: value('brand', ''), placeholder: 'Toyota', error: errors.brand })}
+      ${ui.textField({ label: 'Model', name: 'model', value: value('model', ''), placeholder: 'Corolla', error: errors.model })}
+      ${ui.textField({ label: 'Year', name: 'year', type: 'number', value: value('year', ''), attrs: 'min="1950" max="2100"', error: errors.year })}
+      ${ui.textField({ label: 'Colour', name: 'color', value: value('color', ''), placeholder: 'Pearl White', error: errors.color })}
+      ${ui.textField({ label: 'Price (EGP)', name: 'price', value: value('price', ''), placeholder: '1150000', error: errors.price })}
+      ${ui.selectField({
+        label: 'Branch',
+        name: 'branchId',
+        value: branchValue,
+        options: branchChoices.map((branch) => ({ value: branch.BranchID, label: branch.Name })),
+        error: errors.branchId,
+      })}
+    </div>
+    <p class="field-hint">Status is not edited by hand: it follows the car's sales, test drives and service jobs.</p>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">${car ? 'Save changes' : 'Add car'}</button>
+      <a class="btn btn-ghost" href="/staff/cars">Cancel</a>
+    </div>
+  </form>
+  ${car ? photoManager(ctx, car) : ''}`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: car ? `Edit ${car.Brand} ${car.Model}` : 'Add a car',
+      subtitle: car ? `Status: ${car.Status}` : 'New stock for the showroom',
+      body,
+      active: '/staff/cars',
+    }),
+  );
+}
+
+function validateCar(ctx) {
+  const db = ctx.db;
+  const form = new Form(ctx.body);
+  const branchId = scopeBranch(ctx);
+  const brand = form.text('brand', 'Brand', { max: 60 });
+  const model = form.text('model', 'Model', { max: 80 });
+  const year = form.int('year', 'Year', { min: 1950, max: new Date().getFullYear() + 1 });
+  const color = form.text('color', 'Colour', { max: 40 });
+  const price = form.money('price', 'Price', { min: 1, max: 100000000 });
+  const chosenBranch = branchId || form.int('branchId', 'Branch', { min: 1 });
+  if (chosenBranch && !db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(chosenBranch)) {
+    form.fail('branchId', 'Choose an existing branch.');
+  }
+  return { form, values: { brand, model, year, color, price, branchId: chosenBranch } };
+}
+
+function carNew(ctx) {
+  return carForm(ctx, null);
+}
+
+function carCreate(ctx) {
+  const db = ctx.db;
+  const { form, values } = validateCar(ctx);
+  if (!form.valid()) return carForm(ctx, null, form.errors, form.values);
+
+  const result = db
+    .prepare('INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(values.brand, values.model, values.year, values.color, values.price, 'Available', values.branchId);
+  const carId = Number(result.lastInsertRowid);
+  refreshCarStatus(db, carId);
+  logUserActivity(db, ctx.user, 'Car added', `${values.brand} ${values.model} ${values.year} at branch #${values.branchId}`);
+  ctx.flash('success', `${values.brand} ${values.model} was added to the stock.`);
+  return ctx.redirect('/staff/cars');
+}
+
+function carEdit(ctx) {
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  return carForm(ctx, car);
+}
+
+function carUpdate(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  const { form, values } = validateCar(ctx);
+  if (!form.valid()) return carForm(ctx, car, form.errors, form.values);
+
+  if (Number(car.Price) !== Number(values.price)) {
+    db.prepare(
+      'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(car.CarID, car.Price, values.price, 'Edited on the car form', ctx.user.employeeId || null, new Date().toISOString().slice(0, 16).replace('T', ' '));
+  }
+  db.prepare('UPDATE Car SET Brand = ?, Model = ?, Year = ?, Color = ?, Price = ?, BranchID = ? WHERE CarID = ?').run(
+    values.brand,
+    values.model,
+    values.year,
+    values.color,
+    values.price,
+    values.branchId,
+    car.CarID,
+  );
+  refreshCarStatus(db, car.CarID);
+  logUserActivity(db, ctx.user, 'Car updated', `Car #${car.CarID}: ${values.brand} ${values.model} ${values.year}`);
+  ctx.flash('success', 'Car updated.');
+  return ctx.redirect('/staff/cars');
+}
+
+function carDelete(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+
+  const used =
+    db.prepare('SELECT 1 FROM Sale WHERE CarID = ?').get(car.CarID) ||
+    db.prepare('SELECT 1 FROM TestDrive WHERE CarID = ?').get(car.CarID) ||
+    db.prepare('SELECT 1 FROM Maintenance WHERE CarID = ?').get(car.CarID) ||
+    db.prepare('SELECT 1 FROM PurchaseRequest WHERE CarID = ?').get(car.CarID);
+  if (used) {
+    ctx.flash('error', 'This car has sales, test drives or service records, so it cannot be deleted. Edit it instead.');
+    return ctx.redirect('/staff/cars');
+  }
+
+  db.prepare('DELETE FROM Car WHERE CarID = ?').run(car.CarID);
+  logUserActivity(db, ctx.user, 'Car deleted', `Car #${car.CarID}: ${car.Brand} ${car.Model}`);
+  ctx.flash('success', 'Car deleted.');
+  return ctx.redirect('/staff/cars');
+}
+
+/* ---------------------------------------------------------------------------
+ * Test drives
+ * ------------------------------------------------------------------------- */
+
+const DRIVE_TRANSITIONS = {
+  Pending: ['Confirmed', 'Cancelled'],
+  Confirmed: ['Completed', 'Cancelled'],
+  Completed: [],
+  Cancelled: [],
+};
+
+function testDriveList(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
+  let sql = `SELECT t.*, c.Brand, c.Model, c.Status AS CarStatus, cu.Name AS CustomerName, cu.Phone AS CustomerPhone, b.Name AS BranchName
+             FROM TestDrive t
+             JOIN Car c ON c.CarID = t.CarID
+             JOIN Customer cu ON cu.CustomerID = t.CustomerID
+             JOIN Branch b ON b.BranchID = c.BranchID
+             WHERE 1 = 1`;
+  const params = [];
+  if (branchId) {
+    sql += ' AND c.BranchID = ?';
+    params.push(branchId);
+  }
+  if (status) {
+    sql += ' AND t.Status = ?';
+    params.push(status);
+  }
+  sql += ' ORDER BY t.DriveDate DESC';
+  const drives = db.prepare(sql).all(...params);
+
+  const rows = drives.length
+    ? drives
+        .map((drive) => {
+          const actions = DRIVE_TRANSITIONS[drive.Status]
+            .map(
+              (next) => `<form method="post" action="/staff/test-drives/${drive.TestDriveID}/status" class="inline">
+                ${csrfField(ctx)}
+                <input type="hidden" name="status" value="${h(next)}">
+                <button class="btn ${next === 'Cancelled' ? 'btn-danger' : 'btn-ghost'} btn-sm" type="submit">${h(next)}</button>
+              </form>`,
+            )
+            .join('');
+          return `<tr>
+            <td>${h(fmtDateTime(drive.DriveDate))}</td>
+            <td><strong>${h(drive.Brand)} ${h(drive.Model)}</strong><div class="muted small">${statusPill(drive.CarStatus)}</div></td>
+            <td>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div></td>
+            <td>${h(drive.BranchName)}</td>
+            <td>${statusPill(drive.Status)}</td>
+            <td class="row-actions">${actions || '<span class="muted small">No action</span>'}</td>
+          </tr>`;
+        })
+        .join('')
+    : `<tr><td colspan="6" class="muted">No test drives.</td></tr>`;
+
+  const body = `
+  <form class="toolbar" method="get" action="/staff/test-drives">
+    <select class="input" name="status">
+      <option value="">All statuses</option>
+      ${['Pending', 'Confirmed', 'Completed', 'Cancelled'].map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
+    </select>
+    <button class="btn btn-ghost" type="submit">Filter</button>
+    <span class="muted small">${drives.length} bookings</span>
+  </form>
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>When</th><th>Car</th><th>Customer</th><th>Branch</th><th>Status</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>
+  <p class="muted small">Confirming a test drive reserves the car until the drive is completed or cancelled.</p>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Test drives', subtitle: 'Confirm, complete or cancel bookings', body, active: '/staff/test-drives' }),
+  );
+}
+
+function testDriveStatus(ctx) {
+  const db = ctx.db;
+  const drive = db.prepare('SELECT * FROM TestDrive WHERE TestDriveID = ?').get(Number(ctx.params.id));
+  if (!drive) return ctx.notFound();
+  const car = findCarInScope(ctx, drive.CarID);
+  if (!car) return ctx.forbidden();
+
+  const next = String(ctx.body.status || '');
+  const allowed = DRIVE_TRANSITIONS[drive.Status] || [];
+  if (!allowed.includes(next)) {
+    ctx.flash('error', `A ${drive.Status.toLowerCase()} test drive cannot be changed to ${next.toLowerCase()}.`);
+    return ctx.redirect('/staff/test-drives');
+  }
+  if (next === 'Confirmed' && car.Status !== 'Available' && car.Status !== 'Reserved') {
+    ctx.flash('error', `This car is ${car.Status.toLowerCase()} and cannot be reserved for a test drive.`);
+    return ctx.redirect('/staff/test-drives');
+  }
+
+  db.prepare('UPDATE TestDrive SET Status = ? WHERE TestDriveID = ?').run(next, drive.TestDriveID);
+  refreshCarStatus(db, drive.CarID);
+  logUserActivity(db, ctx.user, `Test drive ${next.toLowerCase()}`, `Booking #${drive.TestDriveID} for car #${drive.CarID}`);
+  ctx.flash('success', `Test drive marked as ${next.toLowerCase()}.`);
+  return ctx.redirect('/staff/test-drives');
+}
+
+/* ---------------------------------------------------------------------------
+ * Sales and purchase requests
+ * ------------------------------------------------------------------------- */
+
+function saleList(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+
+  let salesSql = `SELECT s.*, c.Brand, c.Model, c.Year, cu.Name AS CustomerName, e.Name AS EmployeeName, b.Name AS BranchName
+                  FROM Sale s
+                  JOIN Car c ON c.CarID = s.CarID
+                  JOIN Customer cu ON cu.CustomerID = s.CustomerID
+                  JOIN Employee e ON e.EmployeeID = s.EmployeeID
+                  JOIN Branch b ON b.BranchID = c.BranchID
+                  WHERE 1 = 1`;
+  const salesParams = [];
+  if (branchId) {
+    salesSql += ' AND c.BranchID = ?';
+    salesParams.push(branchId);
+  }
+  salesSql += ' ORDER BY s.SaleDate DESC';
+  const sales = db.prepare(salesSql).all(...salesParams);
+
+  let requestSql = `SELECT r.*, c.Brand, c.Model, c.Year, cu.Name AS CustomerName, b.Name AS BranchName
+                    FROM PurchaseRequest r
+                    JOIN Car c ON c.CarID = r.CarID
+                    JOIN Customer cu ON cu.CustomerID = r.CustomerID
+                    JOIN Branch b ON b.BranchID = c.BranchID
+                    WHERE r.Status = 'Pending'`;
+  const requestParams = [];
+  if (branchId) {
+    requestSql += ' AND c.BranchID = ?';
+    requestParams.push(branchId);
+  }
+  requestSql += ' ORDER BY r.RequestedAt';
+  const requests = db.prepare(requestSql).all(...requestParams);
+
+  const requestRows = requests
+    .map(
+      (request) => `<tr>
+        <td>${h(fmtDateTime(request.RequestedAt))}</td>
+        <td><strong>${h(request.Brand)} ${h(request.Model)}</strong><div class="muted small">AH-${String(request.CarID).padStart(4, '0')}</div></td>
+        <td>${h(request.CustomerName)}</td>
+        <td>${h(request.BranchName)}</td>
+        <td>${h(request.PaymentMethod)}</td>
+        <td class="num">${money(request.Amount)}</td>
+        <td class="row-actions">
+          <form method="post" action="/staff/requests/${request.PurchaseRequestID}/status" class="inline">
+            ${csrfField(ctx)}
+            <input type="hidden" name="status" value="Confirmed">
+            <button class="btn btn-primary btn-sm" type="submit">Confirm sale</button>
+          </form>
+          <form method="post" action="/staff/requests/${request.PurchaseRequestID}/status" class="inline">
+            ${csrfField(ctx)}
+            <input type="hidden" name="status" value="Cancelled">
+            <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+          </form>
+        </td>
+      </tr>`,
+    )
+    .join('');
+
+  const saleRows = sales.length
+    ? sales
+        .map(
+          (sale) => `<tr>
+            <td>${h(fmtDateTime(sale.SaleDate))}</td>
+            <td><strong>${h(sale.Brand)} ${h(sale.Model)}</strong><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}</div></td>
+            <td>${h(sale.CustomerName)}</td>
+            <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
+            <td>${h(sale.PaymentMethod)}</td>
+            <td class="num">${money(sale.Amount)}</td>
+            <td class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="/staff/sales/${sale.SaleID}/contract">Contract</a>
+              <a class="btn btn-ghost btn-sm" href="/staff/sales/${sale.SaleID}/invoice">Invoice</a>
+            </td>
+          </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="7" class="muted">No sales recorded.</td></tr>`;
+
+  const body = `
+  ${
+    requests.length
+      ? `<section class="card">
+          <div class="card-head"><h2>Purchase requests waiting for confirmation</h2><span class="muted small">${requests.length}</span></div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Requested</th><th>Car</th><th>Customer</th><th>Branch</th><th>Payment</th><th class="num">Amount</th><th></th></tr></thead>
+              <tbody>${requestRows}</tbody>
+            </table>
+          </div>
+          <p class="field-hint">Confirming a request records the sale, creates the contract and the invoice, and marks the car as sold.</p>
+        </section>`
+      : ''
+  }
+  <div class="card">
+    <h2>Sales</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Date</th><th>Car</th><th>Customer</th><th>Sold by</th><th>Payment</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody>${saleRows}</tbody>
+      </table>
+    </div>
+  </div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Sales',
+      subtitle: 'Contracts, invoices and purchase requests',
+      body,
+      active: '/staff/sales',
+      actions: `<a class="btn btn-primary" href="/staff/sales/new">${icon('plus')} Record a sale</a>`,
+    }),
+  );
+}
+
+function saleNew(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const preselected = Number(ctx.query.car) || '';
+  let sql = "SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.Status = 'Available'";
+  const params = [];
+  if (branchId) {
+    sql += ' AND c.BranchID = ?';
+    params.push(branchId);
+  }
+  sql += ' ORDER BY c.Brand, c.Model';
+  const cars = db.prepare(sql).all(...params);
+  const preselectedCar = cars.find((car) => car.CarID === preselected);
+
+  const carOptions = cars.map((car) => ({
+    value: car.CarID,
+    label: `${car.Brand} ${car.Model} ${car.Year} - ${money(car.Price)} (${car.BranchName})`,
+    price: car.Price,
+  }));
+
+  const body = `
+  <form method="post" action="/staff/sales" class="card form-card">
+    ${csrfField(ctx)}
+    ${cars.length ? '' : '<p class="field-error">There are no available cars to sell right now.</p>'}
+    <div class="form-grid">
+      <label class="field">
+        <span class="field-label">Car</span>
+        <select class="input" name="carId" data-car-select>
+          ${carOptions
+            .map(
+              (option) =>
+                `<option value="${option.value}" data-price="${option.price}"${preselectedCar && preselectedCar.CarID === option.value ? ' selected' : ''}>${h(option.label)}</option>`,
+            )
+            .join('')}
+        </select>
+      </label>
+      ${ui.selectField({
+        label: 'Customer',
+        name: 'customerId',
+        value: '',
+        options: customers(db).map((customer) => ({ value: customer.CustomerID, label: `${customer.Name} - ${customer.Email}` })),
+      })}
+      ${ui.textField({
+        label: 'Amount (EGP)',
+        name: 'amount',
+        value: preselectedCar ? preselectedCar.Price : carOptions.length ? carOptions[0].price : '',
+        placeholder: '1150000',
+        attrs: 'data-amount-input',
+      })}
+      ${ui.selectField({ label: 'Payment method', name: 'paymentMethod', value: 'Bank Transfer', options: PAYMENT_METHODS })}
+    </div>
+    <p class="field-hint">The amount starts at the list price and can be changed to record a discount.</p>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" ${cars.length ? '' : 'disabled'}>Record sale</button>
+      <a class="btn btn-ghost" href="/staff/sales">Cancel</a>
+    </div>
+  </form>
+  <script>
+    // Fill the amount with the list price of the chosen car.
+    document.addEventListener('change', function (event) {
+      if (!event.target.matches('[data-car-select]')) return;
+      var option = event.target.options[event.target.selectedIndex];
+      var price = option ? option.getAttribute('data-price') : null;
+      var input = document.querySelector('[data-amount-input]');
+      if (price && input) input.value = price;
+    });
+  </script>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Record a sale',
+      subtitle: 'Creates the contract and the invoice and marks the car as sold',
+      body,
+      active: '/staff/sales',
+    }),
+  );
+}
+
+function saleCreate(ctx) {
+  const db = ctx.db;
+  const form = new Form(ctx.body);
+  const carId = form.int('carId', 'Car', { min: 1 });
+  const customerId = form.int('customerId', 'Customer', { min: 1 });
+  const amount = form.money('amount', 'Amount', { min: 1, max: 100000000 });
+  const paymentMethod = form.oneOf('paymentMethod', 'Payment method', PAYMENT_METHODS);
+
+  const car = carId ? findCarInScope(ctx, carId) : null;
+  const customer = customerId ? db.prepare('SELECT * FROM Customer WHERE CustomerID = ?').get(customerId) : null;
+  if (!car) form.fail('carId', 'Choose a car from your branch.');
+  if (!customer) form.fail('customerId', 'Choose a customer.');
+  if (car && car.Status !== 'Available') form.fail('carId', `This car is ${car.Status.toLowerCase()} and cannot be sold.`);
+
+  if (!form.valid()) {
+    ctx.flash('error', firstErrors(form.errors));
+    return ctx.redirect('/staff/sales/new');
+  }
+
+  const result = db
+    .prepare('INSERT INTO Sale (CarID, CustomerID, EmployeeID, SaleDate, Amount, PaymentMethod) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(carId, customerId, ctx.user.id, nowString(), amount, paymentMethod);
+
+  // A sold car cannot keep a test drive booking or a pending request.
+  db.prepare("UPDATE TestDrive SET Status = 'Cancelled' WHERE CarID = ? AND Status IN ('Pending', 'Confirmed')").run(carId);
+  db.prepare("UPDATE PurchaseRequest SET Status = 'Cancelled' WHERE CarID = ? AND Status = 'Pending'").run(carId);
+  refreshCarStatus(db, carId);
+  logUserActivity(
+    db,
+    ctx.user,
+    'Sale recorded',
+    `Sale #${Number(result.lastInsertRowid)}: ${car.Brand} ${car.Model} to ${customer.Name} for EGP ${Number(amount).toLocaleString('en-US')}`,
+  );
+  ctx.flash('success', 'Sale recorded. The contract and the invoice are ready.');
+  return ctx.redirect('/staff/sales');
+}
+
+function requestStatus(ctx) {
+  const db = ctx.db;
+  const request = db.prepare('SELECT * FROM PurchaseRequest WHERE PurchaseRequestID = ?').get(Number(ctx.params.id));
+  if (!request) return ctx.notFound();
+  const car = findCarInScope(ctx, request.CarID);
+  if (!car) return ctx.forbidden();
+
+  const next = String(ctx.body.status || '');
+  if (request.Status !== 'Pending' || !['Confirmed', 'Cancelled'].includes(next)) {
+    ctx.flash('error', 'Only a pending purchase request can be confirmed or cancelled.');
+    return ctx.redirect('/staff/sales');
+  }
+
+  if (next === 'Cancelled') {
+    db.prepare("UPDATE PurchaseRequest SET Status = 'Cancelled' WHERE PurchaseRequestID = ?").run(request.PurchaseRequestID);
+    refreshCarStatus(db, request.CarID);
+    logUserActivity(db, ctx.user, 'Purchase request cancelled', `Request #${request.PurchaseRequestID} for car #${request.CarID}`);
+    ctx.flash('success', 'Purchase request cancelled. The car is available again.');
+    return ctx.redirect('/staff/sales');
+  }
+
+  if (car.Status !== 'Reserved') {
+    ctx.flash('error', 'This car cannot be sold right now.');
+    return ctx.redirect('/staff/sales');
+  }
+
+  // Confirming the request turns it into a real sale.
+  const sale = db
+    .prepare('INSERT INTO Sale (CarID, CustomerID, EmployeeID, SaleDate, Amount, PaymentMethod) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(request.CarID, request.CustomerID, ctx.user.id, nowString(), request.Amount, request.PaymentMethod);
+  db.prepare("UPDATE PurchaseRequest SET Status = 'Confirmed', SaleID = ? WHERE PurchaseRequestID = ?").run(
+    Number(sale.lastInsertRowid),
+    request.PurchaseRequestID,
+  );
+  db.prepare("UPDATE TestDrive SET Status = 'Cancelled' WHERE CarID = ? AND Status IN ('Pending', 'Confirmed')").run(request.CarID);
+  refreshCarStatus(db, request.CarID);
+  logUserActivity(db, ctx.user, 'Purchase request confirmed', `Sale #${Number(sale.lastInsertRowid)} for car #${request.CarID}`);
+  ctx.flash('success', 'Purchase confirmed. The car is sold and the contract is ready.');
+  return ctx.redirect('/staff/sales');
+}
+
+/* ---------------------------------------------------------------------------
+ * Maintenance
+ * ------------------------------------------------------------------------- */
+
+const JOB_TRANSITIONS = {
+  Scheduled: ['In Progress', 'Completed', 'Cancelled'],
+  'In Progress': ['Completed', 'Cancelled'],
+  Completed: [],
+  Cancelled: [],
+};
+
+function maintenanceList(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
+  let sql = `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus, c.Brand, c.Model, c.Year,
+                    cu.Name AS CustomerName, b.Name AS BranchName
+             FROM Maintenance m
+             LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+             JOIN Car c ON c.CarID = m.CarID
+             JOIN Customer cu ON cu.CustomerID = m.CustomerID
+             JOIN Branch b ON b.BranchID = c.BranchID
+             WHERE 1 = 1`;
+  const params = [];
+  if (branchId) {
+    sql += ' AND c.BranchID = ?';
+    params.push(branchId);
+  }
+  if (status) {
+    sql += " AND COALESCE(s.Status, 'Scheduled') = ?";
+    params.push(status);
+  }
+  sql += ' ORDER BY m.ServiceDate DESC';
+  const jobs = db.prepare(sql).all(...params);
+
+  const rows = jobs.length
+    ? jobs
+        .map((job) => {
+          const actions = (JOB_TRANSITIONS[job.ServiceStatus] || [])
+            .map((next) => {
+              if (next === 'Completed') {
+                return `<form method="post" action="/staff/maintenance/${job.MaintenanceID}/status" class="inline">
+                  ${csrfField(ctx)}
+                  <input type="hidden" name="status" value="Completed">
+                  <input class="input input-sm" type="number" name="cost" min="0" step="1" value="${Math.round(job.Cost)}" aria-label="Cost" style="width:110px">
+                  <button class="btn btn-primary btn-sm" type="submit">Complete</button>
+                </form>`;
+              }
+              return `<form method="post" action="/staff/maintenance/${job.MaintenanceID}/status" class="inline">
+                ${csrfField(ctx)}
+                <input type="hidden" name="status" value="${h(next)}">
+                <button class="btn ${next === 'Cancelled' ? 'btn-danger' : 'btn-ghost'} btn-sm" type="submit">${h(next)}</button>
+              </form>`;
+            })
+            .join('');
+          return `<tr>
+            <td>${h(fmtDateTime(job.ServiceDate))}</td>
+            <td><strong>${h(job.Brand)} ${h(job.Model)}</strong><div class="muted small">AH-${String(job.CarID).padStart(4, '0')}</div></td>
+            <td>${h(job.CustomerName)}</td>
+            <td>${h(job.Description)}</td>
+            <td>${h(job.BranchName)}</td>
+            <td>${statusPill(job.ServiceStatus)}</td>
+            <td class="num">${money(job.Cost)}</td>
+            <td class="row-actions">${actions || '<span class="muted small">No action</span>'}</td>
+          </tr>`;
+        })
+        .join('')
+    : `<tr><td colspan="8" class="muted">No service jobs.</td></tr>`;
+
+  const body = `
+  <form class="toolbar" method="get" action="/staff/maintenance">
+    <select class="input" name="status">
+      <option value="">All statuses</option>
+      ${['Scheduled', 'In Progress', 'Completed', 'Cancelled'].map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
+    </select>
+    <button class="btn btn-ghost" type="submit">Filter</button>
+    <span class="muted small">${jobs.length} jobs</span>
+  </form>
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>When</th><th>Car</th><th>Customer</th><th>Work</th><th>Branch</th><th>Status</th><th class="num">Cost</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>
+  <p class="muted small">A car is "In Maintenance" while a job is scheduled or in progress, and goes back to its previous status when the job is completed.</p>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Maintenance', subtitle: 'Workshop jobs and service history', body, active: '/staff/maintenance' }),
+  );
+}
+
+function maintenanceStatus(ctx) {
+  const db = ctx.db;
+  const job = db.prepare('SELECT * FROM Maintenance WHERE MaintenanceID = ?').get(Number(ctx.params.id));
+  if (!job) return ctx.notFound();
+  const car = findCarInScope(ctx, job.CarID);
+  if (!car) return ctx.forbidden();
+
+  const current = db.prepare('SELECT Status FROM ServiceStatus WHERE MaintenanceID = ?').get(job.MaintenanceID);
+  const currentStatus = current ? current.Status : 'Scheduled';
+  const next = String(ctx.body.status || '');
+  if (!(JOB_TRANSITIONS[currentStatus] || []).includes(next)) {
+    ctx.flash('error', `A ${currentStatus.toLowerCase()} job cannot be changed to ${next.toLowerCase()}.`);
+    return ctx.redirect('/staff/maintenance');
+  }
+
+  if (next === 'Completed') {
+    const form = new Form(ctx.body);
+    const cost = form.money('cost', 'Cost', { min: 0, max: 10000000 });
+    if (!form.valid()) {
+      ctx.flash('error', firstErrors(form.errors));
+      return ctx.redirect('/staff/maintenance');
+    }
+    db.prepare('UPDATE Maintenance SET Cost = ? WHERE MaintenanceID = ?').run(cost, job.MaintenanceID);
+  }
+
+  const exists = db.prepare('SELECT MaintenanceID FROM ServiceStatus WHERE MaintenanceID = ?').get(job.MaintenanceID);
+  if (exists) {
+    db.prepare('UPDATE ServiceStatus SET Status = ?, UpdatedAt = ? WHERE MaintenanceID = ?').run(next, nowString(), job.MaintenanceID);
+  } else {
+    db.prepare('INSERT INTO ServiceStatus (MaintenanceID, Status, UpdatedAt) VALUES (?, ?, ?)').run(job.MaintenanceID, next, nowString());
+  }
+
+  refreshCarStatus(db, job.CarID);
+  logUserActivity(db, ctx.user, `Service job ${next.toLowerCase()}`, `Job #${job.MaintenanceID} on car #${job.CarID}`);
+  ctx.flash('success', `Service job marked as ${next.toLowerCase()}.`);
+  return ctx.redirect('/staff/maintenance');
+}
+
+/* ---------------------------------------------------------------------------
+ * Inventory
+ * ------------------------------------------------------------------------- */
+
+function inventory(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const rows = db
+    .prepare(
+      `SELECT b.BranchID, b.Name, b.Location,
+              SUM(CASE WHEN c.Status = 'Available' THEN 1 ELSE 0 END) AS Available,
+              SUM(CASE WHEN c.Status = 'Reserved' THEN 1 ELSE 0 END) AS Reserved,
+              SUM(CASE WHEN c.Status = 'Sold' THEN 1 ELSE 0 END) AS Sold,
+              SUM(CASE WHEN c.Status = 'In Maintenance' THEN 1 ELSE 0 END) AS InMaintenance,
+              COUNT(c.CarID) AS Total,
+              COALESCE(SUM(CASE WHEN c.Status IN ('Available', 'Reserved') THEN c.Price ELSE 0 END), 0) AS StockValue
+       FROM Branch b LEFT JOIN Car c ON c.BranchID = b.BranchID
+       ${branchId ? 'WHERE b.BranchID = ?' : ''}
+       GROUP BY b.BranchID, b.Name, b.Location ORDER BY b.Name`,
+    )
+    .all(...(branchId ? [branchId] : []));
+
+  const tableRows = rows
+    .map(
+      (row) => `<tr>
+        <td><strong>${h(row.Name)}</strong><div class="muted small">${h(row.Location)}</div></td>
+        <td class="num">${row.Available}</td>
+        <td class="num">${row.Reserved}</td>
+        <td class="num">${row.InMaintenance}</td>
+        <td class="num">${row.Sold}</td>
+        <td class="num">${row.Total}</td>
+        <td class="num">${money(row.StockValue)}</td>
+      </tr>`,
+    )
+    .join('');
+
+  let carSql = 'SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE 1 = 1';
+  const carParams = [];
+  if (branchId) {
+    carSql += ' AND c.BranchID = ?';
+    carParams.push(branchId);
+  }
+  carSql += " AND c.Status = 'Available' ORDER BY c.BranchID, c.Brand";
+  const movable = db.prepare(carSql).all(...carParams);
+  const targets = branches(db).filter((branch) => !branchId || branch.BranchID !== branchId);
+
+  const body = `
+  <div class="card">
+    <h2>Stock by branch</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Branch</th><th class="num">Available</th><th class="num">Reserved</th><th class="num">In maintenance</th><th class="num">Sold</th><th class="num">Cars</th><th class="num">Stock value</th></tr></thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Move a car to another branch</h2>
+    <form method="post" action="/staff/inventory/transfer" class="form-grid form-grid-inline">
+      ${csrfField(ctx)}
+      ${ui.selectField({
+        label: 'Car',
+        name: 'carId',
+        value: '',
+        options: movable.map((car) => ({ value: car.CarID, label: `${car.Brand} ${car.Model} ${car.Year} - ${car.BranchName}` })),
+      })}
+      ${ui.selectField({
+        label: 'Move to',
+        name: 'branchId',
+        value: '',
+        options: targets.map((branch) => ({ value: branch.BranchID, label: branch.Name })),
+      })}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" ${movable.length && targets.length ? '' : 'disabled'}>Transfer</button>
+      </div>
+    </form>
+    <p class="field-hint">Only cars that are available can be moved between branches.</p>
+  </section>`;
+
+  const extra = `
+  <section class="card">
+    <h2>Excel import and export</h2>
+    <p class="muted small">The export is a CSV file that opens in Excel; the import reads the same columns, so you can download it, edit it in Excel and upload it back.</p>
+    <div class="form-actions">
+      <a class="btn btn-primary" href="/staff/inventory/export.csv">Download the inventory (CSV)</a>
+    </div>
+    <form method="post" action="/staff/inventory/import" enctype="multipart/form-data" class="form-grid form-grid-inline" style="margin-top:16px">
+      ${csrfField(ctx)}
+      <label class="field">
+        <span class="field-label">CSV file to import</span>
+        <input class="input" type="file" name="file" accept=".csv,text/csv" required>
+      </label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Import cars</button></div>
+    </form>
+    <p class="field-hint">Columns: Brand, Model, Year, Color, Price, Branch. Each valid row becomes a new available car.</p>
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Inventory', subtitle: 'Stock across branches', body: body + extra, active: '/staff/inventory' }),
+  );
+}
+
+function inventoryTransfer(ctx) {
+  const db = ctx.db;
+  const form = new Form(ctx.body);
+  const carId = form.int('carId', 'Car', { min: 1 });
+  const branchId = form.int('branchId', 'Branch', { min: 1 });
+  const car = carId ? findCarInScope(ctx, carId) : null;
+  const target = branchId ? db.prepare('SELECT * FROM Branch WHERE BranchID = ?').get(branchId) : null;
+
+  if (!car) form.fail('carId', 'Choose a car from your branch.');
+  if (!target) form.fail('branchId', 'Choose a branch.');
+  if (car && car.Status !== 'Available') form.fail('carId', 'Only available cars can be moved.');
+  if (car && target && car.BranchID === target.BranchID) form.fail('branchId', 'The car is already in that branch.');
+
+  if (!form.valid()) {
+    ctx.flash('error', firstErrors(form.errors));
+    return ctx.redirect('/staff/inventory');
+  }
+
+  db.prepare('UPDATE Car SET BranchID = ? WHERE CarID = ?').run(target.BranchID, car.CarID);
+  refreshCarStatus(db, car.CarID);
+  logUserActivity(db, ctx.user, 'Car transferred', `Car #${car.CarID} moved to ${target.Name}`);
+  ctx.flash('success', `${car.Brand} ${car.Model} moved to ${target.Name}.`);
+  return ctx.redirect('/staff/inventory');
+}
+
+/* ---------------------------------------------------------------------------
+ * Reports
+ * ------------------------------------------------------------------------- */
+
+
+/* ------------------------------------------------------------------ schema */
+
+const DOCS_DIR = path.join(__dirname, '..', '..', 'public', 'docs');
+
+function schema(ctx) {
+  const read = (name) => {
+    try {
+      return fs.readFileSync(path.join(DOCS_DIR, name), 'utf8');
+    } catch {
+      return '<p class="muted">Run <code>node scripts/er-diagram.mjs</code> to generate the diagram.</p>';
+    }
+  };
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Database schema',
+      subtitle: 'The seven entities of the assignment diagram, and the tables built around them',
+      active: '/staff/schema',
+      actions: '<a class="btn" href="/docs/schema-notes.md" download>Schema notes (.md)</a>',
+      body: `
+    <section class="card">
+      <h2>The seven entities</h2>
+      <p class="muted">Branch, Employee, Customer, Car, Sale, TestDrive and Maintenance, exactly as the assignment draws them. The crow's foot marks the table that holds the foreign key.</p>
+      <div class="diagram">${read('er-diagram.svg')}</div>
+    </section>
+    <section class="card">
+      <h2>Supporting tables</h2>
+      <p class="muted">Everything the application needs beyond the diagram lives in its own table and points back at the seven, so no entity and no attribute of the document is altered.</p>
+      <div class="diagram">${read('er-supporting.svg')}</div>
+    </section>`,
+    }),
+  );
+}
+
+
+/* --------------------------------------------------------------- api page */
+
+const API_ENDPOINTS = [
+  ['GET', '/api', 'anyone', 'The endpoint list'],
+  ['POST', '/api/token', 'anyone', 'Email and password in, a bearer token out'],
+  ['GET', '/api/cars', 'anyone', 'List cars: status, brand, model, q, branch, limit, offset'],
+  ['GET', '/api/cars/:id', 'anyone', 'One car with its photos and service history'],
+  ['POST', '/api/cars', 'admin', 'Create a car'],
+  ['PUT', '/api/cars/:id', 'admin', 'Update a car'],
+  ['DELETE', '/api/cars/:id', 'admin', 'Delete a car (refused with 409 while it has a sale)'],
+  ['GET', '/api/branches', 'anyone', 'Branches with their car counts'],
+  ['GET', '/api/sales', 'staff', 'Sales and revenue, branch-scoped for a sales employee'],
+  ['GET', '/api/test-drives', 'staff', 'Test drives, same scoping'],
+  ['POST', '/api/test-drives', 'customer', 'Book a test drive on an available car'],
+  ['GET', '/api/maintenance', 'staff', 'Service jobs with their workshop status'],
+  ['GET', '/api/reports/summary', 'staff', 'Sales, revenue, stock value, per branch'],
+];
+
+function apiDocs(ctx) {
+  const rows = API_ENDPOINTS.map(
+    ([method, route, who, what]) =>
+      `<tr><td><span class="pill pill-${method === 'GET' ? 'get' : method === 'DELETE' ? 'delete' : 'write'}">${method}</span></td><td><code>${h(route)}</code></td><td>${h(who)}</td><td>${h(what)}</td></tr>`,
+  ).join('');
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'REST API',
+      subtitle: 'The same data over JSON, for a mobile client or an integration',
+      active: '/staff/api',
+      actions: `<a class="btn" href="/docs/AutoHub.postman_collection.json" download>Postman collection</a>
+        <a class="btn btn-primary" href="/docs/api.md">API reference</a>`,
+      body: `
+    <section class="card">
+      <h2>Getting a token</h2>
+      <p class="muted">Sign in with the same email and password as the web app, then send the token on every call:</p>
+      <pre class="code">curl -X POST http://localhost:3000/api/token \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@autohub.eg","password":"Admin@123"}'
+
+curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:3000/api/cars</pre>
+      <p class="muted">Tokens last 12 hours. The JSON API authenticates with the token instead of the session cookie, which is why it does not need a CSRF token: there is no cookie to forge.</p>
+    </section>
+    <section class="card">
+      <h2>Endpoints</h2>
+      <table class="table data">
+        <thead><tr><th>Method</th><th>Path</th><th>Who</th><th>What</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </section>`,
+    }),
+  );
+}
+
+function reports(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const scope = branchId ? ' AND c.BranchID = ?' : '';
+  const params = branchId ? [branchId] : [];
+
+  const byMonth = db
+    .prepare(
+      `SELECT substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       WHERE 1 = 1${scope}
+       GROUP BY Month ORDER BY Month DESC LIMIT 6`,
+    )
+    .all(...params);
+
+  const byBranch = db
+    .prepare(
+      `SELECT b.Name, COUNT(s.SaleID) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
+       FROM Branch b
+       LEFT JOIN Car c ON c.BranchID = b.BranchID
+       LEFT JOIN Sale s ON s.CarID = c.CarID
+       ${branchId ? 'WHERE b.BranchID = ?' : ''}
+       GROUP BY b.BranchID, b.Name ORDER BY Revenue DESC`,
+    )
+    .all(...params);
+
+  const byBrand = db
+    .prepare(
+      `SELECT c.Brand, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       WHERE 1 = 1${scope}
+       GROUP BY c.Brand ORDER BY Revenue DESC LIMIT 8`,
+    )
+    .all(...params);
+
+  const employeeRows = db
+    .prepare(
+      `SELECT e.Name, b.Name AS BranchName, COUNT(s.SaleID) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
+       FROM Employee e
+       JOIN Branch b ON b.BranchID = e.BranchID
+       LEFT JOIN Sale s ON s.EmployeeID = e.EmployeeID
+       WHERE e.Role = 'Sales Employee'${branchId ? ' AND e.BranchID = ?' : ''}
+       GROUP BY e.EmployeeID, e.Name, b.Name ORDER BY Revenue DESC`,
+    )
+    .all(...params);
+
+  const maintenanceByBranch = db
+    .prepare(
+      `SELECT b.Name, COUNT(m.MaintenanceID) AS Jobs, COALESCE(SUM(m.Cost), 0) AS Cost
+       FROM Branch b
+       LEFT JOIN Car c ON c.BranchID = b.BranchID
+       LEFT JOIN Maintenance m ON m.CarID = c.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       ${branchId ? 'WHERE b.BranchID = ?' : 'WHERE 1 = 1'}
+         AND COALESCE(s.Status, 'Completed') = 'Completed'
+       GROUP BY b.BranchID, b.Name ORDER BY Cost DESC`,
+    )
+    .all(...params);
+
+  const topServiceCars = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, COUNT(*) AS Jobs, SUM(m.Cost) AS Cost
+       FROM Maintenance m
+       JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE COALESCE(s.Status, 'Completed') = 'Completed'${scope}
+       GROUP BY c.CarID, c.Brand, c.Model ORDER BY Cost DESC LIMIT 5`,
+    )
+    .all(...params);
+
+  const totals = db
+    .prepare(`SELECT COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue FROM Sale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`)
+    .get(...params);
+  const maintenanceTotal = db
+    .prepare(
+      `SELECT COALESCE(SUM(m.Cost), 0) AS Cost, COUNT(*) AS Jobs
+       FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE COALESCE(s.Status, 'Completed') = 'Completed'${scope}`,
+    )
+    .get(...params);
+  const inventoryTotal = db
+    .prepare(
+      `SELECT COUNT(*) AS Cars, COALESCE(SUM(CASE WHEN c.Status IN ('Available', 'Reserved') THEN c.Price ELSE 0 END), 0) AS Value
+       FROM Car c WHERE 1 = 1${scope}`,
+    )
+    .get(...params);
+
+  // Analytics: how many test drives turn into sales, and who spends the most.
+  const driveStats = db
+    .prepare(
+      `SELECT COUNT(*) AS Total,
+              SUM(CASE WHEN t.Status = 'Completed' THEN 1 ELSE 0 END) AS Completed,
+              SUM(CASE WHEN t.Status = 'Completed' AND EXISTS (
+                     SELECT 1 FROM Sale s WHERE s.CustomerID = t.CustomerID AND s.SaleDate >= t.DriveDate
+                   ) THEN 1 ELSE 0 END) AS Converted
+       FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE 1 = 1${scope}`,
+    )
+    .get(...params);
+  const conversion = driveStats.Completed ? Math.round((driveStats.Converted / driveStats.Completed) * 100) : 0;
+  const topCustomer = db
+    .prepare(
+      `SELECT cu.Name, COUNT(*) AS Purchases, COALESCE(SUM(s.Amount), 0) AS Spent
+       FROM Sale s JOIN Customer cu ON cu.CustomerID = s.CustomerID JOIN Car c ON c.CarID = s.CarID
+       WHERE 1 = 1${scope}
+       GROUP BY cu.CustomerID, cu.Name ORDER BY Spent DESC LIMIT 1`,
+    )
+    .get(...params);
+  const monthsAgo = (back) => {
+    const date = new Date();
+    date.setMonth(date.getMonth() - back, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const branchMonths = db
+    .prepare(
+      `SELECT b.Name, substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales
+       FROM Sale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE s.SaleDate >= ?${scope}
+       GROUP BY b.Name, Month ORDER BY Month`,
+    )
+    .all(`${monthsAgo(5)}-01 00:00`, ...params);
+  const monthKeys = [...new Set(branchMonths.map((row) => row.Month))].sort();
+  const branchNames = [...new Set(branchMonths.map((row) => row.Name))].sort();
+  const cellsOf = (branch, month) => {
+    const found = branchMonths.find((row) => row.Name === branch && row.Month === month);
+    return found ? found.Sales : 0;
+  };
+
+  const table = (headers, rows, emptyText) => `
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr>${headers.map((header, index) => `<th${index ? ' class="num"' : ''}>${h(header)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.length ? rows.join('') : `<tr><td colspan="${headers.length}" class="muted">${h(emptyText)}</td></tr>`}</tbody>
+      </table>
+    </div>`;
+
+  const monthTable = table(
+    ['Month', 'Sales', 'Revenue'],
+    byMonth.map((row) => `<tr><td>${h(fmtMonth(row.Month))}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
+    'No sales yet.',
+  );
+  const branchTable = table(
+    ['Branch', 'Sales', 'Revenue'],
+    byBranch.map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
+    'No sales yet.',
+  );
+  const brandTable = table(
+    ['Brand', 'Sales', 'Revenue'],
+    byBrand.map((row) => `<tr><td>${h(row.Brand)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
+    'No sales yet.',
+  );
+  const employeeTable = table(
+    ['Employee', 'Branch', 'Sales', 'Revenue'],
+    employeeRows.map(
+      (row) => `<tr><td>${h(row.Name)}</td><td>${h(row.BranchName)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`,
+    ),
+    'No sales employees.',
+  );
+  const maintenanceBranchTable = table(
+    ['Branch', 'Completed jobs', 'Cost'],
+    maintenanceByBranch.map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${row.Jobs}</td><td class="num">${money(row.Cost)}</td></tr>`),
+    'No service jobs.',
+  );
+  const monthBranchTable = table(
+    ['Branch', ...monthKeys.map((month) => `${fmtMonth(month).split(' ')[0]} ${month.slice(2, 4)}`), 'Total'],
+    branchNames.map(
+      (branch) =>
+        `<tr><td>${h(branch)}</td>${monthKeys.map((month) => `<td class="num">${cellsOf(branch, month)}</td>`).join('')}<td class="num"><strong>${monthKeys.reduce((sum, month) => sum + cellsOf(branch, month), 0)}</strong></td></tr>`,
+    ),
+    'No sales yet.',
+  );
+  const serviceCarTable = table(
+    ['Car', 'Jobs', 'Cost'],
+    topServiceCars.map(
+      (row) => `<tr><td>${h(row.Brand)} ${h(row.Model)} <span class="muted small">AH-${String(row.CarID).padStart(4, '0')}</span></td><td class="num">${row.Jobs}</td><td class="num">${money(row.Cost)}</td></tr>`,
+    ),
+    'No service jobs.',
+  );
+
+  const body = `
+  <div class="stat-row">
+    <div class="stat"><span class="stat-label">Cars sold</span><strong>${totals.Sales}</strong></div>
+    <div class="stat"><span class="stat-label">Sales revenue</span><strong>${money(totals.Revenue)}</strong></div>
+    <div class="stat"><span class="stat-label">Stock value</span><strong>${money(inventoryTotal.Value)}</strong><span class="muted small">${Number(inventoryTotal.Cars).toLocaleString('en-US')} cars on the books</span></div>
+    <div class="stat"><span class="stat-label">Maintenance cost</span><strong>${money(maintenanceTotal.Cost)}</strong><span class="muted small">${maintenanceTotal.Jobs} completed jobs</span></div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card"><h2>Sales by month</h2>${monthTable}</section>
+    <section class="card"><h2>Sales by branch</h2>${branchTable}</section>
+  </div>
+  <section class="card">
+      <h2>How leads convert</h2>
+      <div class="stat-row">
+        <div class="stat"><span class="stat-label">Test drives</span><strong>${driveStats.Total}</strong><span class="muted small">${driveStats.Completed} completed</span></div>
+        <div class="stat"><span class="stat-label">Sales</span><strong>${totals.Sales}</strong></div>
+        <div class="stat"><span class="stat-label">Conversion</span><strong>${conversion}%</strong><span class="muted small">${driveStats.Converted} of ${driveStats.Completed} ended in a sale</span></div>
+      </div>
+      <p class="muted small">${topCustomer ? `Top customer: <strong>${h(topCustomer.Name)}</strong> - ${topCustomer.Purchases} purchase${topCustomer.Purchases === 1 ? '' : 's'}, ${money(topCustomer.Spent)} in total.` : 'No customer has bought a car yet.'}</p>
+  </section>
+  <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
+  <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
+  <section class="card"><h2>Employee performance</h2>${employeeTable}</section>
+  <div class="grid-2">
+    <section class="card"><h2>Maintenance cost by branch</h2>${maintenanceBranchTable}</section>
+    <section class="card"><h2>Most expensive cars to service</h2>${serviceCarTable}</section>
+  </div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Reports',
+      subtitle: branchId ? 'Sales, inventory and maintenance for your branch' : 'Sales, inventory, employees and maintenance for every branch',
+      body,
+      active: '/staff/reports',
+    }),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * Car photos
+ * ------------------------------------------------------------------------- */
+
+function carPhotoUpload(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+
+  const file = (ctx.files || []).find((entry) => entry.field === 'photo');
+  const caption = typeof ctx.body.caption === 'string' ? ctx.body.caption.trim().slice(0, 80) : '';
+  try {
+    const saved = photos.saveUploadedPhoto(file);
+    photos.addPhoto(db, car.CarID, { url: saved.url, fileName: saved.fileName, caption: caption || null });
+    logUserActivity(db, ctx.user, 'Car photo uploaded', `Car #${car.CarID} ${car.Brand} ${car.Model}`);
+    ctx.flash('success', 'Photo uploaded.');
+  } catch (err) {
+    ctx.flash('error', err.message);
+  }
+  return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
+}
+
+function carPhotoPrimary(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  photos.setPrimary(db, car.CarID, Number(ctx.params.photoId));
+  ctx.flash('success', 'Main photo changed.');
+  return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
+}
+
+function carPhotoDelete(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  photos.removePhoto(db, car.CarID, Number(ctx.params.photoId));
+  logUserActivity(db, ctx.user, 'Car photo removed', `Car #${car.CarID} ${car.Brand} ${car.Model}`);
+  ctx.flash('success', 'Photo removed.');
+  return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
+}
+
+module.exports = function registerStaff(app) {
+  app.get('/staff', requireStaff(dashboard));
+  app.get('/staff/cars', requireStaff(carList));
+  app.get('/staff/cars/new', requireStaff(carNew));
+  app.post('/staff/cars', requireStaff(carCreate));
+  app.get('/staff/cars/:id/edit', requireStaff(carEdit));
+  app.post('/staff/cars/:id', requireStaff(carUpdate));
+  app.post('/staff/cars/:id/delete', requireStaff(carDelete));
+  app.post('/staff/cars/:id/photos', requireStaff(carPhotoUpload));
+  app.post('/staff/cars/:id/photos/:photoId/primary', requireStaff(carPhotoPrimary));
+  app.post('/staff/cars/:id/photos/:photoId/delete', requireStaff(carPhotoDelete));
+  app.get('/staff/test-drives', requireStaff(testDriveList));
+  app.post('/staff/test-drives/:id/status', requireStaff(testDriveStatus));
+  app.get('/staff/sales', requireStaff(saleList));
+  app.get('/staff/sales/new', requireStaff(saleNew));
+  app.post('/staff/sales', requireStaff(saleCreate));
+  app.post('/staff/requests/:id/status', requireStaff(requestStatus));
+  app.get('/staff/sales/:id/contract', requireStaff(documents.contract));
+  app.get('/staff/sales/:id/invoice', requireStaff(documents.invoice));
+  app.get('/staff/sales/:id/contract.pdf', requireStaff(documents.contractPdf));
+  app.get('/staff/sales/:id/invoice.pdf', requireStaff(documents.invoicePdf));
+  app.get('/staff/sales/:id/tax-invoice', requireStaff(documents.taxInvoice));
+  app.get('/staff/sales/:id/tax-invoice.pdf', requireStaff(documents.taxInvoicePdf));
+  app.get('/staff/maintenance', requireStaff(maintenanceList));
+  app.post('/staff/maintenance/:id/status', requireStaff(maintenanceStatus));
+  app.get('/staff/inventory', requireStaff(inventory));
+  app.post('/staff/inventory/transfer', requireStaff(inventoryTransfer));
+  app.get('/staff/reports', requireStaff(reports));
+  app.get('/staff/schema', requireStaff(schema));
+  app.get('/staff/api', requireStaff(apiDocs));
+};

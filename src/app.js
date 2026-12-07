@@ -1,0 +1,488 @@
+'use strict';
+/**
+ * A very small web framework.
+ *
+ * The assignment asks for a three-tier architecture. This file is the
+ * "application layer" plumbing: it turns an HTTP request into a handler call
+ * (routing), reads the form body, keeps the session, checks the CSRF token and
+ * writes the response. Keeping it in one small file means the business rules
+ * in src/routes/*.js stay readable.
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { loadUser } = require('./auth');
+const ui = require('./ui');
+const i18n = require('./i18n');
+
+const MIME_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.md': 'text/markdown; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.pdf': 'application/pdf',
+};
+
+const SESSION_COOKIE = 'ah_sid';
+
+// Files served straight from public/: the design system, the car photos, the
+// generated documents, and the three things a phone fetches to install the app.
+const STATIC_PATHS = /^\/(assets|docs|icons)\//;
+const STATIC_FILES = new Set(['/manifest.webmanifest', '/sw.js', '/favicon.ico']);
+
+/* ---------------------------------------------------------------------------
+ * Small HTTP helpers
+ * ------------------------------------------------------------------------- */
+
+function parseCookies(header) {
+  const cookies = {};
+  for (const part of String(header || '').split(';')) {
+    const index = part.indexOf('=');
+    if (index === -1) continue;
+    const name = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    if (!name) continue;
+    try {
+      cookies[name] = decodeURIComponent(value);
+    } catch (err) {
+      cookies[name] = value;
+    }
+  }
+  return cookies;
+}
+
+function parseQuery(search) {
+  const query = {};
+  for (const [key, value] of new URLSearchParams(search)) {
+    if (key in query) {
+      query[key] = [].concat(query[key], value);
+    } else {
+      query[key] = value;
+    }
+  }
+  return query;
+}
+
+/** Read the request body with a hard size limit (basic input validation). */
+function readRequestBody(req, limit = 256 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(new Error('Request body is too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+/**
+ * Form bodies. Ordinary forms are urlencoded; the photo form is
+ * multipart/form-data because it carries a file; JSON is accepted for
+ * convenience. Always returns { fields, files }.
+ */
+function parseBody(raw, contentType) {
+  const fields = {};
+  const files = [];
+  const type = String(contentType || '');
+  if (!raw || !raw.length) return { fields, files };
+  if (type.includes('multipart/form-data')) {
+    const boundary = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(type);
+    if (!boundary) return { fields, files };
+    return parseMultipart(raw, (boundary[1] || boundary[2]).trim());
+  }
+  const text = raw.toString('utf8');
+  if (type.includes('application/json')) {
+    try {
+      Object.assign(fields, JSON.parse(text));
+    } catch (err) {
+      /* not JSON after all; fall through with no fields */
+    }
+    return { fields, files };
+  }
+  for (const [key, value] of new URLSearchParams(text)) {
+    if (key in fields) fields[key] = [].concat(fields[key], value);
+    else fields[key] = value;
+  }
+  return { fields, files };
+}
+
+/**
+ * Minimal multipart/form-data reader, enough for one file upload field.
+ * A body is a sequence of parts, each with headers, a blank line and its bytes,
+ * separated by a boundary line.
+ */
+function parseMultipart(buffer, boundary) {
+  const fields = {};
+  const files = [];
+  const delimiter = Buffer.from(`--${boundary}`);
+  let start = buffer.indexOf(delimiter);
+  while (start !== -1) {
+    const next = buffer.indexOf(delimiter, start + delimiter.length);
+    if (next === -1) break;
+    // +2 skips the CRLF after the boundary line; -2 drops the CRLF before the next one.
+    const part = buffer.subarray(start + delimiter.length + 2, next - 2);
+    start = next;
+    const headerEnd = part.indexOf('\r\n\r\n');
+    if (headerEnd === -1) continue;
+    const headers = part.subarray(0, headerEnd).toString('utf8');
+    const data = part.subarray(headerEnd + 4);
+    const name = /name="([^"]*)"/i.exec(headers);
+    const filename = /filename="([^"]*)"/i.exec(headers);
+    const mime = /content-type:\s*([^\r\n]+)/i.exec(headers);
+    if (!name) continue;
+    if (filename) {
+      if (filename[1]) {
+        files.push({
+          field: name[1],
+          filename: filename[1],
+          contentType: mime ? mime[1].trim().toLowerCase() : '',
+          data,
+        });
+      }
+    } else {
+      const value = data.toString('utf8');
+      if (name[1] in fields) fields[name[1]] = [].concat(fields[name[1]], value);
+      else fields[name[1]] = value;
+    }
+  }
+  return { fields, files };
+}
+
+/* ---------------------------------------------------------------------------
+ * Sessions (server side, in memory)
+ * ------------------------------------------------------------------------- */
+
+class SessionStore {
+  constructor(ttlMinutes = 12 * 60) {
+    this.sessions = new Map();
+    this.ttl = ttlMinutes * 60 * 1000;
+    const timer = setInterval(() => this.sweep(), 10 * 60 * 1000);
+    if (typeof timer.unref === 'function') timer.unref();
+  }
+
+  create(data) {
+    const id = crypto.randomBytes(24).toString('hex');
+    this.sessions.set(id, { data, expires: Date.now() + this.ttl });
+    return id;
+  }
+
+  read(id) {
+    const entry = this.sessions.get(id);
+    if (!entry) return null;
+    if (entry.expires < Date.now()) {
+      this.sessions.delete(id);
+      return null;
+    }
+    return entry.data;
+  }
+
+  touch(id) {
+    const entry = this.sessions.get(id);
+    if (entry) entry.expires = Date.now() + this.ttl;
+  }
+
+  destroy(id) {
+    this.sessions.delete(id);
+  }
+
+  sweep() {
+    const now = Date.now();
+    for (const [id, entry] of this.sessions) {
+      if (entry.expires < now) this.sessions.delete(id);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Response builders - handlers return one of these objects
+ * ------------------------------------------------------------------------- */
+
+const respond = {
+  html: (body, status = 200) => ({ kind: 'html', body, status }),
+  json: (body, status = 200) => ({ kind: 'json', body, status }),
+  text: (body, status = 200) => ({ kind: 'text', body, status }),
+  redirect: (to, status = 303) => ({ kind: 'redirect', to, status }),
+};
+
+/* ---------------------------------------------------------------------------
+ * Router
+ * ------------------------------------------------------------------------- */
+
+function compilePattern(pattern) {
+  const parts = pattern.split('/').filter(Boolean);
+  const keys = [];
+  const source = parts
+    .map((part) => {
+      if (part.startsWith(':')) {
+        keys.push(part.slice(1));
+        return '([^/]+)';
+      }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    })
+    .join('/');
+  return { regex: new RegExp(`^/${source}/?$`), keys };
+}
+
+class App {
+  constructor({ db, sessions, publicDir }) {
+    this.db = db;
+    this.sessions = sessions;
+    this.publicDir = publicDir;
+    this.routes = [];
+  }
+
+  get(pattern, handler) {
+    this.add('GET', pattern, handler);
+  }
+
+  post(pattern, handler) {
+    this.add('POST', pattern, handler);
+  }
+
+  put(pattern, handler) {
+    this.add('PUT', pattern, handler);
+  }
+
+  patch(pattern, handler) {
+    this.add('PATCH', pattern, handler);
+  }
+
+  delete(pattern, handler) {
+    this.add('DELETE', pattern, handler);
+  }
+
+  add(method, pattern, handler) {
+    const { regex, keys } = compilePattern(pattern);
+    this.routes.push({ method, pattern, handler, regex, keys });
+  }
+
+  match(method, pathname) {
+    for (const route of this.routes) {
+      if (route.method !== method) continue;
+      const found = route.regex.exec(pathname);
+      if (!found) continue;
+      const params = {};
+      route.keys.forEach((key, index) => {
+        params[key] = decodeURIComponent(found[index + 1]);
+      });
+      return { handler: route.handler, params };
+    }
+    return null;
+  }
+
+  buildContext({ req, res, session, sid, pathname, query }) {
+    const ctx = {
+      req,
+      res,
+      db: this.db,
+      session,
+      sid,
+      path: pathname,
+      query,
+      params: {},
+      body: {},
+      user: null,
+      csrf: session.csrf,
+      ...respond,
+      flash(type, message) {
+        session.flash = { type, message };
+      },
+      takeFlash() {
+        const flash = session.flash;
+        session.flash = null;
+        return flash;
+      },
+      notFound() {
+        return respond.html(ui.notFoundPage(this), 404);
+      },
+      forbidden() {
+        return respond.html(ui.forbiddenPage(this), 403);
+      },
+    };
+    if (session.userId) {
+      ctx.user = loadUser(this.db, session);
+      if (!ctx.user) {
+        // The account was deleted while the session was alive.
+        session.userId = null;
+        session.role = null;
+      }
+    }
+    return ctx;
+  }
+
+  async handle(req, res) {
+    const started = Date.now();
+    const parsed = new URL(req.url, 'http://localhost');
+    let pathname = parsed.pathname;
+    try {
+      pathname = decodeURIComponent(pathname);
+    } catch (err) {
+      /* keep the raw path if it is not valid percent-encoding */
+    }
+
+    try {
+      // /assets is the design system and the car photos; /docs holds the
+      // generated submission documents (ER diagrams, schema notes, Postman
+      // collection, API reference), served straight from public/docs.
+      if (STATIC_PATHS.test(pathname) || STATIC_FILES.has(pathname)) {
+        return this.serveStatic(pathname, res);
+      }
+
+      const cookies = parseCookies(req.headers.cookie);
+      let sid = cookies[SESSION_COOKIE];
+      let session = sid ? this.sessions.read(sid) : null;
+      const isNewSession = !session;
+      if (!session) {
+        session = {
+          csrf: crypto.randomBytes(18).toString('hex'),
+          flash: null,
+          userId: null,
+          role: null,
+          lang: 'en',
+          theme: 'light',
+        };
+        sid = this.sessions.create(session);
+      } else {
+        this.sessions.touch(sid);
+      }
+
+      const ctx = this.buildContext({
+        req,
+        res,
+        session,
+        sid,
+        pathname,
+        query: parseQuery(parsed.search),
+      });
+
+      const hasBody = ['POST', 'PUT', 'PATCH'].includes(req.method);
+      if (hasBody) {
+        const contentType = String(req.headers['content-type'] || '');
+        // A photo upload is the only large body the app accepts.
+        const limit = contentType.includes('multipart/form-data') ? 8 * 1024 * 1024 : 256 * 1024;
+        const raw = await readRequestBody(req, limit);
+        const parsed = parseBody(raw, contentType);
+        ctx.body = parsed.fields;
+        ctx.files = parsed.files;
+        // CSRF: every form carries the per-session token; a mismatch is refused.
+        // The JSON API is exempt: it authenticates with a bearer token and
+        // carries no ambient credentials, so there is nothing to forge.
+        if (!pathname.startsWith('/api/') && (!ctx.body._csrf || ctx.body._csrf !== session.csrf)) {
+          return this.send(res, {
+            kind: 'html',
+            status: 400,
+            body: ui.errorPage(this, 400, 'This form has expired', 'Reload the page and try again.'),
+          }, { sid, isNewSession });
+        }
+      }
+
+      const match = this.match(req.method, pathname);
+      if (!match) {
+        return this.send(res, {
+          kind: 'html',
+          status: 404,
+          body: ui.notFoundPage(this),
+        }, { sid, isNewSession });
+      }
+
+      ctx.params = match.params;
+      const result = await match.handler(ctx);
+      if (!result) {
+        throw new Error(`Handler for ${req.method} ${pathname} returned no response`);
+      }
+      // Arabic mode: the finished page is translated in one pass (src/i18n.js).
+      if (result.kind === 'html' && session.lang === 'ar') {
+        result.body = i18n.translatePage(result.body);
+      }
+      return this.send(res, result, { sid, isNewSession });
+    } catch (err) {
+      console.error(`[${req.method} ${pathname}]`, err);
+      return this.send(res, {
+        kind: 'html',
+        status: 500,
+        body: ui.errorPage(this, 500, 'Something went wrong', 'The server hit an unexpected error. Check the terminal for the stack trace.'),
+      }, { sid: null, isNewSession: false });
+    } finally {
+      const ms = Date.now() - started;
+      if (process.env.AUTOHUB_LOG !== 'off') {
+        console.log(`${req.method} ${pathname} ${ms}ms`);
+      }
+    }
+  }
+
+  send(res, result, { sid, isNewSession }) {
+    const headers = { ...(result.headers || {}) };
+    if (sid) {
+      headers['Set-Cookie'] = `${SESSION_COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${12 * 60 * 60}`;
+    }
+    if (result.kind === 'redirect') {
+      headers.Location = result.to;
+      res.writeHead(result.status || 303, headers);
+      res.end();
+      return;
+    }
+    if (result.kind === 'binary') {
+      headers['Content-Type'] = result.contentType || 'application/octet-stream';
+      res.writeHead(result.status || 200, headers);
+      res.end(result.body);
+      return;
+    }
+    if (result.kind === 'json') {
+      headers['Content-Type'] = headers['Content-Type'] || 'application/json; charset=utf-8';
+      res.writeHead(result.status || 200, headers);
+      res.end(JSON.stringify(result.body));
+      return;
+    }
+    headers['Content-Type'] = headers['Content-Type'] || 'text/html; charset=utf-8';
+    headers['X-Content-Type-Options'] = 'nosniff';
+    headers['X-Frame-Options'] = 'SAMEORIGIN';
+    res.writeHead(result.status || 200, headers);
+    res.end(result.kind === 'text' ? result.body : result.body);
+  }
+
+  serveStatic(pathname, res) {
+    const relative = pathname.startsWith('/docs/')
+      ? pathname.slice(1)
+      : pathname.startsWith('/assets/')
+        ? pathname.replace(/^\/assets\//, '')
+        : pathname.replace(/^\//, '');
+    const filePath = path.join(this.publicDir, relative);
+    const root = path.resolve(this.publicDir);
+    if (!path.resolve(filePath).startsWith(root)) {
+      res.writeHead(403);
+      res.end('Forbidden');
+      return;
+    }
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('Not found');
+        return;
+      }
+      const type = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=300' });
+      res.end(data);
+    });
+  }
+
+  listen(port, host, callback) {
+    const server = http.createServer((req, res) => this.handle(req, res));
+    server.listen(port, host, callback);
+    return server;
+  }
+}
+
+module.exports = { App, SessionStore, respond };

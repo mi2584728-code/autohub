@@ -1,0 +1,91 @@
+'use strict';
+/**
+ * Charts without any dependency: small inline SVG drawings.
+ *
+ * Two shapes are enough for the dashboard: bars for "how much per category"
+ * and a donut for "what share of the total". Both take rows of
+ * { label, value } and return markup, so the numbers stay plain server-side
+ * data and the page needs no chart library or client script.
+ */
+
+const PALETTE = ['#1f5eff', '#6b3fc4', '#0e8f4f', '#e08b12', '#c62828', '#0f8fa8'];
+
+function escape(value) {
+  return String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+function short(label, max = 14) {
+  const text = String(label);
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** Vertical bars with the value above each bar and the label under it. */
+function barChart(rows, { format = (value) => String(value), height = 190 } = {}) {
+  if (!rows.length) return '<p class="muted small">No data yet.</p>';
+  const width = 520;
+  const pad = { top: 22, right: 6, bottom: 36, left: 6 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const max = Math.max(1, ...rows.map((row) => row.value));
+  const gap = rows.length > 4 ? 10 : 16;
+  const barWidth = Math.max(10, (innerW - gap * (rows.length - 1)) / rows.length);
+
+  const bars = rows
+    .map((row, index) => {
+      const barHeight = row.value > 0 ? Math.max(3, (row.value / max) * innerH) : 0;
+      const x = pad.left + index * (barWidth + gap);
+      const y = pad.top + innerH - barHeight;
+      const opacity = 0.5 + 0.5 * (row.value / max);
+      return `<g>
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="5" fill="var(--accent)" opacity="${opacity.toFixed(2)}"></rect>
+        <text class="chart-value" x="${(x + barWidth / 2).toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle">${escape(format(row.value))}</text>
+        <text class="chart-label" x="${(x + barWidth / 2).toFixed(1)}" y="${height - 12}" text-anchor="middle">${escape(short(row.label))}</text>
+      </g>`;
+    })
+    .join('');
+
+  return `<div class="chart"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bar chart">
+    <line class="chart-axis" x1="${pad.left}" y1="${pad.top + innerH}" x2="${width - pad.right}" y2="${pad.top + innerH}"></line>
+    ${bars}
+  </svg></div>`;
+}
+
+/** Donut with a legend, for shares of a total. */
+function donutChart(rows, { size = 190 } = {}) {
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  if (!rows.length || total === 0) return '<p class="muted small">No data yet.</p>';
+
+  const radius = 62;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const slices = rows
+    .map((row, index) => {
+      const length = (row.value / total) * circumference;
+      const slice = `<circle cx="100" cy="100" r="${radius}" fill="none"
+        stroke="${PALETTE[index % PALETTE.length]}" stroke-width="26"
+        stroke-dasharray="${length.toFixed(2)} ${(circumference - length).toFixed(2)}"
+        stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
+      offset += length;
+      return slice;
+    })
+    .join('');
+
+  const legend = rows
+    .map(
+      (row, index) => `<li><span class="legend-dot" style="background:${PALETTE[index % PALETTE.length]}"></span>
+        <span class="legend-label">${escape(row.label)}</span>
+        <span class="legend-value">${row.value}</span></li>`,
+    )
+    .join('');
+
+  return `<div class="donut">
+    <svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="Donut chart">
+      <g transform="rotate(-90 100 100)">${slices}</g>
+      <text class="donut-total" x="100" y="96" text-anchor="middle">${total}</text>
+      <text class="donut-caption" x="100" y="118" text-anchor="middle">total</text>
+    </svg>
+    <ul class="legend">${legend}</ul>
+  </div>`;
+}
+
+module.exports = { barChart, donutChart, PALETTE };

@@ -1,0 +1,564 @@
+'use strict';
+/**
+ * Presentation layer helpers.
+ *
+ * All HTML lives here (and in src/routes/*). Every value that comes from the
+ * database or from a form goes through h() before it is printed, which is what
+ * stops stored XSS.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Formatting
+ * ------------------------------------------------------------------------- */
+
+const HTML_ESCAPES = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+function h(value) {
+  return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+}
+
+function money(value) {
+  const number = Number(value || 0);
+  return `EGP ${number.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+}
+
+function parseDate(value) {
+  if (!value) return null;
+  const date = new Date(String(value).replace(' ', 'T'));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function fmtDateTime(value) {
+  const date = parseDate(value);
+  if (!date) return '-';
+  return date.toLocaleString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+function fmtDate(value) {
+  const date = parseDate(value);
+  if (!date) return '-';
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function fmtMonth(value) {
+  const date = parseDate(`${value}-01`);
+  if (!date) return value;
+  return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+}
+
+function todayInput() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function initials(name) {
+  return String(name || '?')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
+
+/* ---------------------------------------------------------------------------
+ * Icons (inline SVG, no external requests)
+ * ------------------------------------------------------------------------- */
+
+const ICONS = {
+  car: '<path d="M4 14l1.8-4.6A2 2 0 0 1 7.7 8h8.6a2 2 0 0 1 1.9 1.4L20 14v4h-2.5v-1.6h-11V18H4z"/><circle cx="7.5" cy="15.5" r="1.2"/><circle cx="16.5" cy="15.5" r="1.2"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l2 2M14.5 8.5l2 2"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  wrench: '<path d="M14.5 6.5a3.5 3.5 0 1 0 4.4 4.4L21 13l-8 8-2-2 8-8z"/><path d="M6.5 6.5L3 10l2 2 3.5-3.5"/>',
+  box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  chart: '<path d="M4 20V6M4 20h16"/><path d="M8 17v-5M12 17V8M16 17v-7"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17 20a5.6 5.6 0 0 0-2-4.3"/>',
+  pin: '<path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.6" cy="6" r="1"/><circle cx="3.6" cy="12" r="1"/><circle cx="3.6" cy="18" r="1"/>',
+  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  shield: '<path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  check: '<path d="M4 12.5l5 5L20 6.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  phone: '<path d="M6 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>',
+  logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
+};
+
+function icon(name, className = '') {
+  return `<svg class="icon ${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Small components
+ * ------------------------------------------------------------------------- */
+
+function statusPill(status) {
+  const key = String(status || '').toLowerCase().replace(/\s+/g, '-');
+  return `<span class="pill pill-${h(key)}">${h(status)}</span>`;
+}
+
+/**
+ * A car's picture. A real photo when the car has one, otherwise the generated
+ * artwork, so no card is ever empty.
+ */
+function carArt(car, className = '') {
+  const alt = `${car.Brand || ''} ${car.Model || ''}`.trim() || 'Car';
+  const src = car.PhotoUrl || `/car-art/${h(car.CarID)}.svg`;
+  const extra = car.PhotoUrl ? ' car-photo' : '';
+  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" loading="lazy">`;
+}
+
+/** Photo gallery for the car page: a main picture and clickable thumbnails. */
+function carGallery(car, photos) {
+  const alt = `${car.Brand} ${car.Model}`;
+  if (!photos || !photos.length) return `<div class="detail-art">${carArt(car)}</div>`;
+  const main = photos[0];
+  const thumbs =
+    photos.length > 1
+      ? `<div class="gallery-thumbs">${photos
+          .map(
+            (photo, index) => `<button type="button" class="gallery-thumb${index === 0 ? ' is-active' : ''}" data-gallery-src="${h(photo.Url)}" data-gallery-alt="${h(photo.Caption || alt)}" aria-label="Show photo ${index + 1}">
+              <img src="${h(photo.Url)}" alt="" loading="lazy">
+            </button>`,
+          )
+          .join('')}</div>`
+      : '';
+  return `<div class="gallery" data-gallery>
+    <div class="detail-art">
+      <img class="car-art car-photo gallery-main" src="${h(main.Url)}" alt="${h(main.Caption || alt)}" data-gallery-main>
+    </div>
+    ${thumbs}
+  </div>`;
+}
+
+function carCard(car) {
+  return `
+    <article class="car-card">
+      <a class="car-card-media" href="/cars/${h(car.CarID)}">
+        ${carArt(car)}
+        <span class="car-card-status">${statusPill(car.Status)}</span>
+      </a>
+      <div class="car-card-body">
+        <h3><a href="/cars/${h(car.CarID)}">${h(car.Brand)} ${h(car.Model)}</a></h3>
+        <p class="muted">${h(car.BodyType ? `${car.BodyType} · ` : '')}${h(car.Year)} &middot; ${h(car.Color)} &middot; ${h(car.BranchName || '')}</p>
+        <div class="car-card-foot">
+          <strong>${money(car.Price)}</strong>
+          <a class="btn btn-ghost btn-sm" href="/cars/${h(car.CarID)}">View details</a>
+        </div>
+      </div>
+    </article>`;
+}
+
+function flashBlock(flash) {
+  if (!flash) return '';
+  const type = flash.type === 'error' ? 'error' : flash.type === 'info' ? 'info' : 'success';
+  return `<div class="flash flash-${type}" role="status">${h(flash.message)}</div>`;
+}
+
+function emptyState(title, text = '') {
+  return `<div class="empty"><p class="empty-title">${h(title)}</p>${text ? `<p class="muted">${h(text)}</p>` : ''}</div>`;
+}
+
+function csrfField(ctx) {
+  return `<input type="hidden" name="_csrf" value="${h(ctx.csrf)}">`;
+}
+
+function pagination(ctx, { page, pages, total }) {
+  if (pages <= 1) {
+    return `<p class="muted small">${total} result${total === 1 ? '' : 's'}</p>`;
+  }
+  const link = (target, label, disabled) => {
+    const query = { ...ctx.query, page: target };
+    const search = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
+    ).toString();
+    return `<a class="page-btn${disabled ? ' is-disabled' : ''}" href="${h(ctx.path)}?${h(search)}">${h(label)}</a>`;
+  };
+  return `
+    <div class="pagination">
+      ${link(Math.max(1, page - 1), 'Previous', page <= 1)}
+      <span class="page-info">Page ${page} of ${pages} &middot; ${total} cars</span>
+      ${link(Math.min(pages, page + 1), 'Next', page >= pages)}
+    </div>`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Form controls
+ * ------------------------------------------------------------------------- */
+
+function field({ label, control, error, hint }) {
+  return `<label class="field${error ? ' has-error' : ''}">
+      <span class="field-label">${h(label)}</span>
+      ${control}
+      ${hint ? `<span class="field-hint">${h(hint)}</span>` : ''}
+      ${error ? `<span class="field-error">${h(error)}</span>` : ''}
+    </label>`;
+}
+
+function textField({ label, name, value = '', type = 'text', error, hint, placeholder = '', attrs = '' }) {
+  return field({
+    label,
+    error,
+    hint,
+    control: `<input class="input" type="${h(type)}" name="${h(name)}" value="${h(value)}" placeholder="${h(placeholder)}" ${attrs}>`,
+  });
+}
+
+function selectField({ label, name, value = '', options, error, hint }) {
+  const items = options
+    .map((option) => {
+      const isObject = typeof option === 'object';
+      const optionValue = isObject ? option.value : option;
+      const optionLabel = isObject ? option.label : option;
+      const selected = String(optionValue) === String(value) ? ' selected' : '';
+      return `<option value="${h(optionValue)}"${selected}>${h(optionLabel)}</option>`;
+    })
+    .join('');
+  return field({
+    label,
+    error,
+    hint,
+    control: `<select class="input" name="${h(name)}">${items}</select>`,
+  });
+}
+
+function textArea({ label, name, value = '', rows = 3, error, hint, placeholder = '' }) {
+  return field({
+    label,
+    error,
+    hint,
+    control: `<textarea class="input" name="${h(name)}" rows="${rows}" placeholder="${h(placeholder)}">${h(value)}</textarea>`,
+  });
+}
+
+/* ---------------------------------------------------------------------------
+ * Page shells
+ * ------------------------------------------------------------------------- */
+
+function navFor(user, path, csrf) {
+  const is = (href) => (path === href ? ' class="active"' : '');
+  const customerLinks =
+    user && user.role === 'customer'
+      ? `<a href="/compare-cars"${is('/compare-cars')}>Compare</a>
+         <a href="/account/favourites"${is('/account/favourites')}>Saved cars</a>`
+      : '';
+  const links = [
+    `<a href="/cars"${is('/cars')}>Browse cars</a>`,
+    `<a href="/#services">Services</a>`,
+    `<a href="/#branches">Branches</a>`,
+    customerLinks,
+  ].join('');
+  let actions = '';
+  if (!user) {
+    actions = `<a class="btn btn-ghost" href="/login">Log in</a>
+      <a class="btn btn-primary" href="/register">Create account</a>`;
+  } else if (user.role === 'customer') {
+    actions = `<a class="btn btn-ghost" href="/account">My account</a>
+      <span class="avatar" title="${h(user.name)}">${h(initials(user.name))}</span>
+      <form method="post" action="/logout" class="inline">${csrfField({ csrf })}<button class="btn btn-link" type="submit">Log out</button></form>`;
+  } else {
+    actions = `<a class="btn btn-primary" href="/staff">Staff dashboard</a>
+      <span class="avatar" title="${h(user.name)}">${h(initials(user.name))}</span>
+      <form method="post" action="/logout" class="inline">${csrfField({ csrf })}<button class="btn btn-link" type="submit">Log out</button></form>`;
+  }
+  return { links, actions };
+}
+
+/** Language and theme switches. Kept in the session, so they survive navigation. */
+function prefsLinks(ctx) {
+  const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+  const theme = ctx.session && ctx.session.theme === 'dark' ? 'dark' : 'light';
+  const next = encodeURIComponent(ctx.path || '/');
+  return `<div class="prefs">
+    <a class="pref-btn" href="/language?lang=${lang === 'ar' ? 'en' : 'ar'}&next=${next}" title="Switch language">${lang === 'ar' ? 'English' : 'العربية'}</a>
+    <a class="pref-btn" href="/theme?theme=${theme === 'dark' ? 'light' : 'dark'}&next=${next}" title="Switch theme">${theme === 'dark' ? 'Light' : 'Dark'}</a>
+  </div>`;
+}
+
+function layout(ctx, { title, body, active = '', meta = '' }) {
+  const user = ctx.user;
+  const { links, actions } = navFor(user, ctx.path, ctx.csrf);
+  const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+  const theme = ctx.session && ctx.session.theme === 'dark' ? 'dark' : 'light';
+  return `<!doctype html>
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="${theme}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${h(title)} &middot; Auto Hub</title>
+${meta || '<meta name="description" content="Auto Hub - buy, test drive and service cars across our branches.">'}
+<link rel="stylesheet" href="/assets/styles.css">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Auto Hub">
+</head>
+<body class="site">
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="logo" href="/">
+      <span class="logo-mark">AH</span>
+      <span class="logo-text"><span class="logo-name">Auto<span>Hub</span></span><small>Drive your next journey</small></span>
+    </a>
+    <button class="menu-btn" type="button" data-menu-toggle aria-label="Menu">Menu</button>
+    <nav class="nav" data-menu>${links}</nav>
+    <div class="nav-actions">${actions}${prefsLinks(ctx)}</div>
+  </div>
+</header>
+<main class="wrap page">
+  ${flashBlock(ctx.takeFlash())}
+  ${body}
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <p class="footer-brand">Auto Hub</p>
+      <p class="muted small">Car showroom management system &middot; Assignment 2 &middot; team Automatrix</p>
+    </div>
+    <div class="footer-cols">
+      <div>
+        <p class="footer-title">Customers</p>
+        <a href="/cars">Browse cars</a>
+        <a href="/register">Create account</a>
+        <a href="/account">My account</a>
+      </div>
+      <div>
+        <p class="footer-title">Branches</p>
+        <a href="/branches">All branches</a>
+        <a href="/b/alexandria">Alexandria</a>
+        <a href="/b/cairo">Cairo</a>
+        <a href="/b/giza">Giza</a>
+      </div>
+      <div>
+        <p class="footer-title">Talk to us</p>
+        <a href="/chat">Chat with the showroom</a>
+        <a href="/notify-me">Notify me when available</a>
+        <a href="/trade-in">Value my car</a>
+        <a href="/import-request">Request an import</a>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>`;
+}
+
+const STAFF_NAV = [
+  { href: '/staff', label: 'Dashboard', icon: 'dashboard' },
+  { href: '/staff/cars', label: 'Cars', icon: 'car' },
+  { href: '/staff/test-drives', label: 'Test drives', icon: 'key' },
+  { href: '/staff/sales', label: 'Sales', icon: 'receipt' },
+  { href: '/staff/maintenance', label: 'Maintenance', icon: 'wrench' },
+  { href: '/staff/inventory', label: 'Inventory', icon: 'box' },
+  { href: '/staff/suppliers', label: 'Suppliers', icon: 'users' },
+  { href: '/staff/purchase-orders', label: 'Purchase orders', icon: 'receipt' },
+  { href: '/staff/compliance', label: 'Insurance', icon: 'shield' },
+  { href: '/staff/cancellations', label: 'Cancellations', icon: 'list' },
+  { href: '/staff/customers', label: 'Customers', icon: 'users' },
+  { href: '/staff/calendar', label: 'Schedule', icon: 'dashboard' },
+  { href: '/staff/templates', label: 'Message templates', icon: 'receipt' },
+  { href: '/staff/reports', label: 'Reports', icon: 'chart' },
+  { href: '/staff/requests', label: 'Customer requests', icon: 'list' },
+  { href: '/staff/chat', label: 'Chat inbox', icon: 'message' },
+  { href: '/staff/payments', label: 'Deposit transfers', icon: 'receipt' },
+  { href: '/staff/messages', label: 'Message outbox', icon: 'mail' },
+  { href: '/staff/owner', label: 'Owner dashboard', icon: 'chart' },
+  { href: '/staff/integrations', label: 'Connections', icon: 'plug' },
+];
+
+/**
+ * Two pages that exist for the assignment report, not for running the shop.
+ * They sit in their own group at the bottom of the sidebar, under a heading
+ * that says what they are, so nobody mistakes them for a daily task.
+ */
+const REPORT_NAV = [
+  { href: '/staff/schema', label: 'Database design', icon: 'box' },
+  { href: '/staff/api', label: 'Developer API', icon: 'list' },
+];
+
+const ADMIN_NAV = [
+  { href: '/admin/users', label: 'Users', icon: 'users' },
+  { href: '/admin/branches', label: 'Branches', icon: 'pin' },
+  { href: '/admin/activity', label: 'Activity log', icon: 'list' },
+  { href: '/admin/backups', label: 'Backups', icon: 'box' },
+  { href: '/admin/settings', label: 'Settings', icon: 'cog' },
+];
+
+function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '' }) {
+  const user = ctx.user;
+  const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+  const theme = ctx.session && ctx.session.theme === 'dark' ? 'dark' : 'light';
+  const link = (item) => `<a class="side-link${active === item.href ? ' active' : ''}" href="${item.href}">
+      <span class="side-dot"></span>${h(item.label)}</a>`;
+  const adminSection =
+    user && user.role === 'admin'
+      ? `<p class="side-title">Administration</p>${ADMIN_NAV.map(link).join('')}`
+      : '';
+  const reportSection = `<p class="side-title">For the assignment report</p>${REPORT_NAV.map(link).join('')}`;
+  return `<!doctype html>
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="${theme}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${h(title)} &middot; Auto Hub</title>
+<link rel="stylesheet" href="/assets/styles.css">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Auto Hub">
+</head>
+<body class="app">
+<div class="shell">
+  <aside class="sidebar">
+    <a class="logo logo-light" href="/">
+      <span class="logo-mark">AH</span>
+      <span class="logo-text"><span class="logo-name">Auto<span>Hub</span></span><small>Staff console</small></span>
+    </a>
+    <p class="side-title">Workspace</p>
+    ${STAFF_NAV.map(link).join('')}
+    ${adminSection}
+    ${reportSection}
+    <div class="side-user">
+      <span class="avatar avatar-dark">${h(initials(user ? user.name : '?'))}</span>
+      <div>
+        <p class="side-user-name">${h(user ? user.name : '')}</p>
+        <p class="side-user-role">${h(user ? (user.role === 'admin' ? 'Administrator' : 'Sales employee') : '')}</p>
+      </div>
+    </div>
+    <form method="post" action="/logout" class="side-logout">${csrfField(ctx)}<button class="btn btn-link btn-link-light" type="submit">Log out</button></form>
+    ${prefsLinks(ctx)}
+  </aside>
+  <main class="main">
+    <header class="main-head">
+      <div>
+        <h1>${h(title)}</h1>
+        ${subtitle ? `<p class="muted">${h(subtitle)}</p>` : ''}
+      </div>
+      <div class="main-actions">${actions}</div>
+    </header>
+    ${flashBlock(ctx.takeFlash())}
+    ${body}
+  </main>
+</div>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>`;
+}
+
+function errorPage(app, status, title, message) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${h(title)} &middot; Auto Hub</title><link rel="stylesheet" href="/assets/styles.css"></head>
+<body class="site"><main class="wrap page">
+  <div class="error-box">
+    <p class="error-code">${h(status)}</p>
+    <h1>${h(title)}</h1>
+    <p class="muted">${h(message)}</p>
+    <p><a class="btn btn-primary" href="/">Back to Auto Hub</a></p>
+  </div>
+</main></body></html>`;
+}
+
+function notFoundPage() {
+  return errorPage(null, 404, 'Page not found', 'That page does not exist. It may have been moved or removed.');
+}
+
+/**
+ * A page a signed-in visitor is not allowed to open.
+ *
+ * Silence is the worst answer here: the visitor clicked something and nothing
+ * happened. This page says which kind of account the page needs, shows the
+ * demo credentials, and signs them in with one click.
+ */
+function forbiddenPage(ctx) {
+  const path = (ctx && ctx.path) || '';
+  const needsAdmin = path.startsWith('/admin');
+  const roleName = needsAdmin ? 'administrator' : 'staff';
+  const demo = needsAdmin
+    ? { who: 'the administrator', email: 'admin@autohub.eg', password: 'Admin@123' }
+    : { who: 'a sales employee', email: 'karim@autohub.eg', password: 'Sales@123' };
+  const signedInAs = ctx && ctx.user ? `<p class="muted small">You are signed in as <strong>${h(ctx.user.name)}</strong> (${h(ctx.user.role === 'admin' ? 'administrator' : ctx.user.role === 'employee' ? 'sales employee' : 'customer')}).</p>` : '';
+  const csrf = ctx ? csrfField(ctx) : '';
+  const body = `
+  <div class="auth">
+    <div class="auth-copy">
+      <p class="error-code">403</p>
+      <h1>This page is for ${h(roleName)}</h1>
+      <p class="muted"><code>${h(path)}</code> is part of the staff console, so it needs ${h(demo.who)} account. Nothing is broken: the page is doing its job.</p>
+      ${signedInAs}
+      <div class="demo-card">
+        <p class="demo-title">Demo account for this page</p>
+        <p><strong>${h(demo.who === 'the administrator' ? 'Admin' : 'Sales employee')}</strong> ${h(demo.email)} &middot; ${h(demo.password)}</p>
+      </div>
+      <p class="muted small">The whole console is a demo, so the passwords above are published on purpose.</p>
+    </div>
+    <div class="card auth-form">
+      <h2>Continue as ${h(roleName)}</h2>
+      <p class="muted small">Signs you in with the demo ${h(roleName)} account and opens the page you asked for.</p>
+      <form method="post" action="/login">
+        ${csrf}
+        <input type="hidden" name="email" value="${h(demo.email)}">
+        <input type="hidden" name="password" value="${h(demo.password)}">
+        <input type="hidden" name="next" value="${h(path)}">
+        <button class="btn btn-primary btn-block" type="submit">Sign in as ${h(roleName)} and continue</button>
+      </form>
+      <p class="muted small">Or <a href="/login?next=${encodeURIComponent(path)}">use the login form</a> with your own account.</p>
+      <p class="muted small"><a href="/cars">Back to the showroom</a></p>
+    </div>
+  </div>`;
+  return layout(ctx || { session: { lang: 'en', theme: 'light' }, csrf: '', path, query: {}, user: null, takeFlash: () => null }, {
+    title: 'Staff page',
+    body,
+  });
+}
+
+module.exports = {
+  h,
+  icon,
+  money,
+  fmtDate,
+  fmtDateTime,
+  fmtMonth,
+  todayInput,
+  initials,
+  statusPill,
+  carArt,
+  carCard,
+  carGallery,
+  prefsLinks,
+  flashBlock,
+  emptyState,
+  csrfField,
+  pagination,
+  field,
+  textField,
+  selectField,
+  textArea,
+  layout,
+  staffLayout,
+  errorPage,
+  notFoundPage,
+  forbiddenPage,
+};

@@ -1,0 +1,473 @@
+-- ============================================================================
+-- Auto Hub - SQLite version of db/schema.sql (used by the demo so that the
+-- app runs with no database server installed). Same tables, same keys.
+-- ============================================================================
+
+PRAGMA foreign_keys = ON;
+
+DROP TABLE IF EXISTS ActivityLog;
+DROP TABLE IF EXISTS CarSpec;
+DROP TABLE IF EXISTS ServiceStatus;
+DROP TABLE IF EXISTS PurchaseRequest;
+DROP TABLE IF EXISTS StaffAccount;
+DROP TABLE IF EXISTS Maintenance;
+DROP TABLE IF EXISTS TestDrive;
+DROP TABLE IF EXISTS Sale;
+DROP TABLE IF EXISTS Car;
+DROP TABLE IF EXISTS Employee;
+DROP TABLE IF EXISTS Customer;
+DROP TABLE IF EXISTS Branch;
+
+-- ------------------------- the seven diagram tables -------------------------
+CREATE TABLE Branch (
+  BranchID  INTEGER PRIMARY KEY AUTOINCREMENT,
+  Name      TEXT NOT NULL,
+  Location  TEXT NOT NULL,
+  Phone     TEXT NOT NULL
+);
+
+CREATE TABLE Employee (
+  EmployeeID INTEGER PRIMARY KEY AUTOINCREMENT,
+  Name       TEXT NOT NULL,
+  Role       TEXT NOT NULL CHECK (Role IN ('Admin', 'Sales Employee')),
+  Salary     REAL NOT NULL DEFAULT 0,
+  Phone      TEXT NOT NULL,
+  BranchID   INTEGER NOT NULL REFERENCES Branch (BranchID)
+);
+
+CREATE TABLE Customer (
+  CustomerID INTEGER PRIMARY KEY AUTOINCREMENT,
+  Name       TEXT NOT NULL,
+  Phone      TEXT NOT NULL,
+  Email      TEXT NOT NULL UNIQUE,
+  Password   TEXT NOT NULL
+);
+
+CREATE TABLE Car (
+  CarID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  Brand    TEXT NOT NULL,
+  Model    TEXT NOT NULL,
+  Year     INTEGER NOT NULL CHECK (Year BETWEEN 1950 AND 2100),
+  Color    TEXT NOT NULL,
+  Price    REAL NOT NULL CHECK (Price >= 0),
+  Status   TEXT NOT NULL DEFAULT 'Available'
+           CHECK (Status IN ('Available', 'Reserved', 'Sold', 'In Maintenance')),
+  BranchID INTEGER NOT NULL REFERENCES Branch (BranchID)
+);
+
+CREATE TABLE Sale (
+  SaleID        INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID         INTEGER NOT NULL REFERENCES Car (CarID),
+  CustomerID    INTEGER NOT NULL REFERENCES Customer (CustomerID),
+  EmployeeID    INTEGER NOT NULL REFERENCES Employee (EmployeeID),
+  SaleDate      TEXT NOT NULL,
+  Amount        REAL NOT NULL,
+  PaymentMethod TEXT NOT NULL CHECK (PaymentMethod IN ('Cash', 'Card', 'Bank Transfer', 'Installments'))
+);
+
+CREATE TABLE TestDrive (
+  TestDriveID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID       INTEGER NOT NULL REFERENCES Car (CarID),
+  CustomerID  INTEGER NOT NULL REFERENCES Customer (CustomerID),
+  DriveDate   TEXT NOT NULL,
+  Status      TEXT NOT NULL DEFAULT 'Pending'
+              CHECK (Status IN ('Pending', 'Confirmed', 'Completed', 'Cancelled'))
+);
+
+CREATE TABLE Maintenance (
+  MaintenanceID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID         INTEGER NOT NULL REFERENCES Car (CarID),
+  CustomerID    INTEGER NOT NULL REFERENCES Customer (CustomerID),
+  ServiceDate   TEXT NOT NULL,
+  Description   TEXT NOT NULL,
+  Cost          REAL NOT NULL DEFAULT 0
+);
+
+-- ------------------------- supporting tables -------------------------------
+CREATE TABLE StaffAccount (
+  EmployeeID INTEGER PRIMARY KEY REFERENCES Employee (EmployeeID) ON DELETE CASCADE,
+  Email      TEXT NOT NULL UNIQUE,
+  Password   TEXT NOT NULL
+);
+
+CREATE TABLE PurchaseRequest (
+  PurchaseRequestID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID             INTEGER NOT NULL REFERENCES Car (CarID),
+  CustomerID        INTEGER NOT NULL REFERENCES Customer (CustomerID),
+  EmployeeID        INTEGER NOT NULL REFERENCES Employee (EmployeeID),
+  Amount            REAL NOT NULL,
+  PaymentMethod     TEXT NOT NULL CHECK (PaymentMethod IN ('Cash', 'Card', 'Bank Transfer', 'Installments')),
+  RequestedAt       TEXT NOT NULL,
+  Status            TEXT NOT NULL DEFAULT 'Pending'
+                    CHECK (Status IN ('Pending', 'Confirmed', 'Cancelled')),
+  SaleID            INTEGER REFERENCES Sale (SaleID)
+);
+
+CREATE TABLE ServiceStatus (
+  MaintenanceID INTEGER PRIMARY KEY REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  Status        TEXT NOT NULL DEFAULT 'Scheduled'
+                CHECK (Status IN ('Scheduled', 'In Progress', 'Completed', 'Cancelled')),
+  UpdatedAt     TEXT NOT NULL
+);
+
+CREATE TABLE ActivityLog (
+  LogID     INTEGER PRIMARY KEY AUTOINCREMENT,
+  ActorType TEXT NOT NULL,
+  ActorID   INTEGER,
+  ActorName TEXT NOT NULL,
+  Action    TEXT NOT NULL,
+  Details   TEXT NOT NULL,
+  CreatedAt TEXT NOT NULL
+);
+
+CREATE TABLE BranchTaxInfo (
+  BranchID              INTEGER PRIMARY KEY REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  TaxRegistrationNumber TEXT NOT NULL,
+  CommercialRegister    TEXT NOT NULL
+);
+
+CREATE TABLE CarPhoto (
+  PhotoID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID      INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  Url        TEXT NOT NULL,
+  FileName   TEXT,
+  Caption    TEXT,
+  IsPrimary  INTEGER NOT NULL DEFAULT 0,
+  SortOrder  INTEGER NOT NULL DEFAULT 0,
+  UploadedAt TEXT NOT NULL
+);
+
+-- The specification behind a car: body type, fuel, gearbox and so on. The
+-- diagram's Car table keeps exactly its seven attributes, so anything a modern
+-- car site filters on lives here, one row per car.
+CREATE TABLE CarSpec (
+  CarID        INTEGER PRIMARY KEY REFERENCES Car (CarID) ON DELETE CASCADE,
+  BodyType     TEXT NOT NULL,
+  Fuel         TEXT NOT NULL,
+  Transmission TEXT NOT NULL,
+  Seats        INTEGER NOT NULL DEFAULT 5,
+  EngineCC     INTEGER NOT NULL DEFAULT 0,
+  Power        INTEGER NOT NULL DEFAULT 0,
+  Origin       TEXT
+);
+
+-- ================= PART 3: operations (approved extras) =====================
+-- Suppliers and purchase orders, price history, insurance and licence dates,
+-- and the record of a cancelled sale. None of these change the seven entities
+-- of the diagram.
+
+CREATE TABLE Supplier (
+  SupplierID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  Name          TEXT NOT NULL,
+  ContactPerson TEXT,
+  Phone         TEXT,
+  Email         TEXT,
+  Address       TEXT,
+  Category      TEXT,
+  CreatedAt     TEXT NOT NULL
+);
+
+CREATE TABLE PurchaseOrder (
+  PurchaseOrderID INTEGER PRIMARY KEY AUTOINCREMENT,
+  SupplierID      INTEGER NOT NULL REFERENCES Supplier (SupplierID),
+  BranchID        INTEGER NOT NULL REFERENCES Branch (BranchID),
+  OrderDate       TEXT NOT NULL,
+  ExpectedDate    TEXT,
+  Status          TEXT NOT NULL DEFAULT 'Ordered',
+  TotalAmount     REAL NOT NULL DEFAULT 0,
+  Notes           TEXT,
+  CreatedBy       INTEGER REFERENCES Employee (EmployeeID)
+);
+
+CREATE TABLE PurchaseOrderItem (
+  ItemID          INTEGER PRIMARY KEY AUTOINCREMENT,
+  PurchaseOrderID INTEGER NOT NULL REFERENCES PurchaseOrder (PurchaseOrderID) ON DELETE CASCADE,
+  Description     TEXT NOT NULL,
+  Quantity        INTEGER NOT NULL DEFAULT 1,
+  UnitCost        REAL NOT NULL DEFAULT 0
+);
+
+CREATE TABLE CarPriceHistory (
+  PriceHistoryID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID          INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  OldPrice       REAL NOT NULL,
+  NewPrice       REAL NOT NULL,
+  Reason         TEXT,
+  ChangedBy      INTEGER REFERENCES Employee (EmployeeID),
+  ChangedAt      TEXT NOT NULL
+);
+
+CREATE TABLE CarCompliance (
+  CarID             INTEGER PRIMARY KEY REFERENCES Car (CarID) ON DELETE CASCADE,
+  InsuranceProvider TEXT,
+  PolicyNumber      TEXT,
+  InsuranceExpiry   TEXT,
+  LicenceExpiry     TEXT
+);
+
+CREATE TABLE SaleCancellation (
+  CancellationID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID          INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  CustomerID     INTEGER REFERENCES Customer (CustomerID),
+  EmployeeID     INTEGER REFERENCES Employee (EmployeeID),
+  SaleDate       TEXT,
+  Amount         REAL NOT NULL DEFAULT 0,
+  Reason         TEXT NOT NULL,
+  Note           TEXT,
+  CancelledBy    INTEGER REFERENCES Employee (EmployeeID),
+  CancelledAt    TEXT NOT NULL
+);
+
+-- ================= PART 4: customers and growth (extras) ===================
+
+CREATE TABLE Favourite (
+  CustomerID INTEGER NOT NULL REFERENCES Customer (CustomerID) ON DELETE CASCADE,
+  CarID      INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  CreatedAt  TEXT NOT NULL,
+  PRIMARY KEY (CustomerID, CarID)
+);
+
+CREATE TABLE ServiceRating (
+  RatingID      INTEGER PRIMARY KEY AUTOINCREMENT,
+  MaintenanceID INTEGER NOT NULL REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  CustomerID    INTEGER NOT NULL REFERENCES Customer (CustomerID) ON DELETE CASCADE,
+  Stars         INTEGER NOT NULL,
+  Comment       TEXT,
+  CreatedAt     TEXT NOT NULL,
+  UNIQUE (MaintenanceID, CustomerID)
+);
+
+CREATE TABLE InteractionLog (
+  InteractionID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID    INTEGER NOT NULL REFERENCES Customer (CustomerID) ON DELETE CASCADE,
+  EmployeeID    INTEGER REFERENCES Employee (EmployeeID),
+  Kind          TEXT NOT NULL,
+  Note          TEXT NOT NULL,
+  CreatedAt     TEXT NOT NULL
+);
+
+CREATE INDEX idx_carphoto_car ON CarPhoto (CarID);
+CREATE INDEX idx_car_branch      ON Car (BranchID);
+CREATE INDEX idx_car_status      ON Car (Status);
+CREATE INDEX idx_sale_customer   ON Sale (CustomerID);
+CREATE INDEX idx_sale_employee   ON Sale (EmployeeID);
+CREATE INDEX idx_testdrive_car   ON TestDrive (CarID);
+CREATE INDEX idx_maintenance_car ON Maintenance (CarID);
+
+-- ------------------------- tables added for the 25 additions --------------
+DROP TABLE IF EXISTS BranchDetail;
+
+CREATE TABLE BranchDetail (
+  BranchID      INTEGER PRIMARY KEY REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  Slug          TEXT NOT NULL UNIQUE,
+  Tagline       TEXT NOT NULL DEFAULT '',
+  OpensAt       TEXT NOT NULL DEFAULT '09:00',
+  ClosesAt      TEXT NOT NULL DEFAULT '21:00',
+  FridayOpensAt TEXT NOT NULL DEFAULT '14:00',
+  Latitude      REAL,
+  Longitude     REAL,
+  MapUrl        TEXT NOT NULL DEFAULT '',
+  AccentColor   TEXT NOT NULL DEFAULT '#1f4ea8',
+  IsPublic      INTEGER NOT NULL DEFAULT 1
+);
+
+DROP TABLE IF EXISTS CarVideo;
+
+CREATE TABLE CarVideo (
+  VideoID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID   INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  Title   TEXT NOT NULL,
+  Url     TEXT NOT NULL,
+  AddedAt TEXT NOT NULL
+);
+
+DROP TABLE IF EXISTS StockAlert;
+
+CREATE TABLE StockAlert (
+  AlertID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID INTEGER REFERENCES Customer (CustomerID) ON DELETE SET NULL,
+  Name       TEXT NOT NULL,
+  Phone      TEXT NOT NULL,
+  Brand      TEXT,
+  Model      TEXT,
+  BodyType   TEXT,
+  BranchID   INTEGER REFERENCES Branch (BranchID) ON DELETE SET NULL,
+  CreatedAt  TEXT NOT NULL,
+  Status     TEXT NOT NULL DEFAULT 'Waiting'
+             CHECK (Status IN ('Waiting', 'Notified', 'Closed'))
+);
+
+DROP TABLE IF EXISTS PriceAlert;
+
+CREATE TABLE PriceAlert (
+  PriceAlertID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID   INTEGER REFERENCES Customer (CustomerID) ON DELETE SET NULL,
+  CarID        INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  Phone        TEXT NOT NULL,
+  TargetPrice  REAL,
+  CreatedAt    TEXT NOT NULL,
+  Status       TEXT NOT NULL DEFAULT 'Watching'
+               CHECK (Status IN ('Watching', 'Notified', 'Cancelled')),
+  NotifiedAt   TEXT
+);
+
+DROP TABLE IF EXISTS ImportRequest;
+
+CREATE TABLE ImportRequest (
+  ImportRequestID INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID      INTEGER REFERENCES Customer (CustomerID) ON DELETE SET NULL,
+  Name            TEXT NOT NULL,
+  Phone           TEXT NOT NULL,
+  Brand           TEXT NOT NULL,
+  Model           TEXT NOT NULL,
+  ModelYear       INTEGER,
+  Budget          REAL,
+  Notes           TEXT,
+  Status          TEXT NOT NULL DEFAULT 'New'
+                  CHECK (Status IN ('New', 'Quoted', 'Ordered', 'Closed')),
+  CreatedAt       TEXT NOT NULL
+);
+
+DROP TABLE IF EXISTS TradeIn;
+
+CREATE TABLE TradeIn (
+  TradeInID  INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID INTEGER REFERENCES Customer (CustomerID) ON DELETE SET NULL,
+  Name       TEXT NOT NULL,
+  Phone      TEXT NOT NULL,
+  Brand      TEXT NOT NULL,
+  Model      TEXT NOT NULL,
+  ModelYear  INTEGER NOT NULL,
+  Mileage    INTEGER NOT NULL,
+  Condition  TEXT NOT NULL,
+  OfferLow   REAL NOT NULL,
+  OfferHigh  REAL NOT NULL,
+  Status     TEXT NOT NULL DEFAULT 'Estimated'
+             CHECK (Status IN ('Estimated', 'Inspected', 'Accepted', 'Declined')),
+  CreatedAt  TEXT NOT NULL
+);
+
+DROP TABLE IF EXISTS FinanceApplication;
+
+CREATE TABLE FinanceApplication (
+  FinanceID     INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID    INTEGER REFERENCES Customer (CustomerID) ON DELETE SET NULL,
+  CarID         INTEGER REFERENCES Car (CarID) ON DELETE SET NULL,
+  Name          TEXT NOT NULL,
+  Phone         TEXT NOT NULL,
+  DownPayment   REAL NOT NULL,
+  Months        INTEGER NOT NULL,
+  MonthlyIncome REAL NOT NULL,
+  Employer      TEXT,
+  Status        TEXT NOT NULL DEFAULT 'Submitted'
+                CHECK (Status IN ('Submitted', 'In review', 'Approved', 'Declined')),
+  CreatedAt     TEXT NOT NULL
+);
+
+DROP TABLE IF EXISTS Payment;
+
+CREATE TABLE Payment (
+  PaymentID          INTEGER PRIMARY KEY AUTOINCREMENT,
+  PurchaseRequestID  INTEGER REFERENCES PurchaseRequest (PurchaseRequestID) ON DELETE SET NULL,
+  SaleID             INTEGER REFERENCES Sale (SaleID) ON DELETE SET NULL,
+  CustomerID         INTEGER NOT NULL REFERENCES Customer (CustomerID),
+  Method             TEXT NOT NULL
+                     CHECK (Method IN ('InstaPay', 'Vodafone Cash', 'Etisalat Cash', 'Orange Cash', 'Bank Transfer')),
+  Amount             REAL NOT NULL,
+  Reference          TEXT,
+  ReceiptPath        TEXT,
+  Status             TEXT NOT NULL DEFAULT 'Awaiting review'
+                     CHECK (Status IN ('Awaiting review', 'Confirmed', 'Rejected')),
+  CreatedAt          TEXT NOT NULL,
+  ReviewedBy         INTEGER,
+  ReviewedAt         TEXT,
+  Note               TEXT
+);
+
+DROP TABLE IF EXISTS Signature;
+
+CREATE TABLE Signature (
+  SignatureID INTEGER PRIMARY KEY AUTOINCREMENT,
+  SaleID      INTEGER NOT NULL REFERENCES Sale (SaleID) ON DELETE CASCADE,
+  SignerName  TEXT NOT NULL,
+  SignerRole  TEXT NOT NULL,
+  ImagePath   TEXT NOT NULL,
+  Hash        TEXT NOT NULL,
+  SignedAt    TEXT NOT NULL,
+  Ip          TEXT,
+  Provider    TEXT NOT NULL DEFAULT 'Local'
+);
+
+DROP TABLE IF EXISTS ChatThread;
+
+CREATE TABLE ChatThread (
+  ThreadID   INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID INTEGER REFERENCES Customer (CustomerID) ON DELETE SET NULL,
+  GuestKey   TEXT,
+  Name       TEXT,
+  Phone      TEXT,
+  Status     TEXT NOT NULL DEFAULT 'Bot'
+             CHECK (Status IN ('Bot', 'Waiting for staff', 'Answered', 'Closed')),
+  CreatedAt  TEXT NOT NULL,
+  UpdatedAt  TEXT NOT NULL
+);
+
+DROP TABLE IF EXISTS ChatMessage;
+
+CREATE TABLE ChatMessage (
+  ChatMessageID INTEGER PRIMARY KEY AUTOINCREMENT,
+  ThreadID      INTEGER NOT NULL REFERENCES ChatThread (ThreadID) ON DELETE CASCADE,
+  Author        TEXT NOT NULL CHECK (Author IN ('Customer', 'Bot', 'Staff')),
+  Body          TEXT NOT NULL,
+  CreatedAt     TEXT NOT NULL
+);
+
+DROP TABLE IF EXISTS Outbox;
+
+CREATE TABLE Outbox (
+  OutboxID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  Channel     TEXT NOT NULL DEFAULT 'WhatsApp',
+  ToPhone     TEXT NOT NULL,
+  Template    TEXT NOT NULL,
+  Body        TEXT NOT NULL,
+  RelatedType TEXT,
+  RelatedID   INTEGER,
+  Status      TEXT NOT NULL DEFAULT 'Queued'
+              CHECK (Status IN ('Queued', 'Sent', 'Not connected', 'Failed')),
+  CreatedAt   TEXT NOT NULL,
+  SentAt      TEXT,
+  Note        TEXT
+);
+
+DROP TABLE IF EXISTS Setting;
+
+CREATE TABLE Setting (
+  Key       TEXT PRIMARY KEY,
+  Value     TEXT NOT NULL,
+  UpdatedAt TEXT NOT NULL
+);
+
+DROP TABLE IF EXISTS Notification;
+
+CREATE TABLE Notification (
+  NotificationID INTEGER PRIMARY KEY AUTOINCREMENT,
+  Kind           TEXT NOT NULL,
+  Title          TEXT NOT NULL,
+  Body           TEXT NOT NULL,
+  Link           TEXT,
+  CreatedAt      TEXT NOT NULL,
+  ReadAt         TEXT
+);
+
+CREATE INDEX idx_car_video_car ON CarVideo (CarID);
+CREATE INDEX idx_pricealert_car ON PriceAlert (CarID);
+CREATE INDEX idx_outbox_status ON Outbox (Status);
+CREATE INDEX idx_payment_status ON Payment (Status);
+CREATE INDEX idx_chatthread_status ON ChatThread (Status);
+
+DROP TABLE IF EXISTS CarIntake;
+CREATE TABLE CarIntake (
+  CarID     INTEGER PRIMARY KEY REFERENCES Car (CarID) ON DELETE CASCADE,
+  ArrivedAt TEXT NOT NULL,
+  Cost      REAL NOT NULL
+);

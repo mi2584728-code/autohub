@@ -1,0 +1,392 @@
+erDiagram
+  Branch {
+    int BranchID PK
+    varchar100 Name
+    varchar200 Location
+    varchar30 Phone
+  }
+  Employee {
+    int EmployeeID PK
+    varchar100 Name
+    enum Role
+    decimal12 2 Salary
+    varchar30 Phone
+    int BranchID FK
+  }
+  Customer {
+    int CustomerID PK
+    varchar100 Name
+    varchar30 Phone
+    varchar150 Email
+    varchar255 Password
+  }
+  Car {
+    int CarID PK
+    varchar60 Brand
+    varchar80 Model
+    smallint Year
+    varchar40 Color
+    decimal12 2 Price
+    enum Status
+    int BranchID FK
+  }
+  Sale {
+    int SaleID PK
+    int CarID FK
+    int CustomerID FK
+    int EmployeeID FK
+    datetime SaleDate
+    decimal12 2 Amount
+    enum PaymentMethod
+  }
+  TestDrive {
+    int TestDriveID PK
+    int CarID FK
+    int CustomerID FK
+    datetime DriveDate
+    enum Status
+  }
+  Maintenance {
+    int MaintenanceID PK
+    int CarID FK
+    int CustomerID FK
+    datetime ServiceDate
+    varchar300 Description
+    decimal12 2 Cost
+  }
+  StaffAccount {
+    int EmployeeID PK FK
+    varchar150 Email
+    varchar255 Password
+  }
+  PurchaseRequest {
+    int PurchaseRequestID PK
+    int CarID FK
+    int CustomerID FK
+    int EmployeeID FK
+    decimal12 2 Amount
+    enum PaymentMethod
+    datetime RequestedAt
+    enum Status
+    int SaleID FK
+  }
+  ServiceStatus {
+    int MaintenanceID PK FK
+    enum Status
+    datetime UpdatedAt
+  }
+  ActivityLog {
+    int LogID PK
+    varchar20 ActorType
+    int ActorID
+    varchar100 ActorName
+    varchar60 Action
+    varchar400 Details
+    datetime CreatedAt
+  }
+  BranchTaxInfo {
+    int BranchID PK FK
+    varchar30 TaxRegistrationNumber
+    varchar30 CommercialRegister
+  }
+  CarPhoto {
+    int PhotoID PK
+    int CarID FK
+    varchar255 Url
+    varchar120 FileName
+    varchar120 Caption
+    tinyint1 IsPrimary
+    int SortOrder
+    datetime UploadedAt
+  }
+  CarSpec {
+    int CarID PK FK
+    varchar30 BodyType
+    varchar20 Fuel
+    varchar20 Transmission
+    tinyint Seats
+    int EngineCC
+    int Power
+    varchar40 Origin
+  }
+  Supplier {
+    int SupplierID PK
+    varchar150 Name
+    varchar120 ContactPerson
+    varchar30 Phone
+    varchar150 Email
+    varchar200 Address
+    varchar60 Category
+    datetime CreatedAt
+  }
+  PurchaseOrder {
+    int PurchaseOrderID PK
+    int SupplierID FK
+    int BranchID FK
+    date OrderDate
+    date ExpectedDate
+    enum Status
+    decimal14 2 TotalAmount
+    varchar300 Notes
+    int CreatedBy FK
+  }
+  PurchaseOrderItem {
+    int ItemID PK
+    int PurchaseOrderID FK
+    varchar200 Description
+    int Quantity
+    decimal12 2 UnitCost
+  }
+  CarPriceHistory {
+    int PriceHistoryID PK
+    int CarID FK
+    decimal12 2 OldPrice
+    decimal12 2 NewPrice
+    varchar200 Reason
+    int ChangedBy FK
+    datetime ChangedAt
+  }
+  CarCompliance {
+    int CarID PK FK
+    varchar120 InsuranceProvider
+    varchar60 PolicyNumber
+    date InsuranceExpiry
+    date LicenceExpiry
+  }
+  SaleCancellation {
+    int CancellationID PK
+    int CarID FK
+    int CustomerID
+    int EmployeeID
+    date SaleDate
+    decimal12 2 Amount
+    varchar60 Reason
+    varchar300 Note
+    int CancelledBy
+    datetime CancelledAt
+  }
+  Favourite {
+    int CustomerID FK
+    int CarID FK
+    datetime CreatedAt
+  }
+  ServiceRating {
+    int RatingID PK
+    int MaintenanceID FK
+    int CustomerID FK
+    tinyint Stars
+    varchar400 Comment
+    datetime CreatedAt
+  }
+  InteractionLog {
+    int InteractionID PK
+    int CustomerID FK
+    int EmployeeID FK
+    varchar40 Kind
+    varchar400 Note
+    datetime CreatedAt
+  }
+  BranchDetail {
+    int BranchID PK FK
+    varchar60 Slug
+    varchar200 Tagline
+    varchar5 OpensAt
+    varchar5 ClosesAt
+    varchar5 FridayOpensAt
+    decimal96 Latitude
+    decimal96 Longitude
+    varchar300 MapUrl
+    varchar9 AccentColor
+    tinyint1 IsPublic
+  }
+  CarVideo {
+    int VideoID PK
+    int CarID FK
+    varchar160 Title
+    varchar400 Url
+    datetime AddedAt
+  }
+  StockAlert {
+    int AlertID PK
+    int CustomerID FK
+    varchar120 Name
+    varchar30 Phone
+    varchar60 Brand
+    varchar80 Model
+    varchar30 BodyType
+    int BranchID FK
+    datetime CreatedAt
+    enum Status
+  }
+  PriceAlert {
+    int PriceAlertID PK
+    int CustomerID FK
+    int CarID FK
+    varchar30 Phone
+    decimal122 TargetPrice
+    datetime CreatedAt
+    enum Status
+    datetime NotifiedAt
+  }
+  ImportRequest {
+    int ImportRequestID PK
+    int CustomerID FK
+    varchar120 Name
+    varchar30 Phone
+    varchar60 Brand
+    varchar80 Model
+    int ModelYear
+    decimal122 Budget
+    varchar600 Notes
+    enum Status
+    datetime CreatedAt
+  }
+  TradeIn {
+    int TradeInID PK
+    int CustomerID FK
+    varchar120 Name
+    varchar30 Phone
+    varchar60 Brand
+    varchar80 Model
+    int ModelYear
+    int Mileage
+    decimal122 OfferLow
+    decimal122 OfferHigh
+    enum Status
+    datetime CreatedAt
+  }
+  FinanceApplication {
+    int FinanceID PK
+    int CustomerID FK
+    int CarID FK
+    varchar120 Name
+    varchar30 Phone
+    decimal122 DownPayment
+    int Months
+    decimal122 MonthlyIncome
+    varchar160 Employer
+    enum Status
+    datetime CreatedAt
+  }
+  Payment {
+    int PaymentID PK
+    int PurchaseRequestID FK
+    int SaleID FK
+    int CustomerID FK
+    enum Method
+    decimal122 Amount
+    varchar80 Reference
+    varchar300 ReceiptPath
+    enum Status
+    datetime CreatedAt
+    int ReviewedBy
+    datetime ReviewedAt
+    varchar400 Note
+  }
+  Signature {
+    int SignatureID PK
+    int SaleID FK
+    varchar120 SignerName
+    varchar30 SignerRole
+    varchar300 ImagePath
+    char64 Hash
+    datetime SignedAt
+    varchar60 Ip
+    varchar40 Provider
+  }
+  ChatThread {
+    int ThreadID PK
+    int CustomerID FK
+    varchar60 GuestKey
+    varchar120 Name
+    varchar30 Phone
+    enum Status
+    datetime CreatedAt
+    datetime UpdatedAt
+  }
+  ChatMessage {
+    int ChatMessageID PK
+    int ThreadID FK
+    enum Author
+    varchar1000 Body
+    datetime CreatedAt
+  }
+  Outbox {
+    int OutboxID PK
+    varchar30 Channel
+    varchar30 ToPhone
+    varchar60 Template
+    varchar1000 Body
+    varchar30 RelatedType
+    int RelatedID
+    enum Status
+    datetime CreatedAt
+    datetime SentAt
+    varchar300 Note
+  }
+  Setting {
+    datetime UpdatedAt
+  }
+  Notification {
+    int NotificationID PK
+    varchar40 Kind
+    varchar160 Title
+    varchar600 Body
+    varchar200 Link
+    datetime CreatedAt
+    datetime ReadAt
+  }
+  CarIntake {
+    int CarID PK FK
+    datetime ArrivedAt
+    decimal122 Cost
+  }
+  Branch ||--o{ Employee : "BranchID"
+  Branch ||--o{ Car : "BranchID"
+  Car ||--o{ Sale : "CarID"
+  Customer ||--o{ Sale : "CustomerID"
+  Employee ||--o{ Sale : "EmployeeID"
+  Car ||--o{ TestDrive : "CarID"
+  Customer ||--o{ TestDrive : "CustomerID"
+  Car ||--o{ Maintenance : "CarID"
+  Customer ||--o{ Maintenance : "CustomerID"
+  Employee ||--o{ StaffAccount : "EmployeeID"
+  Car ||--o{ PurchaseRequest : "CarID"
+  Customer ||--o{ PurchaseRequest : "CustomerID"
+  Employee ||--o{ PurchaseRequest : "EmployeeID"
+  Sale ||--o{ PurchaseRequest : "SaleID"
+  Maintenance ||--o{ ServiceStatus : "MaintenanceID"
+  Branch ||--o{ BranchTaxInfo : "BranchID"
+  Car ||--o{ CarPhoto : "CarID"
+  Car ||--o{ CarSpec : "CarID"
+  Supplier ||--o{ PurchaseOrder : "SupplierID"
+  Branch ||--o{ PurchaseOrder : "BranchID"
+  Employee ||--o{ PurchaseOrder : "CreatedBy"
+  PurchaseOrder ||--o{ PurchaseOrderItem : "PurchaseOrderID"
+  Car ||--o{ CarPriceHistory : "CarID"
+  Employee ||--o{ CarPriceHistory : "ChangedBy"
+  Car ||--o{ CarCompliance : "CarID"
+  Car ||--o{ SaleCancellation : "CarID"
+  Customer ||--o{ Favourite : "CustomerID"
+  Car ||--o{ Favourite : "CarID"
+  Maintenance ||--o{ ServiceRating : "MaintenanceID"
+  Customer ||--o{ ServiceRating : "CustomerID"
+  Customer ||--o{ InteractionLog : "CustomerID"
+  Employee ||--o{ InteractionLog : "EmployeeID"
+  Branch ||--o{ BranchDetail : "BranchID"
+  Car ||--o{ CarVideo : "CarID"
+  Customer ||--o{ StockAlert : "CustomerID"
+  Branch ||--o{ StockAlert : "BranchID"
+  Customer ||--o{ PriceAlert : "CustomerID"
+  Car ||--o{ PriceAlert : "CarID"
+  Customer ||--o{ ImportRequest : "CustomerID"
+  Customer ||--o{ TradeIn : "CustomerID"
+  Customer ||--o{ FinanceApplication : "CustomerID"
+  Car ||--o{ FinanceApplication : "CarID"
+  Customer ||--o{ Payment : "CustomerID"
+  PurchaseRequest ||--o{ Payment : "PurchaseRequestID"
+  Sale ||--o{ Payment : "SaleID"
+  Sale ||--o{ Signature : "SaleID"
+  Customer ||--o{ ChatThread : "CustomerID"
+  ChatThread ||--o{ ChatMessage : "ThreadID"
+  Car ||--o{ CarIntake : "CarID"
