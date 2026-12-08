@@ -468,9 +468,9 @@ function browse(ctx) {
         <a class="btn btn-ghost" href="/cars">Reset</a>
       </div>
     </form>
-    ${saveSearchCard(ctx, q)}
 
     <div class="browse-results">
+      ${saveSearchCard(ctx, q)}
       ${chipRow}
       ${cars.length ? `<div class="car-grid">${cars.map(carCard).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
       ${ui.pagination(ctx, { page, pages, total })}

@@ -350,6 +350,11 @@ table.data th.num, table.data td.num { text-align: right; }
 .filters-actions .btn { flex: 1; }
 .browse-results { display: flex; flex-direction: column; gap: 18px; }
 .browse-results .car-grid { grid-template-columns: repeat(2, 1fr); }
+/* The save-this-search card belongs to the results column, so it sits inside
+   it; without that the grid's third child took the sidebar cell and the
+   listing rendered under the filters. */
+.browse-results .save-search { margin-top: 0; }
+.browse-results { min-width: 0; }
 
 .pagination { display: flex; align-items: center; gap: 14px; justify-content: center; padding: 8px 0 0; }
 .page-btn {
