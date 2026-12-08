@@ -341,6 +341,33 @@ erDiagram
     datetime ArrivedAt
     decimal122 Cost
   }
+  CarView {
+    int ViewID PK
+    int CarID FK
+    varchar60 Brand
+    varchar80 Model
+    datetime ViewedAt
+  }
+  SavedSearch {
+    int SearchID PK
+    int CustomerID FK
+    varchar160 Label
+    varchar60 Brand
+    varchar80 Model
+    varchar30 BodyType
+    decimal122 MaxPrice
+    datetime CreatedAt
+    varchar12 Status
+  }
+  SavedSearchHit {
+    int HitID PK
+    int SearchID FK
+    int CarID FK
+    decimal122 OldPrice
+    decimal122 NewPrice
+    datetime CreatedAt
+    datetime SeenAt
+  }
   Branch ||--o{ Employee : "BranchID"
   Branch ||--o{ Car : "BranchID"
   Car ||--o{ Sale : "CarID"
@@ -390,3 +417,7 @@ erDiagram
   Customer ||--o{ ChatThread : "CustomerID"
   ChatThread ||--o{ ChatMessage : "ThreadID"
   Car ||--o{ CarIntake : "CarID"
+  Car ||--o{ CarView : "CarID"
+  Customer ||--o{ SavedSearch : "CustomerID"
+  SavedSearch ||--o{ SavedSearchHit : "SearchID"
+  Car ||--o{ SavedSearchHit : "CarID"

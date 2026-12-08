@@ -501,6 +501,42 @@ visible as extra tables.
 | `ArrivedAt` | DATETIME | not null |
 | `Cost` | DECIMAL(12,2) | not null |
 
+### CarView
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `ViewID` | INT | primary key |
+| `CarID` | INT | foreign key to Car |
+| `Brand` | VARCHAR(60) |  |
+| `Model` | VARCHAR(80) |  |
+| `ViewedAt` | DATETIME | not null |
+
+### SavedSearch
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `SearchID` | INT | primary key |
+| `CustomerID` | INT | foreign key to Customer |
+| `Label` | VARCHAR(160) | not null |
+| `Brand` | VARCHAR(60) |  |
+| `Model` | VARCHAR(80) |  |
+| `BodyType` | VARCHAR(30) |  |
+| `MaxPrice` | DECIMAL(12,2) |  |
+| `CreatedAt` | DATETIME | not null |
+| `Status` | VARCHAR(12) | not null |
+
+### SavedSearchHit
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `HitID` | INT | primary key |
+| `SearchID` | INT | foreign key to SavedSearch |
+| `CarID` | INT | foreign key to Car |
+| `OldPrice` | DECIMAL(12,2) | not null |
+| `NewPrice` | DECIMAL(12,2) | not null |
+| `CreatedAt` | DATETIME | not null |
+| `SeenAt` | DATETIME |  |
+
 ### How the supporting tables attach
 
 | Parent | Child | Cardinality | Foreign key |
@@ -545,6 +581,10 @@ visible as extra tables.
 | Customer | ChatThread | one to many | `ChatThread.CustomerID` |
 | ChatThread | ChatMessage | one to many | `ChatMessage.ThreadID` |
 | Car | CarIntake | one to many | `CarIntake.CarID` |
+| Car | CarView | one to many | `CarView.CarID` |
+| Customer | SavedSearch | one to many | `SavedSearch.CustomerID` |
+| SavedSearch | SavedSearchHit | one to many | `SavedSearchHit.SearchID` |
+| Car | SavedSearchHit | one to many | `SavedSearchHit.CarID` |
 
 ## 4. Rules the schema enforces
 

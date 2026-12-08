@@ -1209,3 +1209,37 @@ summary:focus-visible,
   .nav-actions { margin-left: 0; order: 2; }
 }
 html, body { overflow-x: clip; }
+
+/* Phones: every tap target is at least 40px tall, and the header and wide
+   buttons can never push past the screen edge (320px phones included). */
+@media (max-width: 720px) {
+  .btn, .menu-btn, .pref-btn, .side-link, .btn-link, .topbar a.btn, select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea { min-height: 40px; }
+  .btn, .menu-btn, .pref-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .topbar-inner { flex-wrap: wrap; row-gap: 8px; }
+  .nav-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px; }
+  .prefs { flex-wrap: wrap; min-width: 0; }
+  .btn { max-width: 100%; white-space: normal; }
+  .main .btn-primary, .main .btn { min-width: 0; }
+}
+
+@media (max-width: 720px) {
+  .footer-cols { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 18px 16px; max-width: 100%; }
+  .footer-cols > div { min-width: 0; }
+  .footer-cols a, .footer a { display: block; padding: 9px 0; overflow-wrap: anywhere; }
+  .hero-sound { min-height: 40px; padding: 9px 16px; }
+  .link, .link-small { display: inline-block; padding: 10px 0; }
+  .breadcrumbs a, .crumbs a { display: inline-block; padding: 10px 2px; }
+}
+
+@media (max-width: 720px) {
+  h3 > a { display: block; padding: 10px 0; }
+  .breadcrumb a { display: inline-block; padding: 10px 4px; }
+  p.muted a, p.small a { display: inline-block; padding: 10px 2px; }
+  .side-link { display: flex; align-items: center; min-height: 40px; }
+}
+@media (max-width: 720px) {
+  .main li > a, main li > a { display: block; padding: 9px 0; }
+}
+@media (max-width: 720px) {
+  .tab { min-height: 40px; display: inline-flex; align-items: center; }
+}

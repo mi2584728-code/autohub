@@ -154,7 +154,7 @@ autohub/
   package.json              scripts: start, seed, test, docs; no dependencies
   Dockerfile, docker-compose.yml, .dockerignore
   db/
-    schema.sqlite.sql       the schema the app runs on (37 tables)
+    schema.sqlite.sql       the schema the app runs on (41 tables)
     schema.sql              the same design for MySQL
   src/
     app.js                  HTTP server, sessions, CSRF, router, static files
@@ -165,7 +165,7 @@ autohub/
     ui.js                   layout, components, escaping, money and date formats
     i18n.js                 Arabic and English: whole-string translation
     catalog.js              the base catalogue and expandCatalog()
-    catalog-more.js         the generated brand lines that take it to 686 models
+    catalog-more.js         the generated brand lines that take it to 695 models
     cars.js                 derives a car's status from its records
     art.js                  the studio plate and the six view plates
     photos.js               photo storage and the primary photo
@@ -201,7 +201,7 @@ autohub/
     photos/cars/            the twenty-six seeded photographs
     docs/                   ER diagrams, schema notes, Postman collection, API notes
     manifest.webmanifest, sw.js, icons/
-  tests/                    four test files, twenty tests, node --test
+  tests/                    three test files, fifteen tests, node --test
   scripts/                  generators for the ER diagram, schema notes, Postman
   screenshots/              seventy-seven captures of the running app
 ```
@@ -210,7 +210,7 @@ autohub/
 
 ## 7. Database design
 
-Thirty-seven tables. Seven are the assignment's entities, unchanged in name and purpose. The other thirty exist because the application does something that needs them.
+Forty-one tables. Seven are the assignment's entities, unchanged in name and purpose. The other thirty-four exist because the application does something that needs them.
 
 ### 7.1 The seven original entities
 
@@ -224,7 +224,7 @@ Thirty-seven tables. Seven are the assignment's entities, unchanged in name and 
 | `TestDrive` | car, customer, employee, date, time, status | joins Car, Customer, Employee |
 | `Maintenance` | car, customer, employee, date, type, cost, status | joins Car, Customer, Employee |
 
-### 7.2 The thirty supporting tables, grouped by what they add
+### 7.2 The thirty-four supporting tables, grouped by what they add
 
 | Group | Tables | Why |
 | --- | --- | --- |
@@ -323,13 +323,13 @@ Every module exports a single `register(app)` function. `server.js` calls them i
 
 ---
 
-## 11. The catalogue: 686 models, 89 brands, 2,999 cars
+## 11. The catalogue: 695 models, 92 brands, 3,038 cars
 
 The catalogue is the part of the system that had to grow from 26 cars to a real showroom without slowing the site down.
 
 **Where the models come from.** `src/catalog.js` holds a hand-written base list: brand, model, body type, fuel, gearbox, seats, engine size, power, origin and a price. `src/catalog-more.js` generates the rest from a table of brand lines: for each brand a list of models, body types, engine sizes and a price band, expanded deterministically by a small hash of the name so the same install always produces the same catalogue. Merged, they give **686 models across 89 brand lines**, from a Dacia Sandero to a Rolls-Royce Cullinan.
 
-**How 686 models become 2,999 cars.** A model is a catalogue entry; a car is a physical unit on a branch floor. `expandCatalog()` walks the model list and creates four or five units per model (five for every third model). Each unit gets a year (`2026 - (k % 5)`), a colour from the paint list, a price (the model price, with a small step for later units), and a branch (`k % branches + 1`). The arithmetic is deterministic on purpose: the same install always produces the same stock, so screenshots, reports and the walkthrough stay reproducible. The seed writes **2,999 cars over five branches**, of which 2,984 are available; the rest are sold, reserved or in the workshop, which is what makes the reports real.
+**How 695 models become 3,038 cars.** A model is a catalogue entry; a car is a physical unit on a branch floor. `expandCatalog()` walks the model list and creates four or five units per model (five for every third model). Each unit gets a year (`2026 - (k % 5)`), a colour from the paint list, a price (the model price, with a small step for later units), and a branch (`k % branches + 1`). The arithmetic is deterministic on purpose: the same install always produces the same stock, so screenshots, reports and the walkthrough stay reproducible. The seed writes **2,999 cars over five branches**, of which 2,984 are available; the rest are sold, reserved or in the workshop, which is what makes the reports real.
 
 **How the pages stay fast.** The browse page reads one page of 24 rows at a time: `PER_PAGE = 24` in `src/routes/public.js`, a `COUNT(*)` for the total, `LIMIT ? OFFSET ?` for the page, and indexes on the columns the filters use. The page shows "2,984 cars in stock, page 1 of 125" and a **Load more cars** button that fetches the next page with `fetch` and appends it, so the browser never holds three thousand cards. The filters are brand, branch, body type, fuel, transmission, seats, price range and a free-text search, plus quick chips for body and fuel. Every filter is a parameterised `WHERE` clause; nothing is built by string concatenation.
 
@@ -414,7 +414,7 @@ The PDF writer in `src/pdf.js` is hand-written: a PDF is a header, a set of obje
 Every card asks for a picture in three steps and the first answer wins.
 
 1. **The showroom's own photo.** If the car has a row in `CarPhoto` (the demo cars, or anything a staff member uploaded), that file is used.
-2. **A photograph of the same model**, from `src/car-photos.js`. A car gets a photograph only when we hold a picture of that exact model: 568 models are matched by name. There is no body-type or colour fallback, because a picture of a different car is worse than a drawing, and a picture of a different brand on a listing is the kind of detail a customer notices first. The files are stored in `public/photos/catalogue/` and each one is listed with its author and licence in `docs/PHOTO-CREDITS.md`.
+2. **A photograph of the same model**, from `src/car-photos.js`. A car gets a photograph only when we hold a picture of that exact model: 600 models are matched by name. There is no body-type or colour fallback, because a picture of a different car is worse than a drawing, and a picture of a different brand on a listing is the kind of detail a customer notices first. The files are stored in `public/photos/catalogue/` and each one is listed with its author and licence in `docs/PHOTO-CREDITS.md`.
 3. **The studio plate** from `src/art.js`, which doubles as the fallback: a dark panel tinted with the brand colour, the brand wordmark small at the top and the model name set quietly in the middle. It is deliberately not an illustration: no drawn car, no wheels, no silhouette. The image carries an `onerror` handler that swaps in the plate if a photograph ever fails to load, so a dead link never leaves an empty card. Every image is `loading="lazy"` and `decoding="async"`, so a page of twenty-four cards fetches only what is on screen.
 
 `src/art.js` holds a colour per brand, a paint list, and a set of shapes chosen by body type (sedan, SUV, hatchback, pickup, coupe, van). `carArtSvg` draws the card artwork: a body, a roof, windows, wheels, lights, a floor shadow and the brand's colour band. `carViewSvg(car, view)` draws one of six views:
@@ -469,14 +469,13 @@ Known gaps, stated rather than hidden: sessions and API tokens live in memory, s
 
 ## 18. The test suite
 
-`npm test` runs `node --test` over four files: twenty tests, all passing.
+`npm test` runs `node --test` over three test files: fifteen tests, all passing.
 
 | File | What it covers |
 | --- | --- |
 | `tests/api.test.mjs` | the API needs a token and the token needs the right role; reading cars, branches and reports; a sales employee only sees their own branch; create, update and delete a car; a sold car cannot be deleted or booked; a customer books a test drive on an available car; a customer cannot read another customer's record |
 | `tests/documents.test.mjs` | the contract, invoice and tax invoice PDFs download for the owner of the sale and not for anyone else; the service history page and its PDF |
 | `tests/pages.test.mjs` | the public pages render; search and filters narrow the list; the staff area needs a login and the admin area needs an admin; the schema and API pages show the deliverables inside the app; a form post without the CSRF token is refused |
-| `tests/status.test.mjs` | the car status is derived from the records, not typed in |
 
 `tests/helpers.mjs` starts the app on a random port with a fresh in-memory database, gives each test a client that keeps cookies, and exposes `login(email, password)` and `post(path, body)`. A test reads like the behaviour it checks: log in as the sales employee, ask for another branch's car, expect a 403.
 
@@ -490,7 +489,7 @@ Requirements: Node.js 22.13 or newer, and nothing else. No database server, no `
 cd autohub
 npm start            # http://localhost:3000
 node server.js --reset   # wipe the database and seed it again
-npm test             # the twenty tests
+npm test             # the fifteen tests
 npm run docs         # regenerate the ER diagrams, schema notes and Postman collection
 ```
 
@@ -529,7 +528,7 @@ If there were another week: font embedding for Arabic PDFs, a session table so a
 
 ---
 
-## 21. Appendix: the thirty-seven tables
+## 21. Appendix: the forty-one tables
 
 | Table | Purpose |
 | --- | --- |
@@ -571,6 +570,9 @@ If there were another week: font embedding for Arabic PDFs, a session table so a
 | Setting | owner-editable configuration values |
 | Notification | an in-app notification |
 | CarIntake | landed cost and arrival date, for profit and dead stock |
+| CarView | one row per visit to a car page, for the popularity report |
+| SavedSearch | a customer's saved filter set |
+| SavedSearchHit | a price drop on a car that matches a saved search |
 
 ---
 
