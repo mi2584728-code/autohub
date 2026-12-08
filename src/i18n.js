@@ -728,6 +728,11 @@ const MESSAGES = [
   [/^Watching the (.+)\. We call (.+) when the price drops\.$/, (m) => `نتابع ${m[1]}. هنكلمك على ${m[2]} لما السعر ينزل.`],
   [/^Saved "(.+)"\. A price drop on a matching car will appear in your account\.$/, (m) => `تم حفظ "${m[1]}". نزول سعر سيارة مطابقة هيظهر في حسابك.`],
 
+  // "Saved Wed, 2 Dec 2026, 12:00 pm" under a saved search, and its counter.
+  [/^Saved (.+) \u00b7 no longer watched$/, (m) => `محفوظ ${translateText(m[1])} · لم يعد متابعاً`],
+  [/^Saved (.+)$/, (m) => `محفوظ ${translateText(m[1])}`],
+  [/^(\d+) new price drops?$/, (m) => `${m[1]} نزول سعر جديد`],
+
   // Saved cars and comparison.
   [/^(.+) removed from your saved cars\.$/, (m) => `تم حذف ${m[1]} من سياراتك المحفوظة.`],
   [/^(.+) saved\. Open your saved cars to compare\.$/, (m) => `تم حفظ ${m[1]}. افتح سياراتك المحفوظة للمقارنة.`],
@@ -798,6 +803,10 @@ Object.assign(EXACT, {
   'Photo removed.': 'تم حذف الصورة.',
   'Enter a valid email address, for example name@example.com.': 'اكتب بريد إلكتروني صحيح، مثال name@example.com.',
   'Choose a valid time.': 'اختر وقت صحيح.',
+  'Waiting for the branch': 'في انتظار الفرع.',
+  'No price drop yet. We check every time a price is changed.': 'لا يوجد نزول سعر بعد. نتحقق كل مرة يتغير فيها سعر.',
+  'Walk-around: exterior and interior': 'جولة حول السيارة: الخارج والداخل',
+  PAID: 'مدفوع',
   Request: 'الطلب',
   Requested: 'تاريخ الطلب',
   'Sales employee': 'موظف مبيعات',
