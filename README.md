@@ -213,8 +213,8 @@ and upload. The first photo is the **main photo** (the one on the car cards and 
 top of the car page); "Make main" switches it, "Remove" deletes it and its file. A car
 with no photo falls back to a neutral studio plate, so no screen is ever empty.
 
-The generated catalogue works the same way: `src/car-photos.js` maps 600 models to a
-real photograph when we hold a picture of that exact model, and the studio plate otherwise.
+The generated catalogue works the same way: `src/car-photos.js` maps 662 models to a
+real photograph when we hold a picture of that exact model (the other 33 use a recorded stand-in, labelled "Representative photograph"), and the studio plate otherwise.
 Those pictures come from Wikimedia Commons, are stored in `public/photos/catalogue/`, and every
 URL, author and licence is in `docs/PHOTO-CREDITS.md`. If one fails to load, the page
 swaps in the studio plate, so a dead link never leaves an empty card.

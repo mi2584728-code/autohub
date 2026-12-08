@@ -491,25 +491,21 @@ function browse(ctx) {
 /* ---------------------------------------------------------------------------
  * The car gallery
  *
- * Six rendered views per car (front, side, rear, interior, engine, chassis)
- * drawn from the car's own record, or the real photographs staff uploaded,
- * which replace the renders for that car. Plus the share row: a WhatsApp
+ * One photograph per model; real uploaded photographs, when staff add them,
+ * which replace the placeholder for that car. Plus the share row: a WhatsApp
  * message pre-filled with the car and its price, the compare button, and the
  * QR code.
  * ------------------------------------------------------------------------- */
 
 function carGalleryBlock(ctx, car, carPhotos) {
-  const art = require('../art');
   const carPhotoMap = require('../car-photos');
-  const views = art.VIEWS.map((view) => ({
-    Url: `/car-art/${car.CarID}/${view.key}.svg`,
-    Caption: `${car.Brand} ${car.Model} - ${view.label.toLowerCase()}`,
-  }));
   const photos = carPhotos && carPhotos.length ? carPhotos : [];
   // No photo of this exact car was uploaded: open on the catalogue photograph of
-  // the model (or the same body type) and keep the six drawn views behind it.
+  // the model, on its own.
   const photo = photos.length ? null : carPhotoMap.photoFor(car);
-  const list = photos.length ? photos : photo ? [{ Url: photo, Caption: `${car.Brand} ${car.Model}` }, ...views] : views;
+  // Only real photographs make a gallery. The catalogue photograph stands alone; with no
+  // photograph at all the page shows the single studio plate, never a strip of drawn views.
+  const list = photos.length ? photos : photo ? [{ Url: photo, Caption: `${car.Brand} ${car.Model}` }] : [];
   const gallery = ui.carGallery(car, list);
   const standIn = carPhotoMap.standInFor ? carPhotoMap.standInFor(car) : null;
   const photoNote = photo && standIn

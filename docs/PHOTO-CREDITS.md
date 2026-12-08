@@ -616,3 +616,109 @@ broken image.
 | Volkswagen Golf | `/assets/photos/catalogue/volkswagen-golf.jpg` | [2020 Volkswagen Golf Style 1.5 Front.jpg](https://commons.wikimedia.org/wiki/File:2020_Volkswagen_Golf_Style_1.5_Front.jpg) | Vauxford | CC BY-SA 4.0 |
 | Volkswagen Passat | `/assets/photos/catalogue/volkswagen-passat.jpg` | [Volkswagen Passat Variant B9 IAA 2023 1X7A0654.jpg](https://commons.wikimedia.org/wiki/File:Volkswagen_Passat_Variant_B9_IAA_2023_1X7A0654.jpg) | Alexander-93 | CC BY-SA 4.0 |
 | Volkswagen Polo | `/assets/photos/catalogue/volkswagen-polo.jpg` | [2018 Volkswagen Polo SE TSi 1.0 Front.jpg](https://commons.wikimedia.org/wiki/File:2018_Volkswagen_Polo_SE_TSi_1.0_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+
+| BYD F3 | `/assets/photos/catalogue/byd-f3.jpg` | [2014 BYD F3 facelift (front).jpg](https://commons.wikimedia.org/wiki/File:2014_BYD_F3_facelift_(front).jpg) | User3204 | CC BY-SA 4.0 |
+| BYD Qin Plus | `/assets/photos/catalogue/byd-qin-plus.jpg` | [BYD Qin Plus 006.jpg](https://commons.wikimedia.org/wiki/File:BYD_Qin_Plus_006.jpg) | Jengtingchen | CC BY-SA 4.0 |
+| Changan Alsvin | `/assets/photos/catalogue/changan-alsvin.jpg` | [Moscow, Changan Alsvin blue, Apr 2026 01.jpg](https://commons.wikimedia.org/wiki/File:Moscow,_Changan_Alsvin_blue,_Apr_2026_01.jpg) | Retired electrician | CC0 |
+| Changan Eado | `/assets/photos/catalogue/changan-eado.jpg` | [Changan Eado Plus 011.jpg](https://commons.wikimedia.org/wiki/File:Changan_Eado_Plus_011.jpg) | JustAnotherCarDesigner | CC BY-SA 4.0 |
+| Chevrolet Malibu | `/assets/photos/catalogue/chevrolet-malibu.jpg` | [2017 Chevrolet Malibu (E2XX) front 3.25.18.jpg](https://commons.wikimedia.org/wiki/File:2017_Chevrolet_Malibu_(E2XX)_front_3.25.18.jpg) | Kevauto | CC BY-SA 4.0 |
+| Citroen C-Elysee | `/assets/photos/catalogue/citroen-c-elysee.jpg` | [Citroen C-Elysee 1.6 HDi Seduction 2014 (19483060411).jpg](https://commons.wikimedia.org/wiki/File:Citroen_C-Elysee_1.6_HDi_Seduction_2014_(19483060411).jpg) | order_242 from Chile | CC BY-SA 2.0 |
+| Citroen C3 | `/assets/photos/catalogue/citroen-c3.jpg` | [Moscow, Citroen C3 blueish-silver, Sept 2025 01.jpg](https://commons.wikimedia.org/wiki/File:Moscow,_Citroen_C3_blueish-silver,_Sept_2025_01.jpg) | Retired electrician | CC0 |
+| Ford Focus | `/assets/photos/catalogue/ford-focus.jpg` | [2018 Ford Focus ST-Line TDCi 1.5 Front.jpg](https://commons.wikimedia.org/wiki/File:2018_Ford_Focus_ST-Line_TDCi_1.5_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+| Ford Taurus | `/assets/photos/catalogue/ford-taurus.jpg` | [Ford Taurus Bahrain 2013-2019.jpg](https://commons.wikimedia.org/wiki/File:Ford_Taurus_Bahrain_2013-2019.jpg) | ToyGTone | CC0 |
+| Geely Emgrand | `/assets/photos/catalogue/geely-emgrand.jpg` | [Geely Emgrand III 2021 facelift IMG001.jpg](https://commons.wikimedia.org/wiki/File:Geely_Emgrand_III_2021_facelift_IMG001.jpg) | Zotyefan | CC BY-SA 4.0 |
+| Honda Accord | `/assets/photos/catalogue/honda-accord.jpg` | [HONDA ACCORD (CP1-CP3) China.jpg](https://commons.wikimedia.org/wiki/File:HONDA_ACCORD_(CP1-CP3)_China.jpg) | Dinkun Chen | CC BY-SA 4.0 |
+| Honda Civic | `/assets/photos/catalogue/honda-civic.jpg` | [2022 Honda Civic LX Sedan, front right, 11-02-2022.jpg](https://commons.wikimedia.org/wiki/File:2022_Honda_Civic_LX_Sedan,_front_right,_11-02-2022.jpg) | MercurySable99 | CC BY-SA 4.0 |
+| Hyundai Tucson | `/assets/photos/catalogue/hyundai-tucson.jpg` | [2022 Hyundai Tucson Hybrid.jpg](https://commons.wikimedia.org/wiki/File:2022_Hyundai_Tucson_Hybrid.jpg) | UltraTech66 | CC BY-SA 4.0 |
+| Kia Carens | `/assets/photos/catalogue/kia-carens.jpg` | [Kia Carens 2024 Model.jpg](https://commons.wikimedia.org/wiki/File:Kia_Carens_2024_Model.jpg) | Ganesh Mohan T | CC BY-SA 4.0 |
+| Kia Sonet | `/assets/photos/catalogue/kia-sonet.jpg` | [2022 Kia Sonet GL 1.5AT gray front view in Brunei.jpg](https://commons.wikimedia.org/wiki/File:2022_Kia_Sonet_GL_1.5AT_gray_front_view_in_Brunei.jpg) | AIMHO'S REBELLION 8490s | CC BY-SA 4.0 |
+| Kia Sorento | `/assets/photos/catalogue/kia-sorento.jpg` | [2024 Kia Sorento (MQ4) Ditzingen Mobil IMG 9803.jpg](https://commons.wikimedia.org/wiki/File:2024_Kia_Sorento_(MQ4)_Ditzingen_Mobil_IMG_9803.jpg) | Alexander-93 | CC BY-SA 4.0 |
+| Mazda Mazda 2 | `/assets/photos/catalogue/mazda-mazda-2.jpg` | [2026 Mazda CX-5 e-SKYACTIV G 2.5 L.jpg](https://commons.wikimedia.org/wiki/File:2026_Mazda_CX-5_e-SKYACTIV_G_2.5_L.jpg) | TTTNIS | CC0 |
+| Mazda Mazda 3 | `/assets/photos/catalogue/mazda-mazda-3.jpg` | [Mazda 3 BK sedan Shishi 01 2022-05-20.jpg](https://commons.wikimedia.org/wiki/File:Mazda_3_BK_sedan_Shishi_01_2022-05-20.jpg) | JamesYoung8167 | CC BY-SA 4.0 |
+| MG 5 | `/assets/photos/catalogue/mg-5.jpg` | [2024 MG 5.jpg](https://commons.wikimedia.org/wiki/File:2024_MG_5.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| MG 6 | `/assets/photos/catalogue/mg-6.jpg` | [MG 6 II 2020 facelift 001.jpg](https://commons.wikimedia.org/wiki/File:MG_6_II_2020_facelift_001.jpg) | Jengtingchen | CC BY-SA 4.0 |
+| MG GT | `/assets/photos/catalogue/mg-gt.jpg` | [MG B GT (Thurgau, 2021).jpg](https://commons.wikimedia.org/wiki/File:MG_B_GT_(Thurgau,_2021).jpg) | JoachimKohler-HB | CC BY-SA 4.0 |
+| MG Marvel R | `/assets/photos/catalogue/mg-marvel-r.jpg` | [MG Marvel R Automesse Ludwigsburg 2022 1X7A5916.jpg](https://commons.wikimedia.org/wiki/File:MG_Marvel_R_Automesse_Ludwigsburg_2022_1X7A5916.jpg) | Alexander Migl | CC BY-SA 4.0 |
+| Mitsubishi Attrage | `/assets/photos/catalogue/mitsubishi-attrage.jpg` | [Mitsubishi Attrage (2024-06-13).jpg](https://commons.wikimedia.org/wiki/File:Mitsubishi_Attrage_(2024-06-13).jpg) | Wide Awake! | CC BY 4.0 |
+| Opel Corsa | `/assets/photos/catalogue/opel-corsa.jpg` | [2023 Opel Corsa-e 1X7A2474.jpg](https://commons.wikimedia.org/wiki/File:2023_Opel_Corsa-e_1X7A2474.jpg) | Alexander-93 | CC BY-SA 4.0 |
+| Peugeot 208 | `/assets/photos/catalogue/peugeot-208.jpg` | [2016 Peugeot 208 Allure PureTech - 1200cc 1.2 (100PS) Petrol - Silver - 07-2024, Front.jpg](https://commons.wikimedia.org/wiki/File:2016_Peugeot_208_Allure_PureTech_-_1200cc_1.2_(100PS)_Petrol_-_Silver_-_07-2024,_Front.jpg) | Harvey Bold | CC0 |
+| Peugeot 3008 | `/assets/photos/catalogue/peugeot-3008.jpg` | [2021 Peugeot 3008 B 1X7A0344.jpg](https://commons.wikimedia.org/wiki/File:2021_Peugeot_3008_B_1X7A0344.jpg) | Alexander Migl | CC BY-SA 4.0 |
+| Peugeot 301 | `/assets/photos/catalogue/peugeot-301.jpg` | [2017 Peugeot 301 (facelift, front).jpg](https://commons.wikimedia.org/wiki/File:2017_Peugeot_301_(facelift,_front).jpg) | User3204 | CC BY-SA 4.0 |
+| Renault Megane | `/assets/photos/catalogue/renault-megane.jpg` | [2019 Renault Megane R.S. 300 Trophy 1.8 Front.jpg](https://commons.wikimedia.org/wiki/File:2019_Renault_Megane_R.S._300_Trophy_1.8_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+| Skoda Fabia | `/assets/photos/catalogue/skoda-fabia.jpg` | [2018 Skoda Fabia facelift 1.0 Front.jpg](https://commons.wikimedia.org/wiki/File:2018_Skoda_Fabia_facelift_1.0_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+| Skoda Scala | `/assets/photos/catalogue/skoda-scala.jpg` | [2019 Skoda Scala SE TDi 1.6 Front.jpg](https://commons.wikimedia.org/wiki/File:2019_Skoda_Scala_SE_TDi_1.6_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+| Toyota C-HR | `/assets/photos/catalogue/toyota-c-hr.jpg` | [2019-2023 Toyota C-HR S-T.jpg](https://commons.wikimedia.org/wiki/File:2019-2023_Toyota_C-HR_S-T.jpg) | TTTNIS | CC0 |
+| Toyota Fortuner | `/assets/photos/catalogue/toyota-fortuner.jpg` | [2013 Toyota Fortuner 2.5 G wagon (KUN60; 12-16-2018), South Tangerang.jpg](https://commons.wikimedia.org/wiki/File:2013_Toyota_Fortuner_2.5_G_wagon_(KUN60;_12-16-2018),_South_Tangerang.jpg) | Wilzz99 | CC BY-SA 4.0 |
+| Toyota Land Cruiser | `/assets/photos/catalogue/toyota-land-cruiser.jpg` | [2023 Toyota Land Cruiser 70 front left.jpg](https://commons.wikimedia.org/wiki/File:2023_Toyota_Land_Cruiser_70_front_left.jpg) | TTTNIS | CC0 |
+| Toyota RAV4 | `/assets/photos/catalogue/toyota-rav4.jpg` | [2020 Toyota RAV4 hybrid.jpg](https://commons.wikimedia.org/wiki/File:2020_Toyota_RAV4_hybrid.jpg) | Ee2mba | CC BY-SA 4.0 |
+| Toyota Rush | `/assets/photos/catalogue/toyota-rush.jpg` | [2021 Toyota Rush 1.5 G in White, front right.jpg](https://commons.wikimedia.org/wiki/File:2021_Toyota_Rush_1.5_G_in_White,_front_right.jpg) | Ethan Llamas | CC BY-SA 4.0 |
+
+| Dongfeng H30 Cross | `/assets/photos/catalogue/dongfeng-h30-cross.jpg` | [Dongfeng H30 Cross 01 2026-12-07.jpg](https://commons.wikimedia.org/wiki/File:Dongfeng_H30_Cross_01_2026-12-07.jpg) | قندون | CC BY 4.0 |
+| Ford Fiesta | `/assets/photos/catalogue/ford-fiesta.jpg` | [2021 Ford Fiesta Rally2.jpg](https://commons.wikimedia.org/wiki/File:2021_Ford_Fiesta_Rally2.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| Honda City | `/assets/photos/catalogue/honda-city.jpg` | [2021 Honda City Hatchback RS 1.5 GN5 (20210922).jpg](https://commons.wikimedia.org/wiki/File:2021_Honda_City_Hatchback_RS_1.5_GN5_(20210922).jpg) | オーバードライブ83 | CC BY-SA 4.0 |
+| Hyundai Accent | `/assets/photos/catalogue/hyundai-accent.jpg` | [2019 Hyundai Accent Preferred in Urban Grey, Front Left, 05-22-2022.jpg](https://commons.wikimedia.org/wiki/File:2019_Hyundai_Accent_Preferred_in_Urban_Grey,_Front_Left,_05-22-2022.jpg) | Elise240SX | CC BY-SA 4.0 |
+| Hyundai Elantra | `/assets/photos/catalogue/hyundai-elantra.jpg` | [2022 Hyundai Elantra N in Fiery Red, Front Left, 04-18-2022.jpg](https://commons.wikimedia.org/wiki/File:2022_Hyundai_Elantra_N_in_Fiery_Red,_Front_Left,_04-18-2022.jpg) | Elise240SX | CC BY-SA 4.0 |
+| Hyundai Grand i10 | `/assets/photos/catalogue/hyundai-grand-i10.jpg` | [2022 Hyundai Grand i10 1.2 Value Sedan.jpg](https://commons.wikimedia.org/wiki/File:2022_Hyundai_Grand_i10_1.2_Value_Sedan.jpg) | RL GNZLZ | CC BY-SA 2.0 |
+| Hyundai i10 | `/assets/photos/catalogue/hyundai-i10.jpg` | [2020 Hyundai i10 Premium 1.0 (1).jpg](https://commons.wikimedia.org/wiki/File:2020_Hyundai_i10_Premium_1.0_(1).jpg) | Vauxford | CC BY-SA 4.0 |
+| Hyundai i20 | `/assets/photos/catalogue/hyundai-i20.jpg` | [2018 Hyundai i20 SE MPi 1.2 Front.jpg](https://commons.wikimedia.org/wiki/File:2018_Hyundai_i20_SE_MPi_1.2_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+| Kia Cerato | `/assets/photos/catalogue/kia-cerato.jpg` | [Moscow, Kia Cerato grey, Aug 2025 01.jpg](https://commons.wikimedia.org/wiki/File:Moscow,_Kia_Cerato_grey,_Aug_2025_01.jpg) | Retired electrician | CC0 |
+| Kia K5 | `/assets/photos/catalogue/kia-k5.jpg` | [KIA K5 (DL3) China.jpg](https://commons.wikimedia.org/wiki/File:KIA_K5_(DL3)_China.jpg) | Dinkun Chen | CC BY-SA 4.0 |
+| Kia Picanto | `/assets/photos/catalogue/kia-picanto.jpg` | [2021 KIA Picanto X-Line S - 998cc 1.0 (65PS) Petrol - Lime Light Metallic - 10-2024, Front.jpg](https://commons.wikimedia.org/wiki/File:2021_KIA_Picanto_X-Line_S_-_998cc_1.0_(65PS)_Petrol_-_Lime_Light_Metallic_-_10-2024,_Front.jpg) | Harvey Bold | CC0 |
+| Opel Astra | `/assets/photos/catalogue/opel-astra.jpg` | [Opel Astra L Electric Automesse Ludwigsburg 2023 1X7A0049.jpg](https://commons.wikimedia.org/wiki/File:Opel_Astra_L_Electric_Automesse_Ludwigsburg_2023_1X7A0049.jpg) | Alexander-93 | CC BY-SA 4.0 |
+| Subaru Impreza | `/assets/photos/catalogue/subaru-impreza.jpg` | [2021 Subaru Impreza Sedan, front left, 02-06-2023.jpg](https://commons.wikimedia.org/wiki/File:2021_Subaru_Impreza_Sedan,_front_left,_02-06-2023.jpg) | MercurySable99 | CC BY-SA 4.0 |
+| Toyota Camry | `/assets/photos/catalogue/toyota-camry.jpg` | [2018 Toyota Camry (ASV70R) Ascent sedan (2018-08-27) 01.jpg](https://commons.wikimedia.org/wiki/File:2018_Toyota_Camry_(ASV70R)_Ascent_sedan_(2018-08-27)_01.jpg) | EurovisionNim | CC BY-SA 4.0 |
+| Toyota Vitz | `/assets/photos/catalogue/toyota-vitz.jpg` | [2014 Toyota Vitz basic front.jpg](https://commons.wikimedia.org/wiki/File:2014_Toyota_Vitz_basic_front.jpg) | LuvsMG481 | CC BY-SA 4.0 |
+| Toyota Yaris | `/assets/photos/catalogue/toyota-yaris.jpg` | [2024 Toyota Yaris Hybrid 130 (XP210) IMG 9425.jpg](https://commons.wikimedia.org/wiki/File:2024_Toyota_Yaris_Hybrid_130_(XP210)_IMG_9425.jpg) | Alexander-93 | CC BY-SA 4.0 |
+
+| BAIC U5 Plus | `/assets/photos/catalogue/baic-u5-plus.jpg` | [2025 BAIC U5 Plus 1.5.jpg](https://commons.wikimedia.org/wiki/File:2025_BAIC_U5_Plus_1.5.jpg) | Just a Man | CC BY 4.0 |
+| Brilliance V3 | `/assets/photos/catalogue/brilliance-v3.jpg` | [2018 Brilliance V3 (pre-facelift), front 8.3.18.jpg](https://commons.wikimedia.org/wiki/File:2018_Brilliance_V3_(pre-facelift),_front_8.3.18.jpg) | Kevauto | CC BY-SA 4.0 |
+| JAC J4 | `/assets/photos/catalogue/jac-j4.jpg` | [JAC J4 1.5 Comfort 2016.jpg](https://commons.wikimedia.org/wiki/File:JAC_J4_1.5_Comfort_2016.jpg) | RL GNZLZ | CC BY-SA 2.0 |
+
+| Chery Arrizo 5 | `/assets/photos/catalogue/chery-arrizo-5.jpg` | [Chery Arrizo 5 2024 facelift 005.jpg](https://commons.wikimedia.org/wiki/File:Chery_Arrizo_5_2024_facelift_005.jpg) | JustAnotherCarDesigner | CC0 |
+| Chevrolet Aveo | `/assets/photos/catalogue/chevrolet-aveo.jpg` | [Chevrolet Aveo T200 hatch Sanming 01 2022-08-13.jpg](https://commons.wikimedia.org/wiki/File:Chevrolet_Aveo_T200_hatch_Sanming_01_2022-08-13.jpg) | JamesYoung8167 | CC BY-SA 4.0 |
+| Chevrolet Optra | `/assets/photos/catalogue/chevrolet-optra.jpg` | [2004 Chevrolet Optra 1.6 LS, front left, 06-21-2024.jpg](https://commons.wikimedia.org/wiki/File:2004_Chevrolet_Optra_1.6_LS,_front_left,_06-21-2024.jpg) | Ethan Llamas | CC BY-SA 4.0 |
+| Renault Logan | `/assets/photos/catalogue/renault-logan.jpg` | [2019 Renault Logan Stepway beige front.jpg](https://commons.wikimedia.org/wiki/File:2019_Renault_Logan_Stepway_beige_front.jpg) | Throwawayacc222 | CC0 |
+| Renault Sandero | `/assets/photos/catalogue/renault-sandero.jpg` | [Renault Sandero R.S. 2020 - BugWarp 02 (cropped).jpg](https://commons.wikimedia.org/wiki/File:Renault_Sandero_R.S._2020_-_BugWarp_02_(cropped).jpg) | BugWarp | CC BY-SA 4.0 |
+| Suzuki Baleno | `/assets/photos/catalogue/suzuki-baleno.jpg` | [2019 Suzuki Baleno 1.4 (Indonesia) front view.jpg](https://commons.wikimedia.org/wiki/File:2019_Suzuki_Baleno_1.4_(Indonesia)_front_view.jpg) | Andra Febrian | CC BY-SA 4.0 |
+| Suzuki Ciaz | `/assets/photos/catalogue/suzuki-ciaz.jpg` | [2020 Suzuki Ciaz RS.jpg](https://commons.wikimedia.org/wiki/File:2020_Suzuki_Ciaz_RS.jpg) | Chanokchon | CC BY-SA 4.0 |
+| Suzuki Swift | `/assets/photos/catalogue/suzuki-swift.jpg` | [2018 Suzuki Swift SZ5 Boosterjet SHVS 1.0 Front.jpg](https://commons.wikimedia.org/wiki/File:2018_Suzuki_Swift_SZ5_Boosterjet_SHVS_1.0_Front.jpg) | Vauxford | CC BY-SA 4.0 |
+
+## Stand-in photographs
+
+These models have no photograph of their own on Wikimedia Commons that we could verify. Each shows the picture of the nearest honest relative named below (same model in another trim, a rebadged twin, or the closest body style of the same brand), and the car page prints "Representative photograph" under it. The picture and its licence are in the row of the model named in the second column.
+
+| Model | Picture shows | Relation |
+| --- | --- | --- |
+| Alfa Romeo Junior | Alfa Romeo Tonale | closest relative of the same brand or platform |
+| BAIC BJ80 | BAIC BJ40 | closest relative of the same brand or platform |
+| BAIC X65 | BAIC X55 | closest relative of the same brand or platform |
+| Brilliance F50 | Brilliance V6 | closest relative of the same brand or platform |
+| Chery Arrizo 6 | Chery Arrizo 5 | closest relative of the same brand or platform |
+| Chevrolet N300 | Chevrolet Silverado | closest relative of the same brand or platform |
+| DS DS9 | DS DS4 | closest relative of the same brand or platform |
+| Deepal S05 | Deepal S07 | closest relative of the same brand or platform |
+| Deepal SL03 | Deepal S07 | closest relative of the same brand or platform |
+| Dodge Journey | Dodge Durango | closest relative of the same brand or platform |
+| Geely Geometry C | Geely Coolray | closest relative of the same brand or platform |
+| Great Wall Wey 05 | Great Wall Wingle 7 | closest relative of the same brand or platform |
+| Hyundai Exter | Hyundai Bayon | closest relative of the same brand or platform |
+| Jetour Traveler | Jetour T2 | same model or rebadged twin |
+| Kaiyi X7 | Kaiyi X3 | closest relative of the same brand or platform |
+| Kia Rio | Kia Picanto | closest relative of the same brand or platform |
+| MG Comet | MG MG3 | closest relative of the same brand or platform |
+| MG MG7 | MG 6 | closest relative of the same brand or platform |
+| MG Whale | MG ZS | closest relative of the same brand or platform |
+| Mercedes-Benz GLS 600 | Mercedes-Benz GLS | same model or rebadged twin |
+| Mercedes-Benz Sprinter | Mercedes-Benz Vito | closest relative of the same brand or platform |
+| Nissan Sentra | Nissan Altima | closest relative of the same brand or platform |
+| Nissan Sunny | Nissan Almera | same model or rebadged twin |
+| Nissan Z | Nissan Altima | closest relative of the same brand or platform |
+| Seat Alhambra | Volkswagen Multivan | closest relative of the same brand or platform |
+| Seat Arona | Skoda Kamiq | closest relative of the same brand or platform |
+| Seat Ateca | Cupra Ateca | same model or rebadged twin |
+| Seat Ibiza | Volkswagen Polo | closest relative of the same brand or platform |
+| Seat Leon | Cupra Leon | same model or rebadged twin |
+| Seat Tarraco | Skoda Kodiaq | closest relative of the same brand or platform |
+| Skoda Kushaq | Skoda Kamiq | closest relative of the same brand or platform |
+| Subaru Legacy | Subaru Impreza | closest relative of the same brand or platform |
+| Zeekr X | Zeekr 007 | closest relative of the same brand or platform |
