@@ -1,5 +1,7 @@
 # Auto Hub — Car Showroom Management System
 
+Live demo: https://autohub-f1p8.onrender.com
+
 Assignment 2 project · team **Automatrix**
 
 A web application for a multi-branch car showroom: customers browse stock, book test
