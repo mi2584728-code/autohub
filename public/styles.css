@@ -1040,18 +1040,34 @@ code {
    focus style for the catalogue cards so the grid can be walked by keyboard.
    ========================================================================== */
 
+/* Visually hidden until it takes focus. Clipping is used rather than moving the
+   link off to the left, because in a right-to-left page an element parked at
+   left:-9999px widens the page and adds a horizontal scrollbar. */
 .skip-link {
   position: absolute;
-  left: -9999px;
   top: 0;
+  left: 0;
   z-index: 999;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
   background: var(--accent);
   color: #fff;
   padding: 10px 16px;
   border-radius: 0 0 10px 0;
   font-weight: 600;
 }
-.skip-link:focus { left: 0; }
+.skip-link:focus {
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  border-radius: 0 0 10px 0;
+}
 
 a:focus-visible,
 button:focus-visible,

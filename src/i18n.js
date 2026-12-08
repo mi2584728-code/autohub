@@ -752,6 +752,8 @@ const PATTERNS = [
 Object.assign(EXACT, {
   // Accessibility and shell
   'Skip to content': 'انتقل إلى المحتوى',
+  'Please log in to continue.': 'سجّل الدخول للمتابعة.',
+  'You need an account to do that.': 'تحتاج إلى حساب للقيام بذلك.',
 
   // Analytics
   Analytics: 'التحليلات',
