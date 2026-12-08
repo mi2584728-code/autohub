@@ -1,4 +1,5 @@
 'use strict';
+const i18n = require('./i18n');
 /**
  * Sales contract and invoice.
  *
@@ -60,17 +61,47 @@ ${body}
   return ctx.html(html);
 }
 
+/**
+ * The five terms on the sales contract, in the language the document is shown
+ * in. They carry the agreed price, the payment method and the branch, so they
+ * cannot go through the page-wide dictionary: they are built here instead.
+ */
+function contractTerms(sale) {
+  const arabic = sale && sale.lang === 'ar';
+  const arabicPrice = `${Number(sale.Amount || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })} ج.م`;
+  const price = arabic ? arabicPrice : money(sale.Amount);
+  const method = arabic ? i18n.translateText(h(sale.PaymentMethod)) : h(sale.PaymentMethod);
+  const branch = arabic ? i18n.translateText(h(sale.BranchName)) : h(sale.BranchName);
+  if (arabic) {
+    return [
+      `يبيع البائع السيارة الموصوفة أعلاه إلى المشتري، ويشتريها المشتري، بالسعر المتفق عليه ${price}.`,
+      `يتم السداد عن طريق ${method}. تنتقل ملكية السيارة إلى المشتري بعد استلام كامل المبلغ.`,
+      'يقر البائع بأن السيارة خالية من أي مطالبة أو حق حجز أو قسط غير مسدد.',
+      `تُسلَّم السيارة في ${branch} مع أوراق الترخيص والمفاتيح.`,
+      'أي زيارة صيانة بعد التسليم تُسجَّل في سجل صيانة السيارة في نظام أوتو هب.',
+    ];
+  }
+  return [
+    `The seller sells the vehicle described above to the buyer, and the buyer buys it, for the agreed price of ${price}.`,
+    `Payment is made by ${method}. Ownership of the vehicle passes to the buyer once the full amount is received.`,
+    'The seller confirms that the vehicle is free of any claim, lien or unpaid instalment.',
+    `The vehicle is handed over at ${branch} with its registration documents and keys.`,
+    "Any service visit after the handover is recorded in the vehicle's service history in the Auto Hub system.",
+  ];
+}
+
 function contract(ctx) {
   const sale = loadSale(ctx.db, Number(ctx.params.id));
   if (!sale) return ctx.notFound();
   if (!canView(ctx, sale)) return ctx.forbidden();
+  sale.lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
 
   const body = `
   <article class="doc">
     <header class="doc-head">
       <div>
         <p class="doc-brand">Auto Hub</p>
-        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; <bdi>${h(sale.BranchPhone)}</bdi></p>
+        <p class="muted small"><span>${h(sale.BranchName)}</span> &middot; <bdi class="doc-address">${h(sale.BranchLocation)}</bdi> &middot; <bdi class="doc-phone">${h(sale.BranchPhone)}</bdi></p>
       </div>
       <div class="doc-meta">
         <p class="doc-title">Sales contract</p>
@@ -86,13 +117,13 @@ function contract(ctx) {
           <p class="doc-label">Seller</p>
           <p><strong>${h(sale.BranchName)}</strong></p>
           <p class="muted small">${h(sale.BranchLocation)}</p>
-          <p class="muted small">Sales employee: ${h(sale.EmployeeName)} (${h(sale.EmployeeEmail)})</p>
+          <p class="muted small"><span>Sales employee:</span> ${h(sale.EmployeeName)} (${h(sale.EmployeeEmail)})</p>
         </div>
         <div>
           <p class="doc-label">Buyer</p>
           <p><strong>${h(sale.CustomerName)}</strong></p>
           <p class="muted small">${h(sale.CustomerEmail)}</p>
-          <p class="muted small"><bdi>${h(sale.CustomerPhone)}</bdi></p>
+          <p class="muted small"><bdi class="doc-phone">${h(sale.CustomerPhone)}</bdi></p>
         </div>
       </div>
     </section>
@@ -115,11 +146,9 @@ function contract(ctx) {
     <section class="doc-section">
       <h2>Terms</h2>
       <ol class="doc-terms">
-        <li>The seller sells the vehicle described above to the buyer, and the buyer buys it, for the agreed price of ${money(sale.Amount)}.</li>
-        <li>Payment is made by ${h(sale.PaymentMethod)}. Ownership of the vehicle passes to the buyer once the full amount is received.</li>
-        <li>The seller confirms that the vehicle is free of any claim, lien or unpaid instalment.</li>
-        <li>The vehicle is handed over at ${h(sale.BranchName)} with its registration documents and keys.</li>
-        <li>Any service visit after the handover is recorded in the vehicle's service history in the Auto Hub system.</li>
+        ${contractTerms(sale)
+          .map((term) => `<li>${term}</li>`)
+          .join('\n        ')}
       </ol>
     </section>
 
@@ -150,7 +179,7 @@ function invoice(ctx) {
     <header class="doc-head">
       <div>
         <p class="doc-brand">Auto Hub</p>
-        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; <bdi>${h(sale.BranchPhone)}</bdi></p>
+        <p class="muted small"><span>${h(sale.BranchName)}</span> &middot; <bdi class="doc-address">${h(sale.BranchLocation)}</bdi> &middot; <bdi class="doc-phone">${h(sale.BranchPhone)}</bdi></p>
       </div>
       <div class="doc-meta">
         <p class="doc-title">Invoice</p>
@@ -166,7 +195,7 @@ function invoice(ctx) {
           <p class="doc-label">Billed to</p>
           <p><strong>${h(sale.CustomerName)}</strong></p>
           <p class="muted small">${h(sale.CustomerEmail)}</p>
-          <p class="muted small"><bdi>${h(sale.CustomerPhone)}</bdi></p>
+          <p class="muted small"><bdi class="doc-phone">${h(sale.CustomerPhone)}</bdi></p>
         </div>
         <div>
           <p class="doc-label">Issued by</p>
@@ -186,7 +215,7 @@ function invoice(ctx) {
           <tr>
             <td>
               ${h(sale.Brand)} ${h(sale.Model)} ${h(sale.Year)} &middot; ${h(sale.Color)}<br>
-              <span class="muted small">Stock number AH-${String(sale.CarID).padStart(4, '0')}</span>
+              <span class="muted small">Stock number <bdi>AH-${String(sale.CarID).padStart(4, '0')}</bdi></span>
             </td>
             <td class="num">${money(sale.ListPrice)}</td>
           </tr>
@@ -357,7 +386,7 @@ function taxInvoice(ctx) {
     <header class="doc-head">
       <div>
         <p class="doc-brand">Auto Hub</p>
-        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; <bdi>${h(sale.BranchPhone)}</bdi></p>
+        <p class="muted small"><span>${h(sale.BranchName)}</span> &middot; <bdi class="doc-address">${h(sale.BranchLocation)}</bdi> &middot; <bdi class="doc-phone">${h(sale.BranchPhone)}</bdi></p>
         <p class="muted small">Tax registration no. ${h(tax.TaxRegistrationNumber)} &middot; Commercial register ${h(tax.CommercialRegister)}</p>
       </div>
       <div class="doc-meta">
@@ -381,7 +410,7 @@ function taxInvoice(ctx) {
         <tbody>
           <tr>
             <td>${h(sale.Brand)} ${h(sale.Model)} ${h(sale.Year)} &middot; ${h(sale.Color)}<br>
-              <span class="muted small">Stock number AH-${String(sale.CarID).padStart(4, '0')}</span></td>
+              <span class="muted small">Stock number <bdi>AH-${String(sale.CarID).padStart(4, '0')}</bdi></span></td>
             <td class="num">1</td>
             <td class="num">${money(subtotal)}</td>
             <td class="num">${money(subtotal)}</td>

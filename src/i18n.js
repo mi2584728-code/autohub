@@ -293,6 +293,7 @@ const EXACT = {
   Administrator: 'مدير النظام',
   'Sales Employee': 'موظف مبيعات',
   'Sales employee': 'موظف مبيعات',
+  'Sales employee:': 'موظف مبيعات:',
   employee: 'موظف',
   customer: 'عميل',
   admin: 'مدير',
@@ -686,7 +687,7 @@ const PATTERNS = [
   // Dates as the app formats them: "Wed, 9 Dec 2026, 9:00 am" and "2 Dec 2026".
   [
     /^([A-Z][a-z]{2}), (\d{1,2}) ([A-Z][a-z]{2,3}) (\d{4}), (\d{1,2}):(\d{2}) (am|pm)$/,
-    (m) => `${WEEKDAYS[m[1]] || m[1]}، ${m[2]} ${MONTHS[m[3]] || m[3]} ${m[4]}، ${m[5]}:${m[6]} ${m[7] === 'am' ? 'ص' : 'م'}`,
+    (m) => `${WEEKDAYS[m[1]] || m[1]}، ${m[2]} ${MONTHS[m[3]] || m[3]} ${m[4]}، ${m[5]}:${m[6]}\u00A0${m[7] === 'am' ? 'ص' : 'م'}`,
   ],
   [/^(\d{1,2}) ([A-Z][a-z]{2,3}) (\d{4})$/, (m) => `${m[1]} ${MONTHS[m[2]] || m[2]} ${m[3]}`],
   [/^([A-Z][a-z]{2}) (\d{4})$/, (m) => `${MONTHS[m[1]] || m[1]} ${m[2]}`],
@@ -739,7 +740,7 @@ const PATTERNS = [
   [/^\s*bought\s+(.+?)\s*$/, (m) => `تم الشراء ${translateText(m[1])}`],
   // "Sat, 7 Nov 2026, 1:00 pm" - the app's own date format.
   [/^\s*(\w{3}), (\d{1,2}) (\w{3,4}) (\d{4}), (\d{1,2}):(\d{2}) (am|pm)\s*$/,
-    (m) => `${WEEKDAYS[m[1]] || m[1]} ${m[2]} ${MONTHS[m[3]] || m[3]} ${m[4]}، ${m[5]}:${m[6]} ${m[7] === 'am' ? 'ص' : 'م'}`],
+    (m) => `${WEEKDAYS[m[1]] || m[1]} ${m[2]} ${MONTHS[m[3]] || m[3]} ${m[4]}، ${m[5]}:${m[6]}\u00A0${m[7] === 'am' ? 'ص' : 'م'}`],
   [/^(.+?) - (front|side|rear|interior|engine|chassis)$/,
     (m) => `${m[1]} - ${{ front: 'أمامي', side: 'جانبي', rear: 'خلفي', interior: 'داخلي', engine: 'المحرك', chassis: 'الشاسيه' }[m[2]]}`],
 ];
