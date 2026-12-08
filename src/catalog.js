@@ -332,11 +332,22 @@ const PAINT = ['Pearl White', 'Silver', 'Grey', 'Black', 'Blue', 'Red', 'White',
  * price).
  */
 const { MORE_CATALOG } = require('./catalog-more');
+const { PREMIUM, PREMIUM_BY_KEY } = require('./premium');
 
 const FULL_CATALOG = (() => {
   const seen = new Set(CATALOG.map((row) => `${row[0]}|${row[1]}`.toLowerCase()));
   const rows = CATALOG.slice();
   for (const row of MORE_CATALOG) {
+    const key = `${row[0]}|${row[1]}`.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push(row);
+  }
+  // The premium shelves go on the end, so every model above keeps its place and
+  // an existing car keeps its year, colour, branch and stock number. A premium
+  // row for a model already listed does not add a second one: it replaces that
+  // model's generated specification in expandCatalog below.
+  for (const row of PREMIUM) {
     const key = `${row[0]}|${row[1]}`.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -359,7 +370,11 @@ const FULL_CATALOG = (() => {
 function expandCatalog({ branches = 5 } = {}) {
   const cars = [];
   FULL_CATALOG.forEach((entry, index) => {
-    const [brand, model, body, fuel, transmission, seats, cc, hp, origin, price] = entry;
+    // A premium model carries the specification and price the maker publishes;
+    // every other model keeps the value the generator derived for it.
+    const [, , body, fuel, transmission, seats, cc, hp, origin, price] =
+      PREMIUM_BY_KEY.get(`${entry[0]} ${entry[1]}`) || entry;
+    const [brand, model] = entry;
     const units = index % 3 === 0 ? 5 : 4;
     for (let unit = 0; unit < units; unit += 1) {
       const k = index * 3 + unit;

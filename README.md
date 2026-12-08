@@ -27,7 +27,7 @@ and they check that Node.js is installed and new enough before they do.
 Then open **http://localhost:3000**.
 
 On the first start the app creates `data/autohub.db` and fills it with demo data
-(five branches, seven employees, six customers, 2,999 cars, sales, test drives, service records).
+(five branches, seven employees, six customers, 3,038 cars, sales, test drives, service records).
 Later starts reuse that file.
 
 | Command | What it does |
@@ -213,8 +213,8 @@ and upload. The first photo is the **main photo** (the one on the car cards and 
 top of the car page); "Make main" switches it, "Remove" deletes it and its file. A car
 with no photo falls back to the generated showroom artwork, so no screen is ever empty.
 
-The generated catalogue works the same way: `src/car-photos.js` maps twelve models to a
-real photograph when we hold a picture of that exact model (eleven models), and the drawn artwork otherwise.
+The generated catalogue works the same way: `src/car-photos.js` maps 111 models to a
+real photograph when we hold a picture of that exact model, and the drawn artwork otherwise.
 Those pictures come from Wikimedia Commons, are stored in `public/photos/catalogue/`, and every
 URL, author and licence is in `docs/PHOTO-CREDITS.md`. If one fails to load, the page
 swaps in the drawn artwork, so a dead link never leaves an empty card.
@@ -411,8 +411,8 @@ Arabic page.
 
 ## What round 2 added
 
-The catalogue is now the whole showroom: 686 models across 89 brands, from a
-Dacia Sandero to a Rolls-Royce Cullinan, and 2,999 physical cars spread over the
+The catalogue is now the whole showroom: 695 models across 92 brands, from a
+Dacia Sandero to a Bugatti Tourbillon, and 3,038 physical cars spread over the
 five branches. Every car carries full specifications (body, fuel, gearbox,
 seats, engine, power, origin) and six rendered studio views: front, side, rear,
 interior, engine and chassis. Staff can upload real photographs for a car and
