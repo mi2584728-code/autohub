@@ -11,6 +11,19 @@
 const ui = require('../ui');
 const { h, money } = ui;
 
+/**
+ * The address the site is served from, used by the sitemap, robots.txt and the
+ * canonical links. AUTOHUB_PUBLIC_URL wins when it is set; otherwise the
+ * request's own host, so a live host never advertises localhost.
+ */
+function publicBase(ctx) {
+  const configured = String(process.env.AUTOHUB_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  const host = String((ctx && ctx.req && ctx.req.headers && ctx.req.headers.host) || 'localhost:3000').replace(/[^A-Za-z0-9.:-]/g, '');
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+  return `${local ? 'http' : 'https'}://${host}`;
+}
+
 function slugOf(brand, model) {
   return `${brand}-${model}`
     .toLowerCase()
@@ -32,7 +45,7 @@ function modelPage(ctx) {
   if (!cars.length) return ctx.notFound();
   const spec = cars[0];
   const from = Math.min(...cars.map((car) => Number(car.Price)));
-  const base = process.env.AUTOHUB_PUBLIC_URL || 'http://localhost:3000';
+  const base = publicBase(ctx);
   const canonical = `${base}/models/${encodeURIComponent(brand)}/${encodeURIComponent(model)}`;
   const arabic = `${brand} ${model} ${spec.Year} في مصر بسعر يبدأ من ${Math.round(from).toLocaleString('en-US')} جنيه. ${cars.length} سيارة متوفرة في ${new Set(cars.map((car) => car.BranchName)).size} فرع، ${spec.BodyType}، ${spec.Fuel}، ${spec.Transmission}. احجز تجربة قيادة من الموقع.`;
   const english = `${brand} ${model} ${spec.Year} in Egypt from EGP ${Math.round(from).toLocaleString('en-US')}. ${cars.length} in stock across ${new Set(cars.map((car) => car.BranchName)).size} branches: ${spec.BodyType}, ${spec.Fuel}, ${spec.Transmission}. Book a test drive online.`;
@@ -84,7 +97,7 @@ function modelPage(ctx) {
 
 function sitemap(ctx) {
   const db = ctx.db;
-  const base = process.env.AUTOHUB_PUBLIC_URL || 'http://localhost:3000';
+  const base = publicBase(ctx);
   const urls = [`${base}/`, `${base}/cars`, `${base}/branches`, `${base}/chat`, `${base}/trade-in`, `${base}/import-request`];
   for (const row of db.prepare('SELECT Slug FROM BranchDetail WHERE IsPublic = 1').all()) {
     urls.push(`${base}/b/${row.Slug}`);
@@ -103,7 +116,7 @@ ${urls.map((url) => `  <url><loc>${h(url)}</loc></url>`).join('\n')}
 }
 
 function robots(ctx) {
-  const base = process.env.AUTOHUB_PUBLIC_URL || 'http://localhost:3000';
+  const base = publicBase(ctx);
   const body = `User-agent: *
 Disallow: /staff
 Disallow: /admin

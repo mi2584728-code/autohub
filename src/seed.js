@@ -436,9 +436,21 @@ function seed(db) {
       `INSERT INTO BranchDetail (BranchID, Slug, Tagline, OpensAt, ClosesAt, FridayOpensAt, Latitude, Longitude, MapUrl, AccentColor, IsPublic)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     );
+    // The slug belongs to a branch by name, never by position: the two lists
+    // are written in different orders, and matching on the index handed the
+    // Cairo page the Alexandria showroom.
+    const branchIdByName = new Map(db.prepare('SELECT BranchID, Name FROM Branch').all().map((b) => [b.Name, b.BranchID]));
+    const BRANCH_FOR_SLUG = {
+      cairo: 'Auto Hub Cairo',
+      giza: 'Auto Hub Giza',
+      alexandria: 'Auto Hub Alexandria',
+      'new-cairo': 'Auto Hub New Cairo',
+      '6-october': 'Auto Hub 6th of October',
+    };
     BRANCH_DETAILS.forEach(([slug, tagline, opens, closes, friday, lat, lon, color], index) => {
       const mapUrl = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`;
-      insertBranchDetail.run(index + 1, slug, tagline, opens, closes, friday, lat, lon, mapUrl, color);
+      const branchId = branchIdByName.get(BRANCH_FOR_SLUG[slug]) || index + 1;
+      insertBranchDetail.run(branchId, slug, tagline, opens, closes, friday, lat, lon, mapUrl, color);
     });
 
     // Configuration the owner edits in Settings. Nothing secret is seeded: the
