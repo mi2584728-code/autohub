@@ -710,6 +710,7 @@ const MESSAGES = [
   [/^Sale recorded\. The contract and the invoice are ready\.$/, () => 'تم تسجيل البيع. العقد والفاتورة جاهزين.'],
   [/^Sale cancelled and the car is available again\.$/, () => 'تم إلغاء البيع، والسيارة متاحة تاني.'],
   [/^This car cannot be sold right now\.$/, () => 'السيارة دي ما ينفعش تتباع دلوقتي.'],
+  [/^This car is (.+) and cannot be booked right now\.$/, (m) => `حالة السيارة «${statusWord(m[1])}»، فما ينفعش تتحجز دلوقتي.`],
 
   // Deposits.
   [
