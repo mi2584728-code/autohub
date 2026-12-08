@@ -3,7 +3,8 @@
 -- app runs with no database server installed). Same tables, same keys.
 -- ============================================================================
 
-PRAGMA foreign_keys = ON;
+-- Foreign keys are switched on by the app after this file runs; switching
+-- them on here would make the DROP statements below fail on a populated database.
 
 DROP TABLE IF EXISTS ActivityLog;
 DROP TABLE IF EXISTS CarSpec;

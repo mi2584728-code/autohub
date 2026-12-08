@@ -77,14 +77,44 @@ function resetDatabase() {
  * state a first start produces. This is what the "Reset the demo data" button
  * in the admin console runs: no restart, no file handling, the same process.
  */
+/**
+ * Drop every table and view on the connection.
+ *
+ * The schema file drops the tables it knows about, but the app grew new ones
+ * over time (BranchTaxInfo, for example) and a missing DROP made a reset fail
+ * with "table already exists". Reading the catalogue is the reliable way: what
+ * is in the database is what gets dropped.
+ */
+function dropEverything(db) {
+  const rows = db
+    .prepare("SELECT type, name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'")
+    .all();
+  for (const row of rows) {
+    db.exec(`DROP ${row.type === 'view' ? 'VIEW' : 'TABLE'} IF EXISTS "${String(row.name).replace(/"/g, '""')}"`);
+  }
+  return rows.length;
+}
+
 function reseedDatabase(db) {
   db.exec('PRAGMA foreign_keys = OFF');
+  const { seed } = require('./seed');
   try {
+    // Only the schema swap runs in a transaction; seed() opens its own.
+    db.exec('BEGIN');
+    dropEverything(db);
     createSchema(db);
+    db.exec('COMMIT');
+  } catch (err) {
+    // Half a schema is worse than no reset: roll back so the site keeps working.
+    try {
+      db.exec('ROLLBACK');
+    } catch (ignored) {
+      /* the transaction may already be closed by the failing statement */
+    }
+    throw err;
   } finally {
     db.exec('PRAGMA foreign_keys = ON');
   }
-  const { seed } = require('./seed');
   seed(db);
   return db;
 }
