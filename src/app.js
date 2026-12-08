@@ -28,6 +28,7 @@ const MIME_TYPES = {
   '.md': 'text/markdown; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.pdf': 'application/pdf',
+  '.mp4': 'video/mp4',
 };
 
 const SESSION_COOKIE = 'ah_sid';
@@ -350,7 +351,7 @@ class App {
       // generated submission documents (ER diagrams, schema notes, Postman
       // collection, API reference), served straight from public/docs.
       if (STATIC_PATHS.test(pathname) || STATIC_FILES.has(pathname)) {
-        return this.serveStatic(pathname, res);
+        return this.serveStatic(pathname, res, req);
       }
 
       const cookies = parseCookies(req.headers.cookie);
@@ -466,7 +467,7 @@ class App {
     res.end(result.kind === 'text' ? result.body : result.body);
   }
 
-  serveStatic(pathname, res) {
+  serveStatic(pathname, res, req) {
     const relative = pathname.startsWith('/docs/')
       ? pathname.slice(1)
       : pathname.startsWith('/assets/')
@@ -486,7 +487,27 @@ class App {
         return;
       }
       const type = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=300' });
+      // Video needs byte ranges: Safari will not play an mp4 without them.
+      const range = req && req.headers && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range && type === 'video/mp4') {
+        let start = range[1] === '' ? Math.max(0, data.length - Number(range[2])) : Number(range[1]);
+        let end = range[1] === '' || range[2] === '' ? data.length - 1 : Math.min(Number(range[2]), data.length - 1);
+        if (start > end || start >= data.length) {
+          res.writeHead(416, { 'Content-Range': `bytes */${data.length}` });
+          res.end();
+          return;
+        }
+        res.writeHead(206, {
+          'Content-Type': type,
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${data.length}`,
+          'Content-Length': end - start + 1,
+          'Cache-Control': 'public, max-age=300',
+        });
+        res.end(data.subarray(start, end + 1));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=300', 'Accept-Ranges': 'bytes' });
       res.end(data);
     });
   }

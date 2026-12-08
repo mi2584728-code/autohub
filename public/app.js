@@ -121,3 +121,38 @@ if ('serviceWorker' in navigator) {
       });
   });
 })();
+
+
+/* Hero video: it starts muted (browsers block autoplay with sound). The sound
+   button unmutes it on a click and the choice is kept for the session. */
+(function () {
+  var video = document.querySelector('.hero-video');
+  var button = document.querySelector('.hero-sound');
+  if (!video || !button) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    video.pause();
+    video.removeAttribute('autoplay');
+    return;
+  }
+  var KEY = 'ah_hero_sound';
+  function setSound(on) {
+    video.muted = !on;
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    try { sessionStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ }
+  }
+  button.addEventListener('click', function () {
+    var on = button.getAttribute('aria-pressed') !== 'true';
+    setSound(on);
+    if (video.paused) video.play().catch(function () {});
+  });
+  var saved = null;
+  try { saved = sessionStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
+  if (saved === '1') {
+    video.muted = false;
+    var tried = video.play();
+    if (tried && tried.then) {
+      tried.then(function () { button.setAttribute('aria-pressed', 'true'); })
+        .catch(function () { video.muted = true; video.play().catch(function () {}); });
+    }
+  }
+})();

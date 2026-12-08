@@ -124,7 +124,7 @@ function landing(ctx) {
   ];
 
   const body = `
-  <section class="hero">
+  <section class="hero hero-has-video">
     <div class="hero-copy">
       <p class="eyebrow">Multi-branch car showroom</p>
       <h1>Find the car you will drive next.</h1>
@@ -143,15 +143,18 @@ function landing(ctx) {
         <li><strong>${stats.delivered}</strong><span>cars delivered</span></li>
       </ul>
     </div>
-    <div class="hero-art">
-      ${carArt(featured[0] || { CarID: 0, Brand: 'Auto Hub', Model: 'Showroom', Year: 2026 })}
-      <div class="hero-art-tag">
-        <span class="muted small">In stock now</span>
-        <strong>${featured[0] ? `<span class="hero-car-brand">${h(featured[0].Brand)}</span> <span class="hero-car-model">${h(featured[0].Model)}</span>` : 'Browse our stock'}</strong>
-        ${featured[0] ? `<span class="muted small">${money(featured[0].Price)}</span>` : ''}
-      </div>
+    <div class="hero-media" aria-hidden="true">
+      <video class="hero-video" muted loop autoplay playsinline preload="metadata" poster="/assets/video/hero-poster.jpg">
+        <source src="/assets/video/hero-phone.mp4" type="video/mp4" media="(max-width: 720px)">
+        <source src="/assets/video/hero.mp4" type="video/mp4">
+      </video>
+      <div class="hero-scrim"></div>
     </div>
+    <button class="hero-sound" type="button" aria-pressed="false">
+      <span class="snd-off">Unmute sound</span><span class="snd-on">Mute sound</span>
+    </button>
   </section>
+  <p class="hero-credit">Footage: reference commercial, not Auto Hub inventory.</p>
 
   <section class="section" id="services">
     <div class="section-head">
