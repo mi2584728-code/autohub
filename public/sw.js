@@ -7,7 +7,7 @@
  *   - static files (the design system, the icons, the manifest): cache first,
  *     because they change only when the app is updated
  */
-const VERSION = 'autohub-v11';
+const VERSION = 'autohub-v12';
 const SHELL = [
   '/offline',
   '/assets/styles.css',

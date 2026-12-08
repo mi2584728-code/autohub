@@ -736,7 +736,7 @@ function saleList(ctx) {
   const requestRows = requests
     .map(
       (request) => `<tr>
-        <td>${h(fmtDateTime(request.RequestedAt))}</td>
+        <td><strong>${h(documents.requestNumber(request))}</strong><div class="muted small">${h(fmtDateTime(request.RequestedAt))}</div></td>
         <td><strong>${h(request.Brand)} ${h(request.Model)}</strong><div class="muted small">AH-${String(request.CarID).padStart(4, '0')}</div></td>
         <td>${h(request.CustomerName)}</td>
         <td>${h(request.BranchName)}</td>

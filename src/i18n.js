@@ -657,7 +657,155 @@ const WORDS = {
 };
 
 /** Whole-string patterns for values that carry numbers. */
+/* ---------------------------------------------------------------------------
+ * Messages: the confirmations, warnings and form errors shown after an action.
+ * They carry values (a name, a branch, a date), so a whole-string dictionary
+ * cannot hold them; each shape gets a pattern instead. Patterns here are tried
+ * before the page-level ones below, and a status word goes through the
+ * dictionary so "Pending" becomes "معلق" inside the sentence.
+ * ------------------------------------------------------------------------- */
+
+const statusWord = (value) => {
+  const word = String(value || '');
+  return translateText(word.charAt(0).toUpperCase() + word.slice(1));
+};
+
+const MESSAGES = [
+  // Form validation (src/validate.js).
+  [/^(.+?) date is required\.$/, (m) => `مطلوب: تاريخ ${translateText(m[1])}.`],
+  [/^(.+?) is required\.$/, (m) => `مطلوب: ${translateText(m[1])}.`],
+  [/^(.+?) must be at least (\d+) characters\.$/, (m) => `${translateText(m[1])} لازم يكون ${m[2]} حرف على الأقل.`],
+  [/^(.+?) must be at most (\d+) characters\.$/, (m) => `${translateText(m[1])} لازم يكون ${m[2]} حرف على الأكثر.`],
+  [/^(.+?) must be a whole number\.$/, (m) => `${translateText(m[1])} لازم يكون رقم صحيح.`],
+  [/^(.+?) must be (\d+) or more\.$/, (m) => `${translateText(m[1])} لازم يكون ${m[2]} أو أكثر.`],
+  [/^(.+?) must be (\d+) or less\.$/, (m) => `${translateText(m[1])} لازم يكون ${m[2]} أو أقل.`],
+  [/^(.+?) must be at least (\d+)\.$/, (m) => `${translateText(m[1])} لازم يكون ${m[2]} على الأقل.`],
+  [/^(.+?) must be a positive amount, for example .+$/, (m) => `${translateText(m[1])} لازم يكون مبلغ موجب، مثال 1250000 أو 1250000.50.`],
+  [/^(.+?) is too large\.$/, (m) => `${translateText(m[1])} أكبر من المسموح.`],
+  [/^(.+?) is too long\.$/, (m) => `${translateText(m[1])} طويل أكثر من اللازم.`],
+  [/^(.+?) must be a valid phone number\.$/, (m) => `${translateText(m[1])} لازم يكون رقم تليفون صحيح.`],
+  [/^(.+?) must be a valid date\.$/, (m) => `${translateText(m[1])} لازم يكون تاريخ صحيح.`],
+  [/^(.+?) cannot be in the past\.$/, (m) => `${translateText(m[1])} ما ينفعش يكون في الماضي.`],
+  [/^(.+?) must be within (\d+) days from today\.$/, (m) => `${translateText(m[1])} لازم يكون خلال ${m[2]} يوم من النهارده.`],
+  [/^Choose a valid (.+?)\.$/, (m) => `اختر ${translateText(m[1])} صحيح.`],
+
+  // Signing in and out.
+  [/^Welcome back, (.+)\.$/, (m) => `أهلاً بعودتك، ${m[1]}.`],
+  [/^Welcome to Auto Hub, (.+)\. Your account is ready\.$/, (m) => `أهلاً بك في أوتو هب، ${m[1]}. حسابك جاهز.`],
+  [/^(.+) can now log in as an administrator\.$/, (m) => `${m[1]} يقدر دلوقتي يدخل كمدير.`],
+  [/^(.+) can now log in as a sales employee\.$/, (m) => `${m[1]} يقدر دلوقتي يدخل كموظف مبيعات.`],
+
+  // Buying a car.
+  [
+    /^Purchase request (AH-REQ-\d{4}-\d+) sent to (.+)\. The car is reserved for you until they confirm\.$/,
+    (m) => `تم إرسال طلب الشراء ${m[1]} إلى ${translateText(m[2])}. السيارة محجوزة لك لحد ما الفرع يأكد.`,
+  ],
+  [
+    /^Purchase request sent to (.+)\. The car is reserved for you until they confirm\.$/,
+    (m) => `تم إرسال طلب الشراء إلى ${translateText(m[1])}. السيارة محجوزة لك لحد ما الفرع يأكد.`,
+  ],
+  [/^Purchase confirmed\. The car is sold and the contract is ready\.$/, () => 'تم تأكيد الشراء. السيارة اتباعت والعقد جاهز.'],
+  [/^Only a pending purchase request can be confirmed or cancelled\.$/, () => 'ما ينفعش تأكد أو تلغي غير طلب شراء لسه معلق.'],
+  [/^Purchase request cancelled\. The car is available again\.$/, () => 'تم إلغاء طلب الشراء، والسيارة متاحة تاني.'],
+  [/^Sale recorded\. The contract and the invoice are ready\.$/, () => 'تم تسجيل البيع. العقد والفاتورة جاهزين.'],
+  [/^Sale cancelled and the car is available again\.$/, () => 'تم إلغاء البيع، والسيارة متاحة تاني.'],
+  [/^This car cannot be sold right now\.$/, () => 'السيارة دي ما ينفعش تتباع دلوقتي.'],
+
+  // Deposits.
+  [
+    /^Receipt received for the (.+?)\. The showroom checks it and confirms your deposit\. Reference (\d+)\.$/,
+    (m) => `تم استلام الإيصال لـ${m[1]}. المعرض يراجعه ويأكد العربون. المرجع ${m[2]}.`,
+  ],
+  [/^Deposit confirmed\.$/, () => 'تم تأكيد العربون.'],
+  [/^Deposit rejected\.$/, () => 'تم رفض العربون.'],
+
+  // Test drives, service, finance, alerts.
+  [/^Test drive requested for (.+)\. (.+) will confirm it\.$/, (m) => `تم طلب تجربة قيادة في ${translateText(m[1])}. ${translateText(m[2])} هيأكدها.`],
+  [/^Service booked for (.+) at (.+)\.$/, (m) => `تم حجز الصيانة في ${translateText(m[1])} بـ${translateText(m[2])}.`],
+  [/^Thanks (.+)\. We will call (.+) when a matching car arrives\.$/, (m) => `شكراً ${m[1]}. هنكلمك على ${m[2]} لما توصل سيارة مطابقة.`],
+  [/^Request sent\. We will call (.+) with a quote for the (.+)\.$/, (m) => `تم إرسال الطلب. هنكلمك على ${m[1]} بعرض سعر لـ${m[2]}.`],
+  [/^Application received\. The finance desk will call (.+)\.$/, (m) => `تم استلام الطلب. قسم التمويل هيكلمك على ${m[1]}.`],
+  [/^Watching the (.+)\. We call (.+) when the price drops\.$/, (m) => `نتابع ${m[1]}. هنكلمك على ${m[2]} لما السعر ينزل.`],
+  [/^Saved "(.+)"\. A price drop on a matching car will appear in your account\.$/, (m) => `تم حفظ "${m[1]}". نزول سعر سيارة مطابقة هيظهر في حسابك.`],
+
+  // Saved cars and comparison.
+  [/^(.+) removed from your saved cars\.$/, (m) => `تم حذف ${m[1]} من سياراتك المحفوظة.`],
+  [/^(.+) saved\. Open your saved cars to compare\.$/, (m) => `تم حفظ ${m[1]}. افتح سياراتك المحفوظة للمقارنة.`],
+
+  // Staff actions.
+  [/^(.+) was added to the stock\.$/, (m) => `تم إضافة ${m[1]} إلى المخزون.`],
+  [/^(.+) moved to (.+)\.$/, (m) => `تم نقل ${m[1]} إلى ${translateText(m[2])}.`],
+  [/^A (.+) test drive cannot be changed to (.+)\.$/, (m) => `ما ينفعش تحوّل تجربة قيادة حالتها «${statusWord(m[1])}» إلى «${statusWord(m[2])}».`],
+  [/^This car is (.+) and cannot be reserved for a test drive\.$/, (m) => `حالة السيارة «${statusWord(m[1])}»، فما ينفعش تتحجز لتجربة قيادة.`],
+  [/^Test drive marked as (.+)\.$/, (m) => `تم تحويل تجربة القيادة إلى «${statusWord(m[1])}».`],
+  [/^A (.+) job cannot be changed to (.+)\.$/, (m) => `ما ينفعش تحوّل عمل صيانة حالته «${statusWord(m[1])}» إلى «${statusWord(m[2])}».`],
+  [/^Service job marked as (.+)\.$/, (m) => `تم تحويل عمل الصيانة إلى «${statusWord(m[1])}».`],
+  [/^Order marked (.+)\.$/, (m) => `تم تحديث أمر الشراء إلى «${statusWord(m[1])}».`],
+  [/^PO-(\d+) created\.$/, (m) => `تم إنشاء أمر الشراء PO-${m[1]}.`],
+  [/^(.+) added\.$/, (m) => `تم إضافة ${m[1]}.`],
+
+  // Import and backup.
+  [/^The file is missing these columns: (.+)\. Use the export as a template\.$/, (m) => `الملف ناقصه الأعمدة دي: ${m[1]}. استخدم ملف التصدير كقالب.`],
+  [/^(\d+) cars? imported\.$/, (m) => `تم استيراد ${m[1]} سيارة.`],
+  [/^Skipped (\d+) lines?: (.+)$/, (m) => `تم تخطي ${m[1]} سطر: ${m[2]}`],
+  [/^Backup written: (.+)$/, (m) => `تم إنشاء النسخة الاحتياطية: ${m[1]}`],
+  [/^The backup failed: (.+)$/, (m) => `فشل إنشاء النسخة الاحتياطية: ${m[1]}`],
+];
+
+/* Messages with no value in them, so one entry each. */
+Object.assign(EXACT, {
+  'Please log in to continue.': 'سجّل الدخول للمتابعة.',
+  'You have been logged out.': 'تم تسجيل خروجك.',
+  'Employee updated.': 'تم تحديث بيانات الموظف.',
+  'Employee deleted.': 'تم حذف الموظف.',
+  'You cannot delete your own account.': 'ما ينفعش تحذف حسابك أنت.',
+  'This employee has recorded sales, so the account is kept for the records.':
+    'الموظف ده له مبيعات مسجلة، فالحساب محفوظ للسجلات.',
+  'This customer has sales, test drives or service records, so the account is kept for the records.':
+    'العميل ده له مبيعات أو تجارب قيادة أو سجلات صيانة، فالحساب محفوظ للسجلات.',
+  'Customer deleted.': 'تم حذف العميل.',
+  'Branch added.': 'تم إضافة الفرع.',
+  'Branch updated.': 'تم تحديث الفرع.',
+  'Branch deleted.': 'تم حذف الفرع.',
+  'This branch still has cars or employees. Move them first.': 'الفرع ده لسه فيه سيارات أو موظفين. انقلهم الأول.',
+  'Deposit transfers are switched off.': 'تحويلات العربون متوقفة.',
+  'Choose confirm or reject.': 'اختر تأكيد أو رفض.',
+  'Settings saved.': 'تم حفظ الإعدادات.',
+  'That car does not exist.': 'السيارة دي غير موجودة.',
+  'Price alert cancelled.': 'تم إلغاء تنبيه السعر.',
+  'Conversation closed.': 'تم إغلاق المحادثة.',
+  'Choose one of the listed statuses.': 'اختر واحدة من الحالات الموجودة.',
+  'Request updated.': 'تم تحديث الطلب.',
+  'Choose at least two cars to compare.': 'اختر سيارتين على الأقل للمقارنة.',
+  'Those cars can no longer be compared.': 'السيارات دي ما ينفعش تتقارن تاني.',
+  'You can rate a service once the work is completed.': 'تقدر تقيّم الصيانة بعد ما العمل يخلص.',
+  'Thanks, your rating is saved.': 'شكراً، تم حفظ تقييمك.',
+  'Note saved.': 'تم حفظ الملاحظة.',
+  'This supplier has purchase orders, so it cannot be deleted.': 'المورد ده له أوامر شراء، فما ينفعش يتحذف.',
+  'Supplier deleted.': 'تم حذف المورد.',
+  'Line added.': 'تم إضافة السطر.',
+  'Unknown order status.': 'حالة أمر شراء غير معروفة.',
+  'Choose a CSV file exported from Excel first.': 'اختر ملف CSV مصدّر من إكسل الأول.',
+  'That file has a header row but no cars in it.': 'الملف فيه سطر عناوين بس مفيش سيارات.',
+  'Dates saved.': 'تم حفظ التواريخ.',
+  'That sale no longer exists.': 'البيعة دي لم تعد موجودة.',
+  'You can only see the service history of a car you own.': 'تقدر تشوف سجل صيانة سيارة تملكها بس.',
+  'This car has sales, test drives or service records, so it cannot be deleted. Edit it instead.':
+    'السيارة دي لها مبيعات أو تجارب قيادة أو سجلات صيانة، فما ينفعش تتحذف. عدّلها بدل كده.',
+  'Car deleted.': 'تم حذف السيارة.',
+  'Photo uploaded.': 'تم رفع الصورة.',
+  'Main photo changed.': 'تم تغيير الصورة الرئيسية.',
+  'Photo removed.': 'تم حذف الصورة.',
+  'Enter a valid email address, for example name@example.com.': 'اكتب بريد إلكتروني صحيح، مثال name@example.com.',
+  'Choose a valid time.': 'اختر وقت صحيح.',
+  Request: 'الطلب',
+  Requested: 'تاريخ الطلب',
+  'Sales employee': 'موظف مبيعات',
+});
+
 const PATTERNS = [
+  ...MESSAGES,
+
   // A car's spec line on a card: "Sedan · 2025 · Silver · Auto Hub Cairo".
   [/^(.+?) \u00b7 (\d{4}) \u00b7 (.+?) \u00b7 (.+)$/,
     (m) => `${translateText(m[1])} \u00b7 ${m[2]} \u00b7 ${translateText(m[3])} \u00b7 ${translateText(m[4])}`],
@@ -857,6 +1005,14 @@ function translateText(text) {
   // No word-by-word fallback on purpose: it turned "Auto Hub New Cairo" into
   // half Arabic and left sentences like "4 سيارات are reserved". A string is
   // either translated as a whole or left exactly as written.
+  if (!result && /\.\s+\S/.test(trimmed)) {
+    // Two messages joined into one line ("Brand is required. Price must be a
+    // whole number."): translate each sentence, and only use the result when
+    // every sentence translated, so a half-Arabic line is never produced.
+    const parts = trimmed.split(/(?<=\.)\s+/);
+    const done = parts.map((part) => translateText(part));
+    if (done.every((part, index) => part !== parts[index])) result = done.join(' ');
+  }
   if (!result) return text;
   return `${lead}${result}${tail}`;
 }

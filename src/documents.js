@@ -35,6 +35,17 @@ function canView(ctx, sale) {
   return ctx.user.role === 'customer' && sale.CustomerID === ctx.user.id;
 }
 
+/**
+ * Reference for a purchase request: AH-REQ-2026-0012, the same shape as the
+ * invoice (AH-INV-) and the contract (AH-C-). It comes from the request's own
+ * number in the database, so it is unique and never reused, and it is worked
+ * out when the request is shown rather than stored.
+ */
+function requestNumber(request) {
+  const year = String((request && request.RequestedAt) || '').slice(0, 4) || String(new Date().getFullYear());
+  return `AH-REQ-${year}-${String(request.PurchaseRequestID).padStart(4, '0')}`;
+}
+
 function documentNumber(prefix, sale) {
   const year = String(sale.SaleDate).slice(0, 4);
   return `AH-${prefix}-${year}-${String(sale.SaleID).padStart(4, '0')}`;
@@ -587,4 +598,4 @@ function historyPdf(ctx) {
   };
 }
 
-module.exports = { contract, invoice, contractPdf, invoicePdf, taxInvoice, taxInvoicePdf, historyPdf, loadSale };
+module.exports = { requestNumber, contract, invoice, contractPdf, invoicePdf, taxInvoice, taxInvoicePdf, historyPdf, loadSale };

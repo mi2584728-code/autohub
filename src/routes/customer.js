@@ -189,6 +189,7 @@ function accountPage(ctx) {
     .map(
       (request) => `
       <tr>
+        <td><strong>${h(documents.requestNumber(request))}</strong></td>
         <td><strong>${h(request.Brand)} ${h(request.Model)}</strong><div class="muted small">${h(request.BranchName)}</div></td>
         <td>${h(fmtDateTime(request.RequestedAt))}</td>
         <td>${h(request.EmployeeName)}</td>
@@ -232,7 +233,7 @@ function accountPage(ctx) {
         <h2>Purchase requests</h2>
         <div class="table-wrap">
           <table class="data">
-            <thead><tr><th>Car</th><th>Requested</th><th>Sales employee</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead>
+            <thead><tr><th>Request</th><th>Car</th><th>Requested</th><th>Sales employee</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead>
             <tbody>${requestRows}</tbody>
           </table>
         </div>
@@ -385,10 +386,13 @@ function requestPurchase(ctx) {
     return ctx.redirect(`/cars/${carId}`);
   }
 
-  db.prepare(
-    `INSERT INTO PurchaseRequest (CarID, CustomerID, EmployeeID, Amount, PaymentMethod, RequestedAt, Status)
-     VALUES (?, ?, ?, ?, ?, ?, 'Pending')`,
-  ).run(carId, ctx.user.id, employeeId, car.Price, paymentMethod, nowString());
+  const created = db
+    .prepare(
+      `INSERT INTO PurchaseRequest (CarID, CustomerID, EmployeeID, Amount, PaymentMethod, RequestedAt, Status)
+       VALUES (?, ?, ?, ?, ?, ?, 'Pending')`,
+    )
+    .run(carId, ctx.user.id, employeeId, car.Price, paymentMethod, nowString());
+  const reference = documents.requestNumber({ PurchaseRequestID: Number(created.lastInsertRowid), RequestedAt: nowString() });
   refreshCarStatus(db, carId);
   logActivity(db, {
     actorType: 'customer',
@@ -397,7 +401,7 @@ function requestPurchase(ctx) {
     action: 'Purchase requested',
     details: `${car.Brand} ${car.Model} for EGP ${Number(car.Price).toLocaleString('en-US')} (${paymentMethod})`,
   });
-  ctx.flash('success', `Purchase request sent to ${car.BranchName}. The car is reserved for you until they confirm.`);
+  ctx.flash('success', `Purchase request ${reference} sent to ${car.BranchName}. The car is reserved for you until they confirm.`);
   return ctx.redirect('/account');
 }
 
