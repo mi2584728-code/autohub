@@ -76,6 +76,26 @@ function savedSearchRows(ctx, searches) {
     .join('');
 }
 
+/**
+ * The last cell of a purchase request row: the contract once a sale exists,
+ * otherwise what the branch has decided so far. Without this a cancelled or
+ * rejected request still read as "waiting for the branch".
+ */
+function requestOutcome(request) {
+  if (request.SaleID) {
+    return `<a class="btn btn-ghost btn-sm" href="/account/sales/${request.SaleID}/contract">Contract</a>`;
+  }
+  const note =
+    {
+      Pending: 'Waiting for the branch',
+      Confirmed: 'Confirmed, the branch is preparing your documents',
+      Completed: 'The branch finished this request',
+      Cancelled: 'The branch cancelled this request',
+      Rejected: 'The branch rejected this request',
+    }[request.Status] || 'Waiting for the branch';
+  return `<span class="muted small">${h(note)}</span>`;
+}
+
 function accountPage(ctx) {
   const db = ctx.db;
   const userId = ctx.user.id;
@@ -195,7 +215,7 @@ function accountPage(ctx) {
         <td>${h(request.EmployeeName)}</td>
         <td>${statusPill(request.Status)}</td>
         <td class="num">${money(request.Amount)}</td>
-        <td>${request.SaleID ? `<a class="btn btn-ghost btn-sm" href="/account/sales/${request.SaleID}/contract">Contract</a>` : '<span class="muted small">Waiting for the branch</span>'}</td>
+        <td>${requestOutcome(request)}</td>
       </tr>`,
     )
     .join('');
