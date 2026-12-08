@@ -36,22 +36,22 @@ const BRANCHES = [
 const EMPLOYEES = [
   // Name, Role, Salary, Phone, BranchID, login email, password
   ['Mohamed Ibrahem', 'Admin', 45000, '+20 100 111 2233', 1, 'admin@autohub.eg', 'Admin@123'],
-  ['Karim Adel', 'Sales Employee', 18000, '+20 100 222 3344', 1, 'karim@autohub.eg', 'Sales@123'],
-  ['Salma Youssef', 'Sales Employee', 17500, '+20 100 333 4455', 2, 'salma@autohub.eg', 'Sales@123'],
-  ['Youssef Hany', 'Sales Employee', 17000, '+20 100 444 5566', 3, 'youssef@autohub.eg', 'Sales@123'],
-  ['Omar Sherif', 'Sales Employee', 16500, '+20 100 555 6677', 2, 'omar@autohub.eg', 'Sales@123'],
-  ['Nada Fouad', 'Sales Employee', 16800, '+20 100 666 7788', 4, 'nada@autohub.eg', 'Sales@123'],
-  ['Hany Mostafa', 'Sales Employee', 16400, '+20 100 777 8899', 5, 'hany@autohub.eg', 'Sales@123'],
+  ['كريم عادل', 'Sales Employee', 18000, '+20 100 222 3344', 1, 'karim@autohub.eg', 'Sales@123'],
+  ['سلمى يوسف', 'Sales Employee', 17500, '+20 100 333 4455', 2, 'salma@autohub.eg', 'Sales@123'],
+  ['يوسف هاني', 'Sales Employee', 17000, '+20 100 444 5566', 3, 'youssef@autohub.eg', 'Sales@123'],
+  ['عمر شريف', 'Sales Employee', 16500, '+20 100 555 6677', 2, 'omar@autohub.eg', 'Sales@123'],
+  ['ندى فؤاد', 'Sales Employee', 16800, '+20 100 666 7788', 4, 'nada@autohub.eg', 'Sales@123'],
+  ['هاني مصطفى', 'Sales Employee', 16400, '+20 100 777 8899', 5, 'hany@autohub.eg', 'Sales@123'],
 ];
 
 const CUSTOMERS = [
   // Name, Phone, Email, Password
-  ['Ahmed Samir', '+20 122 345 6789', 'customer@autohub.eg', 'Customer@123'],
-  ['Mona Khaled', '+20 128 771 2345', 'mona.khaled@example.com', 'Customer@123'],
-  ['Hassan Ali', '+20 111 908 4455', 'hassan.ali@example.com', 'Customer@123'],
-  ['Dalia Fathy', '+20 106 552 8899', 'dalia.fathy@example.com', 'Customer@123'],
-  ['Tarek Nabil', '+20 109 330 1122', 'tarek.nabil@example.com', 'Customer@123'],
-  ['Nourhan Adel', '+20 115 664 7788', 'nourhan.adel@example.com', 'Customer@123'],
+  ['أحمد سمير', '+20 122 345 6789', 'customer@autohub.eg', 'Customer@123'],
+  ['منى خالد', '+20 128 771 2345', 'mona.khaled@example.com', 'Customer@123'],
+  ['حسن علي', '+20 111 908 4455', 'hassan.ali@example.com', 'Customer@123'],
+  ['داليا فتحي', '+20 106 552 8899', 'dalia.fathy@example.com', 'Customer@123'],
+  ['طارق نبيل', '+20 109 330 1122', 'tarek.nabil@example.com', 'Customer@123'],
+  ['نورهان عادل', '+20 115 664 7788', 'nourhan.adel@example.com', 'Customer@123'],
 ];
 
 const CARS = [
@@ -472,8 +472,8 @@ function seed(db) {
     const insertStockAlert = db.prepare(
       'INSERT INTO StockAlert (CustomerID, Name, Phone, Brand, Model, BodyType, BranchID, CreatedAt, Status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
-    insertStockAlert.run(2, 'Mona Adel', '01001234567', 'Chery', 'Tiggo 9', 'SUV', 3, at(-6, 11), 'Waiting');
-    insertStockAlert.run(null, 'Hassan Kamal', '01122334455', 'Toyota', 'Land Cruiser', 'SUV', 1, at(-3, 16), 'Waiting');
+    insertStockAlert.run(2, 'منى خالد', '01001234567', 'Chery', 'Tiggo 9', 'SUV', 3, at(-6, 11), 'Waiting');
+    insertStockAlert.run(null, 'حسن كمال', '01122334455', 'Toyota', 'Land Cruiser', 'SUV', 1, at(-3, 16), 'Waiting');
 
     const insertPriceAlert = db.prepare(
       'INSERT INTO PriceAlert (CustomerID, CarID, Phone, TargetPrice, CreatedAt, Status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -483,19 +483,19 @@ function seed(db) {
     const insertImport = db.prepare(
       'INSERT INTO ImportRequest (CustomerID, Name, Phone, Brand, Model, ModelYear, Budget, Notes, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
-    insertImport.run(2, 'Mona Adel', '01001234567', 'Volkswagen', 'Golf GTI', 2026, 2200000, 'Manual gearbox preferred, white or red.', 'New', at(-5, 10));
+    insertImport.run(2, 'منى خالد', '01001234567', 'Volkswagen', 'Golf GTI', 2026, 2200000, 'Manual gearbox preferred, white or red.', 'New', at(-5, 10));
     insertImport.run(null, 'Sherif Nabil', '01233445566', 'Ford', 'F-150', 2025, 5000000, 'Import from the Gulf if possible.', 'Quoted', at(-11, 14));
 
     const insertTradeIn = db.prepare(
       'INSERT INTO TradeIn (CustomerID, Name, Phone, Brand, Model, ModelYear, Mileage, Condition, OfferLow, OfferHigh, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
-    insertTradeIn.run(2, 'Mona Adel', '01001234567', 'Hyundai', 'Elantra', 2019, 96000, 'Good', 480000, 545000, 'Inspected', at(-8, 12));
-    insertTradeIn.run(null, 'Nour Salem', '01555667788', 'Kia', 'Cerato', 2017, 148000, 'Fair', 330000, 395000, 'Estimated', at(-2, 15));
+    insertTradeIn.run(2, 'منى خالد', '01001234567', 'Hyundai', 'Elantra', 2019, 96000, 'Good', 480000, 545000, 'Inspected', at(-8, 12));
+    insertTradeIn.run(null, 'نور سالم', '01555667788', 'Kia', 'Cerato', 2017, 148000, 'Fair', 330000, 395000, 'Estimated', at(-2, 15));
 
     const insertFinance = db.prepare(
       'INSERT INTO FinanceApplication (CustomerID, CarID, Name, Phone, DownPayment, Months, MonthlyIncome, Employer, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
-    insertFinance.run(2, carIds[4] || carIds[0], 'Mona Adel', '01001234567', 300000, 48, 24000, 'Cairo University', 'Submitted', at(-4, 11));
+    insertFinance.run(2, carIds[4] || carIds[0], 'منى خالد', '01001234567', 300000, 48, 24000, 'Cairo University', 'Submitted', at(-4, 11));
 
     // A deposit transfer waiting for the staff to check the receipt.
     const pendingRequest = insertRequest.run(
@@ -516,7 +516,7 @@ function seed(db) {
       'INSERT INTO ChatThread (CustomerID, GuestKey, Name, Phone, Status, CreatedAt, UpdatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
     const threadOne = Number(
-      insertThread.run(2, null, 'Mona Adel', '01001234567', 'Answered', at(-1, 20), at(-1, 20)).lastInsertRowid,
+      insertThread.run(2, null, 'منى خالد', '01001234567', 'Answered', at(-1, 20), at(-1, 20)).lastInsertRowid,
     );
     const threadTwo = Number(
       insertThread.run(null, 'guest-demo-1', 'Visitor', null, 'Waiting for staff', at(0, 9), at(0, 9)).lastInsertRowid,
@@ -549,6 +549,43 @@ function seed(db) {
       at(-1, 9),
       'No WhatsApp Business account connected yet.',
     );
+
+    // Catalogue views: a week of traffic, weighted so one car and one model
+    // clearly lead on the analytics page of a fresh install.
+    const viewCars = db
+      .prepare("SELECT CarID, Brand, Model FROM Car WHERE Status = 'Available' ORDER BY CarID LIMIT 12")
+      .all();
+    const insertView = db.prepare('INSERT INTO CarView (CarID, Brand, Model, ViewedAt) VALUES (?, ?, ?, ?)');
+    const viewWeight = [9, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1];
+    viewCars.forEach((car, index) => {
+      const times = viewWeight[index] || 1;
+      for (let n = 0; n < times; n += 1) {
+        insertView.run(car.CarID, car.Brand, car.Model, at(-((n * 3 + index) % 7), 9 + (n % 9), (n * 7) % 60));
+      }
+    });
+
+    // A saved search for the demo customer with one price drop already caught,
+    // so the account page shows the feature working instead of an empty box.
+    const searchId = Number(
+      db
+        .prepare(
+          `INSERT INTO SavedSearch (CustomerID, Label, Brand, Model, BodyType, MaxPrice, CreatedAt, Status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'Active')`,
+        )
+        .run(1, 'تويوتا SUV حتى 2,500,000 ج.م', 'Toyota', null, 'SUV', 2500000, at(-6, 12)).lastInsertRowid,
+    );
+    const droppedCar = db
+      .prepare(
+        `SELECT c.CarID, c.Price FROM Car c JOIN CarSpec sp ON sp.CarID = c.CarID
+         WHERE c.Brand = 'Toyota' AND sp.BodyType = 'SUV' AND c.Status = 'Available'
+         ORDER BY c.Price LIMIT 1`,
+      )
+      .get();
+    if (droppedCar) {
+      db.prepare(
+        'INSERT INTO SavedSearchHit (SearchID, CarID, OldPrice, NewPrice, CreatedAt) VALUES (?, ?, ?, ?, ?)',
+      ).run(searchId, droppedCar.CarID, Number(droppedCar.Price) + 60000, Number(droppedCar.Price), at(-2, 15));
+    }
 
     // Derive every car status from the records above.
     refreshAllCarStatuses(db);

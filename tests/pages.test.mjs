@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, client, login, ACCOUNTS } from './helpers.mjs';
+import { startApp, client, login, useEnglish, ACCOUNTS } from './helpers.mjs';
 
 test('the public pages render', async (t) => {
   const app = await startApp();
@@ -12,7 +12,14 @@ test('the public pages render', async (t) => {
     assert.equal(response.status, 200, `${pathname} should be 200`);
   }
 
+  // A visitor who has not chosen a language lands on the Arabic site.
+  const landing = await (await visitor.request('/')).text();
+  assert.match(landing, /<html lang="ar"/, 'a new visitor lands on the Arabic site');
+  assert.match(landing, /dir="rtl"/, 'the landing page is right to left');
+
+  await useEnglish(visitor);
   const home = await (await visitor.request('/')).text();
+  assert.match(home, /<html lang="en"/, 'the language switch works');
   assert.match(home, /Auto Hub/);
   assert.match(home, /href="\/cars"/, 'the home page links to the catalogue');
 
@@ -23,7 +30,7 @@ test('the public pages render', async (t) => {
 test('search and filters narrow the list', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
-  const visitor = client(app.base);
+  const visitor = await useEnglish(client(app.base));
 
   // Both pages hold one screenful of cards, so the test compares the number of
   // matches each page reports rather than the size of the HTML.
@@ -69,7 +76,7 @@ test('the staff area needs a login, and the admin area needs an admin', async (t
 test('the schema and API pages show the deliverables inside the app', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
-  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const admin = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
 
   const schema = await admin.request('/staff/schema');
   assert.equal(schema.status, 200);

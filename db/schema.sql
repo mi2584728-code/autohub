@@ -523,3 +523,48 @@ CREATE TABLE CarIntake (
   Cost      DECIMAL(12,2) NOT NULL,
   CONSTRAINT fk_intake_car FOREIGN KEY (CarID) REFERENCES Car (CarID) ON DELETE CASCADE
 ) ENGINE = InnoDB;
+
+-- ----------------------------------------------------------------------------
+-- Catalogue analytics and saved searches
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE CarView (
+  ViewID   INT AUTO_INCREMENT PRIMARY KEY,
+  CarID    INT NULL,
+  Brand    VARCHAR(60) NULL,
+  Model    VARCHAR(80) NULL,
+  ViewedAt DATETIME NOT NULL,
+  CONSTRAINT fk_carview_car FOREIGN KEY (CarID) REFERENCES Car (CarID) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE INDEX idx_carview_car  ON CarView (CarID);
+CREATE INDEX idx_carview_time ON CarView (ViewedAt);
+
+CREATE TABLE SavedSearch (
+  SearchID   INT AUTO_INCREMENT PRIMARY KEY,
+  CustomerID INT NOT NULL,
+  Label      VARCHAR(160) NOT NULL,
+  Brand      VARCHAR(60) NULL,
+  Model      VARCHAR(80) NULL,
+  BodyType   VARCHAR(30) NULL,
+  MaxPrice   DECIMAL(12,2) NULL,
+  CreatedAt  DATETIME NOT NULL,
+  Status     VARCHAR(12) NOT NULL DEFAULT 'Active',
+  CONSTRAINT fk_savedsearch_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE INDEX idx_savedsearch_customer ON SavedSearch (CustomerID);
+
+CREATE TABLE SavedSearchHit (
+  HitID     INT AUTO_INCREMENT PRIMARY KEY,
+  SearchID  INT NOT NULL,
+  CarID     INT NOT NULL,
+  OldPrice  DECIMAL(12,2) NOT NULL,
+  NewPrice  DECIMAL(12,2) NOT NULL,
+  CreatedAt DATETIME NOT NULL,
+  SeenAt    DATETIME NULL,
+  CONSTRAINT fk_savedhit_search FOREIGN KEY (SearchID) REFERENCES SavedSearch (SearchID) ON DELETE CASCADE,
+  CONSTRAINT fk_savedhit_car FOREIGN KEY (CarID) REFERENCES Car (CarID) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE INDEX idx_savedhit_search ON SavedSearchHit (SearchID);

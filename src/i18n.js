@@ -745,6 +745,80 @@ const PATTERNS = [
 ];
 
 /** The templates write &middot; and &amp; in the HTML; look the string up as text. */
+/**
+ * v3 vocabulary: analytics, saved searches, price-drop alerts and the demo
+ * reset - the screens added after the first two passes.
+ */
+Object.assign(EXACT, {
+  // Accessibility and shell
+  'Skip to content': 'انتقل إلى المحتوى',
+
+  // Analytics
+  Analytics: 'التحليلات',
+  'What customers looked at': 'ما شاهده العملاء',
+  'Views in the last 7 days': 'المشاهدات في آخر 7 أيام',
+  'Views all time': 'إجمالي المشاهدات',
+  'Busiest day': 'أكثر يوم نشاطاً',
+  'Views over the last seven days': 'المشاهدات خلال آخر سبعة أيام',
+  'One bar per day, today on the right. Each bar counts the car pages opened that day.':
+    'عمود لكل يوم، واليوم على اليمين. كل عمود يحسب صفحات السيارات التي فُتحت في ذلك اليوم.',
+  'Most-viewed cars': 'أكثر السيارات مشاهدة',
+  'Most-viewed models': 'أكثر الموديلات مشاهدة',
+  'Last view': 'آخر مشاهدة',
+  Views: 'مشاهدات',
+  'No car page has been opened yet.': 'لم تُفتح أي صفحة سيارة بعد.',
+  'No views yet.': 'لا توجد مشاهدات بعد.',
+  'Views are recorded on the server when a customer opens a car page. Staff previews are not counted.':
+    'تُسجَّل المشاهدات على الخادم عند فتح العميل لصفحة السيارة، ولا تُحسب معاينات الموظفين.',
+
+  // Demo data
+  'Demo data': 'بيانات العرض',
+  'Start the presentation from a clean state': 'ابدأ العرض من حالة نظيفة',
+  'Put the demo data back': 'إرجاع بيانات العرض',
+  'Reset the demo data': 'إعادة تعيين بيانات العرض',
+  'Recorded views': 'المشاهدات المسجلة',
+  Cars: 'السيارات',
+  Customers: 'العملاء',
+  Sales: 'المبيعات',
+
+  // Saved searches and price drops
+  'Save this search': 'احفظ هذا البحث',
+  'Saved searches': 'أبحاث محفوظة',
+  'Name it (optional)': 'اسم اختياري',
+  'Stop watching': 'إيقاف المتابعة',
+  'We keep these filters and show a price drop in your account.':
+    'نحفظ هذه الفلاتر ونعرض لك انخفاض السعر في حسابك.',
+  'Create an account and we will show you, in your account, when a matching car drops in price.':
+    'أنشئ حساباً وسنعرض لك في حسابك عندما ينخفض سعر سيارة مطابقة.',
+  'Log in to save it': 'سجّل الدخول لحفظه',
+  'No price drop yet. We check every time a price is changed.':
+    'لا يوجد انخفاض سعر بعد. نتحقق في كل مرة يتغير فيها السعر.',
+  // Printable documents: invoice, contract, tax invoice
+  Parties: 'الأطراف',
+  Vehicle: 'السيارة',
+  Terms: 'الشروط',
+  'Make and model': 'الماركة والموديل',
+  'Model year': 'سنة الموديل',
+  Colour: 'اللون',
+  'Stock number': 'رقم المخزون',
+  'List price': 'سعر القائمة',
+  'Agreed price': 'السعر المتفق عليه',
+  'Payment method': 'طريقة الدفع',
+  Description: 'البيان',
+  Qty: 'الكمية',
+  Amount: 'القيمة',
+  'Unit price (excl. VAT)': 'سعر الوحدة (بدون ضريبة)',
+  'Billed to': 'فاتورة إلى',
+  'Issued by': 'صادرة من',
+  'Sales contract': 'عقد بيع',
+  'Tax invoice': 'فاتورة ضريبية',
+  Invoice: 'فاتورة',
+  'Total due': 'الإجمالي المستحق',
+  'Thank you for choosing Auto Hub. Keep this invoice with your contract.':
+    'شكراً لاختيارك أوتو هب. احتفظ بهذه الفاتورة مع العقد.',
+});
+
+
 function decodeEntities(text) {
   return text
     .replace(/&middot;/g, '\u00b7')

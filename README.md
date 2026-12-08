@@ -20,7 +20,9 @@ npm start
 ```
 
 On Windows you can skip the terminal completely: double-click **`START-AutoHub.bat`** in the
-project folder. It starts the server and opens the browser by itself.
+project folder. On macOS double-click **`start-autohub.command`**, and on Linux run
+`./start-autohub.sh`. All three start the server and open the browser by themselves,
+and they check that Node.js is installed and new enough before they do.
 
 Then open **http://localhost:3000**.
 
@@ -33,7 +35,9 @@ Later starts reuse that file.
 | `npm start` | Start on port 3000 |
 | `PORT=4000 npm start` | Start on another port |
 | `node server.js --reset` | Delete the database and re-create the demo data |
-| `npm test` | Run the automated tests (20 of them, no extra tools needed) |
+| `node scripts/backup.mjs` | Write a backup of the database into `data/backups` |
+| `node scripts/backup.mjs --restore latest` | Put the newest backup back |
+| `npm test` | Run the automated tests (15 of them, no extra tools needed) |
 | `npm run docs` | Regenerate the ER diagrams, the schema notes and the Postman collection |
 | `docker compose up` | Run it in Docker, on port 3000, with the database on a volume |
 
@@ -225,6 +229,12 @@ cannot choose a path on the server.
 The header carries two switches: **العربية / English** and **Dark / Light**. Both are
 remembered in the session, so they follow you from page to page.
 
+**A visitor who has not chosen a language lands on the Arabic site.** The showroom is in
+Egypt and most of its customers read Arabic, so `DEFAULT_LANG` in `src/app.js` is `ar`.
+The switch in the header takes a visitor to English in one click, and that choice is
+remembered for the session; a returning visitor with the app installed gets the new
+default because the service worker cache version was bumped (`autohub-v3`).
+
 Arabic mode sets the page to `dir="rtl"`: the layout mirrors, tables align right, and
 the interface vocabulary is translated. The translation is done in one pass over the
 finished page (`src/i18n.js`): a dictionary for whole phrases, a few patterns for
@@ -347,6 +357,57 @@ terminates TLS.
 `80-reports-analytics` · `81-users-roles` · `81b-user-edit` · `82-landing` ·
 `83-schema-diagram` · `84-api-reference` · `85-offline-page`
 
+
+## 13. Analytics, saved searches and the demo reset
+
+**Analytics** (`/staff/analytics`, staff console). Every time a customer opens a car page
+the server writes one row to `CarView` (car, model, time). The page reads it three ways:
+the most-viewed cars, the most-viewed models, and a bar for each of the last seven days.
+Staff previews are not counted, so the numbers describe customers. No outside analytics
+service, no cookies, nothing to accept.
+
+**Saved searches and price-drop alerts.** A signed-in customer presses "Save this search"
+beside the catalogue filters; the filters are stored in `SavedSearch`. When a member of
+staff lowers a car's price on the car form, `onPriceDrop()` in `src/saved-searches.js`
+matches the car against every active search and writes a `SavedSearchHit` with the old
+and the new price. The customer sees it in their account ("1 new price drop"), with the
+old price struck through, a link to the car and a button to stop watching. The schema has
+no e-mail or push channel, so the alert is deliberately in-account only: that is what the
+code can actually promise.
+
+**Demo data reset** (`/admin/demo`, admin console). One button writes the demo data again,
+exactly as a fresh install has it, without restarting the app: `reseedDatabase()` in
+`src/db.js` re-runs the schema file (which drops and recreates every table) and the seed.
+The admin who presses it stays signed in. Use it right before a presentation.
+
+## 14. Backup and restore
+
+`node scripts/backup.mjs` writes a consistent snapshot of the SQLite file into
+`data/backups` with `VACUUM INTO` (safe while the app is running). `--list` shows the
+backups and `--restore <file|latest>` puts one back, first copying the current database
+aside so a restore can itself be undone. The same folder feeds the admin console page
+`/admin/backups`, so a backup taken from the terminal appears there and the other way
+round. Restore with the app stopped: a running app keeps the old file open.
+
+## 15. Offline copy, social preview and accessibility
+
+**Offline copy.** `README-OFFLINE.md` (Arabic first, then English) explains the two-step
+install for a laptop: install Node.js once, then double-click the start file for the
+system. Nothing on the page comes from another server, so the site works with no internet
+at all. `autohub-source.zip` is that folder, ready to unzip.
+
+**Social preview.** Every page carries `og:title`, `og:description`, `og:image` (a
+1200x630 `public/og-image.png`, generated from `scripts/og-image.html`), `twitter:card`
+and a canonical link, built from the request's own host, so a pasted link shows the
+picture and the title in WhatsApp instead of a bare URL. `public/favicon.ico` is a real
+multi-size icon next to the SVG one.
+
+**Accessibility.** A skip link before the header, a 3px focus ring on every control,
+`aria-expanded` on the menu button (with Escape to close it), alt text on every car
+photograph, labelled form fields, and a print stylesheet that keeps the invoice and the
+contract on A4 with their headings and rows never split across a page break. The
+documents isolate phone numbers with `<bdi>` so a number reads left to right inside an
+Arabic page.
 
 ## What round 2 added
 

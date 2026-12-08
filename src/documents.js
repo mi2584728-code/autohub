@@ -70,7 +70,7 @@ function contract(ctx) {
     <header class="doc-head">
       <div>
         <p class="doc-brand">Auto Hub</p>
-        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; ${h(sale.BranchPhone)}</p>
+        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; <bdi>${h(sale.BranchPhone)}</bdi></p>
       </div>
       <div class="doc-meta">
         <p class="doc-title">Sales contract</p>
@@ -92,7 +92,7 @@ function contract(ctx) {
           <p class="doc-label">Buyer</p>
           <p><strong>${h(sale.CustomerName)}</strong></p>
           <p class="muted small">${h(sale.CustomerEmail)}</p>
-          <p class="muted small">${h(sale.CustomerPhone)}</p>
+          <p class="muted small"><bdi>${h(sale.CustomerPhone)}</bdi></p>
         </div>
       </div>
     </section>
@@ -150,7 +150,7 @@ function invoice(ctx) {
     <header class="doc-head">
       <div>
         <p class="doc-brand">Auto Hub</p>
-        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; ${h(sale.BranchPhone)}</p>
+        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; <bdi>${h(sale.BranchPhone)}</bdi></p>
       </div>
       <div class="doc-meta">
         <p class="doc-title">Invoice</p>
@@ -166,7 +166,7 @@ function invoice(ctx) {
           <p class="doc-label">Billed to</p>
           <p><strong>${h(sale.CustomerName)}</strong></p>
           <p class="muted small">${h(sale.CustomerEmail)}</p>
-          <p class="muted small">${h(sale.CustomerPhone)}</p>
+          <p class="muted small"><bdi>${h(sale.CustomerPhone)}</bdi></p>
         </div>
         <div>
           <p class="doc-label">Issued by</p>
@@ -357,7 +357,7 @@ function taxInvoice(ctx) {
     <header class="doc-head">
       <div>
         <p class="doc-brand">Auto Hub</p>
-        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; ${h(sale.BranchPhone)}</p>
+        <p class="muted small">${h(sale.BranchName)} &middot; ${h(sale.BranchLocation)} &middot; <bdi>${h(sale.BranchPhone)}</bdi></p>
         <p class="muted small">Tax registration no. ${h(tax.TaxRegistrationNumber)} &middot; Commercial register ${h(tax.CommercialRegister)}</p>
       </div>
       <div class="doc-meta">

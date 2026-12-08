@@ -953,7 +953,10 @@ code {
   body, .print-sheet { background: #fff; }
   .print-sheet { padding: 0; }
   .print-table { font-size: 10px; }
-  @page { size: A4 landscape; margin: 12mm; }
+  /* The report sheets print landscape; the invoice and the contract keep the
+     portrait A4 page set further down. */
+  @page landscape { size: A4 landscape; margin: 12mm; }
+  .print-sheet { page: landscape; }
 }
 
 /* ---------------------------------------------------------------- Arabic fit */
@@ -967,3 +970,155 @@ code {
 .hero-search-row .field:first-child { flex: 2.4 1 0; }
 .hero-search-row .field .input,
 .hero-search-row .field select { width: 100%; min-width: 0; }
+
+/* ==========================================================================
+   Catalogue analytics, saved searches and price-drop alerts
+   ========================================================================== */
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 190px;
+  padding: 10px 4px 0;
+  margin-top: 8px;
+}
+
+.bar-col {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar {
+  width: 100%;
+  max-width: 58px;
+  min-height: 3px;
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+}
+
+.bar-value { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
+.bar-label { font-size: 11.5px; color: var(--muted); text-align: center; }
+
+.stat-value-sm { font-size: 16px; font-weight: 700; }
+
+.save-search { margin-top: 16px; }
+.save-search .field { margin-bottom: 10px; }
+
+.saved-search { border-top: 1px solid var(--line); padding: 14px 0; }
+.saved-search:first-of-type { border-top: 0; padding-top: 4px; }
+.saved-search-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.saved-search-title { font-weight: 650; margin: 0 0 2px; }
+
+.drop-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.drop-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--success-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+.drop-price { font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   Accessibility: a skip link, a focus ring that is always visible, and a
+   focus style for the catalogue cards so the grid can be walked by keyboard.
+   ========================================================================== */
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 999;
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 0 0 10px 0;
+  font-weight: 600;
+}
+.skip-link:focus { left: 0; }
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.car-card:focus-within,
+.car-card a:focus-visible { outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+}
+
+/* ==========================================================================
+   Printing: the invoice, the contract and the report sheets on A4
+   ========================================================================== */
+
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+
+  html, body { background: #fff !important; color: #000; }
+  body { font-size: 11.5pt; }
+
+  .doc-toolbar,
+  .topbar,
+  .footer,
+  .sidebar,
+  .nav,
+  .nav-actions,
+  .prefs,
+  .skip-link,
+  .no-print,
+  .print-toolbar { display: none !important; }
+
+  .doc-body { background: #fff !important; padding: 0 !important; }
+
+  .doc {
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  /* Keep a heading with the block it introduces, and never split a table row. */
+  .doc-head { break-after: avoid; page-break-after: avoid; }
+  .doc-section h2 { break-after: avoid; page-break-after: avoid; }
+  .doc-section { break-inside: avoid; page-break-inside: avoid; }
+  .doc-table tr,
+  .doc-items tr,
+  .doc-sign tr { break-inside: avoid; page-break-inside: avoid; }
+  .doc-items thead { display: table-header-group; }
+  .doc-meta p { white-space: normal; }
+
+  a { color: inherit !important; text-decoration: none !important; }
+
+  /* Colours that carry meaning (paid / draft badges) have to survive the printer. */
+  .doc-paid, .doc-draft, .pill {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* The report sheets keep their landscape page; the documents above are portrait. */
+@media print {
+  .print-sheet { page-break-inside: auto; }
+}

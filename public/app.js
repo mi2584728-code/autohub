@@ -3,7 +3,10 @@ var AR = document.documentElement.lang === 'ar';
 document.addEventListener('click', function (event) {
   var toggle = event.target.closest('[data-menu-toggle]');
   if (toggle) {
-    document.body.classList.toggle('menu-open');
+    var open = document.body.classList.toggle('menu-open');
+    // The button says out loud whether the menu it controls is open, so a
+    // screen reader announces the state and not only the change.
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
   // Car page gallery: a thumbnail swaps the main picture.
@@ -19,6 +22,17 @@ document.addEventListener('click', function (event) {
         thumbs[i].classList.toggle('is-active', thumbs[i] === thumb);
       }
     }
+  }
+});
+
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  if (!document.body.classList.contains('menu-open')) return;
+  document.body.classList.remove('menu-open');
+  var toggle = document.querySelector('[data-menu-toggle]');
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.focus();
   }
 });
 

@@ -26,7 +26,7 @@ export async function startApp() {
     sessions: new SessionStore(),
     publicDir: path.join(root, 'public'),
   });
-  for (const name of ['public', 'customer', 'staff', 'admin', 'operations', 'growth', 'engage', 'commerce', 'branch', 'seo', 'api']) {
+  for (const name of ['public', 'customer', 'staff', 'admin', 'operations', 'growth', 'engage', 'commerce', 'branch', 'seo', 'api', 'insights']) {
     require(`../src/routes/${name}`)(app);
   }
 
@@ -81,6 +81,18 @@ export async function login(base, email, password) {
     body,
   });
   if (![302, 303].includes(response.status)) throw new Error(`login failed: ${response.status}`);
+  return session;
+}
+
+/**
+ * Switch a session to English.
+ *
+ * A new visitor lands on the Arabic site, which is what the showroom wants; the
+ * tests that check English wording ask for English first, through the same
+ * switch a person uses in the header.
+ */
+export async function useEnglish(session) {
+  await session.request('/language?lang=en&next=%2F');
   return session;
 }
 

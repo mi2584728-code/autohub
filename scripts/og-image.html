@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: 1200px 630px; margin: 0; }
+  * { box-sizing: border-box; }
+  html { background: #0a1120; }
+  body {
+    margin: 0; width: 1200px; height: 630px; overflow: hidden; background-color: #0a1120;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: radial-gradient(120% 120% at 85% 10%, #1b3f9e 0%, #0f172a 55%, #0a1120 100%);
+    color: #fff; display: flex; align-items: center;
+  }
+  .pad { padding: 64px 0 64px 72px; width: 640px; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+  .mark {
+    width: 62px; height: 62px; border-radius: 18px; background: #1f5eff;
+    display: grid; place-items: center; font-weight: 800; font-size: 24px; letter-spacing: -0.02em;
+  }
+  .name { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .name span { color: #7ba0ff; }
+  h1 { font-size: 52px; line-height: 1.12; margin: 0 0 18px; letter-spacing: -0.03em; font-weight: 750; }
+  p.lead { font-size: 21px; line-height: 1.45; color: #c3d0e8; margin: 0 0 26px; max-width: 30ch; }
+  .facts { display: flex; gap: 28px; font-size: 16px; color: #9db0d4; }
+  .facts b { display: block; font-size: 26px; color: #fff; letter-spacing: -0.02em; }
+  .shot { width: 620px; height: 630px; overflow: hidden; position: relative; }
+  .shot img {
+    position: absolute; left: 10px; top: 60px; width: 700px; height: auto;
+    border-radius: 24px 0 0 24px; box-shadow: 0 40px 90px rgba(0,0,0,0.55);
+  }
+</style>
+</head>
+<body>
+  <div class="pad">
+    <div class="brand">
+      <div class="mark">AH</div>
+      <div class="name">Auto<span>Hub</span></div>
+    </div>
+    <h1>Find the car you<br>will drive next.</h1>
+    <p class="lead">Live stock across five branches, test drives, online buying and every service record in one place.</p>
+    <div class="facts">
+      <div><b>2,984</b>cars available</div>
+      <div><b>5</b>branches</div>
+      <div><b>عربي</b>وإنجليزي</div>
+    </div>
+  </div>
+  <div class="shot"><img src="../public/photos/catalogue/suzuki-dzire.jpg" alt=""></div>
+</body>
+</html>

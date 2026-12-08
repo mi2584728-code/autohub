@@ -12,6 +12,7 @@ const { refreshCarStatus, nowString } = require('../cars');
 const { logActivity } = require('../activity');
 const documents = require('../documents');
 const photos = require('../photos');
+const savedSearches = require('../saved-searches');
 
 /** A purchase request is assigned to a sales employee of the car's branch. */
 function employeeForBranch(db, branchId) {
@@ -33,6 +34,47 @@ function firstErrors(errors) {
 /* ---------------------------------------------------------------------------
  * Dashboard
  * ------------------------------------------------------------------------- */
+
+/**
+ * The saved searches block of the account page: every search the customer keeps,
+ * the price drops it has caught, and a way to stop watching one.
+ */
+function savedSearchRows(ctx, searches) {
+  if (!searches.length) {
+    return `<p class="muted">You are not watching any search yet. Open <a href="/cars">the catalogue</a>,
+      set the filters you want and press "Save this search": when a matching car drops in price it appears here.</p>`;
+  }
+  return searches
+    .map((search) => {
+      const hits = search.hits.length
+        ? `<ul class="drop-list">${search.hits
+            .map(
+              (hit) => `<li>
+              <a href="/cars/${hit.CarID}">${h(hit.Brand)} ${h(hit.Model)} ${h(hit.Year)}</a>
+              <span class="drop-price">${money(hit.OldPrice)} <span aria-hidden="true">&rarr;</span> <strong>${money(hit.NewPrice)}</strong></span>
+              <span class="muted small">${h(fmtDateTime(hit.CreatedAt))}</span>
+            </li>`,
+            )
+            .join('')}</ul>`
+        : '<p class="muted small">No price drop yet. We check every time a price is changed.</p>';
+      const active = search.Status === 'Active';
+      return `<div class="saved-search">
+        <div class="saved-search-head">
+          <div>
+            <p class="saved-search-title">${h(search.Label)}</p>
+            <p class="muted small">Saved ${h(fmtDateTime(search.CreatedAt))}${active ? '' : ' \u00b7 no longer watched'}</p>
+          </div>
+          ${active
+            ? `<form method="post" action="/saved-searches/${search.SearchID}/close" class="inline">
+                 ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Stop watching</button>
+               </form>`
+            : ''}
+        </div>
+        ${hits}
+      </div>`;
+    })
+    .join('');
+}
 
 function accountPage(ctx) {
   const db = ctx.db;
@@ -94,6 +136,13 @@ function accountPage(ctx) {
 
   const openDrives = testDrives.filter((row) => ['Pending', 'Confirmed'].includes(row.Status)).length;
   const openServices = services.filter((row) => ['Scheduled', 'In Progress'].includes(row.ServiceStatus)).length;
+
+  // Saved searches and the price drops they caught. The unseen ones are counted
+  // before they are marked as read, so the badge is right on this visit.
+  const searches = savedSearches.listForCustomer(db, userId);
+  const unseenDrops = savedSearches.unseenCount(db, userId);
+  savedSearches.markSeen(db, userId);
+  const savedSearchBlock = savedSearchRows(ctx, searches);
 
   const carRows = myCars.length
     ? myCars
@@ -207,6 +256,11 @@ function accountPage(ctx) {
     <div class="stat"><span class="stat-label">Open services</span><strong>${openServices}</strong></div>
     <div class="stat"><span class="stat-label">Purchases</span><strong>${purchases.length}</strong></div>
   </div>
+
+  <section class="card" id="saved-searches">
+    <h2>Saved searches${unseenDrops ? ` <span class="pill pill-available">${unseenDrops} new price drop${unseenDrops === 1 ? '' : 's'}</span>` : ''}</h2>
+    ${savedSearchBlock}
+  </section>
 
   <section class="card">
     <h2>My garage</h2>
@@ -396,8 +450,16 @@ function bookMaintenance(ctx) {
   return ctx.redirect('/account');
 }
 
+/** Stop watching one saved search. Scoped to the signed-in customer. */
+function closeSavedSearch(ctx) {
+  const closed = savedSearches.closeSearch(ctx.db, ctx.user.id, Number(ctx.params.id));
+  ctx.flash(closed ? 'success' : 'error', closed ? 'That search is no longer watched.' : 'That search was not found.');
+  return ctx.redirect('/account#saved-searches');
+}
+
 module.exports = function registerCustomer(app) {
   app.get('/account', requireCustomer(accountPage));
+  app.post('/saved-searches/:id/close', requireCustomer(closeSavedSearch));
   app.post('/test-drives', requireCustomer(bookTestDrive));
   app.post('/purchases', requireCustomer(requestPurchase));
   app.post('/maintenance', requireCustomer(bookMaintenance));

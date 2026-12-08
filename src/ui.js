@@ -300,6 +300,49 @@ function prefsLinks(ctx) {
   </div>`;
 }
 
+/**
+ * The public address of this install, taken from the request itself, so the
+ * social preview and the canonical URL are right on a laptop, on Render or on
+ * any other host without a setting to keep in step.
+ */
+function siteOrigin(ctx) {
+  const headers = (ctx && ctx.req && ctx.req.headers) || {};
+  const proto = String(headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(headers.host || 'localhost:3000');
+  return `${proto}://${host}`;
+}
+
+/**
+ * What WhatsApp, Slack and the search engines show when a link is pasted:
+ * title, description, the 1200x630 picture in public/og-image.png, and the
+ * canonical address of this page.
+ */
+function socialMeta(ctx, { title, description, lang = 'en' }) {
+  const origin = siteOrigin(ctx);
+  const url = `${origin}${(ctx && ctx.path) || '/'}`;
+  const fullTitle = `${title} \u00b7 Auto Hub`;
+  return `<meta name="description" content="${h(description)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Auto Hub">
+<meta property="og:title" content="${h(fullTitle)}">
+<meta property="og:description" content="${h(description)}">
+<meta property="og:url" content="${h(url)}">
+<meta property="og:image" content="${h(origin)}/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Auto Hub - car showroom">
+<meta property="og:locale" content="${lang === 'ar' ? 'ar_EG' : 'en_US'}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${h(fullTitle)}">
+<meta name="twitter:description" content="${h(description)}">
+<meta name="twitter:image" content="${h(origin)}/og-image.png">
+<link rel="canonical" href="${h(url)}">`;
+}
+
+const DEFAULT_DESCRIPTION =
+  'Auto Hub - buy, test drive and service cars across our branches.';
+
 function layout(ctx, { title, body, active = '', meta = '' }) {
   const user = ctx.user;
   const { links, actions } = navFor(user, ctx.path, ctx.csrf);
@@ -311,28 +354,30 @@ function layout(ctx, { title, body, active = '', meta = '' }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(title)} &middot; Auto Hub</title>
-${meta || '<meta name="description" content="Auto Hub - buy, test drive and service cars across our branches.">'}
+${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0f172a">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Auto Hub">
 </head>
 <body class="site">
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="logo" href="/">
       <span class="logo-mark">AH</span>
       <span class="logo-text"><span class="logo-name">Auto<span>Hub</span></span><small>Drive your next journey</small></span>
     </a>
-    <button class="menu-btn" type="button" data-menu-toggle aria-label="Menu">Menu</button>
-    <nav class="nav" data-menu>${links}</nav>
+    <button class="menu-btn" type="button" data-menu-toggle aria-label="Menu" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="nav" data-menu id="site-nav" aria-label="Main">${links}</nav>
     <div class="nav-actions">${actions}${prefsLinks(ctx)}</div>
   </div>
 </header>
-<main class="wrap page">
+<main class="wrap page" id="main" tabindex="-1">
   ${flashBlock(ctx.takeFlash())}
   ${body}
 </main>
@@ -386,6 +431,7 @@ const STAFF_NAV = [
   { href: '/staff/calendar', label: 'Schedule', icon: 'dashboard' },
   { href: '/staff/templates', label: 'Message templates', icon: 'receipt' },
   { href: '/staff/reports', label: 'Reports', icon: 'chart' },
+  { href: '/staff/analytics', label: 'Analytics', icon: 'chart' },
   { href: '/staff/requests', label: 'Customer requests', icon: 'list' },
   { href: '/staff/chat', label: 'Chat inbox', icon: 'message' },
   { href: '/staff/payments', label: 'Deposit transfers', icon: 'receipt' },
@@ -409,6 +455,7 @@ const ADMIN_NAV = [
   { href: '/admin/branches', label: 'Branches', icon: 'pin' },
   { href: '/admin/activity', label: 'Activity log', icon: 'list' },
   { href: '/admin/backups', label: 'Backups', icon: 'box' },
+  { href: '/admin/demo', label: 'Demo data', icon: 'list' },
   { href: '/admin/settings', label: 'Settings', icon: 'cog' },
 ];
 
@@ -429,7 +476,9 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(title)} &middot; Auto Hub</title>
+${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0f172a">
@@ -438,6 +487,7 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
 <meta name="apple-mobile-web-app-title" content="Auto Hub">
 </head>
 <body class="app">
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
   <aside class="sidebar">
     <a class="logo logo-light" href="/">
@@ -458,7 +508,7 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
     <form method="post" action="/logout" class="side-logout">${csrfField(ctx)}<button class="btn btn-link btn-link-light" type="submit">Log out</button></form>
     ${prefsLinks(ctx)}
   </aside>
-  <main class="main">
+  <main class="main" id="main" tabindex="-1">
     <header class="main-head">
       <div>
         <h1>${h(title)}</h1>
@@ -544,6 +594,8 @@ function forbiddenPage(ctx) {
 
 module.exports = {
   h,
+  siteOrigin,
+  socialMeta,
   icon,
   money,
   fmtDate,

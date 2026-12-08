@@ -21,6 +21,7 @@ const registerEngage = require('./src/routes/engage');
 const registerCommerce = require('./src/routes/commerce');
 const registerBranch = require('./src/routes/branch');
 const registerSeo = require('./src/routes/seo');
+const registerInsights = require('./src/routes/insights');
 const { startScheduler } = require('./src/backup');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -52,6 +53,7 @@ registerEngage(app);
 registerCommerce(app);
 registerBranch(app);
 registerSeo(app);
+registerInsights(app);
 
 const server = app.listen(PORT, HOST, () => {
   console.log('');

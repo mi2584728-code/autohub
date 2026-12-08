@@ -70,4 +70,23 @@ function resetDatabase() {
   db.close();
 }
 
-module.exports = { openDatabase, resetDatabase, DB_PATH };
+/**
+ * Wipe every table on an open connection and write the demo data again.
+ *
+ * The schema file drops and recreates each table, so the result is exactly the
+ * state a first start produces. This is what the "Reset the demo data" button
+ * in the admin console runs: no restart, no file handling, the same process.
+ */
+function reseedDatabase(db) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    createSchema(db);
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+  const { seed } = require('./seed');
+  seed(db);
+  return db;
+}
+
+module.exports = { openDatabase, resetDatabase, reseedDatabase, DB_PATH };

@@ -32,10 +32,21 @@ const MIME_TYPES = {
 
 const SESSION_COOKIE = 'ah_sid';
 
+// A visitor who has not chosen a language yet lands on the Arabic site: the
+// showroom is in Egypt, so that is the language most of its customers read.
+// The switch in the header still changes it, and the choice is kept in the
+// session for as long as the browser stays open.
+const DEFAULT_LANG = 'ar';
+
 // Files served straight from public/: the design system, the car photos, the
 // generated documents, and the three things a phone fetches to install the app.
 const STATIC_PATHS = /^\/(assets|docs|icons)\//;
-const STATIC_FILES = new Set(['/manifest.webmanifest', '/sw.js', '/favicon.ico']);
+const STATIC_FILES = new Set([
+  '/manifest.webmanifest',
+  '/sw.js',
+  '/favicon.ico',
+  '/og-image.png',
+]);
 
 /* ---------------------------------------------------------------------------
  * Small HTTP helpers
@@ -352,7 +363,7 @@ class App {
           flash: null,
           userId: null,
           role: null,
-          lang: 'en',
+          lang: DEFAULT_LANG,
           theme: 'light',
         };
         sid = this.sessions.create(session);

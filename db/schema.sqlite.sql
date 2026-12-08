@@ -471,3 +471,59 @@ CREATE TABLE CarIntake (
   ArrivedAt TEXT NOT NULL,
   Cost      REAL NOT NULL
 );
+
+-- ===========================================================================
+-- Catalogue analytics and saved searches (added after the assignment schema)
+--
+-- CarView holds one row per car page view, written by the server on every
+-- render, so the staff analytics page can report the most-viewed car, the
+-- most-viewed model and the views of the last seven days without any outside
+-- analytics service.
+--
+-- SavedSearch is a search a customer asked us to remember. SavedSearchHit is
+-- written when a car that matches an active saved search drops in price, and
+-- the customer reads it in their account. Both stay inside the existing
+-- Customer / Car relationships, so nothing here duplicates data the schema
+-- already holds.
+-- ===========================================================================
+
+DROP TABLE IF EXISTS CarView;
+CREATE TABLE CarView (
+  ViewID   INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID    INTEGER REFERENCES Car (CarID) ON DELETE CASCADE,
+  Brand    TEXT,
+  Model    TEXT,
+  ViewedAt TEXT NOT NULL
+);
+
+CREATE INDEX idx_carview_car  ON CarView (CarID);
+CREATE INDEX idx_carview_time ON CarView (ViewedAt);
+
+DROP TABLE IF EXISTS SavedSearch;
+CREATE TABLE SavedSearch (
+  SearchID   INTEGER PRIMARY KEY AUTOINCREMENT,
+  CustomerID INTEGER NOT NULL REFERENCES Customer (CustomerID) ON DELETE CASCADE,
+  Label      TEXT NOT NULL,
+  Brand      TEXT,
+  Model      TEXT,
+  BodyType   TEXT,
+  MaxPrice   REAL,
+  CreatedAt  TEXT NOT NULL,
+  Status     TEXT NOT NULL DEFAULT 'Active'
+             CHECK (Status IN ('Active', 'Closed'))
+);
+
+CREATE INDEX idx_savedsearch_customer ON SavedSearch (CustomerID);
+
+DROP TABLE IF EXISTS SavedSearchHit;
+CREATE TABLE SavedSearchHit (
+  HitID     INTEGER PRIMARY KEY AUTOINCREMENT,
+  SearchID  INTEGER NOT NULL REFERENCES SavedSearch (SearchID) ON DELETE CASCADE,
+  CarID     INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  OldPrice  REAL NOT NULL,
+  NewPrice  REAL NOT NULL,
+  CreatedAt TEXT NOT NULL,
+  SeenAt    TEXT
+);
+
+CREATE INDEX idx_savedhit_search ON SavedSearchHit (SearchID);

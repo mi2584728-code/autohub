@@ -17,6 +17,7 @@ const { logUserActivity } = require('../activity');
 const documents = require('../documents');
 const growth = require('./growth');
 const photos = require('../photos');
+const savedSearches = require('../saved-searches');
 const charts = require('../charts');
 
 const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
@@ -550,8 +551,21 @@ function carUpdate(ctx) {
     car.CarID,
   );
   refreshCarStatus(db, car.CarID);
+  // A lower price can answer a search a customer asked us to remember: the
+  // alert lands in their account, and the flash tells staff it happened.
+  const priceDrops = savedSearches.onPriceDrop(
+    db,
+    { ...car, Brand: values.brand, Model: values.model, Price: values.price },
+    car.Price,
+    values.price,
+  );
   logUserActivity(db, ctx.user, 'Car updated', `Car #${car.CarID}: ${values.brand} ${values.model} ${values.year}`);
-  ctx.flash('success', 'Car updated.');
+  ctx.flash(
+    'success',
+    priceDrops
+      ? `Car updated. The lower price matches ${priceDrops} saved search${priceDrops === 1 ? '' : 'es'}, so those customers see the drop in their account.`
+      : 'Car updated.',
+  );
   return ctx.redirect('/staff/cars');
 }
 

@@ -5,12 +5,14 @@
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, statusPill, carCard, carArt, carGallery, icon, csrfField } = ui;
-const { hashPassword, verifyPassword, startSession, findLoginAccount } = require('../auth');
+const { hashPassword, verifyPassword, startSession, findLoginAccount, requireCustomer } = require('../auth');
 const { carArtSvg, carViewSvg } = require('../art');
 const { logActivity } = require('../activity');
 const photos = require('../photos');
 const documents = require('../documents');
 const qr = require('../qr');
+const analytics = require('../analytics');
+const savedSearches = require('../saved-searches');
 
 const PER_PAGE = 24;
 
@@ -241,6 +243,38 @@ function landing(ctx) {
  * Browse cars with filters
  * ------------------------------------------------------------------------- */
 
+/**
+ * "Save this search" beside the filters. A signed-in customer keeps the filters
+ * and is told in their account when a matching car drops in price; everyone
+ * else is pointed at the account page that makes it possible.
+ */
+function saveSearchCard(ctx, q) {
+  const filters = {
+    brand: q.brand || '',
+    model: q.model || '',
+    body: q.body || '',
+    priceMax: q.priceMax || '',
+  };
+  const hidden = Object.entries(filters)
+    .map(([name, value]) => `<input type="hidden" name="${name}" value="${h(value)}">`)
+    .join('');
+  if (ctx.user && ctx.user.role === 'customer') {
+    return `<form class="card save-search" method="post" action="/saved-searches">
+      ${csrfField(ctx)}
+      <h2 class="filters-title">Save this search</h2>
+      <p class="muted small">We keep these filters and show a price drop in your account.</p>
+      ${hidden}
+      ${ui.textField({ label: 'Name it (optional)', name: 'label', placeholder: 'SUV under 900,000' })}
+      <button class="btn btn-ghost btn-block" type="submit">Save this search</button>
+    </form>`;
+  }
+  return `<div class="card save-search">
+    <h2 class="filters-title">Save this search</h2>
+    <p class="muted small">Create an account and we will show you, in your account, when a matching car drops in price.</p>
+    <a class="btn btn-ghost btn-block" href="/login?next=${encodeURIComponent('/cars')}">Log in to save it</a>
+  </div>`;
+}
+
 function browse(ctx) {
   const db = ctx.db;
   const q = ctx.query;
@@ -434,6 +468,7 @@ function browse(ctx) {
         <a class="btn btn-ghost" href="/cars">Reset</a>
       </div>
     </form>
+    ${saveSearchCard(ctx, q)}
 
     <div class="browse-results">
       ${chipRow}
@@ -507,6 +542,12 @@ function carDetail(ctx) {
     )
     .get(Number(ctx.params.id));
   if (!car) return ctx.notFound();
+
+  // One row per customer view, for the staff analytics page. Staff previews are
+  // not counted, so the numbers describe the people the showroom is selling to.
+  if (!(ctx.user && (ctx.user.role === 'admin' || ctx.user.role === 'employee'))) {
+    analytics.trackView(db, car);
+  }
 
   const carPhotos = photos.photosForCar(db, car.CarID);
   const user = ctx.user;
@@ -979,9 +1020,35 @@ function themeSwitch(ctx) {
   return ctx.redirect(safeNext(ctx.query.next));
 }
 
+/**
+ * Save the filters the customer is looking at. The label is the filters in
+ * words, so the account page reads "Toyota · SUV · up to EGP 900,000" even when
+ * the customer did not type a name.
+ */
+function saveSearch(ctx) {
+  const body = ctx.body || {};
+  const { label } = savedSearches.createSearch(ctx.db, ctx.user.id, {
+    brand: body.brand,
+    model: body.model,
+    bodyType: body.body,
+    maxPrice: body.priceMax,
+    label: body.label,
+  });
+  logActivity(ctx.db, {
+    actorType: 'customer',
+    actorId: ctx.user.id,
+    actorName: ctx.user.name,
+    action: 'Saved search',
+    details: label,
+  });
+  ctx.flash('success', `Saved "${label}". A price drop on a matching car will appear in your account.`);
+  return ctx.redirect('/account');
+}
+
 module.exports = function registerPublic(app) {
   app.get('/', landing);
   app.get('/cars', browse);
+  app.post('/saved-searches', requireCustomer(saveSearch));
   app.get('/cars/:id', carDetail);
   app.get('/cars/:id/history', carHistory);
   app.get('/cars/:id/history.pdf', documents.historyPdf);
