@@ -411,7 +411,13 @@ textarea.input { resize: vertical; min-height: 76px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
 .form-grid-inline { grid-template-columns: 1fr 1fr auto; align-items: end; }
-.form-card { max-width: 780px; }
+.form-card { max-width: none; }
+.hero-has-video h1 { max-width: 760px; }
+.hero-has-video .lead { max-width: 56ch; }
+.hero-has-video .hero-search-row { flex-wrap: wrap; }
+.hero-has-video .hero-search-row .field { flex: 1 1 160px; min-width: 150px; }
+.hero-has-video .hero-search-row .field:first-child { flex: 2.4 1 220px; }
+.hero-has-video .hero-search-row .btn { flex: 0 0 auto; white-space: nowrap; }
 .form-actions { display: flex; gap: 10px; margin-top: 8px; grid-column: 1 / -1; }
 
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
