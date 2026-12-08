@@ -133,9 +133,7 @@ function demoPage(ctx) {
   const body = `
   <div class="card">
     <h2>Demo data</h2>
-    <p>The site starts with a fixed set of demo data: five branches, seven staff accounts, six customers,
-    a stock of cars with photographs, sales, test drives, service records and saved alerts. The dates are
-    relative to today, so the demo never looks stale.</p>
+    <p>The site starts with a fixed set of demo data: five branches, seven staff accounts, six customers, a stock of cars with photographs, sales, test drives, service records and saved alerts. The dates are relative to today, so the demo never looks stale.</p>
     <div class="stat-row">
       <div class="stat"><p class="stat-label">Cars</p><p class="stat-value">${counts.Cars}</p></div>
       <div class="stat"><p class="stat-label">Customers</p><p class="stat-value">${counts.Customers}</p></div>
@@ -146,9 +144,7 @@ function demoPage(ctx) {
 
   <div class="card">
     <h2>Put the demo data back</h2>
-    <p>This deletes every record in the database and writes the demo data again, exactly as a fresh install
-    has it. Anything typed in while demonstrating - a test drive, a purchase request, a new car - is removed.
-    Use it right before a presentation so the site starts clean.</p>
+    <p>This deletes every record in the database and writes the demo data again, exactly as a fresh install has it. Anything typed in while demonstrating - a test drive, a purchase request, a new car - is removed. Use it right before a presentation so the site starts clean.</p>
     <form method="post" action="/admin/reset-demo" data-confirm="Replace everything in the database with the demo data?">
       ${csrfField(ctx)}
       <button class="btn btn-danger" type="submit">Reset the demo data</button>

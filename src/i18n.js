@@ -778,6 +778,12 @@ Object.assign(EXACT, {
   'Start the presentation from a clean state': 'ابدأ العرض من حالة نظيفة',
   'Put the demo data back': 'إرجاع بيانات العرض',
   'Reset the demo data': 'إعادة تعيين بيانات العرض',
+  'The site starts with a fixed set of demo data: five branches, seven staff accounts, six customers, a stock of cars with photographs, sales, test drives, service records and saved alerts. The dates are relative to today, so the demo never looks stale.':
+    'الموقع يبدأ بمجموعة ثابتة من بيانات العرض: خمسة فروع، سبعة حسابات موظفين، ستة عملاء، ومخزون سيارات بصور ومبيعات وتجارب قيادة وسجلات صيانة وتنبيهات محفوظة. التواريخ محسوبة من تاريخ اليوم، فلا يبدو العرض قديماً.',
+  'This deletes every record in the database and writes the demo data again, exactly as a fresh install has it. Anything typed in while demonstrating - a test drive, a purchase request, a new car - is removed. Use it right before a presentation so the site starts clean.':
+    'هذا يحذف كل سجل في قاعدة البيانات ويكتب بيانات العرض من جديد، كما تكون في تثبيت جديد تماماً. أي شيء أُدخل أثناء العرض - تجربة قيادة، طلب شراء، سيارة جديدة - يُحذف. استخدمه قبل العرض مباشرة ليبدأ الموقع نظيفاً.',
+  'The same thing from a terminal:': 'الشيء نفسه من الطرفية:',
+  'Demo data restored. Every screen starts clean again.': 'تمت استعادة بيانات العرض. كل شاشة تبدأ نظيفة من جديد.',
   'Recorded views': 'المشاهدات المسجلة',
   Cars: 'السيارات',
   Customers: 'العملاء',
