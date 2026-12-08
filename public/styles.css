@@ -15,7 +15,7 @@
   --accent: #1f5eff;
   --accent-dark: #1645c0;
   --accent-soft: #eaf0ff;
-  --success: #0e8f4f;
+  --success: #0a7a44;
   --success-soft: #e6f6ec;
   --warning: #a86400;
   --warning-soft: #fdf1dc;
@@ -173,7 +173,8 @@ ul { margin: 0; padding: 0; }
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--accent);
+  /* The darker accent keeps this readable on the soft accent background. */
+  color: var(--accent-dark);
   background: var(--accent-soft);
   padding: 6px 11px;
   border-radius: 999px;
@@ -528,7 +529,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .footer-cols { display: flex; gap: 56px; }
 .footer-cols a { display: block; color: rgba(255, 255, 255, 0.68); font-size: 13.5px; margin-bottom: 6px; }
 .footer-cols a:hover { color: #fff; }
-.footer-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: rgba(255, 255, 255, 0.4); font-weight: 700; margin-bottom: 8px; }
+.footer-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: rgba(255, 255, 255, 0.72); font-weight: 700; margin-bottom: 8px; }
 .footer .muted { color: rgba(255, 255, 255, 0.5); }
 
 /* ---------------------------------------------------------------- responsive */
@@ -686,6 +687,11 @@ textarea.input { resize: vertical; min-height: 76px; }
 [data-theme="dark"] .topbar,
 [data-theme="dark"] .sidebar,
 [data-theme="dark"] .footer { background: #0b1424; }
+
+/* White text needs a deeper blue than the dark theme's link accent (3.3:1). */
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .skip-link { background: #2f56d6; }
+[data-theme="dark"] .btn-primary:hover { background: #2646b4; }
 
 [data-theme="dark"] .card,
 [data-theme="dark"] .car-card,
