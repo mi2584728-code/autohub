@@ -985,8 +985,8 @@ code {
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  height: 190px;
-  padding: 10px 4px 0;
+  height: 210px;
+  padding: 10px 4px 6px;
   margin-top: 8px;
 }
 
@@ -1004,6 +1004,9 @@ code {
 .bar {
   width: 100%;
   max-width: 58px;
+  /* Leave room for the number above and the day below, so a full bar does not
+     push its label out of the card. */
+  max-height: calc(100% - 44px);
   min-height: 3px;
   border-radius: 7px 7px 3px 3px;
   background: linear-gradient(180deg, var(--accent), var(--accent-dark));
