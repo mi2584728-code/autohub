@@ -117,7 +117,7 @@ autohub/
 │   ├── cars.js            the car status rules (Available / Reserved / Sold / In Maintenance)
 │   ├── activity.js        writes the activity log
 │   ├── documents.js       sales contract and invoice
-│   ├── art.js             generated car artwork (SVG, no external images)
+│   ├── art.js             neutral studio plate for cars with no photo (SVG, no external images)
 │   ├── charts.js          bar and donut charts drawn as inline SVG, no chart library
 │   ├── i18n.js            the Arabic translation pass and its dictionary
 │   ├── photos.js          car photos: gallery, upload, primary photo
@@ -211,13 +211,13 @@ Every demo car comes with a photo. A sales employee or the admin can add more fr
 **Staff → Cars → Edit → Photos**: choose a JPG, PNG or WebP up to 6 MB, add a caption
 and upload. The first photo is the **main photo** (the one on the car cards and at the
 top of the car page); "Make main" switches it, "Remove" deletes it and its file. A car
-with no photo falls back to the generated showroom artwork, so no screen is ever empty.
+with no photo falls back to a neutral studio plate, so no screen is ever empty.
 
 The generated catalogue works the same way: `src/car-photos.js` maps 111 models to a
-real photograph when we hold a picture of that exact model, and the drawn artwork otherwise.
+real photograph when we hold a picture of that exact model, and the studio plate otherwise.
 Those pictures come from Wikimedia Commons, are stored in `public/photos/catalogue/`, and every
 URL, author and licence is in `docs/PHOTO-CREDITS.md`. If one fails to load, the page
-swaps in the drawn artwork, so a dead link never leaves an empty card.
+swaps in the studio plate, so a dead link never leaves an empty card.
 
 Uploaded files are stored in `public/uploads/cars/` and served like any other asset;
 the demo photos are in `public/photos/cars/`. The file type is checked against a

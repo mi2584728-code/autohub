@@ -2,14 +2,16 @@
 /**
  * Car artwork.
  *
- * The project ships a handful of real photographs; every other car in the
- * catalogue gets a generated studio illustration instead, so no card is ever
- * an empty grey box. The illustration is drawn from the car's own record:
+ * A car with no photograph of its exact model gets a neutral studio plate: a
+ * dark panel tinted with the brand's own colour, the brand wordmark set small
+ * at the top, the model name set quietly in the middle with a hairline rule
+ * under it, and the year and body type in the corner. The card draws the
+ * status pill over it. Nothing is illustrated: there is no drawn car, no
+ * wheels and no silhouette anywhere on the site.
  *
- *   - the silhouette follows the body type (sedan, SUV, hatchback, coupe,
- *     pickup, MPV/van), so a Tiggo and a Hilux do not look alike
- *   - the paint is the colour the car is actually stocked in
- *   - the backdrop is tinted with the brand's colour, with a floor shadow
+ * The six views a car page shows (front, side, rear, interior, engine,
+ * chassis) use the same plate with the view name as the quiet label, so a
+ * gallery of a car we hold no photograph of still reads as one deliberate set.
  *
  * Everything is inline SVG: it renders at any size, needs no files, and stays
  * sharp on a projector.
@@ -498,5 +500,83 @@ function carViewSvg(car, view, options = {}) {
   if (!render) return carArtSvg(car, options);
   return render({ ...car, viewKey: key });
 }
+
+
+/* ---------------------------------------------------------------------------
+ * The neutral studio plate.
+ *
+ * A car with no photograph of its model gets this instead of a drawing: a dark
+ * panel tinted with the brand's own colour, the brand wordmark set small, the
+ * model name set quietly in the middle, and a hairline rule under it. It reads
+ * as a deliberate studio plate rather than a missing image, and there is no
+ * cartoon shape anywhere on the site.
+ *
+ * The status pill is drawn over it by the card, not inside it, so the plate
+ * stays the same wherever it is used (cards, gallery, share previews).
+ * ------------------------------------------------------------------------- */
+
+function plateLabelSize(text, cap) {
+  const chars = Math.max(6, String(text || '').length);
+  return Math.max(18, Math.min(cap, Math.round((620 / chars) * 0.62)));
+}
+
+function studioPlate(car, { width = 640, height = 400, kicker = '', label = '', note = '', cap = 34 } = {}) {
+  const [light, dark] = colorsFor(car.Brand);
+  const top = shade(light, -0.66);
+  const bottom = shade(dark, -0.5);
+  const id = 'p' + String(car.CarID || 0) + String(kicker.length) + String(label.length);
+  const size = plateLabelSize(label, cap);
+  const aria = [...new Set([kicker, label, note].filter(Boolean))].join(' ');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="${width}" height="${height}" role="img" aria-label="${escapeXml(aria)}">
+  <defs>
+    <linearGradient id="bg-${id}" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="${top}"/>
+      <stop offset="100%" stop-color="${bottom}"/>
+    </linearGradient>
+    <radialGradient id="gl-${id}" cx="0.5" cy="0.08" r="0.95">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="62%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fl-${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.42"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg-${id})"/>
+  <rect width="640" height="400" fill="url(#gl-${id})"/>
+  <rect y="286" width="640" height="114" fill="url(#fl-${id})"/>
+  <line x1="0" y1="286" x2="640" y2="286" stroke="#ffffff" stroke-opacity="0.08"/>
+  <rect x="0.5" y="0.5" width="639" height="399" fill="none" stroke="#ffffff" stroke-opacity="0.06"/>
+  <text x="40" y="58" font-family="Inter Tight, Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" letter-spacing="3.4" fill="#ffffff" fill-opacity="0.5">${escapeXml(String(kicker || '').toUpperCase())}</text>
+  <text x="320" y="212" text-anchor="middle" font-family="Inter Tight, Segoe UI, Arial, sans-serif" font-size="${size}" font-weight="300" letter-spacing="0.4" fill="#ffffff" fill-opacity="0.93">${escapeXml(label)}</text>
+  <line x1="292" y1="238" x2="348" y2="238" stroke="#ffffff" stroke-opacity="0.22"/>
+  <text x="600" y="366" text-anchor="end" font-family="Inter Tight, Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.42">${escapeXml(note)}</text>
+</svg>`;
+}
+
+// The drawn artwork is retired: both renderers now return the studio plate.
+const _carArtSvg = carArtSvg;
+carArtSvg = function carArtPlate(car, opts = {}) {
+  return studioPlate(car, {
+    ...opts,
+    kicker: String(car.Brand || ''),
+    label: String(car.Model || ''),
+    note: [car.Year, car.BodyType].filter(Boolean).join(' \u00b7 '),
+    cap: 34,
+  });
+};
+
+const _carViewSvg = carViewSvg;
+carViewSvg = function carViewPlate(car, view, opts = {}) {
+  const found = VIEWS.find((v) => v.key === String(view || 'side'));
+  return studioPlate(car, {
+    ...opts,
+    kicker: String(car.Brand || ''),
+    label: String(found ? found.label : view || '').toUpperCase(),
+    note: String(car.Model || ''),
+    cap: 26,
+  });
+};
 
 module.exports = { carArtSvg, carViewSvg, VIEWS, BRAND_COLORS, PAINT, shapeFor };

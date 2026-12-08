@@ -105,7 +105,7 @@ What we had to write ourselves, because nothing was installed:
 | HTML escaping, page shells, components, SVG icons | `src/ui.js` | 564 lines |
 | Real `.xlsx` writer (ZIP container, CRC32, worksheet XML) | `src/xlsx.js` | 194 lines |
 | PDF writer for contracts, invoices and history | `src/pdf.js` | 130 lines |
-| Car artwork and six studio views as SVG | `src/art.js` | 502 lines |
+| Studio plate and six view plates as SVG | `src/art.js` | 583 lines |
 | Charts as inline SVG | `src/charts.js` | 91 lines |
 | Form validation | `src/validate.js` | 165 lines |
 | The catalogue generator | `src/catalog.js`, `src/catalog-more.js` | 589 lines |
@@ -136,7 +136,7 @@ This table separates what we wrote from what the platform provides. It exists be
 | Styling | hand-written CSS, custom properties, dark theme, RTL | yes |  |  |
 | Client JavaScript | load-more, chat form, theme toggle | yes |  |  |
 | Charts | inline SVG bar and donut | yes |  |  |
-| Car artwork | SVG, six views, brand colours | yes |  |  |
+| Car artwork | SVG studio plate, six views, brand tint | yes |  |  |
 | Excel export | ZIP container, CRC32, worksheet XML | yes |  |  |
 | PDF output | objects, xref table, Helvetica text, Latin only | yes |  |  |
 | QR codes | encoder |  |  | yes, MIT |
@@ -167,7 +167,7 @@ autohub/
     catalog.js              the base catalogue and expandCatalog()
     catalog-more.js         the generated brand lines that take it to 686 models
     cars.js                 derives a car's status from its records
-    art.js                  car artwork and the six studio views
+    art.js                  the studio plate and the six view plates
     photos.js               photo storage and the primary photo
     qr.js                   QR wrapper around the vendored encoder
     charts.js               inline SVG charts
@@ -409,13 +409,13 @@ The PDF writer in `src/pdf.js` is hand-written: a PDF is a header, a set of obje
 
 ---
 
-## 15. Pictures: a photograph first, the drawing as the fallback
+## 15. Pictures: a photograph first, the studio plate as the fallback
 
 Every card asks for a picture in three steps and the first answer wins.
 
 1. **The showroom's own photo.** If the car has a row in `CarPhoto` (the demo cars, or anything a staff member uploaded), that file is used.
-2. **A photograph of the same model**, from `src/car-photos.js`. A car gets a photograph only when we hold a picture of that exact model: eleven models are matched by name. There is no body-type or colour fallback, because a picture of a different car is worse than a drawing, and a picture of a different brand on a listing is the kind of detail a customer notices first. The files are stored in `public/photos/catalogue/` and each one is listed with its author and licence in `docs/PHOTO-CREDITS.md`.
-3. **The drawn artwork** from `src/art.js`, which doubles as the fallback: the image carries an `onerror` handler that swaps in the drawing if a photograph ever fails to load, so a dead link never leaves an empty card. Every image is `loading="lazy"` and `decoding="async"`, so a page of twenty-four cards fetches only what is on screen.
+2. **A photograph of the same model**, from `src/car-photos.js`. A car gets a photograph only when we hold a picture of that exact model: a hundred and eleven models are matched by name. There is no body-type or colour fallback, because a picture of a different car is worse than a drawing, and a picture of a different brand on a listing is the kind of detail a customer notices first. The files are stored in `public/photos/catalogue/` and each one is listed with its author and licence in `docs/PHOTO-CREDITS.md`.
+3. **The studio plate** from `src/art.js`, which doubles as the fallback: a dark panel tinted with the brand colour, the brand wordmark small at the top and the model name set quietly in the middle. It is deliberately not an illustration: no drawn car, no wheels, no silhouette. The image carries an `onerror` handler that swaps in the plate if a photograph ever fails to load, so a dead link never leaves an empty card. Every image is `loading="lazy"` and `decoding="async"`, so a page of twenty-four cards fetches only what is on screen.
 
 `src/art.js` holds a colour per brand, a paint list, and a set of shapes chosen by body type (sedan, SUV, hatchback, pickup, coupe, van). `carArtSvg` draws the card artwork: a body, a roof, windows, wheels, lights, a floor shadow and the brand's colour band. `carViewSvg(car, view)` draws one of six views:
 
