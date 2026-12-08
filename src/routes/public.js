@@ -508,6 +508,9 @@ function carGalleryBlock(ctx, car, carPhotos) {
   const photo = photos.length ? null : carPhotoMap.photoFor(car);
   const list = photos.length ? photos : photo ? [{ Url: photo, Caption: `${car.Brand} ${car.Model}` }, ...views] : views;
   const gallery = ui.carGallery(car, list);
+  const standIn = carPhotoMap.standInFor ? carPhotoMap.standInFor(car) : null;
+  const photoNote = photo && standIn
+    ? '<p class="photo-note">Representative photograph</p>' : '';
   const videos = (() => {
     try {
       const rows = ctx.db.prepare('SELECT Title, Url FROM CarVideo WHERE CarID = ? ORDER BY VideoID').all(car.CarID);
@@ -526,7 +529,7 @@ function carGalleryBlock(ctx, car, carPhotos) {
     <a class="btn btn-ghost btn-sm" href="/compare-cars?add=${h(car.CarID)}">Compare this car</a>
     <a class="btn btn-ghost btn-sm" href="/cars/${h(car.CarID)}/qr.svg" target="_blank" rel="noopener">QR code</a>
   </div>`;
-  return `${gallery}${videos}${share}`;
+  return `${gallery}${photoNote}${videos}${share}`;
 }
 
 function carDetail(ctx) {

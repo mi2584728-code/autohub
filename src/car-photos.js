@@ -199,6 +199,21 @@ function resetUsed() {
 }
 
 /** The photograph for this car, or null when we hold no correct one. */
+
+/**
+ * Stand-ins: a model with no photograph of its own that shows a picture of the
+ * nearest honest relative (the same car under another badge, the closest body
+ * style of the same brand). Each entry names the model the picture actually
+ * shows, and the car page prints "Representative photograph" under it so the
+ * visitor is never told a different car is this one.
+ */
+const STAND_INS = {};
+
+function standInFor(car) {
+  const key = `${car.Brand} ${car.Model}`;
+  return STAND_INS[key] || null;
+}
+
 function photoFor(car) {
   if (!car) return null;
   const key = `${car.Brand || ''} ${car.Model || ''}`.trim();
@@ -209,4 +224,4 @@ function photoFor(car) {
   return url;
 }
 
-module.exports = { photoFor, resetUsed, MODEL_PHOTOS };
+module.exports = { photoFor, resetUsed, MODEL_PHOTOS, STAND_INS, standInFor };

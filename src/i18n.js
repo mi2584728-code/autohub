@@ -261,6 +261,7 @@ const EXACT = {
   'New sale': 'بيع جديد',
   Customer: 'العميل',
   Car: 'السيارة',
+  'Representative photograph': 'صورة توضيحية',
   Role: 'الدور',
   Employees: 'الموظفون',
   Location: 'الموقع',

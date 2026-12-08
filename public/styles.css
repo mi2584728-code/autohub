@@ -1159,3 +1159,11 @@ summary:focus-visible,
 @media print {
   .print-sheet { page-break-inside: auto; }
 }
+
+/* A catalogue photograph that shows a relative of the car, not the car itself. */
+.photo-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: var(--muted, #6b6b6b);
+}
