@@ -15,14 +15,14 @@ const { reseedDatabase } = require('../db');
 const analytics = require('../analytics');
 const { logUserActivity } = require('../activity');
 
-const DAY_LABEL = (day) => {
+const DAY_LABEL = (day, locale = 'en-GB') => {
   const date = new Date(`${day}T12:00:00`);
   return Number.isNaN(date.getTime())
     ? day
-    : date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
+    : date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' });
 };
 
-function barChart(series, peak) {
+function barChart(series, peak, locale) {
   const top = Math.max(peak, 1);
   return `<div class="bars" role="img" aria-label="Views per day for the last ${series.length} days">
     ${series
@@ -30,7 +30,7 @@ function barChart(series, peak) {
         (point) => `<div class="bar-col">
         <span class="bar-value">${point.views}</span>
         <div class="bar" style="height:${Math.round((point.views / top) * 100)}%"></div>
-        <span class="bar-label">${h(DAY_LABEL(point.day))}</span>
+        <span class="bar-label">${h(DAY_LABEL(point.day, locale))}</span>
       </div>`,
       )
       .join('')}
@@ -39,6 +39,8 @@ function barChart(series, peak) {
 
 function analyticsPage(ctx) {
   const data = analytics.summary(ctx.db, 7);
+  // Weekday names follow the interface language, like the rest of the page.
+  const locale = ctx.session && ctx.session.lang === 'ar' ? 'ar-EG' : 'en-GB';
 
   const carRows = data.topCars.length
     ? data.topCars
@@ -66,7 +68,12 @@ function analyticsPage(ctx) {
         .join('')
     : '<tr><td colspan="3" class="muted">No views yet.</td></tr>';
 
-  const busiest = data.busiest && data.busiest.views ? `${DAY_LABEL(data.busiest.day)} · ${data.busiest.views} views` : 'No views yet';
+  const busiest =
+    data.busiest && data.busiest.views
+      ? `${DAY_LABEL(data.busiest.day, locale)} \u00b7 ${data.busiest.views} ${ctx.session && ctx.session.lang === 'ar' ? 'مشاهدة' : 'views'}`
+      : ctx.session && ctx.session.lang === 'ar'
+        ? 'لا توجد مشاهدات بعد'
+        : 'No views yet';
 
   const body = `
   <div class="stat-row">
@@ -78,7 +85,7 @@ function analyticsPage(ctx) {
   <div class="card">
     <h2>Views over the last seven days</h2>
     <p class="muted small">One bar per day, today on the right. Each bar counts the car pages opened that day.</p>
-    ${barChart(data.series, data.peak)}
+    ${barChart(data.series, data.peak, locale)}
   </div>
 
   <div class="grid-2">
