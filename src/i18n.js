@@ -835,7 +835,7 @@ const PATTERNS = [
   [/^(.+?) \u00b7 ([\d,]+)$/, (m) => `${translateText(m[1])} \u00b7 ${m[2]}`],
   // "Up to EGP 800,000" in the price filter.
   [/^Up to EGP ([\d,]+)$/, (m) => `حتى ${m[1]} ج.م`],
-  // "2,984 cars in stock, page 1 of 125." on the browse page.
+  // "3,023 cars in stock, page 1 of 126." on the browse page.
   [/^([\d,]+)\s+cars in stock, page (\d+) of (\d+)\.$/,
     (m) => `${m[1]} سيارة في المخزون، صفحة ${m[2]} من ${m[3]}.`],
   [/^EGP\s+([\d,]+)$/, (m) => `ج.م ${m[1]}`],
@@ -1645,5 +1645,27 @@ PATTERNS.push(
     },
   ],
 );
+
+/* ---- Arabic for the service section of a car page ---- */
+Object.assign(EXACT, {
+  'Service and maintenance': 'الصيانة والخدمة',
+  'Every car we sell is serviced at our workshop, and the service record stays with the car.':
+    'كل عربية بنبيعها بتتصلح في ورشتنا، وسجل الصيانة بيفضل مع العربية.',
+  'Service booking is for a car you bought from Auto Hub. Your own cars and their service records are in your account.':
+    'حجز الصيانة بيكون لعربية اشتريتها من أوتو هاب. عربياتك وسجل صيانتها في حسابك.',
+  'Service booking is for a car you bought from Auto Hub. Log in to book a service for your car.':
+    'حجز الصيانة بيكون لعربية اشتريتها من أوتو هاب. سجّل الدخول لحجز صيانة لعربيتك.',
+  'What needs doing?': 'محتاجة إيه؟',
+  'Book appointment': 'احجز الموعد',
+});
+
+// "You have a pending test drive on Mon, 14 Dec 2026, 12:00 pm." above the buy box.
+PATTERNS.push([
+  /^You have a (.+) test drive on (.+)\.$/,
+  (m) => {
+    const status = { pending: 'قيد الانتظار', confirmed: 'مؤكدة' }[m[1]] || m[1];
+    return `عندك تجربة قيادة ${status} يوم ${translateText(m[2])}.`;
+  },
+]);
 
 module.exports = { LANGUAGES, translatePage, translateText };
