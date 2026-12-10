@@ -252,6 +252,10 @@ ul { margin: 0; padding: 0; }
   flex-direction: column;
 }
 .car-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+/* Pictures carry width/height so the browser knows the box before the file
+   arrives; height:auto lets the height follow that ratio instead of the
+   attribute, which is what keeps the card from jumping as photos load. */
+.car-art { height: auto; }
 .car-card-media { position: relative; display: block; background: #0d1b2a; }
 .car-card-media .car-art { aspect-ratio: 8 / 5; object-fit: cover; width: 100%; }
 .car-card-status { position: absolute; top: 12px; left: 12px; }
@@ -622,7 +626,7 @@ textarea.input { resize: vertical; min-height: 76px; }
   transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.gallery-thumb img { width: 100%; aspect-ratio: 8 / 5; object-fit: cover; display: block; }
+.gallery-thumb img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; display: block; }
 .gallery-thumb:hover { transform: translateY(-1px); }
 .gallery-thumb.is-active { border-color: var(--accent); }
 .gallery-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1247,4 +1251,18 @@ html, body { overflow-x: clip; }
 }
 @media (max-width: 720px) {
   .tab { min-height: 40px; display: inline-flex; align-items: center; }
+}
+
+/* ------------------------------------------------- cars below a car page */
+/* Four cards in one row so the strip reads as a set, then two, then one. */
+.similar { padding-top: 34px; }
+.similar .car-grid { grid-template-columns: repeat(4, 1fr); }
+.similar-more { margin: 20px 0 0; }
+
+@media (max-width: 1100px) {
+  .similar .car-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .similar .car-grid { grid-template-columns: 1fr; }
 }

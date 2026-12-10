@@ -1659,6 +1659,15 @@ Object.assign(EXACT, {
   'Book appointment': 'احجز الموعد',
 });
 
+/* ---- Arabic for the home page numbers and the cars below a car ---- */
+Object.assign(EXACT, {
+  models: 'موديل',
+  brands: 'ماركة',
+  'More cars like this one': 'عربيات شبه دي',
+  'Same brand or body type, in stock now.': 'نفس الماركة أو نفس الفئة، متاحة دلوقتي.',
+  'See the whole showroom': 'شوف المعرض كله',
+});
+
 // "You have a pending test drive on Mon, 14 Dec 2026, 12:00 pm." above the buy box.
 PATTERNS.push([
   /^You have a (.+) test drive on (.+)\.$/,

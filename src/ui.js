@@ -130,7 +130,7 @@ function carArt(car, className = '') {
   if (!src) return '';
   const extra = photo ? ' car-photo' : '';
   const fallback = photo && drawn ? ` onerror="this.onerror=null;this.src='${drawn}'"` : '';
-  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" loading="lazy" decoding="async"${fallback}>`;
+  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" width="1200" height="750" loading="lazy" decoding="async"${fallback}>`;
 }
 
 /** Photo gallery for the car page: a main picture and clickable thumbnails. */
@@ -143,14 +143,14 @@ function carGallery(car, photos) {
       ? `<div class="gallery-thumbs">${photos
           .map(
             (photo, index) => `<button type="button" class="gallery-thumb${index === 0 ? ' is-active' : ''}" data-gallery-src="${h(photo.Url)}" data-gallery-alt="${h(photo.Caption || alt)}" aria-label="Show photo ${index + 1}">
-              <img src="${h(photo.Url)}" alt="" loading="lazy">
+              <img src="${h(photo.Url)}" alt="" width="1200" height="750" loading="lazy">
             </button>`,
           )
           .join('')}</div>`
       : '';
   return `<div class="gallery" data-gallery>
     <div class="detail-art">
-      <img class="car-art car-photo gallery-main" src="${h(main.Url)}" alt="${h(main.Caption || alt)}" data-gallery-main>
+      <img class="car-art car-photo gallery-main" src="${h(main.Url)}" alt="${h(main.Caption || alt)}" width="1200" height="750" data-gallery-main>
     </div>
     ${thumbs}
   </div>`;

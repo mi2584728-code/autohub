@@ -68,7 +68,8 @@ function landing(ctx) {
   const stats = {
     available: db.prepare("SELECT COUNT(*) AS c FROM Car WHERE Status = 'Available'").get().c,
     branches: db.prepare('SELECT COUNT(*) AS c FROM Branch').get().c,
-    delivered: db.prepare('SELECT COUNT(*) AS c FROM Sale').get().c,
+    models: db.prepare("SELECT COUNT(DISTINCT Brand || ' ' || Model) AS c FROM Car").get().c,
+    brands: db.prepare('SELECT COUNT(DISTINCT Brand) AS c FROM Car').get().c,
   };
   // A spread of the showroom rather than the six most expensive cars: the order
   // is a fixed shuffle so the home page shows cheap, mid and premium stock and
@@ -156,9 +157,10 @@ function landing(ctx) {
         </div>
       </form>
       <ul class="hero-stats">
-        <li><strong>${stats.available}</strong><span>cars available</span></li>
+        <li><strong>${stats.available.toLocaleString('en-US')}</strong><span>cars available</span></li>
+        <li><strong>${stats.models.toLocaleString('en-US')}</strong><span>models</span></li>
+        <li><strong>${stats.brands}</strong><span>brands</span></li>
         <li><strong>${stats.branches}</strong><span>branches</span></li>
-        <li><strong>${stats.delivered}</strong><span>cars delivered</span></li>
       </ul>
     </div>
     <div class="hero-media" aria-hidden="true">
@@ -570,6 +572,21 @@ function carDetail(ctx) {
   }
 
   const carPhotos = photos.photosForCar(db, car.CarID);
+  // What a visitor can look at next: the same brand or the same body type, in
+  // stock, nearest in price first. Without this the car page is a dead end and
+  // the only way on is the back button.
+  const similar = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName, sp.BodyType FROM Car c
+         JOIN Branch b ON b.BranchID = c.BranchID
+         LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+         LEFT JOIN (SELECT DISTINCT CarID FROM CarPhoto) p ON p.CarID = c.CarID
+        WHERE c.CarID <> ? AND c.Status = 'Available'
+          AND (c.Brand = ? OR (sp.BodyType IS NOT NULL AND sp.BodyType = ?))
+        ORDER BY (p.CarID IS NOT NULL) DESC, (c.Brand = ?) DESC, ABS(c.Price - ?) ASC
+        LIMIT 4`,
+    )
+    .all(car.CarID, car.Brand, car.BodyType || '', car.Brand, Number(car.Price));
   const user = ctx.user;
   const isStaff = user && (user.role === 'admin' || user.role === 'employee');
   const owns =
@@ -777,7 +794,15 @@ function carDetail(ctx) {
         <a class="link-small" href="/cars/${car.CarID}/qr.svg" download="autohub-car-${car.CarID}-qr.svg">Download the QR code</a>
       </div>
     </aside>
-  </div>`;
+  </div>
+  ${similar.length ? `<section class="section similar">
+    <div class="section-head">
+      <h2>More cars like this one</h2>
+      <p class="muted">Same brand or body type, in stock now.</p>
+    </div>
+    <div class="car-grid">${similar.map(carCard).join('')}</div>
+    <p class="similar-more"><a class="btn btn-ghost" href="/cars">See the whole showroom</a></p>
+  </section>` : ''}`;
 
   return ctx.html(ui.layout(ctx, { title: `${car.Brand} ${car.Model}`, body }));
 }
