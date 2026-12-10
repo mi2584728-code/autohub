@@ -12,6 +12,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { loadUser } = require('./auth');
 const ui = require('./ui');
 const i18n = require('./i18n');
@@ -223,6 +224,35 @@ class SessionStore {
  * Response builders - handlers return one of these objects
  * ------------------------------------------------------------------------- */
 
+/* ---------------------------------------------------------------------------
+ * Delivery: compression and caching
+ *
+ * The catalogue pages are big documents and most of the traffic is a phone on
+ * a mobile network, so text goes out gzipped when the browser says it can take
+ * it. A repeat visit then revalidates with an ETag instead of downloading the
+ * same stylesheet, script or photograph a second time.
+ * ------------------------------------------------------------------------- */
+
+const COMPRESSIBLE = /^(?:text\/|application\/(?:json|xml|javascript)|image\/svg)/i;
+
+function acceptsGzip(req) {
+  const header = String((req && req.headers && req.headers['accept-encoding']) || '');
+  return /\bgzip\b/i.test(header);
+}
+
+// Returns the body to write: gzipped when that is smaller and the client asked
+// for it, otherwise the original bytes. Sets the headers that describe it.
+function maybeGzip(req, headers, body) {
+  if (!Buffer.isBuffer(body) || body.length < 1024) return body;
+  if (!COMPRESSIBLE.test(String(headers['Content-Type'] || ''))) return body;
+  headers.Vary = 'Accept-Encoding';
+  if (!acceptsGzip(req)) return body;
+  const packed = zlib.gzipSync(body, { level: 6 });
+  if (packed.length >= body.length) return body;
+  headers['Content-Encoding'] = 'gzip';
+  return packed;
+}
+
 const respond = {
   html: (body, status = 200) => ({ kind: 'html', body, status }),
   json: (body, status = 200) => ({ kind: 'json', body, status }),
@@ -398,7 +428,7 @@ class App {
             kind: 'html',
             status: 400,
             body: ui.errorPage(this, 400, 'This form has expired', 'Reload the page and try again.'),
-          }, { sid, isNewSession });
+          }, { sid, isNewSession, req });
         }
       }
 
@@ -408,7 +438,7 @@ class App {
           kind: 'html',
           status: 404,
           body: ui.notFoundPage(this),
-        }, { sid, isNewSession });
+        }, { sid, isNewSession, req });
       }
 
       ctx.params = match.params;
@@ -421,14 +451,14 @@ class App {
       if (result.kind === 'html' && session.lang === 'ar') {
         result.body = i18n.translatePage(result.body);
       }
-      return this.send(res, result, { sid, isNewSession });
+      return this.send(res, result, { sid, isNewSession, req });
     } catch (err) {
       console.error(`[${req.method} ${pathname}]`, err);
       return this.send(res, {
         kind: 'html',
         status: 500,
         body: ui.errorPage(this, 500, 'Something went wrong', 'The server hit an unexpected error. Check the terminal for the stack trace.'),
-      }, { sid: null, isNewSession: false });
+      }, { sid: null, isNewSession: false, req });
     } finally {
       const ms = Date.now() - started;
       if (process.env.AUTOHUB_LOG !== 'off') {
@@ -437,7 +467,7 @@ class App {
     }
   }
 
-  send(res, result, { sid, isNewSession }) {
+  send(res, result, { sid, isNewSession, req } = {}) {
     const headers = { ...(result.headers || {}) };
     if (sid) {
       headers['Set-Cookie'] = `${SESSION_COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${12 * 60 * 60}`;
@@ -456,15 +486,19 @@ class App {
     }
     if (result.kind === 'json') {
       headers['Content-Type'] = headers['Content-Type'] || 'application/json; charset=utf-8';
+      const body = maybeGzip(req, headers, Buffer.from(JSON.stringify(result.body), 'utf8'));
+      headers['Content-Length'] = body.length;
       res.writeHead(result.status || 200, headers);
-      res.end(JSON.stringify(result.body));
+      res.end(body);
       return;
     }
     headers['Content-Type'] = headers['Content-Type'] || 'text/html; charset=utf-8';
     headers['X-Content-Type-Options'] = 'nosniff';
     headers['X-Frame-Options'] = 'SAMEORIGIN';
+    const body = maybeGzip(req, headers, Buffer.from(String(result.body == null ? '' : result.body), 'utf8'));
+    headers['Content-Length'] = body.length;
     res.writeHead(result.status || 200, headers);
-    res.end(result.kind === 'text' ? result.body : result.body);
+    res.end(body);
   }
 
   serveStatic(pathname, res, req) {
@@ -480,35 +514,54 @@ class App {
       res.end('Forbidden');
       return;
     }
-    fs.readFile(filePath, (err, data) => {
-      if (err) {
+    fs.stat(filePath, (statErr, stat) => {
+      if (statErr || !stat.isFile()) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('Not found');
         return;
       }
       const type = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
-      // Video needs byte ranges: Safari will not play an mp4 without them.
-      const range = req && req.headers && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-      if (range && type === 'video/mp4') {
-        let start = range[1] === '' ? Math.max(0, data.length - Number(range[2])) : Number(range[1]);
-        let end = range[1] === '' || range[2] === '' ? data.length - 1 : Math.min(Number(range[2]), data.length - 1);
-        if (start > end || start >= data.length) {
-          res.writeHead(416, { 'Content-Range': `bytes */${data.length}` });
-          res.end();
-          return;
-        }
-        res.writeHead(206, {
-          'Content-Type': type,
-          'Accept-Ranges': 'bytes',
-          'Content-Range': `bytes ${start}-${end}/${data.length}`,
-          'Content-Length': end - start + 1,
-          'Cache-Control': 'public, max-age=300',
-        });
-        res.end(data.subarray(start, end + 1));
+      // A photograph or a video is named after its upload, so it never changes
+      // under the same address and can be kept for a month. Everything else is
+      // revalidated with the ETag before the hour is out.
+      const cacheControl = /\/(?:photos|uploads|video|icons)\//.test(pathname)
+        ? 'public, max-age=2592000, immutable'
+        : 'public, max-age=3600';
+      const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+      const ifNoneMatch = String((req && req.headers && req.headers['if-none-match']) || '');
+      if (ifNoneMatch && ifNoneMatch.split(',').some((tag) => tag.trim() === etag)) {
+        res.writeHead(304, { ETag: etag, 'Cache-Control': cacheControl });
+        res.end();
         return;
       }
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=300', 'Accept-Ranges': 'bytes' });
-      res.end(data);
+      fs.readFile(filePath, (err, data) => {
+        if (err) {
+          res.writeHead(404, { 'Content-Type': 'text/plain' });
+          res.end('Not found');
+          return;
+        }
+        const headers = { 'Content-Type': type, 'Cache-Control': cacheControl, 'Accept-Ranges': 'bytes', ETag: etag };
+        // Video needs byte ranges: Safari will not play an mp4 without them.
+        const range = req && req.headers && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+        if (range && type === 'video/mp4') {
+          let start = range[1] === '' ? Math.max(0, data.length - Number(range[2])) : Number(range[1]);
+          let end = range[1] === '' || range[2] === '' ? data.length - 1 : Math.min(Number(range[2]), data.length - 1);
+          if (start > end || start >= data.length) {
+            res.writeHead(416, { 'Content-Range': `bytes */${data.length}` });
+            res.end();
+            return;
+          }
+          headers['Content-Range'] = `bytes ${start}-${end}/${data.length}`;
+          headers['Content-Length'] = end - start + 1;
+          res.writeHead(206, headers);
+          res.end(data.subarray(start, end + 1));
+          return;
+        }
+        const body = maybeGzip(req, headers, data);
+        headers['Content-Length'] = body.length;
+        res.writeHead(200, headers);
+        res.end(body);
+      });
     });
   }
 
