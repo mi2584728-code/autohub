@@ -735,7 +735,9 @@ const MESSAGES = [
 
   // "Saved Wed, 2 Dec 2026, 12:00 pm" under a saved search, and its counter.
   [/^Saved (.+) \u00b7 no longer watched$/, (m) => `محفوظ ${translateText(m[1])} · لم يعد متابعاً`],
-  [/^Saved (.+)$/, (m) => `محفوظ ${translateText(m[1])}`],
+  // "Saved search" is the name of an action in the audit log, not a saved
+  // search with a name: the word "search" alone must not be run through.
+  [/^Saved (?!search$)(.+)$/, (m) => `محفوظ ${translateText(m[1])}`],
   [/^(\d+) new price drops?$/, (m) => `${m[1]} نزول سعر جديد`],
 
   // Saved cars and comparison.
@@ -752,7 +754,9 @@ const MESSAGES = [
   [/^Service job marked as (.+)\.$/, (m) => `تم تحويل عمل الصيانة إلى «${statusWord(m[1])}».`],
   [/^Order marked (.+)\.$/, (m) => `تم تحديث أمر الشراء إلى «${statusWord(m[1])}».`],
   [/^PO-(\d+) created\.$/, (m) => `تم إنشاء أمر الشراء PO-${m[1]}.`],
-  [/^(.+) added\.$/, (m) => `تم إضافة ${m[1]}.`],
+  // "Toyota Corolla 2024 added." from the car form. Sentences that only end in
+  // the word ("... since it was added.") are not confirmations.
+  [/^(?!.*\b(?:has|have|had|was|were|is|are|been|since|not)\b)(.+) added\.$/, (m) => `تم إضافة ${m[1]}.`],
 
   // Import and backup.
   [/^The file is missing these columns: (.+)\. Use the export as a template\.$/, (m) => `الملف ناقصه الأعمدة دي: ${m[1]}. استخدم ملف التصدير كقالب.`],
@@ -855,9 +859,9 @@ const PATTERNS = [
     /^([A-Z][a-z]{2}), (\d{1,2}) ([A-Z][a-z]{2,3}) (\d{4}), (\d{1,2}):(\d{2}) (am|pm)$/,
     (m) => `${WEEKDAYS[m[1]] || m[1]}، ${m[2]} ${MONTHS[m[3]] || m[3]} ${m[4]}، ${m[5]}:${m[6]}\u00A0${m[7] === 'am' ? 'ص' : 'م'}`,
   ],
-  [/^(\d{1,2}) ([A-Z][a-z]{2,3}) (\d{4})$/, (m) => `${m[1]} ${MONTHS[m[2]] || m[2]} ${m[3]}`],
-  [/^([A-Z][a-z]{2}) (\d{4})$/, (m) => `${MONTHS[m[1]] || m[1]} ${m[2]}`],
-  [/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/, (m) => `${MONTHS[m[1]] || m[1]} ${m[2]}، ${m[3]}`],
+  [/^(\d{1,2}) ([A-Za-z]{3,4}) (\d{4})$/, (m) => `${m[1]} ${monthName(m[2]) || m[2]} ${m[3]}`],
+  [/^([A-Za-z]{3,4}) (\d{4})$/, (m) => `${monthName(m[1]) || m[1]} ${m[2]}`],
+  [/^([A-Za-z]{3,4}) (\d{1,2}), (\d{4})$/, (m) => `${monthName(m[1]) || m[1]} ${m[2]}، ${m[3]}`],
   [/^expected (.+)$/, (m) => `متوقع ${translateText(m[1])}`],
   [/^(\d+)\s+jobs?$/, (m) => `${m[1]} عمل`],
   [/^(\d+)\s+completed jobs?$/, (m) => `${m[1]} عمل مكتمل`],
@@ -1015,8 +1019,13 @@ function translateText(text) {
     for (const [pattern, build] of PATTERNS) {
       const match = pattern.exec(trimmed);
       if (match) {
-        result = build(match);
-        break;
+        // A pattern that cannot say the whole line (it returns nothing) hands
+        // the line to the next one instead of ending the search.
+        const built = build(match);
+        if (built) {
+          result = built;
+          break;
+        }
       }
     }
   }
@@ -1495,5 +1504,146 @@ Object.assign(EXACT, {
   '90th Street, Fifth Settlement, New Cairo': 'شارع التسعين، التجمع الخامس، القاهرة الجديدة',
   'Central Axis, 6th of October City, Giza': 'المحور المركزي، مدينة 6 أكتوبر، الجيزة',
 });
+
+/* ---- Arabic for the service record, the price history, the customer file,
+ * the owner screen and the audit log ---- */
+const SERVICE_WORK = {
+  'Periodic maintenance at 20,000 km': 'صيانة دورية عند 20,000 كم',
+  'Periodic maintenance at 15,000 km': 'صيانة دورية عند 15,000 كم',
+  'Full periodic service at 40,000 km': 'صيانة دورية كاملة عند 40,000 كم',
+  'First service at 1,000 km': 'الصيانة الأولى عند 1,000 كم',
+  'Pre-delivery inspection': 'فحص ما قبل التسليم',
+  'Oil change': 'تغيير زيت',
+  'Oil and filter change': 'تغيير زيت وفلتر',
+  'Tyre replacement, four tyres': 'تغيير أربع إطارات',
+  'Brake pads and discs replacement': 'تغيير تيل وأقراص الفرامل',
+  'Brake fluid change and full inspection': 'تغيير زيت الفرامل وفحص كامل',
+  'Air conditioning service and gas refill': 'صيانة التكييف وشحن الفريون',
+  'Software update and full diagnostics': 'تحديث السوفتوير وفحص شامل',
+  'Suspension check and bushings': 'فحص العفشة والجلبات',
+  'Wheel alignment and balancing': 'ضبط الزوايا والترصيص',
+};
+
+Object.assign(EXACT, SERVICE_WORK, {
+  // Service record of one car.
+  'Back to the car': 'رجوع للعربية',
+  'Download PDF': 'تحميل PDF',
+  Visits: 'الزيارات',
+  'Total spent': 'إجمالي المصروف',
+  'Work done': 'الشغل اللي اتعمل',
+  'Rate the service': 'قيّم الخدمة',
+  'How did the workshop do? Your rating stays with the service record.':
+    'الورشة كانت إزاي؟ تقييمك بيفضل مع سجل الصيانة.',
+  'Comment (optional)': 'تعليق (اختياري)',
+  'Anything we should know?': 'حاجة تحب تقولها؟',
+  'Send rating': 'ابعت التقييم',
+  '5 stars': '5 نجوم',
+  '4 stars': '4 نجوم',
+  '3 stars': '3 نجوم',
+  '2 stars': 'نجمتين',
+  '1 star': 'نجمة واحدة',
+  'No service records yet.': 'مفيش سجلات صيانة لسه.',
+
+  // Price history of one car.
+  'Price history': 'سجل السعر',
+  'Every price change': 'كل تغيير في السعر',
+  'Old price': 'السعر القديم',
+  'New price': 'السعر الجديد',
+  Change: 'التغيير',
+  'This car has not changed price since it was added.': 'سعر العربية دي ما اتغيرش من ساعة ما اتضافت.',
+  'A change is recorded automatically whenever the price is edited on the car form.':
+    'أي تغيير بيتسجل أوتوماتيك لما السعر يتعدل من فورم العربية.',
+  'Edit the car': 'تعديل العربية',
+  'Edit settings': 'تعديل الإعدادات',
+  'All cars': 'كل السيارات',
+
+  // Customer file.
+  'Customer file': 'ملف العميل',
+  'All customers': 'كل العملاء',
+  'Interaction log': 'سجل التعاملات',
+  'Add a note': 'أضف ملاحظة',
+  'Save note': 'حفظ الملاحظة',
+  'No notes yet.': 'مفيش ملاحظات لسه.',
+  'What was said': 'اللي اتقال',
+  'No purchase yet.': 'مفيش شراء لسه.',
+  Notes: 'ملاحظات',
+  Kind: 'النوع',
+  Complaint: 'شكوى',
+  'Phone call': 'مكالمة تليفون',
+  'Showroom visit': 'زيارة المعرض',
+  'After-sales follow-up': 'متابعة بعد البيع',
+  WhatsApp: 'واتساب',
+
+  // Owner dashboard and audit log.
+  'Share of stock sold': 'نسبة المخزون المبيع',
+  'Every model has more than two cars in stock, so nothing needs ordering.':
+    'كل موديل عنده أكتر من عربيتين في المخزون، فمفيش حاجة محتاجة طلب.',
+  'Audit trail of sales and data changes': 'سجل تدقيق المبيعات وتغييرات البيانات',
+  'Saved search': 'بحث محفوظ',
+
+  // Forms that ask for money in EGP, and the staff account form.
+  'Salary (EGP)': 'الراتب (ج.م)',
+  'Amount (EGP)': 'المبلغ (ج.م)',
+  'Unit cost (EGP)': 'تكلفة الوحدة (ج.م)',
+  'New password': 'كلمة السر الجديدة',
+  'Leave empty to keep the current password.': 'سيبها فاضية لو مش عايز تغيّر كلمة السر.',
+  Main: 'القائمة الرئيسية',
+  'Bar chart': 'رسم بياني بالأعمدة',
+  'Donut chart': 'رسم بياني دائري',
+  'Misr Insurance': 'مصر للتأمين',
+  'No customer has bought a car yet.': 'مفيش عميل اشترى عربية لسه.',
+});
+
+/* These run after every other pattern: each one only answers when it can say
+ * the whole line in Arabic, so a half-translated sentence never comes out. */
+/** "Sep", "Sept", "SEPT" all name the same month. */
+function monthName(word) {
+  const wanted = String(word).toLowerCase();
+  const key = Object.keys(MONTHS).find((name) => name.toLowerCase() === wanted);
+  return key ? MONTHS[key] : null;
+}
+
+PATTERNS.push(
+  // "Car #5 for Hassan Ali - EGP 1,950,000" in the audit log.
+  [/^Car #(\d+) for (.+) - EGP ([\d,]+)$/, (m) => `عربية رقم ${m[1]} لـ ${m[2]} - ${m[3]} ج.م`],
+  // "Periodic maintenance at 20,000 km for Hassan Ali".
+  [
+    /^(.+?) for (.+)$/,
+    (m) => {
+      const work = SERVICE_WORK[m[1]];
+      return work ? `${work} لـ ${m[2]}` : null;
+    },
+  ],
+  // "Service: Kia Seltos - First service at 1,000 km" on the staff calendar.
+  [/^Service: (.+?) - (.+)$/, (m) => `صيانة: ${m[1]} - ${translateText(m[2])}`],
+  [/^Test drive: (.+)$/, (m) => `تجربة قيادة: ${m[1]}`],
+  // A service record used as a rating label: "Oil change (12 Dec 2026)".
+  [
+    /^(.+?) \((.+)\)$/,
+    (m) => {
+      const work = SERVICE_WORK[m[1]];
+      return work ? `${work} (${translateText(m[2])})` : null;
+    },
+  ],
+  // "3,038 cars on the books" on the reports screen.
+  [/^([\d,]+) cars on the books$/, (m) => `${m[1]} عربية في الدفاتر`],
+  // Month labels on the reports chart: "Aug 26".
+  [/^([A-Za-z]{3,4}) (\d{2})$/, (m) => `${monthName(m[1]) || m[1]} ${m[2]}`],
+  [/^Views per day for the last (\d+) days$/, (m) => `الزيارات في اليوم آخر ${m[1]} يوم`],
+  [/^Edit (.+)$/, (m) => `تعديل ${translateText(m[1])}`],
+  // "Toyota Corolla 2024 - stock AH-0001 - current price EGP 1,150,000".
+  [
+    /^(.+?) - stock (AH-\d+) - current price (.+)$/,
+    (m) => `${m[1]} - رقم المخزون ${m[2]} - السعر الحالي ${translateText(m[3])}`,
+  ],
+  // "Top customer: X - 2 purchases, EGP 8,650,000 in total." on the reports screen.
+  [
+    /^(?:-\s*)?(\d+) purchases?, (EGP [\d,]+) in total\.$/,
+    (m) => {
+      const count = m[1] === '1' ? 'عملية شراء واحدة' : m[1] === '2' ? 'عمليتين شراء' : `${m[1]} عمليات شراء`;
+      return `${count}، بإجمالي ${translateText(m[2])}.`;
+    },
+  ],
+);
 
 module.exports = { LANGUAGES, translatePage, translateText };
