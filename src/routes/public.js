@@ -30,6 +30,24 @@ function offsetDate(days) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * The slot the service form starts on: the next full hour inside the workshop's
+ * 8:00-18:00 day, or tomorrow at 10:00 once today is over. A form that opens on
+ * a time that has already passed fails its own validation, which is what made
+ * "Book a service" look broken to anyone who opened it in the afternoon.
+ */
+function nextServiceSlot() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const hour = Math.max(9, now.getHours() + 1);
+  if (hour >= 18) {
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return { date: `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`, time: '10:00' };
+  }
+  return { date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, time: `${pad(hour)}:00` };
+}
+
 function brandOptions(db, selected) {
   const brands = db.prepare('SELECT DISTINCT Brand FROM Car ORDER BY Brand').all();
   return [{ value: '', label: 'Any brand' }].concat(brands.map((row) => ({ value: row.Brand, label: row.Brand })));
@@ -581,6 +599,7 @@ function carDetail(ctx) {
   const canBuy = car.Status === 'Available';
   const minDate = offsetDate(0);
   const maxDate = offsetDate(60);
+  const serviceSlot = nextServiceSlot();
 
   let actions = '';
   if (!user) {
@@ -604,8 +623,8 @@ function carDetail(ctx) {
           <input type="hidden" name="carId" value="${car.CarID}">
           <p class="form-title">Book a service</p>
           <div class="field-row">
-            ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: minDate, attrs: `min="${minDate}" max="${maxDate}"` })}
-            ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: '10:00' })}
+            ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: serviceSlot.date, attrs: `min="${minDate}" max="${maxDate}"` })}
+            ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: serviceSlot.time, attrs: `min="08:00" max="17:00"` })}
           </div>
           ${ui.textField({ label: 'What needs doing?', name: 'description', placeholder: 'Periodic maintenance at 20,000 km' })}
           <button class="btn btn-primary btn-block" type="submit">Book appointment</button>
