@@ -614,22 +614,6 @@ function carDetail(ctx) {
       ${car.Status === 'Available' ? `<a class="btn btn-ghost btn-block" href="/staff/sales/new?car=${car.CarID}">Record a sale</a>` : ''}`;
   } else {
     const blocks = [];
-    if (owns) {
-      blocks.push(`
-        <div class="action-note success">This car is yours. Keep the service record up to date.</div>
-        <a class="btn btn-ghost btn-block" href="/cars/${car.CarID}/history">Service history</a>
-        <form method="post" action="/maintenance" class="stack">
-          ${csrfField(ctx)}
-          <input type="hidden" name="carId" value="${car.CarID}">
-          <p class="form-title">Book a service</p>
-          <div class="field-row">
-            ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: serviceSlot.date, attrs: `min="${minDate}" max="${maxDate}"` })}
-            ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: serviceSlot.time, attrs: `min="08:00" max="17:00"` })}
-          </div>
-          ${ui.textField({ label: 'What needs doing?', name: 'description', placeholder: 'Periodic maintenance at 20,000 km' })}
-          <button class="btn btn-primary btn-block" type="submit">Book appointment</button>
-        </form>`);
-    }
     if (canDrive) {
       if (myDrive) {
         blocks.push(`<div class="action-note">You have a ${h(myDrive.Status.toLowerCase())} test drive on ${h(fmtDateTime(myDrive.DriveDate))}.</div>`);
@@ -667,6 +651,39 @@ function carDetail(ctx) {
       blocks.push(`<div class="action-note">This car is ${h(car.Status.toLowerCase())} and cannot be booked right now.</div>`);
     }
     actions = blocks.join('');
+  }
+
+  // The service side of this car belongs to every visitor, not only to the
+  // person who bought it: someone still comparing cars wants to know where the
+  // workshop is and how booking works. The booking form and the history link
+  // are the parts that need the owner (or staff).
+  let serviceBody = '';
+  if (owns) {
+    serviceBody = `
+      <div class="action-note success">This car is yours. Keep the service record up to date.</div>
+      <a class="btn btn-ghost btn-block" href="/cars/${car.CarID}/history">Service history</a>
+      <form method="post" action="/maintenance" class="stack">
+        ${csrfField(ctx)}
+        <input type="hidden" name="carId" value="${car.CarID}">
+        <p class="form-title">Book a service</p>
+        <div class="field-row">
+          ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: serviceSlot.date, attrs: `min="${minDate}" max="${maxDate}"` })}
+          ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: serviceSlot.time, attrs: `min="08:00" max="17:00"` })}
+        </div>
+        ${ui.textField({ label: 'What needs doing?', name: 'description', placeholder: 'Periodic maintenance at 20,000 km' })}
+        <button class="btn btn-primary btn-block" type="submit">Book appointment</button>
+      </form>`;
+  } else if (isStaff) {
+    serviceBody = `<a class="btn btn-ghost btn-block" href="/cars/${car.CarID}/history">Service history</a>`;
+  } else if (user) {
+    serviceBody = `
+      <div class="action-note">Service booking is for a car you bought from Auto Hub. Your own cars and their service records are in your account.</div>
+      <a class="btn btn-ghost btn-block" href="/account">Open my account</a>`;
+  } else {
+    serviceBody = `
+      <div class="action-note">Service booking is for a car you bought from Auto Hub. Log in to book a service for your car.</div>
+      <a class="btn btn-primary btn-block" href="/login?next=${encodeURIComponent('/account')}">Log in</a>
+      <a class="btn btn-ghost btn-block" href="/register">Create an account</a>`;
   }
 
   const saved =
@@ -718,6 +735,12 @@ function carDetail(ctx) {
         <h2>Where to find it</h2>
         <p class="muted">${h(car.BranchLocation)}</p>
         <p class="branch-meta"><span>${icon('phone')} ${h(car.BranchPhone)}</span><span>${h(car.BranchName)}</span></p>
+      </div>
+      <div class="card" id="service">
+        <h2>Service and maintenance</h2>
+        <p class="muted">Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
+        <p class="branch-meta"><span>${icon('phone')} ${h(car.BranchPhone)}</span><span>${h(car.BranchName)}</span></p>
+        ${serviceBody}
       </div>
     </div>
     <aside class="detail-side">
