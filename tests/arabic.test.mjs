@@ -85,3 +85,41 @@ test('the service form opens on a slot that is still ahead', async (t) => {
   const booked = await (await customer.request('/account')).text();
   assert.ok(booked.includes('Periodic check'), 'the appointment shows in the account');
 });
+
+test('a visitor who does not own the car still gets the service section, in Arabic', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const free = app.db
+    .prepare("SELECT CarID FROM Car WHERE Status = 'Available' AND CarID NOT IN (SELECT CarID FROM Sale) ORDER BY CarID LIMIT 1")
+    .get();
+
+  // Logged out: the section is on the page, it explains how service booking
+  // works, and it offers the way in. Before this the whole service side of the
+  // car page only rendered for the person who owned that exact car.
+  const visitor = client(app.base);
+  const html = await (await visitor.request(`/cars/${free.CarID}`)).text();
+  assert.ok(html.includes('id="service"'), 'the car page has a service section');
+  assert.ok(html.includes('الصيانة والخدمة'), 'the service title is Arabic');
+  assert.ok(html.includes('حجز الصيانة بيكون لعربية اشتريتها من أوتو هاب'), 'a visitor is told how booking works');
+  assert.ok(html.includes('href="/login?next=%2Faccount"'), 'and gets a way to sign in');
+  assert.ok(!html.includes('Book appointment'), 'no English is left in the section');
+
+  // Signed in as a customer who does not own this car: the section points at
+  // his own account instead of at a form that would refuse him.
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const signedIn = await (await customer.request(`/cars/${free.CarID}`)).text();
+  assert.ok(signedIn.includes('عربياتك وسجل صيانتها في حسابك'), 'the note points at his own cars');
+  assert.ok(!signedIn.includes('action="/maintenance"'), 'no booking form for a car he does not own');
+});
+
+test('the owner service form on the car page reads in Arabic', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+
+  const html = await (await customer.request('/cars/1')).text();
+  for (const label of ['الصيانة والخدمة', 'سجل الصيانة', 'احجز صيانة', 'محتاجة إيه؟', 'احجز الموعد']) {
+    assert.ok(html.includes(label), `the owner's service section shows "${label}"`);
+  }
+  assert.ok(!html.includes('What needs doing?'), 'the description label is Arabic');
+});
