@@ -572,6 +572,11 @@ textarea.input { resize: vertical; min-height: 76px; }
   h1 { font-size: 24px; }
   .hero h1 { font-size: 31px; }
   .hero-search-row { flex-direction: column; align-items: stretch; }
+  /* Stacked, the fields are rows of a column: a 160px flex-basis would become
+     their height and leave a big empty gap under every label. */
+  .hero-has-video .hero-search-row .field,
+  .hero-has-video .hero-search-row .field:first-child { flex: 0 0 auto; min-width: 0; }
+  .hero-has-video .hero-search-row .btn { width: 100%; }
   .hero-stats { gap: 20px; }
   .car-grid, .grid-3, .grid-2, .browse-results .car-grid { grid-template-columns: 1fr; }
   .form-grid, .field-row, .doc-two, .doc-signatures { grid-template-columns: 1fr; }
