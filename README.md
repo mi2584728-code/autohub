@@ -39,7 +39,7 @@ Later starts reuse that file.
 | `node server.js --reset` | Delete the database and re-create the demo data |
 | `node scripts/backup.mjs` | Write a backup of the database into `data/backups` |
 | `node scripts/backup.mjs --restore latest` | Put the newest backup back |
-| `npm test` | Run the automated tests (15 of them, no extra tools needed) |
+| `npm test` | Run the automated tests (19 of them, no extra tools needed) |
 | `npm run docs` | Regenerate the ER diagrams, the schema notes and the Postman collection |
 | `docker compose up` | Run it in Docker, on port 3000, with the database on a volume |
 
