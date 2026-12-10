@@ -121,8 +121,8 @@ as entered.
 
 ## What round 2 added
 
-The catalogue is now the whole showroom: 686 models across 89 brands, from a
-Dacia Sandero to a Rolls-Royce Cullinan, and 2,999 physical cars spread over the
+The catalogue is now the whole showroom: 695 models across 92 brands, from a
+Dacia Sandero to a Bugatti Tourbillon, and 3,038 physical cars spread over the
 five branches. Every car carries full specifications (body, fuel, gearbox,
 seats, engine, power, origin) and six rendered studio views: front, side, rear,
 interior, engine and chassis. Staff can upload real photographs for a car and
