@@ -9,6 +9,24 @@
 
 const carPhotos = require('./car-photos');
 
+/**
+ * A version tag for the stylesheet.
+ *
+ * The stylesheet is served with `max-age=3600`, so a browser that had visited
+ * before a deploy kept the old rules for up to an hour: a change shipped and
+ * live still looked like it had never happened. The file's modification time
+ * changes on every deploy, so the address changes with it and the browser has
+ * to fetch the new sheet.
+ */
+const ASSET_VERSION = (() => {
+  try {
+    const stat = require('node:fs').statSync(require('node:path').join(__dirname, '..', 'public', 'styles.css'));
+    return Math.floor(stat.mtimeMs).toString(36);
+  } catch {
+    return '1';
+  }
+})();
+
 /* ---------------------------------------------------------------------------
  * Formatting
  * ------------------------------------------------------------------------- */
@@ -355,7 +373,7 @@ function layout(ctx, { title, body, active = '', meta = '' }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(title)} &middot; Auto Hub</title>
 ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
-<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -477,7 +495,7 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(title)} &middot; Auto Hub</title>
 ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })}
-<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -528,7 +546,7 @@ ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })
 function errorPage(app, status, title, message) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${h(title)} &middot; Auto Hub</title><link rel="stylesheet" href="/assets/styles.css"></head>
+<title>${h(title)} &middot; Auto Hub</title><link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}"></head>
 <body class="site"><main class="wrap page">
   <div class="error-box">
     <p class="error-code">${h(status)}</p>
