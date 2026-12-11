@@ -180,8 +180,8 @@ function flashBlock(flash) {
   return `<div class="flash flash-${type}" role="status">${h(flash.message)}</div>`;
 }
 
-function emptyState(title, text = '') {
-  return `<div class="empty"><p class="empty-title">${h(title)}</p>${text ? `<p class="muted">${h(text)}</p>` : ''}</div>`;
+function emptyState(title, text = '', action = '') {
+  return `<div class="empty"><p class="empty-title">${h(title)}</p>${text ? `<p class="muted">${h(text)}</p>` : ''}${action ? `<p class="empty-action">${action}</p>` : ''}</div>`;
 }
 
 function csrfField(ctx) {

@@ -448,6 +448,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .empty { padding: 26px; text-align: center; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: #fbfcfe; }
 .empty-title { font-weight: 650; margin-bottom: 4px; }
 .empty p { margin: 0; }
+.empty-action { margin-top: 12px; }
 
 /* ---------------------------------------------------------------- garage */
 .garage { display: grid; gap: 12px; }
@@ -586,7 +587,7 @@ textarea.input { resize: vertical; min-height: 76px; }
   .form-grid, .field-row, .doc-two, .doc-signatures { grid-template-columns: 1fr; }
   .page-head, .main-head { flex-direction: column; align-items: flex-start; }
   .topbar-inner { height: auto; padding: 10px 0; flex-wrap: wrap; gap: 10px; }
-  .menu-btn { display: inline-flex; margin-left: auto; background: rgba(255, 255, 255, 0.1); color: #fff; border: 0; padding: 7px 12px; border-radius: 8px; font: inherit; font-size: 13px; }
+  .menu-btn { display: inline-flex; margin-inline-start: auto; background: rgba(255, 255, 255, 0.1); color: #fff; border: 0; padding: 7px 12px; border-radius: 8px; font: inherit; font-size: 13px; }
   .nav { display: none; order: 3; width: 100%; flex-direction: column; margin: 0; }
   body.menu-open .nav { display: flex; }
   .nav a { padding: 10px 12px; }

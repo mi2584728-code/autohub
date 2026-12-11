@@ -114,6 +114,8 @@ const EXACT = {
     'المبيعات والمخزون والموظفون والصيانة لكل الفروع',
   'Top models': 'أفضل الموديلات',
   'cars in stock': 'سيارة في المخزون',
+  'Try a different brand, body type or branch, or clear the filters to see the whole showroom.':
+    'جرّب ماركة أو نوع جسم أو فرع مختلف، أو امسح الفلاتر لترى المعرض كله.',
   'held for a customer': 'محجوزة لعميل',
   'in the workshop': 'في الورشة',
   'Sold this month': 'مبيعات هذا الشهر',
@@ -843,6 +845,10 @@ const PATTERNS = [
   [/^EGP\s+([\d,]+)\s*\/\s*month$/, (m) => `${m[1]} ج.م في الشهر`],
   [/^(\d+)\s+cars match your filters\.$/, (m) => `${m[1]} سيارة تطابق البحث.`],
   [/^([\d,]+)\s+cars in stock$/, (m) => `${m[1]} سيارة في المخزون`],
+  // "0 cars in stock." on the browse page when nothing matches: the line has
+  // no page part, so it ends in a full stop and missed the rule above.
+  [/^([\d,]+)\s+cars in stock\.$/, (m) => `${m[1]} سيارة في المخزون.`],
+  [/^1 car in stock\.$/, () => 'سيارة واحدة في المخزون.'],
   [/^Page (\d+) of (\d+) · ([\d,]+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
   [/^(\d+) cars$/, (m) => `${m[1]} سيارة`],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
