@@ -849,6 +849,9 @@ const PATTERNS = [
   // no page part, so it ends in a full stop and missed the rule above.
   [/^([\d,]+)\s+cars in stock\.$/, (m) => `${m[1]} سيارة في المخزون.`],
   [/^1 car in stock\.$/, () => 'سيارة واحدة في المخزون.'],
+  // "0 results" under a list that has none.
+  [/^([\d,]+)\s+results$/, (m) => `${m[1]} نتيجة`],
+  [/^1 result$/, () => 'نتيجة واحدة'],
   [/^Page (\d+) of (\d+) · ([\d,]+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
   [/^(\d+) cars$/, (m) => `${m[1]} سيارة`],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
