@@ -674,6 +674,21 @@ function carDetail(ctx) {
   // person who bought it: someone still comparing cars wants to know where the
   // workshop is and how booking works. The booking form and the history link
   // are the parts that need the owner (or staff).
+  // What a visitor who does not own this car gets from the workshop: what it
+  // handles, when it is open, and the branch number as a tap-to-call link. The
+  // online booking form stays with the owner, because a slot is booked against
+  // a sale that exists.
+  const workshopPanel = `
+      <p class="form-title">What the workshop handles</p>
+      <ul class="checklist">
+        <li>${icon('check')} Periodic maintenance and oil changes</li>
+        <li>${icon('check')} Brakes, tyres and suspension</li>
+        <li>${icon('check')} Air conditioning and electrical faults</li>
+        <li>${icon('check')} A check-over before you buy a used car</li>
+      </ul>
+      <p class="muted small">Open Saturday to Thursday, 8:00 to 17:00. Closed Friday.</p>
+      <a class="btn btn-primary btn-block" href="tel:${String(car.BranchPhone).replace(/[^0-9+]/g, '')}">Call the workshop</a>`;
+
   let serviceBody = '';
   if (owns) {
     serviceBody = `
@@ -693,13 +708,13 @@ function carDetail(ctx) {
   } else if (isStaff) {
     serviceBody = `<a class="btn btn-ghost btn-block" href="/cars/${car.CarID}/history">Service history</a>`;
   } else if (user) {
-    serviceBody = `
+    serviceBody = `${workshopPanel}
       <div class="action-note">Service booking is for a car you bought from Auto Hub. Your own cars and their service records are in your account.</div>
       <a class="btn btn-ghost btn-block" href="/account">Open my account</a>`;
   } else {
-    serviceBody = `
+    serviceBody = `${workshopPanel}
       <div class="action-note">Service booking is for a car you bought from Auto Hub. Log in to book a service for your car.</div>
-      <a class="btn btn-primary btn-block" href="/login?next=${encodeURIComponent('/account')}">Log in</a>
+      <a class="btn btn-ghost btn-block" href="/login?next=${encodeURIComponent('/account')}">Log in</a>
       <a class="btn btn-ghost btn-block" href="/register">Create an account</a>`;
   }
 

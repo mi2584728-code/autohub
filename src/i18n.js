@@ -1666,6 +1666,14 @@ Object.assign(EXACT, {
     'حجز الصيانة بيكون لعربية اشتريتها من أوتو هاب. سجّل الدخول لحجز صيانة لعربيتك.',
   'What needs doing?': 'محتاجة إيه؟',
   'Book appointment': 'احجز الموعد',
+  // the workshop card a visitor sees before they own a car
+  'What the workshop handles': 'الورشة بتعمل إيه',
+  'Periodic maintenance and oil changes': 'صيانة دورية وتغيير زيت',
+  'Brakes, tyres and suspension': 'فرامل وكاوتش وتعليق',
+  'Air conditioning and electrical faults': 'تكييف وأعطال كهرباء',
+  'A check-over before you buy a used car': 'فحص قبل ما تشتري عربية مستعملة',
+  'Open Saturday to Thursday, 8:00 to 17:00. Closed Friday.': 'مفتوحة من السبت للخميس، من 8 الصبح لـ 5 العصر. الجمعة إجازة.',
+  'Call the workshop': 'اتصل بالورشة',
 });
 
 /* ---- Arabic for the home page numbers and the cars below a car ---- */
