@@ -156,3 +156,58 @@ if ('serviceWorker' in navigator) {
     }
   }
 })();
+
+/* Catalogue filters on a phone: the panel starts closed so the first car is on
+   screen without scrolling, and its title opens and closes it. Wider screens
+   are untouched. If the visitor arrived with a filter already applied the
+   panel starts open, so they can see why the list is short. */
+(function () {
+  var filters = document.querySelector('.filters');
+  if (!filters) return;
+  var title = filters.querySelector('.filters-title');
+  if (!title) return;
+  var narrow = window.matchMedia('(max-width: 720px)');
+
+  var filtered = false;
+  Array.prototype.forEach.call(filters.querySelectorAll('input, select'), function (el) {
+    if (el.type === 'checkbox' || el.type === 'radio') {
+      if (el.checked) filtered = true;
+    } else if (el.value && el.value !== '') {
+      filtered = true;
+    }
+  });
+
+  function setOpen(open) {
+    filters.classList.toggle('open', open);
+    title.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function sync() {
+    if (narrow.matches) {
+      title.setAttribute('role', 'button');
+      title.setAttribute('tabindex', '0');
+      setOpen(filtered);
+    } else {
+      title.removeAttribute('role');
+      title.removeAttribute('tabindex');
+      title.removeAttribute('aria-expanded');
+      filters.classList.remove('open');
+    }
+  }
+
+  title.addEventListener('click', function () {
+    if (!narrow.matches) return;
+    setOpen(!filters.classList.contains('open'));
+  });
+
+  title.addEventListener('keydown', function (e) {
+    if (!narrow.matches) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    setOpen(!filters.classList.contains('open'));
+  });
+
+  sync();
+  if (narrow.addEventListener) narrow.addEventListener('change', sync);
+  else if (narrow.addListener) narrow.addListener(sync);
+})();
