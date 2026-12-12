@@ -1267,3 +1267,23 @@ html, body { overflow-x: clip; }
 @media (max-width: 720px) {
   .similar .car-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------------------
+   Catalogue filters on a phone.
+   The panel is eight fields tall, so on a narrow screen it pushed the first
+   car below the fold. On phones the panel now starts closed and its own title
+   is the button that opens it. Wider screens keep the panel exactly as it was.
+   --------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  .filters .filters-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 0; cursor: pointer; user-select: none;
+  }
+  .filters .filters-title::after {
+    content: "\25BE"; font-size: 12px; color: var(--muted);
+    transition: transform .18s ease;
+  }
+  .filters.open .filters-title { margin-bottom: 14px; }
+  .filters.open .filters-title::after { transform: rotate(180deg); }
+  .filters:not(.open) > *:not(.filters-title) { display: none; }
+}
