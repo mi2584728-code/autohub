@@ -134,3 +134,409 @@ money or publish anything without the owner's yes.
 [ ] 88. A landscape layout for the dashboard tables
 [!] 89. Test the install on a real handset, not only in a resized window
 [ ] 90. A check that the manifest icons exist at every declared size
+
+## Cars, stock and pricing
+
+[ ] 91. A price history line on the car page when the price changed
+[ ] 92. A badge for cars that sat in stock longer than sixty days
+[ ] 93. A stock ageing table with buckets of thirty, sixty and ninety days
+[ ] 94. A VIN field with a format check
+[ ] 95. A duplicate VIN warning before a car is saved
+[ ] 96. A mileage field that refuses letters
+[ ] 97. A 'sold' car that stays visible to staff but hides from customers
+[ ] 98. A reserved state with the customer's name on it
+[ ] 99. A hold timer that releases a car automatically
+[ ] 100. A compare tray that holds three cars
+[ ] 101. A 'similar cars' strip at the foot of a car page
+[ ] 102. A gallery that opens the photos full screen with a swipe
+[ ] 103. A 360 view built from a sequence of photos when they exist
+[ ] 104. A printable spec sheet for one car
+[ ] 105. A share button that copies a clean link with no filter state
+[ ] 106. A count of matching cars next to the filters button
+[ ] 107. An empty state that offers to clear the filters in one tap
+[ ] 108. Sticky filters on wide screens
+[ ] 109. A grid and list switch that survives a reload
+[ ] 110. A sort by newest arrival for a returning visitor
+[ ] 111. A bulk edit for price and branch
+[ ] 112. A bulk upload of cars from a CSV, with a preview before it commits
+[ ] 113. A download of the current stock as CSV
+[ ] 114. A 'featured' flag that a manager can set
+[ ] 115. An ordering for the featured cars
+[ ] 116. A colour swatch on the car card
+[ ] 117. A filter by colour
+[ ] 118. A filter by body type
+[ ] 119. A filter by year range
+[ ] 120. A filter by mileage range
+[ ] 121. A saved search that can be named
+[ ] 122. A saved search that can be shared as a link
+[ ] 123. A note when a filter combination returns nothing, with the nearest match
+[ ] 124. A photo order that can be dragged
+[ ] 125. A cover photo choice
+[ ] 126. A photo size check with a clear message
+[ ] 127. A lazy load for the grid so a slow connection still works
+[ ] 128. A placeholder image for a car with no photo
+[ ] 129. A note on the card when the car has a service history
+[ ] 130. A note on the card when the car came from another branch
+
+
+## Test drives and sales
+
+[ ] 131. A test-drive booking that shows the branch's open hours
+[ ] 132. A reminder the day before a booked test drive
+[ ] 133. A cancel and reschedule path for the customer
+[ ] 134. A no-show flag on a booking
+[ ] 135. A calendar view of the day's test drives
+[ ] 136. A conflict check so two bookings cannot share a car at once
+[ ] 137. A test-drive note that the salesperson can add afterwards
+[ ] 138. A conversion count from test drive to sale
+[ ] 139. A deposit step that records the amount and the balance
+[ ] 140. A receipt for a part payment
+[ ] 141. An instalment plan with the schedule written out
+[ ] 142. An instalment calculator that shows the total paid over the term
+[ ] 143. A printable invoice with the branch stamp area
+[ ] 144. A printable contract page
+[ ] 145. A queue so two staff cannot sell the same car at once
+[ ] 146. A sale that cannot complete without the car being available
+[ ] 147. A refund path with a reason
+[ ] 148. A trade-in section on the sale
+[ ] 149. A commission line per sale, hidden from most roles
+[ ] 150. A customer record that lists their cars and services
+[ ] 151. A search by customer phone
+[ ] 152. A duplicate customer check on phone number
+[ ] 153. A sale timeline that shows every step and who did it
+[ ] 154. A printed receipt for the customer
+[ ] 155. A 'sale voided' state instead of a delete
+[ ] 156. A reason field on every void
+[ ] 157. A count of voids per staff member, for the audit
+[ ] 158. A daily takings figure
+[ ] 159. A monthly takings figure per branch
+[ ] 160. A breakdown by car type
+[ ] 161. An export of sales as CSV
+[ ] 162. An export of sales as PDF
+[ ] 163. A sales funnel count (enquiries, drives, sales)
+[ ] 164. A note when a sale is below the asking price, with the difference
+[ ] 165. A manager approval step for a discount over a set amount
+
+
+## Staff, branches and permissions
+
+[ ] 166. A branch switcher that keeps the choice between pages
+[ ] 167. A per-branch stock count on the dashboard
+[ ] 168. A per-branch revenue split
+[ ] 169. A role matrix page that lists what each role may do
+[ ] 170. A check on the server, not only in the page, for every permission
+[ ] 171. An audit line on every edit: who, when, what changed
+[ ] 172. A staff activity feed for the last day
+[ ] 173. A soft delete for a car with a restore
+[ ] 174. A guard so a staff account cannot delete a sale
+[ ] 175. A password change screen inside the app
+[ ] 176. A password strength check with a clear message
+[ ] 177. A session list that shows where the account is signed in
+[ ] 178. A sign out of every session button
+[ ] 179. A lockout after five wrong passwords, with a wait
+[ ] 180. A staff profile page with their branch and role
+[ ] 181. A deactivate instead of a delete for a staff account
+[ ] 182. A note on what happens to a deactivated account's sales
+[ ] 183. A shift note field per day
+[ ] 184. A handover list between shifts
+[ ] 185. A 'who is on duty' line on the dashboard
+[ ] 186. A demo account that cannot change data
+[ ] 187. A read-only manager view for reports
+[ ] 188. A permission for exports, separate from viewing
+[ ] 189. A log of every export, with who took it
+[ ] 190. A branch that can be closed without deleting its data
+[ ] 191. A move of a car between branches, with a record
+[ ] 192. A transfer list showing cars in transit
+[ ] 193. A stock count sheet that staff can print and tick
+[ ] 194. A stock count that compares to the system and lists the differences
+[ ] 195. A note on the dashboard when the count is overdue
+[ ] 196. A training note for each role, one page each
+[ ] 197. A test account per role, seeded with data
+[ ] 198. A check that every page hides what the role cannot use
+[ ] 199. A check that a hidden button is also refused by the server
+[ ] 200. A note in the README explaining the role model
+
+
+## Maintenance and service
+
+[ ] 201. A service history timeline on the car page
+[ ] 202. A service reminder by date or mileage
+[ ] 203. A job card that can be printed
+[ ] 204. A parts list on a job
+[ ] 205. A labour time field with a rate
+[ ] 206. A total that adds parts and labour
+[ ] 207. A service status flow (booked, in the bay, waiting for parts, done)
+[ ] 208. A bay assignment for each job
+[ ] 209. A check that a bay is free before it is assigned
+[ ] 210. A note when a car is in service and cannot be sold
+[ ] 211. A customer approval step for extra work
+[ ] 212. A photo of the fault attached to the job
+[ ] 213. A note of the technician on each job
+[ ] 214. A count of jobs per technician
+[ ] 215. A waiting time figure per job
+[ ] 216. A service revenue figure
+[ ] 217. A warranty flag on a job
+[ ] 218. A warranty that hides the price on the invoice
+[ ] 219. A maintenance schedule per model
+[ ] 220. A reminder list for the next month
+[ ] 221. A printable service book for one car
+[ ] 222. A search by plate number
+[ ] 223. A plate format check per country
+[ ] 224. A history of owners for a car
+[ ] 225. A note when a car returns to stock after a service
+[ ] 226. A job that can be reopened with a reason
+[ ] 227. A check that a job cannot close without a note
+[ ] 228. A parts stock count
+[ ] 229. A low parts warning
+[ ] 230. A supplier list with a phone number
+
+
+## Reports and numbers
+
+[ ] 231. A revenue chart by month
+[ ] 232. A chart by branch
+[ ] 233. A chart by car type
+[ ] 234. A top-ten slow movers list
+[ ] 235. A top-ten fastest sellers list
+[ ] 236. A comparison of two months side by side
+[ ] 237. A year-to-date figure
+[ ] 238. A profit figure per car when the cost is recorded
+[ ] 239. A margin percentage per car
+[ ] 240. An average days in stock
+[ ] 241. An average sale price
+[ ] 242. A count of test drives per sale
+[ ] 243. A report of cars with no photo
+[ ] 244. A report of cars with no price
+[ ] 245. A report of customers with no phone number
+[ ] 246. A data health page that lists every gap in one place
+[ ] 247. An export of any report to CSV
+[ ] 248. An export of any report to PDF, matching the existing style
+[ ] 249. A print stylesheet for every report
+[ ] 250. A date range picker that remembers the last choice
+[ ] 251. A report that loads fast even with many rows
+[ ] 252. A note under each number saying how it is calculated
+[ ] 253. A check that the numbers match the rows they came from
+[ ] 254. A chart that can be read without colour alone
+[ ] 255. A table view of every chart, for printing
+[ ] 256. A report of staff activity per day
+[ ] 257. A report of exports, for the audit
+[ ] 258. A report of failed logins
+[ ] 259. A note on the dashboard when a report is out of date
+[ ] 260. A refresh button that says when it last ran
+[ ] 261. A cached report with a timestamp
+[ ] 262. A scheduled report that writes a file, if the host allows it
+[ ] 263. A chart that works on a phone
+[ ] 264. A single number summary at the top of the reports page
+[ ] 265. A comparison against the same month last year
+[ ] 266. A note about what the demo data does not include
+[ ] 267. A filter by branch on every report
+[ ] 268. A filter by staff member on the sales report
+[ ] 269. A figure for the average discount given
+[ ] 270. A figure for the average time from enquiry to sale
+
+## The interface and the theme
+
+[ ] 271. A dark and light switch that remembers the choice on the server
+[ ] 272. A tap target audit on every button under 40 pixels
+[ ] 273. A focus ring that is visible on the dark theme
+[ ] 274. Keyboard navigation through the car grid
+[ ] 275. A skip link to the main content
+[ ] 276. A loading skeleton for the car grid instead of a spinner
+[ ] 277. A toast that names what was saved, with an undo where it is safe
+[ ] 278. A confirmation dialog written in the app's own style
+[ ] 279. Right-to-left fixes in the tables and the invoice
+[ ] 280. A font that renders Arabic numerals consistently across systems
+[ ] 281. An error page that matches the site
+[ ] 282. A 404 page that matches the site
+[ ] 283. A 500 page that says what to do next
+[ ] 284. A consistent spacing scale across every page
+[ ] 285. A single colour palette documented in the CSS
+[ ] 286. A consistent card shape on every list
+[ ] 287. A sticky table header on long lists
+[ ] 288. A table that becomes cards on a phone
+[ ] 289. A column chooser for the tables
+[ ] 290. A row density switch (comfortable, compact)
+[ ] 291. A 'no results' state with a clear next step
+[ ] 292. A breadcrumb on every page
+[ ] 293. A page title that says where the user is
+[ ] 294. A back button that returns to the filtered list
+[ ] 295. A keep-filter when coming back from a car page
+[ ] 296. A search box that searches plates, models and customers
+[ ] 297. A search that shows what it matched
+[ ] 298. A keyboard shortcut to jump to search
+[ ] 299. A print button on every page that makes sense
+[ ] 300. A print stylesheet that hides the navigation
+[ ] 301. A chart style shared by every chart
+[ ] 302. An empty dashboard state for a fresh branch
+[ ] 303. A first-run tour that points at the main pages
+[ ] 304. A help panel that explains the current page
+[ ] 305. A shortcut list page
+[ ] 306. A note on the page saying when the data was last refreshed
+[ ] 307. A status bar that shows the branch and the role
+[ ] 308. A visible sign that the app is a demo, not a real showroom
+[ ] 309. A check that no screen is empty with the demo data
+[ ] 310. A screenshot of every page kept in the repository
+
+
+## The API and the code
+
+[ ] 311. A test suite that covers the ten documented endpoints
+[ ] 312. A test for the permission rules on every endpoint
+[ ] 313. A test that the API and the pages agree on the car status rules
+[ ] 314. A rate limit note in the API docs
+[ ] 315. A version field in the API response
+[ ] 316. A pagination note and a default page size
+[ ] 317. A consistent error shape across every endpoint
+[ ] 318. An error code list in the docs
+[ ] 319. A single source of truth for the status list, used by pages and API
+[ ] 320. A migration file for every schema change
+[ ] 321. A seed script that can be run twice without duplicating rows
+[ ] 322. An index review on the queries the reports page runs
+[ ] 323. A cache header on the static files
+[ ] 324. A health endpoint that also reports the database state
+[ ] 325. A slow query log in development
+[ ] 326. A request id on every response, for support
+[ ] 327. A structured log line per request
+[ ] 328. A note about the CSRF exemption on the API and why it is safe
+[ ] 329. A token expiry that is short enough to matter
+[ ] 330. A refresh path for the API token
+[ ] 331. A check that no secret is in the repository
+[ ] 332. A .env.example with every variable named
+[ ] 333. A single config module that reads the environment once
+[ ] 334. A guard against a missing environment variable, with a clear message
+[ ] 335. A check that the app runs on SQLite and Postgres with the same code
+[ ] 336. A note in the README about the two schema files
+[ ] 337. A schema diagram that matches the SQL exactly
+[ ] 338. A route list generated from the code, not written by hand
+[ ] 339. A comment at the top of each file saying what it owns
+[ ] 340. A lint pass with no unused variables
+[ ] 341. A dependency list with a reason for each package
+[ ] 342. A check for outdated packages, without upgrading blindly
+[ ] 343. A single date format used everywhere
+[ ] 344. A single currency format used everywhere
+[ ] 345. A check that a number is never shown with the wrong currency
+[ ] 346. A guard against a form being submitted twice
+[ ] 347. A guard against an upload larger than the limit
+[ ] 348. A guard against a file that is not an image
+[ ] 349. A check that every route needs a login unless it is public on purpose
+[ ] 350. A list of the public routes in the README
+[ ] 351. A note about how the demo data is reset
+[ ] 352. A reset that runs on a schedule, if the host allows it
+[ ] 353. A backup script with a restore that has been tested
+[ ] 354. A note about where the backups live and for how long
+[ ] 355. A single place for the Arabic strings, ready for translation
+
+
+## Documents and the repository
+
+[ ] 356. A README section that maps each screen to the requirement it answers
+[ ] 357. A screenshot in the README taken from the live demo
+[ ] 358. A short changelog per round
+[ ] 359. The walkthrough video linked from the README
+[ ] 360. An English and an Arabic run guide kept in step
+[ ] 361. A CONTRIBUTING note naming the team roles
+[ ] 362. A licence line
+[ ] 363. A note on the browser versions tested
+[ ] 364. A note on the database versions tested
+[ ] 365. A page that lists every API endpoint with an example
+[ ] 366. A Postman collection that matches the current endpoints
+[ ] 367. A note on how to import the Postman collection
+[ ] 368. A page that explains the ER diagram in words
+[ ] 369. A page that explains the status rules with a diagram
+[ ] 370. A page that explains the roles with a table
+[ ] 371. A page that explains the demo accounts
+[ ] 372. A one-page 'what to click in five minutes' sheet
+[ ] 373. A troubleshooting section for the common failures
+[ ] 374. A note about the free host's cold start
+[ ] 375. A note about the photo sources and credits, which already exists
+[ ] 376. A note on what was cut and why
+[ ] 377. A note on what the team would do with another month
+[!] 378. The team's names and the course wording, which need his approval
+[!] 379. A public description of the project in his voice
+[!] 380. A decision on whether the repository stays public
+
+
+## Phone, PWA and offline
+
+[ ] 381. An install prompt that appears once and can be dismissed for good
+[ ] 382. An offline page that explains what still works
+[ ] 383. A cache-first strategy for the shell and network-first for the data
+[ ] 384. A safe-area inset under the bottom bar
+[ ] 385. A landscape layout for the dashboard tables
+[ ] 386. A check that the manifest icons exist at every declared size
+[ ] 387. A splash screen that matches the theme colour
+[ ] 388. A check that the app opens offline after one visit
+[ ] 389. A note on what the offline copy cannot do
+[ ] 390. A mobile bottom bar with the four main pages
+[ ] 391. A mobile filter sheet instead of a column
+[ ] 392. A mobile car card that fits three to a screen
+[ ] 393. A mobile invoice that prints the same as the desktop one
+[ ] 394. A check that no table scrolls sideways on a phone
+[ ] 395. A check that every form can be filled with one thumb
+[ ] 396. A check that the date picker works on a phone
+[ ] 397. A check that the photo upload works from a phone camera
+[ ] 398. A photo that is resized before upload on a slow connection
+[ ] 399. A retry when an upload fails
+[ ] 400. A progress bar for a slow upload
+
+
+## The demo experience
+
+[!] 401. The keep-alive workflow is committed but GitHub Actions has never run it; he has to enable it or accept the cold start
+[ ] 402. A demo banner that says the data is sample data
+[ ] 403. A reset button that says how long the reset takes
+[ ] 404. A 'cold start' note that appears only while the server is waking
+[ ] 405. Sample photos that load fast on a phone connection
+[ ] 406. A seeded dataset that covers every status
+[ ] 407. A guest login that lands on a read-only dashboard
+[ ] 408. A demo script for a five-minute presentation
+[ ] 409. A short screen recording of that script
+[ ] 410. A page that lists what the demo can and cannot do
+[ ] 411. A check that every demo account can still log in
+[ ] 412. A note when the demo database was last reset
+[ ] 413. A faster first paint while the server wakes
+[ ] 414. A friendly page instead of a host error page
+[ ] 415. A check of the first load on a phone connection
+[ ] 416. A measurement of the cold start, so the note is honest
+[ ] 417. A fallback page hosted elsewhere that explains the wait
+[ ] 418. A QR code for the demo link
+[ ] 419. A print sheet with the demo accounts
+[ ] 420. A short list of what to say on each screen
+
+
+## Ideas that need him, a device or a decision
+
+[!] 421. A real phone test of the grid, the filter sheet and the upload
+[!] 422. A real phone test of the install prompt
+[!] 423. A check on a laptop with no dedicated graphics card
+[!] 424. A check of the printed invoice on a real printer
+[!] 425. A decision on whether the free host stays or a paid one is used
+[!] 426. A decision on whether real customer data may ever go in the demo
+[!] 427. A decision on whether the keep-alive is allowed to run
+[!] 428. A decision on whether to collect payment, which needs a provider
+[!] 429. A decision on the licence
+[!] 430. A decision on whether the docs stay in the repository or move to a site
+[!] 431. The course name, the year and the supervisor's name
+[!] 432. His approval of the copy on the public pages
+[!] 433. A photograph of the project being presented, if one exists
+[!] 434. A word on whether the team wants their names shown
+[!] 435. A word on which branch data may be shown in screenshots
+[!] 436. A decision on whether the walkthrough video is public
+[!] 437. A decision on whether the API stays open to the demo
+[!] 438. A decision on whether to keep the Arabic interface first
+[!] 439. A decision on whether to publish the reports page
+[!] 440. A decision on whether to seed more cars for a richer demo
+
+
+## Long shots
+
+[ ] 441. A second showroom theme for a partner brand
+[ ] 442. A customer-facing app that reads the same API
+[ ] 443. A WhatsApp message that confirms a test drive
+[ ] 444. A printed job card with a barcode
+[ ] 445. A barcode scanner page for the parts store
+[ ] 446. A dashboard on a wall screen that refreshes itself
+[ ] 447. A comparison of two branches on one chart
+[ ] 448. A forecast of next month's sales from the last year
+[ ] 449. A page that shows the schema as an interactive diagram
+[ ] 450. A small CLI that seeds a demo database from a JSON file
