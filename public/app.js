@@ -184,6 +184,7 @@ if ('serviceWorker' in navigator) {
 
   function sync() {
     if (narrow.matches) {
+      filters.classList.add('js');
       title.setAttribute('role', 'button');
       title.setAttribute('tabindex', '0');
       setOpen(filtered);
