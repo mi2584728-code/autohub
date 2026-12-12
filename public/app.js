@@ -170,6 +170,8 @@ if ('serviceWorker' in navigator) {
 
   var filtered = false;
   Array.prototype.forEach.call(filters.querySelectorAll('input, select'), function (el) {
+    /* sort and status always carry a value, so they never mean "filtered" */
+    if (el.name === 'sort' || el.name === 'status') return;
     if (el.type === 'checkbox' || el.type === 'radio') {
       if (el.checked) filtered = true;
     } else if (el.value && el.value !== '') {
