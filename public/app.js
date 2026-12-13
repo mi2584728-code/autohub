@@ -216,9 +216,9 @@ if ('serviceWorker' in navigator) {
 })();
 
 /* ==========================================================================
-   Small additions to the browser side. Everything here is optional: the site
-   still works with JavaScript off, and every block checks that the element it
-   needs is on the page before it touches it.
+   Small additions to the browser side. Every block checks that what it needs
+   is on the page first, so a page without a catalogue or a gallery is left
+   exactly as it was.
    ========================================================================== */
 (function () {
   'use strict';
@@ -227,31 +227,25 @@ if ('serviceWorker' in navigator) {
     filters: 'آخر بحث ليك', apply: 'طبّقه', clear: 'امسح الفلاتر', share: 'انسخ لينك نضيف',
     copied: 'اتنسخ', count: 'عربية مطابقة', list: 'قائمة', grid: 'شبكة',
     compare: 'قارن', tray: 'المقارنة', remove: 'شيل', print: 'اطبع الورقة',
-    newest: 'الافتراضي ليك: الأحدث', empty: 'مفيش عربيات بالفلاتر دي.'
+    newest: 'الأحدث أولاً', empty: 'مفيش عربيات بالفلاتر دي.'
   } : {
     filters: 'Your last search', apply: 'Apply', clear: 'Clear filters', share: 'Copy a clean link',
     copied: 'Copied', count: 'cars match', list: 'List', grid: 'Grid',
-    compare: 'Compare', tray: 'Compare', remove: 'Remove', print: 'Print sheet',
-    newest: 'Your default: newest first', empty: 'No cars match these filters.'
+    compare: 'Compare', tray: 'Compare', remove: 'Clear', print: 'Print sheet',
+    newest: 'Newest first', empty: 'No cars match these filters.'
   };
 
-  /* one stylesheet for everything this block adds */
   var css = document.createElement('style');
   css.id = 'ah-extras-css';
   css.textContent =
     '.ah-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfd8e3;background:#fff;color:#12202e;' +
     'border-radius:999px;padding:5px 12px;font:13px system-ui,sans-serif;cursor:pointer;margin:4px 6px 4px 0}' +
-    '.ah-chip:hover{background:#f2f6fb}' +
     '.ah-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}' +
-    '.ah-sticky{position:sticky;top:8px;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);' +
-    'border-radius:12px;padding:6px 8px;box-shadow:0 2px 10px rgba(10,20,35,.08)}' +
-    '@media (min-width:900px){.ah-sticky{position:sticky;top:10px}}' +
-    'body.ah-list .car-grid{display:block!important}' +
-    'body.ah-list .car-card{display:grid;grid-template-columns:180px 1fr;gap:12px;margin-bottom:10px}' +
-    'body.ah-list .car-card-media img{height:110px;object-fit:cover}' +
-    '.ah-compare-box{display:flex;gap:4px;align-items:center;font:12px system-ui;color:#33475b}' +
+    'body.ah-list .car-card{display:grid;grid-template-columns:200px 1fr;gap:14px;margin-bottom:12px;align-items:start}' +
+    'body.ah-list .car-card-media img{height:120px;object-fit:cover}' +
+    '.ah-compare-box{display:flex;gap:6px;align-items:center;font:12px system-ui;color:#33475b;margin-top:6px}' +
     '#ah-tray{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0f1b28;color:#eaf2fb;' +
-    'padding:10px 14px;display:none;box-shadow:0 -4px 18px rgba(0,0,0,.25)}' +
+    'padding:10px 14px;display:none;box-shadow:0 -4px 18px rgba(0,0,0,.25);max-height:45vh;overflow:auto}' +
     '#ah-tray.on{display:block}' +
     '#ah-tray a{color:#8fd3ff}' +
     '#ah-tray .ah-chip{background:#1b2c3d;color:#eaf2fb;border-color:#2c4157}' +
@@ -275,69 +269,70 @@ if ('serviceWorker' in navigator) {
     if (id) b.id = id;
     return b;
   }
-  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function ls(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      localStorage.setItem(k, v);
+    } catch (e) { return null; }
+  }
+  var main = document.querySelector('main.page') || document.querySelector('main') || document.body;
+  var cards = main.querySelectorAll('.car-card');
+  var firstCard = cards[0] || null;
 
   /* ---------------------------------------------------------------------
-     2 / 5 - the last filter set, and a default sort for a returning visitor
+     2 / 5 - the last filter set, and newest-first for a returning visitor
      --------------------------------------------------------------------- */
-  var form = document.querySelector('form[action="/cars"], form[action^="/cars"]');
-  if (!form) {
-    var cand = document.querySelectorAll('form');
-    for (var fi = 0; fi < cand.length; fi++) {
-      if (cand[fi].querySelector('[name="brand"]') || cand[fi].querySelector('[name="q"]')) { form = cand[fi]; break; }
-    }
-  }
-  if (form && form.querySelector('[name="q"]')) {
-    var names = ['q', 'brand', 'branch', 'fuel', 'gearbox', 'status', 'sort'];
-    var hasQuery = location.search.replace('?', '').length > 0;
+  var filterRoot = document.querySelector('.filters');
+  var qInput = document.querySelector('[name="q"]');
+  if (!filterRoot && qInput) filterRoot = qInput.closest('div, section') || qInput.parentNode.parentNode;
+  if (filterRoot && qInput) {
+    var FIELDS = ['q', 'brand', 'branch', 'fuel', 'gearbox', 'status', 'sort'];
     var saved = null;
-    try { saved = JSON.parse(store('ah-filters') || 'null'); } catch (e) { saved = null; }
+    try { saved = JSON.parse(ls('ah-filters') || 'null'); } catch (e) { saved = null; }
+    var hasQuery = location.search.length > 1;
 
-    form.addEventListener('submit', function () {
+    function currentValues() {
       var o = {};
-      names.forEach(function (n) {
-        var el = form.querySelector('[name="' + n + '"]');
+      FIELDS.forEach(function (n) {
+        var el = document.querySelector('[name="' + n + '"]');
         if (el) o[n] = el.value;
       });
-      store('ah-filters', JSON.stringify(o));
-      store('ah-seen', '1');
-    });
+      return o;
+    }
+    function urlFor(o) {
+      var parts = [];
+      FIELDS.forEach(function (n) {
+        if (o[n] !== undefined && o[n] !== '' && o[n] !== null) parts.push(encodeURIComponent(n) + '=' + encodeURIComponent(o[n]));
+      });
+      return '/cars' + (parts.length ? '?' + parts.join('&') : '');
+    }
+    filterRoot.addEventListener('change', function () { ls('ah-filters', JSON.stringify(currentValues())); });
+    filterRoot.addEventListener('input', function () { ls('ah-filters', JSON.stringify(currentValues())); });
 
+    var row = document.createElement('div');
+    row.className = 'ah-row';
+    row.id = 'ah-filter-row';
     if (saved && !hasQuery) {
-      names.forEach(function (n) {
-        var el = form.querySelector('[name="' + n + '"]');
-        if (el && saved[n] !== undefined && saved[n] !== '') el.value = saved[n];
-      });
-      var row = document.createElement('div');
-      row.className = 'ah-row';
       var apply = chip(T.filters + ' · ' + T.apply, 'ah-apply-filters');
-      apply.addEventListener('click', function () {
-        if (form.requestSubmit) form.requestSubmit(); else form.submit();
-      });
+      apply.addEventListener('click', function () { location.href = urlFor(saved); });
       row.appendChild(apply);
-      form.parentNode.insertBefore(row, form);
     }
-
-    /* 5: a returning visitor gets newest first, once per session */
-    var seen = store('ah-seen');
-    if (seen && !hasQuery && !sessionStorage.getItem('ah-newest')) {
-      var sortEl = form.querySelector('[name="sort"]');
-      if (sortEl) {
-        sessionStorage.setItem('ah-newest', '1');
-        sortEl.value = sortEl.querySelector('option[value="newest"]') ? 'newest' : sortEl.value;
-        if (sortEl.value === 'newest') {
-          if (form.requestSubmit) form.requestSubmit(); else form.submit();
-        }
-      }
-    }
+    var newest = chip(T.newest, 'ah-newest');
+    newest.addEventListener('click', function () { location.href = '/cars?sort=newest'; });
+    row.appendChild(newest);
+    var anchorNode = firstCard ? firstCard : (filterRoot.nextSibling || null);
+    if (firstCard && firstCard.parentNode) firstCard.parentNode.insertBefore(row, firstCard);
+    else if (main) main.insertBefore(row, main.firstChild);
   }
 
   /* ---------------------------------------------------------------------
-     10 - a clean link, with no filter state in it
+     10 / 13 / 15 - a clean link, the match count, and a grid or list switch
      --------------------------------------------------------------------- */
-  if (/^\/cars/.test(location.pathname)) {
-    var shareRow = document.createElement('div');
-    shareRow.className = 'ah-row';
+  if (firstCard && firstCard.parentNode) {
+    var bar = document.createElement('div');
+    bar.className = 'ah-row';
+    bar.id = 'ah-bar';
+
     var share = chip(T.share, 'ah-share');
     share.addEventListener('click', function () {
       var clean = location.origin + location.pathname;
@@ -345,70 +340,47 @@ if ('serviceWorker' in navigator) {
       share.textContent = T.copied + ' · ' + clean.replace(location.origin, '');
       setTimeout(function () { share.textContent = T.share; }, 2600);
     });
-    shareRow.appendChild(share);
-    var grid0 = document.querySelector('.car-grid');
-    if (grid0 && grid0.parentNode) grid0.parentNode.insertBefore(shareRow, grid0);
-  }
 
-  /* ---------------------------------------------------------------------
-     13 - how many cars match, next to the filters
-     --------------------------------------------------------------------- */
-  var grid = document.querySelector('.car-grid');
-  if (grid) {
-    var countChip = document.createElement('span');
-    countChip.className = 'ah-chip';
-    countChip.id = 'ah-count';
-    countChip.style.cursor = 'default';
-    function paintCount() {
-      var n = grid.querySelectorAll('.car-card').length;
-      countChip.textContent = n + ' ' + T.count;
-    }
-    paintCount();
-    var anchor = document.querySelector('.ah-row') || grid;
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(countChip, anchor);
-    if (window.MutationObserver) {
-      new MutationObserver(paintCount).observe(grid, { childList: true });
-    }
+    var count = document.createElement('span');
+    count.className = 'ah-chip'; count.id = 'ah-count'; count.style.cursor = 'default';
 
-    /* -------------------------------------------------------------------
-       12 - an empty state that clears the filters in one tap
-       ------------------------------------------------------------------- */
-    if (grid.querySelectorAll('.car-card').length === 0) {
-      var empty = document.createElement('div');
-      empty.className = 'ah-row';
-      empty.id = 'ah-empty';
-      var p = document.createElement('p');
-      p.textContent = T.empty;
-      var clr = chip(T.clear, 'ah-clear');
-      clr.addEventListener('click', function () { location.href = '/cars'; });
-      empty.appendChild(p); empty.appendChild(clr);
-      grid.parentNode.insertBefore(empty, grid);
-    }
-
-    /* -------------------------------------------------------------------
-       15 - a grid / list switch that survives a reload
-       ------------------------------------------------------------------- */
-    var switchRow = document.createElement('div');
-    switchRow.className = 'ah-row';
     var listBtn = chip(T.list, 'ah-list');
     var gridBtn = chip(T.grid, 'ah-grid');
     function applyMode(mode) {
       document.body.classList.toggle('ah-list', mode === 'list');
-      store('ah-mode', mode);
+      ls('ah-mode', mode);
       listBtn.setAttribute('aria-pressed', mode === 'list' ? 'true' : 'false');
       gridBtn.setAttribute('aria-pressed', mode === 'grid' ? 'true' : 'false');
     }
     listBtn.addEventListener('click', function () { applyMode('list'); });
     gridBtn.addEventListener('click', function () { applyMode('grid'); });
-    switchRow.appendChild(listBtn); switchRow.appendChild(gridBtn);
-    if (countChip.parentNode) countChip.parentNode.insertBefore(switchRow, countChip.nextSibling);
-    applyMode(store('ah-mode') === 'list' ? 'list' : 'grid');
+
+    bar.appendChild(share); bar.appendChild(count); bar.appendChild(listBtn); bar.appendChild(gridBtn);
+    firstCard.parentNode.insertBefore(bar, firstCard);
+
+    function paintCount() {
+      count.textContent = main.querySelectorAll('.car-card').length + ' ' + T.count;
+    }
+    paintCount();
+    if (window.MutationObserver) new MutationObserver(paintCount).observe(main, { childList: true, subtree: true });
+    applyMode(ls('ah-mode') === 'list' ? 'list' : 'grid');
+
+    /* 12 - an empty list offers to clear the filters */
+    if (main.querySelectorAll('.car-card').length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'ah-row'; empty.id = 'ah-empty';
+      var p = document.createElement('p'); p.textContent = T.empty;
+      var clr = chip(T.clear, 'ah-clear');
+      clr.addEventListener('click', function () { location.href = '/cars'; });
+      empty.appendChild(p); empty.appendChild(clr);
+      main.insertBefore(empty, main.firstChild);
+    }
 
     /* -------------------------------------------------------------------
        3 - a compare tray that holds three cars side by side
        ------------------------------------------------------------------- */
     var picked = [];
-    try { picked = JSON.parse(store('ah-compare') || '[]') || []; } catch (e) { picked = []; }
+    try { picked = JSON.parse(ls('ah-compare') || '[]') || []; } catch (e) { picked = []; }
     var tray = document.createElement('div');
     tray.id = 'ah-tray';
     tray.innerHTML = '<div class="ah-row" style="margin:0"><strong>' + T.tray + '</strong>' +
@@ -416,10 +388,10 @@ if ('serviceWorker' in navigator) {
       '<div id="ah-tray-table"></div>';
     document.body.appendChild(tray);
 
-    function cardData(card) {
-      var link = card.querySelector('h3 a') || card.querySelector('a');
+    function dataOf(card) {
+      var link = card.querySelector('h3 a') || card.querySelector('a[href^="/cars/"]');
       var price = card.querySelector('strong');
-      var meta = card.querySelector('p.muted');
+      var meta = card.querySelector('p');
       return {
         id: link ? link.getAttribute('href') : '',
         title: link ? link.textContent.trim() : '',
@@ -429,36 +401,37 @@ if ('serviceWorker' in navigator) {
     }
     function paintTray() {
       tray.classList.toggle('on', picked.length > 0);
-      document.getElementById('ah-tray-count').textContent = ' (' + picked.length + '/3)';
-      var rows = ['<table><tr><th></th>' + picked.map(function (p) { return '<th>' + p.title + '</th>'; }).join('') + '</tr>'];
-      rows.push('<tr><th></th>' + picked.map(function (p) { return '<td><a href="' + p.id + '">' + (AR ? 'افتح' : 'Open') + '</a></td>'; }).join('') + '</tr>');
-      rows.push('<tr><th>💵</th>' + picked.map(function (p) { return '<td>' + p.price + '</td>'; }).join('') + '</tr>');
-      rows.push('<tr><th>📋</th>' + picked.map(function (p) { return '<td>' + p.meta + '</td>'; }).join('') + '</tr>');
-      rows.push('</table>');
-      document.getElementById('ah-tray-table').innerHTML = rows.join('');
-      store('ah-compare', JSON.stringify(picked));
+      var c = document.getElementById('ah-tray-count');
+      if (c) c.textContent = ' (' + picked.length + '/3)';
+      var out = ['<table><tr><th></th>' + picked.map(function (p) { return '<th>' + p.title + '</th>'; }).join('') + '</tr>'];
+      out.push('<tr><th></th>' + picked.map(function (p) { return '<td><a href="' + p.id + '">' + (AR ? 'افتح' : 'Open') + '</a></td>'; }).join('') + '</tr>');
+      out.push('<tr><th>' + (AR ? 'السعر' : 'Price') + '</th>' + picked.map(function (p) { return '<td>' + p.price + '</td>'; }).join('') + '</tr>');
+      out.push('<tr><th>' + (AR ? 'التفاصيل' : 'Specs') + '</th>' + picked.map(function (p) { return '<td>' + p.meta + '</td>'; }).join('') + '</tr>');
+      out.push('</table>');
+      var t = document.getElementById('ah-tray-table');
+      if (t) t.innerHTML = out.join('');
+      ls('ah-compare', JSON.stringify(picked));
     }
-    document.getElementById('ah-tray-clear').addEventListener('click', function () {
+    var clearTray = document.getElementById('ah-tray-clear');
+    if (clearTray) clearTray.addEventListener('click', function () {
       picked = []; paintTray();
       document.querySelectorAll('.ah-compare-box input').forEach(function (i) { i.checked = false; });
     });
-    function addCompare(card) {
-      var d = cardData(card);
-      if (picked.length >= 3) return false;
-      if (picked.some(function (p) { return p.id === d.id; })) return false;
-      picked.push(d); paintTray(); return true;
-    }
-    grid.querySelectorAll('.car-card').forEach(function (card) {
+    main.querySelectorAll('.car-card').forEach(function (card) {
       var body = card.querySelector('.car-card-body') || card;
+      var d = dataOf(card);
       var box = document.createElement('label');
       box.className = 'ah-compare-box';
       var cb = document.createElement('input');
       cb.type = 'checkbox';
-      var d = cardData(card);
       cb.checked = picked.some(function (p) { return p.id === d.id; });
       cb.addEventListener('change', function () {
-        if (cb.checked) { if (!addCompare(card)) cb.checked = false; }
-        else { picked = picked.filter(function (p) { return p.id !== d.id; }); paintTray(); }
+        if (cb.checked) {
+          if (picked.length >= 3 || picked.some(function (p) { return p.id === d.id; })) { cb.checked = false; return; }
+          picked.push(d); paintTray();
+        } else {
+          picked = picked.filter(function (p) { return p.id !== d.id; }); paintTray();
+        }
       });
       box.appendChild(cb);
       box.appendChild(document.createTextNode(' ' + T.compare));
@@ -468,40 +441,33 @@ if ('serviceWorker' in navigator) {
   }
 
   /* ---------------------------------------------------------------------
-     14 - sticky filters on a wide screen
-     --------------------------------------------------------------------- */
-  if (form && window.matchMedia && window.matchMedia('(min-width:900px)').matches) {
-    form.classList.add('ah-sticky');
-  }
-
-  /* ---------------------------------------------------------------------
-     7 - the gallery, full screen, with a swipe
+     7 / 11 - the gallery in full screen, and a printable sheet
      --------------------------------------------------------------------- */
   var gallery = document.querySelector('[data-gallery]');
   if (gallery) {
-    var main = gallery.querySelector('[data-gallery-main]');
+    var gmain = gallery.querySelector('[data-gallery-main]');
     var srcs = [];
     gallery.querySelectorAll('[data-gallery-src]').forEach(function (t) {
       srcs.push({ src: t.getAttribute('data-gallery-src'), alt: t.getAttribute('data-gallery-alt') || '' });
     });
-    if (main && srcs.length) {
+    if (gmain && srcs.length) {
       var lb = document.createElement('div');
       lb.id = 'ah-lightbox';
       lb.innerHTML = '<img id="ah-lb-img" alt="">' +
-        '<button type="button" id="ah-lb-prev">‹</button>' +
-        '<button type="button" id="ah-lb-next">›</button>' +
-        '<button type="button" id="ah-lb-close">×</button>';
+        '<button type="button" id="ah-lb-prev" aria-label="prev">‹</button>' +
+        '<button type="button" id="ah-lb-next" aria-label="next">›</button>' +
+        '<button type="button" id="ah-lb-close" aria-label="close">×</button>';
       document.body.appendChild(lb);
       var at = 0;
-      function show(i) {
+      var show = function (i) {
         at = (i + srcs.length) % srcs.length;
         var img = document.getElementById('ah-lb-img');
         img.src = srcs[at].src; img.alt = srcs[at].alt;
-      }
-      main.addEventListener('click', function (e) {
+      };
+      gmain.addEventListener('click', function (e) {
         e.preventDefault();
         var cur = 0;
-        srcs.forEach(function (s, i) { if (main.getAttribute('src') === s.src) cur = i; });
+        srcs.forEach(function (s, i) { if (gmain.getAttribute('src') === s.src) cur = i; });
         show(cur); lb.classList.add('on');
       });
       document.getElementById('ah-lb-next').addEventListener('click', function () { show(at + 1); });
@@ -521,19 +487,13 @@ if ('serviceWorker' in navigator) {
         if (e.key === 'ArrowLeft') show(at - 1);
         if (e.key === 'Escape') lb.classList.remove('on');
       });
-    }
-  }
 
-  /* ---------------------------------------------------------------------
-     11 - a printable spec sheet for one car
-     --------------------------------------------------------------------- */
-  if (document.querySelector('[data-gallery]')) {
-    var printRow = document.createElement('div');
-    printRow.className = 'ah-row';
-    var printBtn = chip(T.print, 'ah-print');
-    printBtn.addEventListener('click', function () { window.print(); });
-    printRow.appendChild(printBtn);
-    var g = document.querySelector('[data-gallery]');
-    if (g && g.parentNode) g.parentNode.insertBefore(printRow, g.nextSibling);
+      var printRow = document.createElement('div');
+      printRow.className = 'ah-row';
+      var printBtn = chip(T.print, 'ah-print');
+      printBtn.addEventListener('click', function () { window.print(); });
+      printRow.appendChild(printBtn);
+      if (gallery.parentNode) gallery.parentNode.insertBefore(printRow, gallery.nextSibling);
+    }
   }
 })();
