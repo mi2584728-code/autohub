@@ -470,7 +470,8 @@ if ('serviceWorker' in navigator) {
   /* ---------------------------------------------------------------------
      12 - an empty list offers to clear the filters in one tap
      --------------------------------------------------------------------- */
-  if (/^\/cars/.test(location.pathname) && main.querySelectorAll('.car-card').length === 0) {
+  var isCatalogue = /^\/cars\/?$/.test(location.pathname) && document.querySelector('.browse');
+  if (isCatalogue && main.querySelectorAll('.car-card').length === 0) {
     var empty = document.createElement('div');
     empty.className = 'ah-row'; empty.id = 'ah-empty';
     var ep = document.createElement('p'); ep.textContent = T.empty;
@@ -572,6 +573,7 @@ if ('serviceWorker' in navigator) {
     '.ah-demo-badge{display:inline-flex;align-items:center;gap:6px;border:1px dashed #ffb703;color:#7a4b00;' +
     'background:#fff7e0;border-radius:999px;padding:3px 10px;font:12px system-ui,sans-serif;margin-inline-start:10px}' +
     /* 299 / 300: print */
+    '@media (max-width:720px){.ah-demo-badge{display:none}}' +
     '@media print{header,footer,nav,.skip-link,.ah-row,#ah-tray,#ah-lightbox,.ah-demo-badge{display:none!important}' +
     'a[href]:after{content:""}body{background:#fff;color:#000}}';
   document.head.appendChild(css);

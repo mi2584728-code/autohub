@@ -534,7 +534,12 @@ textarea.input { resize: vertical; min-height: 76px; }
 .stamp-box { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 14px 16px; min-height: 92px; }
 .stamp-branch { font-weight: 700; margin: 6px 0 0; color: var(--ink-2); }
 .sign-line { border-bottom: 1px solid var(--ink-2); height: 26px; margin: 12px 0 6px; }
-@media (max-width: 720px) { .doc-stamp { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  /* The top bar carries the menu button, the brand, the demo badge and the
+     account buttons. The tagline is the first thing to go: at 390 it ran into
+     the badge and made the row unreadable. */
+  .topbar .logo-text small { display: none; }
+ .doc-stamp { grid-template-columns: 1fr; } }
 @media print { .doc-stamp { break-inside: avoid; } }
 .doc-items thead th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; width: auto; }
 .doc-items tfoot td { font-weight: 600; border-bottom: 0; padding-top: 12px; }
