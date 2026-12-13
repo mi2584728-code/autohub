@@ -216,6 +216,17 @@ const EXACT = {
 
   // Auth
   'Welcome back': 'مرحبًا بعودتك',
+  'Log in with one click': 'ادخل بضغطة واحدة',
+  'Press a role and the demo signs in for you. Every one of these is a demo account on demo data.': 'اضغط على دور وهيوقّعك بنفسه. كل دول حسابات تجريبية على بيانات وهمية.',
+  'Log in as Admin': 'ادخل كمدير',
+  'Log in as Sales employee': 'ادخل كموظف مبيعات',
+  'Log in as Customer': 'ادخل كعميل',
+  'Everything: all branches, staff, reports and the activity log.': 'كل حاجة: كل الفروع، الموظفين، التقارير، وسجل النشاط.',
+  'Cars, test drives, sales and invoices for one branch.': 'العربيات، تجارب القيادة، المبيعات والفواتير لفرع واحد.',
+  'Browse, book a test drive, buy, and see only their own documents.': 'يتصفح، يحجز تجربة قيادة، يشتري، ويشوف مستنداته هو بس.',
+  'New here?': 'أول مرة هنا؟',
+  'Create a customer account': 'اعمل حساب عميل',
+
   'Log in to book a test drive, buy a car or open the staff dashboard.':
     'سجّل الدخول لحجز تجربة قيادة أو شراء سيارة أو فتح لوحة الموظفين.',
   Email: 'البريد الإلكتروني',

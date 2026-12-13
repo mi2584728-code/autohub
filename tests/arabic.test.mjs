@@ -149,3 +149,17 @@ test('the spoken price-drop sentence is Arabic too, not only the visible one', a
   assert.match(src, /const spoken = \(value\) => \(ar \? money\(value\)\.replace\(\/\^EGP/, 'the hidden sentence formats its amounts itself');
   assert.ok(!/sr-only"> \(\$\{said\} \$\{money/.test(src), 'the hidden sentence does not use the page translator');
 });
+
+test('the sign-in page a visitor lands on has no English left in it', async (t) => {
+  // The demo sign-in buttons were English on an Arabic page: the first screen a
+  // visitor sees, half in the wrong language.
+  const app = await startApp();
+  t.after(() => app.close());
+  const html = await (await client(app.base).request('/login')).text();
+  const main = /<main[\s\S]*?<\/main>/.exec(html);
+  assert.ok(main, 'the page has a body');
+  const text = main[0].replace(/<[^>]+>/g, ' ');
+  const english = ['Log in with one click', 'Press a role', 'Log in as Admin', 'Welcome back', 'New here?']
+    .filter((phrase) => text.includes(phrase));
+  assert.deepEqual(english, [], 'no English sentence is left on the sign-in page');
+});
