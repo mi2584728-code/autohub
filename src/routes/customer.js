@@ -40,6 +40,12 @@ function firstErrors(errors) {
  * the price drops it has caught, and a way to stop watching one.
  */
 function savedSearchRows(ctx, searches) {
+  const ar = ctx.session && ctx.session.lang === 'ar';
+  // In RTL an arrow pointing right reads as "back to the old price", so the
+  // glyph follows the writing direction while the DOM order stays old -> new.
+  const arrow = ar ? '&larr;' : '&rarr;';
+  const said = ar ? 'السعر نزل من' : 'price dropped from';
+  const to = ar ? 'إلى' : 'to';
   if (!searches.length) {
     return `<p class="muted">You are not watching any search yet. Open <a href="/cars">the catalogue</a>,
       set the filters you want and press "Save this search": when a matching car drops in price it appears here.</p>`;
@@ -51,7 +57,7 @@ function savedSearchRows(ctx, searches) {
             .map(
               (hit) => `<li>
               <a href="/cars/${hit.CarID}">${h(hit.Brand)} ${h(hit.Model)} ${h(hit.Year)}</a>
-              <span class="drop-price">${money(hit.OldPrice)} <span aria-hidden="true">&rarr;</span> <strong>${money(hit.NewPrice)}</strong></span>
+              <span class="drop-price">${money(hit.OldPrice)} <span aria-hidden="true">${arrow}</span> <strong>${money(hit.NewPrice)}</strong><span class="sr-only"> (${said} ${money(hit.OldPrice)} ${to} ${money(hit.NewPrice)})</span></span>
               <span class="muted small">${h(fmtDateTime(hit.CreatedAt))}</span>
             </li>`,
             )

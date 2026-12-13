@@ -586,9 +586,11 @@ if ('serviceWorker' in navigator) {
     '@keyframes ah-shimmer{0%{background-position:100% 0}100%{background-position:0 0}}' +
     /* 308: the demo badge */
     '.ah-demo-badge{display:inline-flex;align-items:center;gap:6px;border:1px dashed #ffb703;color:#7a4b00;' +
-    'background:#fff7e0;border-radius:999px;padding:3px 10px;font:12px system-ui,sans-serif;margin-inline-start:10px}' +
+    'background:#fff7e0;border-radius:999px;padding:3px 10px;font:12px system-ui,sans-serif;margin-inline-start:10px;' +
+    /* it must stay one line: wrapped, it grew taller than the header and was clipped */
+    'white-space:nowrap;flex:0 0 auto' +
     /* 299 / 300: print */
-    '@media (max-width:720px){.ah-demo-badge{display:none}}' +
+    '@media (max-width:1200px){.ah-demo-badge{display:none}}' +
     '@media print{header,footer,nav,.skip-link,.ah-row,#ah-tray,#ah-lightbox,.ah-demo-badge{display:none!important}' +
     'a[href]:after{content:""}body{background:#fff;color:#000}}';
   document.head.appendChild(css);

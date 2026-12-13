@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { startApp, client, login, ACCOUNTS } from './helpers.mjs';
 
 /**
@@ -122,4 +123,23 @@ test('the owner service form on the car page reads in Arabic', async (t) => {
     assert.ok(html.includes(label), `the owner's service section shows "${label}"`);
   }
   assert.ok(!html.includes('What needs doing?'), 'the description label is Arabic');
+});
+
+test('the price-drop line keeps its meaning when the page is in Arabic', async () => {
+  // Old price first, then the arrow, then the new price - in DOM order. In RTL
+  // the glyph itself flips, because a right arrow reads as "back to the old
+  // price", and the words are there for a screen reader either way. The demo
+  // fixture has no saved search, so this reads the template rather than a page.
+  const src = await readFile(new URL('../src/routes/customer.js', import.meta.url), 'utf8');
+  assert.match(src, /const arrow = ar \? '&larr;' : '&rarr;'/, 'the arrow follows the writing direction');
+  assert.match(src, /aria-hidden="true">\$\{arrow\}/, 'the arrow is decorative');
+  assert.match(src, /sr-only"> \(\$\{said\}/, 'the meaning is also written out in words');
+  const line = src.slice(src.indexOf('class="drop-price"'));
+  assert.ok(line.indexOf('hit.OldPrice') < line.indexOf('hit.NewPrice'), 'old price comes first');
+});
+
+test('the demo badge stays on one line and never crowds the header', async () => {
+  const js = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(js, /\.ah-demo-badge\{[^}]*white-space:nowrap/);
+  assert.match(js, /@media \(max-width:1200px\)\{\.ah-demo-badge\{display:none\}\}/);
 });
