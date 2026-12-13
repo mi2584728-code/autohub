@@ -325,7 +325,7 @@ function buildInvoicePdf(sale) {
   doc.rect(327, stampY, 220, 84);
   doc.text('Received by', 337, stampY + 18, { size: 9 });
   doc.line(337, stampY + 62, 537, stampY + 62);
-  doc.text(sale.CustomerName, 337, stampY + 76, { size: 9 });
+  doc.text('Signature', 337, stampY + 76, { size: 9 });
   doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
   return doc.build();
 }
