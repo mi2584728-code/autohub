@@ -1161,7 +1161,7 @@ function sessionList(ctx) {
  const otherCount = rows.filter((row) => row.sid !== ctx.sid).length;
  const body = `
  <h1>Where you are signed in</h1>
- <p class="lede">Every browser that is still signed in to ${h(ctx.user.name)}. A session ends on its own after twelve quiet hours, or straight away when you sign it out here.</p>
+ <p class="lede">كل متصفح لسه داخل بحساب ${h(ctx.user.name)}. الجلسة بتقفل لوحدها بعد ١٢ ساعة من غير نشاط، أو على طول لما تسجل خروجها من هنا.</p>
 
  <section class="card">
  <div class="table-wrap">
@@ -1192,11 +1192,11 @@ function sessionList(ctx) {
  otherCount
  ? `<form method="post" action="/sessions/revoke-others" class="inline">${csrfField({ csrf: ctx.csrf })}
  <button class="btn btn-primary" type="submit">Sign out the other ${otherCount} device${otherCount === 1 ? '' : 's'}</button></form>`
- : '<p class="muted small">This is the only device signed in.</p>'
+ : '<p class="muted small">ده الجهاز الوحيد اللي داخل بحسابك.</p>'
  }
  </section>
 
- <p class="muted small">If a device here is not yours, sign it out and change your password.</p>
+ <p class="muted small">لو فيه جهاز هنا مش بتاعك، سجّل خروجه وغيّر كلمة السر.</p>
  `;
  const arabic = ctx.session && ctx.session.lang === 'ar';
  return ctx.html(ui.layout(ctx, { title: arabic ? 'الأجهزة المسجلة' : 'Signed-in devices', body }));

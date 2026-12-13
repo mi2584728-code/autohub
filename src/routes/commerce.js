@@ -169,11 +169,11 @@ function depositPage(ctx, { errors = {}, values = {}, carId } = {}) {
   </div></section>
   <section class="card deposit-summary">
     <div class="stat-row">
-      <div class="stat"><span class="stat-label">Car price</span><strong>${money(summary.price)}</strong></div>
-      <div class="stat"><span class="stat-label">Paid and confirmed</span><strong>${money(summary.paid)}</strong>
-        ${summary.waiting > 0 ? `<span class="muted small">${money(summary.waiting)} still being checked</span>` : ''}</div>
-      <div class="stat"><span class="stat-label">Balance</span><strong>${money(summary.balance)}</strong>
-        <span class="muted small">before this transfer</span></div>
+      <div class="stat"><span class="stat-label">ثمن العربية</span><strong>${money(summary.price)}</strong></div>
+      <div class="stat"><span class="stat-label">مدفوع ومؤكد</span><strong>${money(summary.paid)}</strong>
+        ${summary.waiting > 0 ? `<span class="muted small">${money(summary.waiting)} لسه بيتأكد</span>` : ''}</div>
+      <div class="stat"><span class="stat-label">المتبقي</span><strong>${money(summary.balance)}</strong>
+        <span class="muted small">قبل التحويل ده</span></div>
     </div>
   </section>
   ${form}`;
@@ -245,7 +245,7 @@ function staffPayments(ctx) {
   const awaiting = rows.filter((row) => row.Status === 'Awaiting review').length;
   const table = rows.length
     ? `<div class="table-wrap"><table class="table data">
-        <thead><tr><th>Customer</th><th>Car</th><th>Amount</th><th>Balance</th><th>Method</th><th>Reference</th><th>Receipt</th><th>Status</th><th>Action</th></tr></thead>
+        <thead><tr><th>العميل</th><th>العربية</th><th>المبلغ</th><th>المتبقي</th><th>طريقة الدفع</th><th>المرجع</th><th>الإيصال</th><th>الحالة</th><th>إجراء</th></tr></thead>
         <tbody>${rows
           .map(
             (row) => `<tr>
@@ -259,13 +259,13 @@ function staffPayments(ctx) {
           <td>${
             row.CarPrice
               ? `${money(Math.max(0, Number(row.CarPrice) - depositSummary(db, row.CustomerID, row.CarID).paid))}
-                 <br><span class="muted small">of ${money(row.CarPrice)}</span>`
+                 <br><span class="muted small">من ${money(row.CarPrice)}</span>`
               : '<span class="muted small">—</span>'
           }</td>
           <td>${h(row.Method)}</td>
           <td>${h(row.Reference || '—')}</td>
           <td>${row.ReceiptPath ? `<a href="${h(row.ReceiptPath)}" target="_blank" rel="noopener"><img class="receipt-thumb" src="${h(row.ReceiptPath)}" alt="Receipt"></a>` : '<span class="muted small">none</span>'}
-            <div><a class="link small" href="/receipts/${row.PaymentID}">Receipt</a></div></td>
+            <div><a class="link small" href="/receipts/${row.PaymentID}">الإيصال</a></div></td>
           <td>${statusPill(row.Status)}</td>
           <td>${
             row.Status === 'Awaiting review'

@@ -259,16 +259,15 @@ function dashboard(ctx) {
     const branch = db.prepare('SELECT Name, Location FROM Branch WHERE BranchID = ?').get(branchId);
     const emptyBody = `
   <section class="card empty-first">
-    <p class="empty-kicker">Fresh branch</p>
-    <h2>${h(branch ? branch.Name : 'This branch')} has no cars yet</h2>
-    <p class="muted">The dashboard fills in as soon as the first car is in stock. Add one by hand, or import a
-    spreadsheet of stock if you already keep one.</p>
+    <p class="empty-kicker">فرع جديد</p>
+    <h2>${h(branch ? branch.Name : 'الفرع ده')} لسه مفيش فيه عربيات</h2>
+    <p class="muted">لوحة التحكم هتتملى أول ما أول عربية تدخل المخزون. ضيف عربية بإيدك، أو استورد شيت المخزون لو عندك واحد.</p>
     <div class="empty-actions">
-      <a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add the first car</a>
-      <a class="btn btn-ghost" href="/staff/inventory">Stock and transfers</a>
-      <a class="btn btn-ghost" href="/staff/reports">Reports</a>
+      <a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} ضيف أول عربية</a>
+      <a class="btn btn-ghost" href="/staff/inventory">المخزون والتحويلات</a>
+      <a class="btn btn-ghost" href="/staff/reports">التقارير</a>
     </div>
-    <p class="muted small">Nothing here is broken: the branch is simply new.</p>
+    <p class="muted small">مفيش حاجة بايظة: الفرع لسه جديد بس.</p>
   </section>`;
     return ctx.html(
       ui.staffLayout(ctx, {
@@ -1026,8 +1025,8 @@ function saleNew(ctx) {
 
   const body = `
   ${claim && !claim.mine ? `<section class="card claim-warning">
-    <p class="claim-title">${h(claim.name)} is selling this car right now</p>
-    <p class="muted small">The claim lasts ${CLAIM_MINUTES} minutes. If they are done, pick the car again in a few minutes; if the sale went through, it will no longer be in the list.</p>
+    <p class="claim-title">الموظف ${h(claim.name)} بيبيع العربية دي دلوقتي</p>
+    <p class="muted small">الحجز بيخلص بعد ${CLAIM_MINUTES} دقايق. لو خلص، اختار العربية تاني بعد شوية؛ ولو البيع تم خلاص مش هتلاقيها في القايمة.</p>
   </section>` : ''}
   <form method="post" action="/staff/sales" class="card form-card">
     ${csrfField(ctx)}
@@ -1103,7 +1102,7 @@ function saleCreate(ctx) {
   }
   const claim = carId ? activeClaim(carId) : null;
   if (claim && claim.employeeId !== Number(ctx.user.id)) {
-    form.fail('carId', `${claim.name} is selling this car right now.`);
+    form.fail('carId', `الموظف ${claim.name} بيبيع العربية دي دلوقتي.`);
   }
 
   if (!form.valid()) {
@@ -1117,7 +1116,7 @@ function saleCreate(ctx) {
     .prepare("UPDATE Car SET Status = 'Sold' WHERE CarID = ? AND Status IN ('Available', 'Reserved')")
     .run(carId);
   if (taken.changes !== 1) {
-    ctx.flash('error', 'This car was sold by someone else a moment ago. Pick another car.');
+    ctx.flash('error', 'العربية دي اتباعت من موظف تاني قبل لحظة. اختار عربية غيرها.');
     return ctx.redirect('/staff/sales');
   }
 

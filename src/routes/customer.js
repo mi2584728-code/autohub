@@ -260,11 +260,11 @@ function accountPage(ctx) {
         <td class="num">${money(row.Amount)}</td>
         <td>${statusPill(row.Status)}</td>
         <td class="num">${row.CarPrice ? money(Math.max(0, Number(row.CarPrice) - payments.filter((p) => p.CarID === row.CarID && p.Status === 'Confirmed').reduce((sum, p) => sum + Number(p.Amount), 0))) : '—'}</td>
-        <td><a class="link" href="/receipts/${row.PaymentID}">Receipt</a></td>
+        <td><a class="link" href="/receipts/${row.PaymentID}">الإيصال</a></td>
       </tr>`,
         )
         .join('')
-    : `<tr><td colspan="5" class="muted">No deposits yet.</td></tr>`;
+    : `<tr><td colspan="5" class="muted">مفيش دفعات لسه.</td></tr>`;
 
   const driveRows = testDrives.length
     ? testDrives
@@ -348,10 +348,10 @@ function accountPage(ctx) {
   </section>
 
   <section class="card">
-    <h2>Deposits and receipts</h2>
+    <h2>المدفوعات والإيصالات</h2>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>Car</th><th class="num">Paid</th><th>Status</th><th class="num">Balance</th><th></th></tr></thead>
+        <thead><tr><th>العربية</th><th class="num">المدفوع</th><th>الحالة</th><th class="num">المتبقي</th><th></th></tr></thead>
         <tbody>${paymentRows}</tbody>
       </table>
     </div>
