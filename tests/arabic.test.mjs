@@ -143,3 +143,9 @@ test('the demo badge stays on one line and never crowds the header', async () =>
   assert.match(js, /\.ah-demo-badge\{[^}]*white-space:nowrap/);
   assert.match(js, /@media \(max-width:1200px\)\{\.ah-demo-badge\{display:none\}\}/);
 });
+
+test('the spoken price-drop sentence is Arabic too, not only the visible one', async () => {
+  const src = await readFile(new URL('../src/routes/customer.js', import.meta.url), 'utf8');
+  assert.match(src, /const spoken = \(value\) => \(ar \? money\(value\)\.replace\(\/\^EGP/, 'the hidden sentence formats its amounts itself');
+  assert.ok(!/sr-only"> \(\$\{said\} \$\{money/.test(src), 'the hidden sentence does not use the page translator');
+});

@@ -46,6 +46,9 @@ function savedSearchRows(ctx, searches) {
   const arrow = ar ? '&larr;' : '&rarr;';
   const said = ar ? 'السعر نزل من' : 'price dropped from';
   const to = ar ? 'إلى' : 'to';
+  // The page translator rewrites a text node that is exactly an amount; inside
+  // the spoken sentence it is one word among many, so it has to be Arabic here.
+  const spoken = (value) => (ar ? money(value).replace(/^EGP\s/, 'ج.م ') : money(value));
   if (!searches.length) {
     return `<p class="muted">You are not watching any search yet. Open <a href="/cars">the catalogue</a>,
       set the filters you want and press "Save this search": when a matching car drops in price it appears here.</p>`;
@@ -57,7 +60,7 @@ function savedSearchRows(ctx, searches) {
             .map(
               (hit) => `<li>
               <a href="/cars/${hit.CarID}">${h(hit.Brand)} ${h(hit.Model)} ${h(hit.Year)}</a>
-              <span class="drop-price">${money(hit.OldPrice)} <span aria-hidden="true">${arrow}</span> <strong>${money(hit.NewPrice)}</strong><span class="sr-only"> (${said} ${money(hit.OldPrice)} ${to} ${money(hit.NewPrice)})</span></span>
+              <span class="drop-price">${money(hit.OldPrice)} <span aria-hidden="true">${arrow}</span> <strong>${money(hit.NewPrice)}</strong><span class="sr-only"> (${said} ${spoken(hit.OldPrice)} ${to} ${spoken(hit.NewPrice)})</span></span>
               <span class="muted small">${h(fmtDateTime(hit.CreatedAt))}</span>
             </li>`,
             )
