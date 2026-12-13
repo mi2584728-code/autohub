@@ -1,5 +1,7 @@
 # Auto Hub — Car Showroom Management System
 
+![AutoHub](https://mi2584728-code.github.io/assets/og-autohub.jpg)
+
 Live demo: https://autohub-f1p8.onrender.com
 
 Assignment 2 project · team **Automatrix**
