@@ -57,7 +57,7 @@ function parseDate(value) {
 function fmtDateTime(value) {
   const date = parseDate(value);
   if (!date) return '-';
-  return date.toLocaleString('en-GB', {
+  const text = date.toLocaleString('en-GB', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -66,6 +66,11 @@ function fmtDateTime(value) {
     minute: '2-digit',
     hour12: true,
   });
+  /* The date and its time belong on one line: a confirmation that ends the
+     first line at the year and starts the next one at "pm." reads as if the
+     time went missing. A non-breaking space before the time keeps them
+     together, and the browser is still free to wrap anywhere else. */
+  return text.replace(/, (\d{1,2}:)/, ',\u00A0$1').replace(/، (\d{1,2}:)/, '،\u00A0$1');
 }
 
 function fmtDate(value) {

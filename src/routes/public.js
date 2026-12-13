@@ -396,13 +396,6 @@ function browse(ctx) {
 
  const body = `
  <section class="browse">
- <div class="section-head">
- <div>
- <h1>Cars</h1>
- <p class="muted">${total.toLocaleString('en-US')} car${total === 1 ? '' : 's'} in stock${total ? `, page ${page} of ${pages}` : ''}.</p>
- </div>
- </div>
-
  <form class="filters" method="get" action="/cars">
  <h2 class="filters-title">Filters</h2>
  <div class="form-grid">
@@ -431,12 +424,17 @@ function browse(ctx) {
  </div>
  </form>
 
- ${chipRow}
-
  <div class="browse-results">
- ${cars.length ? `<div class="car-grid">${cars.map(carCard).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
+ <div class="section-head">
+ <div>
+ <h1>Cars</h1>
+ <p class="muted">${total.toLocaleString('en-US')} car${total === 1 ? '' : 's'} in stock${total ? `, page ${page} of ${pages}` : ''}.</p>
  </div>
+ </div>
+ ${chipRow}
+ ${cars.length ? `<div class="car-grid">${cars.map(carCard).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
  ${ui.pagination(ctx, { page, pages, total })}
+ </div>
  </section>
  `;
 
