@@ -1275,7 +1275,10 @@ html, body { overflow-x: clip; }
   .btn, .menu-btn, .pref-btn, .side-link, .btn-link, .topbar a.btn, select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea { min-height: 40px; }
   .btn, .menu-btn, .pref-btn { display: inline-flex; align-items: center; justify-content: center; }
   .topbar-inner { flex-wrap: wrap; row-gap: 8px; }
-  .nav-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px; }
+  .nav-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px; padding-top: 6px; }
+  /* the branch picker is the first thing in this row, and with no gap above it
+     it read as clipped by the dark bar even though nothing was overlapping. */
+  .nav-actions > :first-child { margin-top: 2px; }
   .prefs { flex-wrap: wrap; min-width: 0; }
   .btn { max-width: 100%; white-space: normal; }
   .main .btn-primary, .main .btn { min-width: 0; }
