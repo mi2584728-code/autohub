@@ -48,7 +48,7 @@ money or publish anything without the owner's yes.
 ## Staff, branches and permissions
 
 [ ] 28. A branch switcher that keeps the choice between pages
-[ ] 29. A per-branch stock count on the dashboard
+[x] 29. A per-branch stock count on the dashboard
 [ ] 30. A role matrix page that lists what each role may do
 [ ] 31. An audit line on every edit: who, when, what changed
 [ ] 32. A staff activity feed for the last day
