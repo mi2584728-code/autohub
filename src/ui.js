@@ -429,7 +429,7 @@ ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
     </div>
   </div>
 </footer>
-<script src="/assets/app.js" defer></script>
+<script src="/assets/app.js?v=${ASSET_VERSION}" defer></script>
 </body>
 </html>`;
 }
@@ -538,7 +538,7 @@ ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })
     ${body}
   </main>
 </div>
-<script src="/assets/app.js" defer></script>
+<script src="/assets/app.js?v=${ASSET_VERSION}" defer></script>
 </body>
 </html>`;
 }
