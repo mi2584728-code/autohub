@@ -867,6 +867,15 @@ if ('serviceWorker' in navigator) {
 (function () {
   'use strict';
   var AR = document.documentElement.lang === 'ar';
+  // A path segment is not a page title: "/login" must not appear in a breadcrumb
+  // as "login". Every page this site has is named here.
+  var PAGES = AR
+    ? { cars: 'السيارات', login: 'تسجيل الدخول', register: 'حساب جديد', account: 'حسابي',
+        password: 'كلمة السر', sessions: 'الأجهزة المسجّلة', branch: 'الفرع', offline: 'بدون إنترنت',
+        staff: 'لوحة الموظفين' }
+    : { cars: 'Cars', login: 'Log in', register: 'Create account', account: 'My account',
+        password: 'Password', sessions: 'Signed-in devices', branch: 'Branch', offline: 'Offline',
+        staff: 'Staff' };
   var T = AR ? { home: 'الرئيسية', cars: 'السيارات', here: 'أنت هنا', emptyList: 'قائمة فاضية' }
              : { home: 'Home', cars: 'Cars', here: 'You are here', emptyList: 'empty list' };
 
@@ -894,7 +903,7 @@ if ('serviceWorker' in navigator) {
     var running = '';
     parts.forEach(function (p, i) {
       running += '/' + p;
-      var label = p;
+      var label = PAGES[p] || p;
       if (i === 0 && p === 'cars') label = T.cars;
       else if (/^\d+$/.test(p)) {
         var h1 = document.querySelector('main h1');
