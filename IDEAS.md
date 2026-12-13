@@ -65,7 +65,7 @@ money or publish anything without the owner's yes.
 [ ] 39. A top-ten slow movers list
 [ ] 40. An export of any report to CSV
 [ ] 41. An export of any report to PDF, matching the existing PDF style
-[ ] 42. A print stylesheet for every report
+[x] 42. A print stylesheet for every report
 [ ] 43. A comparison of two months side by side
 [ ] 44. A per-branch revenue split
 [ ] 45. A count of test drives that turned into a sale
@@ -352,10 +352,10 @@ money or publish anything without the owner's yes.
 [ ] 284. A consistent spacing scale across every page
 [ ] 285. A single colour palette documented in the CSS
 [ ] 286. A consistent card shape on every list
-[ ] 287. A sticky table header on long lists
-[ ] 288. A table that becomes cards on a phone
-[ ] 289. A column chooser for the tables
-[ ] 290. A row density switch (comfortable, compact)
+[x] 287. A sticky table header on long lists
+[x] 288. A table that becomes cards on a phone
+[x] 289. A column chooser for the tables
+[x] 290. A row density switch (comfortable, compact)
 [ ] 291. A 'no results' state with a clear next step
 [x] 292. A breadcrumb on every page
 [ ] 293. A page title that says where the user is
