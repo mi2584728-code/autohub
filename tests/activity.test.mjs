@@ -76,3 +76,27 @@ test('the role matrix names a route for every line and only staff can open it', 
   assert.equal((rows.match(/class="yes"/g) || []).length + (rows.match(/class="no muted"/g) || []).length, 33, 'three roles per row');
   assert.ok(rows.includes('/admin/users'), 'the admin-only routes are listed');
 });
+
+test('stock ageing counts from the day the car arrived, and never from a car that has not arrived', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const page = await admin.request('/staff/stock-ageing');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes('0-30 days') || html.includes('0-30'), 'the age bands are there');
+
+  const rows = await app.db
+    .prepare("SELECT COUNT(*) AS c FROM Car WHERE ArrivalDate IS NULL OR ArrivalDate > date('now')")
+    .get();
+  assert.equal(rows.c, 0, 'every car has an arrival date, and none is in the future');
+
+  const sold = await app.db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM Car c JOIN Sale s ON s.CarID = c.CarID
+       WHERE c.ArrivalDate > substr(s.SaleDate, 1, 10)`,
+    )
+    .get();
+  assert.equal(sold.c, 0, 'no car arrived after it was sold');
+});
