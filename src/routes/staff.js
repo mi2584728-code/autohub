@@ -250,6 +250,43 @@ function dashboard(ctx) {
     <div class="stat"><span class="stat-label">Test drives to confirm</span><strong>${pendingDrives}</strong><span class="muted small">waiting for a slot</span></div>
   </div>
 
+  ${(() => {
+    /* 29: how much stock sits in each branch, so the dashboard answers the
+       question a branch manager asks first. */
+    const rows = db
+      .prepare(
+        `SELECT b.Name AS Branch,
+                SUM(CASE WHEN c.Status = 'Available' THEN 1 ELSE 0 END) AS Available,
+                SUM(CASE WHEN c.Status = 'Reserved' THEN 1 ELSE 0 END) AS Reserved,
+                SUM(CASE WHEN c.Status = 'In Maintenance' THEN 1 ELSE 0 END) AS Workshop,
+                COUNT(*) AS Total
+         FROM Branch b LEFT JOIN Car c ON c.BranchID = b.BranchID
+         ${branchId ? 'WHERE b.BranchID = ?' : ''}
+         GROUP BY b.BranchID, b.Name ORDER BY b.Name`,
+      )
+      .all(...(branchId ? [branchId] : []));
+    if (!rows.length) return '';
+    return `<section class="card">
+    <h2>Stock by branch</h2>
+    <table class="data">
+      <thead><tr><th>Branch</th><th>Available</th><th>Reserved</th><th>Workshop</th><th>Total</th></tr></thead>
+      <tbody>
+        ${rows
+          .map(
+            (row) => `<tr>
+          <td data-label="Branch">${h(row.Branch)}</td>
+          <td data-label="Available" class="num">${Number(row.Available || 0).toLocaleString('en-US')}</td>
+          <td data-label="Reserved" class="num">${Number(row.Reserved || 0).toLocaleString('en-US')}</td>
+          <td data-label="Workshop" class="num">${Number(row.Workshop || 0).toLocaleString('en-US')}</td>
+          <td data-label="Total" class="num">${Number(row.Total || 0).toLocaleString('en-US')}</td>
+        </tr>`,
+          )
+          .join('')}
+      </tbody>
+    </table>
+  </section>`;
+  })()}
+
   ${notices.length ? `<section class="card">
     <h2>Needs attention</h2>
     <ul class="notice-list">
