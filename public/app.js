@@ -654,3 +654,168 @@ if ('serviceWorker' in navigator) {
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor.nextSibling);
   }
 })();
+
+/* ==========================================================================
+   The third pass: what a visitor can find out without asking. A search that
+   shows what it matched, a short first-run tour, a help panel for the page you
+   are on, the keys the app listens to, and a tap-target audit behind ?audit=1.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var AR = document.documentElement.lang === 'ar';
+  var T = AR ? {
+    tour1: 'دور على عربيتك من هنا: الماركة والفرع والسعر.', tour2: 'افتح أي عربية تشوف الصور والمواصفات.',
+    tour3: 'قارن لحد ٣ عربيات، أو احجز تست درايف.', next: 'التالي', skip: 'تخطى', done: 'تمام',
+    help: 'مساعدة الصفحة', keys: 'المفاتيح', close: 'إغلاق', matched: 'نتيجة فيها',
+    audit: 'أهداف صغيرة (أقل من ٤٠ بكسل)'
+  } : {
+    tour1: 'Find your car here: brand, branch, price.', tour2: 'Open any car for photos and specs.',
+    tour3: 'Compare up to three, or book a test drive.', next: 'Next', skip: 'Skip', done: 'Done',
+    help: 'Page help', keys: 'Keys', close: 'Close', matched: 'results match',
+    audit: 'Small tap targets (under 40px)'
+  };
+
+  var css = document.createElement('style');
+  css.id = 'ah-ui3-css';
+  css.textContent =
+    '.ah-hl{background:#fff1a8;border-radius:3px;padding:0 2px}' +
+    '#ah-tour{position:fixed;inset:0;z-index:90;background:rgba(6,12,20,.72);display:flex;align-items:center;justify-content:center;padding:18px}' +
+    '#ah-tour .ah-card{background:#fff;color:#12202e;border-radius:16px;max-width:420px;padding:18px 20px;font:15px/1.7 system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.35)}' +
+    '#ah-tour h3{margin:0 0 8px;font-size:18px}' +
+    '#ah-tour .ah-row{margin:14px 0 0}' +
+    '.ah-panel{position:fixed;inset-inline-end:16px;bottom:16px;z-index:95;background:#fff;color:#12202e;border:1px solid #cfd8e3;' +
+    'border-radius:14px;padding:14px 16px;max-width:340px;font:14px/1.7 system-ui,sans-serif;box-shadow:0 12px 34px rgba(10,20,35,.18)}' +
+    '.ah-panel h4{margin:0 0 6px;font-size:15px}' +
+    '.ah-panel ul{margin:6px 0 0;padding-inline-start:18px}' +
+    '.ah-panel kbd{background:#eef3f8;border:1px solid #cfd8e3;border-radius:5px;padding:0 5px;font:12px ui-monospace,monospace}';
+  document.head.appendChild(css);
+
+  /* 297: show what the search matched */
+  var q = new URLSearchParams(location.search).get('q');
+  if (q && q.trim().length > 1) {
+    var needle = q.trim();
+    var marked = 0;
+    document.querySelectorAll('.car-card h3 a, .car-card p').forEach(function (el) {
+      if (!el || !el.textContent) return;
+      var text = el.textContent;
+      var at = text.toLowerCase().indexOf(needle.toLowerCase());
+      if (at < 0) return;
+      var before = text.slice(0, at), hit = text.slice(at, at + needle.length), after = text.slice(at + needle.length);
+      el.innerHTML = '';
+      el.appendChild(document.createTextNode(before));
+      var mark = document.createElement('mark');
+      mark.className = 'ah-hl'; mark.textContent = hit;
+      el.appendChild(mark);
+      el.appendChild(document.createTextNode(after));
+      marked += 1;
+    });
+    if (marked) {
+      var note = document.createElement('div');
+      note.className = 'ah-row';
+      note.id = 'ah-match-note';
+      note.style.font = '13px system-ui';
+      note.textContent = marked + ' ' + T.matched + ' «' + needle + '»';
+      var firstCard = document.querySelector('.car-card');
+      if (firstCard && firstCard.parentNode) firstCard.parentNode.insertBefore(note, firstCard);
+    }
+  }
+
+  /* 303: a first-run tour, once, on the catalogue */
+  var isCars = location.pathname === '/cars';
+  var seenTour = null;
+  try { seenTour = localStorage.getItem('ah-tour-done'); } catch (e) { seenTour = '1'; }
+  if (isCars && !seenTour) {
+    var steps = [T.tour1, T.tour2, T.tour3], at = 0;
+    var tour = document.createElement('div');
+    tour.id = 'ah-tour';
+    tour.innerHTML = '<div class="ah-card"><h3>' + (AR ? 'جولة سريعة' : 'A quick tour') + '</h3>' +
+      '<p id="ah-tour-text"></p><div class="ah-row"><button type="button" class="ah-chip" id="ah-tour-next">' + T.next +
+      '</button><button type="button" class="ah-chip" id="ah-tour-skip">' + T.skip + '</button></div></div>';
+    document.body.appendChild(tour);
+    var paint = function () {
+      var el = document.getElementById('ah-tour-text');
+      if (el) el.textContent = steps[at];
+      var b = document.getElementById('ah-tour-next');
+      if (b) b.textContent = at === steps.length - 1 ? T.done : T.next;
+    };
+    paint();
+    var closeTour = function () {
+      try { localStorage.setItem('ah-tour-done', '1'); } catch (e) {}
+      if (tour.parentNode) tour.parentNode.removeChild(tour);
+    };
+    document.getElementById('ah-tour-next').addEventListener('click', function () {
+      if (at >= steps.length - 1) { closeTour(); return; }
+      at += 1; paint();
+    });
+    document.getElementById('ah-tour-skip').addEventListener('click', closeTour);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeTour(); });
+  }
+
+  /* 304 / 305: the help panel for this page, and the keys it listens to */
+  var HELP = AR ? {
+    '/': 'الصفحة الرئيسية: الفروع والخدمات والسيارات المتاحة.',
+    '/cars': 'كل السيارات. الفلاتر على الشمال، وتقدر ترتب أو تقارن ٣ عربيات.',
+    '/login': 'الدخول. حسابات الديمو مكتوبة فوق النموذج.',
+    '/account': 'حسابك: حجوزات التست درايف وعربياتك وخدماتها.',
+    '/staff': 'لوحة الموظفين: المخزون والحجوزات والمبيعات.'
+  } : {
+    '/': 'Home: branches, services and the cars in stock.',
+    '/cars': 'Every car. Filters on the left, sort, and compare up to three.',
+    '/login': 'Sign in. The demo accounts are listed above the form.',
+    '/account': 'Your account: test drives, your cars and their service.',
+    '/staff': 'Staff dashboard: stock, bookings and sales.'
+  };
+  var page = location.pathname.replace(/\/$/, '') || '/';
+  var helpText = HELP[page] || (page.indexOf('/cars/') === 0 ? (AR ? 'صفحة عربية: صور، مواصفات، حاسبة تقسيط، وحجز تست درايف.' : 'A car page: photos, specs, an instalment estimate and a test-drive booking.') : null);
+  if (helpText) {
+    var row = document.createElement('div');
+    row.className = 'ah-row';
+    var helpBtn = document.createElement('button');
+    helpBtn.type = 'button'; helpBtn.className = 'ah-chip'; helpBtn.id = 'ah-help'; helpBtn.textContent = '؟ ' + T.help;
+    row.appendChild(helpBtn);
+    var mainEl = document.querySelector('main h1') || document.querySelector('main');
+    if (mainEl && mainEl.parentNode) mainEl.parentNode.insertBefore(row, mainEl.nextSibling);
+
+    var panel = null;
+    helpBtn.addEventListener('click', function () {
+      if (panel) { panel.parentNode.removeChild(panel); panel = null; return; }
+      panel = document.createElement('div');
+      panel.className = 'ah-panel';
+      panel.id = 'ah-help-panel';
+      panel.innerHTML = '<h4>' + T.help + '</h4><p>' + helpText + '</p>' +
+        '<h4 style="margin-top:10px">' + T.keys + '</h4><ul>' +
+        '<li><kbd>/</kbd> ' + (AR ? 'يروح لخانة البحث' : 'jump to search') + '</li>' +
+        '<li><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> ' + (AR ? 'تمشي بين العربيات' : 'walk the car grid') + '</li>' +
+        '<li><kbd>Esc</kbd> ' + (AR ? 'يقفل أي نافذة' : 'close any panel') + '</li></ul>' +
+        '<button type="button" class="ah-chip" id="ah-help-close">' + T.close + '</button>';
+      document.body.appendChild(panel);
+      document.getElementById('ah-help-close').addEventListener('click', function () {
+        if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+        panel = null;
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && panel && panel.parentNode) {
+        panel.parentNode.removeChild(panel); panel = null;
+      }
+    });
+  }
+
+  /* 272: a tap-target audit, only when asked for with ?audit=1 */
+  if (/[?&]audit=1/.test(location.search)) {
+    var small = [];
+    document.querySelectorAll('a,button,input,select,[role="button"]').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      if (r.height < 40 || r.width < 40) small.push({ tag: el.tagName, text: (el.textContent || el.value || '').trim().slice(0, 28), w: Math.round(r.width), h: Math.round(r.height) });
+    });
+    var box = document.createElement('div');
+    box.className = 'ah-panel';
+    box.id = 'ah-audit';
+    box.innerHTML = '<h4>' + T.audit + ' (' + small.length + ')</h4><ul>' +
+      small.slice(0, 20).map(function (s) { return '<li>' + s.tag + ' · ' + s.text + ' · ' + s.w + '×' + s.h + '</li>'; }).join('') +
+      '</ul>';
+    document.body.appendChild(box);
+    window.ahAudit = small;
+  }
+})();
