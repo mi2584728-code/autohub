@@ -520,6 +520,40 @@ function carDetail(ctx) {
  const minDate = offsetDate(0);
  const maxDate = offsetDate(60);
 
+ /* The service side of the car page is for everyone: an owner books and reads
+    the record, a signed-in customer is pointed at his own cars, and a visitor
+    is told how service booking works and where to sign in. */
+ const serviceSection = owns
+ ? `<section id="service" class="card">
+ <h2>Service and maintenance</h2>
+ <p>Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
+ <p>This car is yours. Keep the service record up to date.</p>
+ <h3>Service history</h3>
+ <p><a class="btn btn-ghost" href="/cars/${car.CarID}/service">Service history</a></p>
+ <h3>Book a service</h3>
+ <form method="post" action="/maintenance" class="stack">
+ ${csrfField(ctx)}
+ <input type="hidden" name="carId" value="${car.CarID}">
+ ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(1), attrs: `min="${minDate}" max="${maxDate}"` })}
+ ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: '10:00' })}
+ ${ui.textField({ label: 'What needs doing?', name: 'description', placeholder: 'Periodic maintenance at 20,000 km' })}
+ <button class="btn btn-primary" type="submit">Book appointment</button>
+ </form>
+ </section>`
+ : user
+ ? `<section id="service" class="card">
+ <h2>Service and maintenance</h2>
+ <p>Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
+ <p>Service booking is for a car you bought from Auto Hub. Your own cars and their service records are in your account.</p>
+ <p><a class="btn btn-ghost" href="/account">Your account</a></p>
+ </section>`
+ : `<section id="service" class="card">
+ <h2>Service and maintenance</h2>
+ <p>Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
+ <p>Service booking is for a car you bought from Auto Hub. Log in to book a service for your car.</p>
+ <p><a class="btn btn-ghost" href="/login?next=%2Faccount">Log in</a></p>
+ </section>`;
+
  let actions = '';
  if (!user) {
  actions = `
@@ -533,22 +567,7 @@ function carDetail(ctx) {
  ${car.Status === 'Available' ? ` Record a sale ` : ''}`;
  } else {
  const blocks = [];
- if (owns) {
- blocks.push(`
- This car is yours. Keep the service record up to date. 
- Service history 
- 
- ${csrfField(ctx)}
- 
- Book a service 
- 
- ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: minDate, attrs: `min="${minDate}" max="${maxDate}"` })}
- ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: '10:00' })}
- 
- ${ui.textField({ label: 'What needs doing?', name: 'description', placeholder: 'Periodic maintenance at 20,000 km' })}
- Book appointment 
- `);
- }
+ if (owns) { /* the service block now lives in serviceSection */ }
  if (canDrive) {
  if (myDrive) {
  blocks.push(` You have a ${h(myDrive.Status.toLowerCase())} test drive on ${h(fmtDateTime(myDrive.DriveDate))}. `);
@@ -664,6 +683,7 @@ function carDetail(ctx) {
  ${h(car.Color)} · ${h(car.BranchName)} 
  
  ${actions}
+ ${serviceSection}
  ${favouriteButton}
  
  
@@ -775,19 +795,19 @@ function carHistory(ctx) {
  ${h(car.Brand)} ${h(car.Model)} ${h(car.Year)} · stock AH-${String(car.CarID).padStart(4, '0')} · ${h(car.BranchName)} 
  
  
- Back to the car 
- Download PDF 
+ <a class="btn btn-ghost" href="/cars/${car.CarID}"><span>Back to the car</span></a>
+ <a class="btn btn-ghost" href="/cars/${car.CarID}/history.pdf"><span>Download PDF</span></a> 
  
  
  
- Visits ${records.length} 
- Total spent ${money(totalCost)} 
- Open jobs ${records.filter((r) => ['Scheduled', 'In Progress'].includes(r.Status)).length} 
+ <span class="stat"><span class="stat-label">Visits</span> <strong>${records.length}</strong></span>
+ <span class="stat"><span class="stat-label">Total spent</span> <strong>${money(totalCost)}</strong></span>
+ <span class="stat"><span class="stat-label">Open jobs</span> <strong>${records.filter((r) => ['Scheduled', 'In Progress'].includes(r.Status)).length}</strong></span>
  
  
  
  
- Date Work done Status Cost 
+ <th>Date</th><th>Work done</th><th>Status</th><th>Cost</th>
  ${rows} 
  
  
