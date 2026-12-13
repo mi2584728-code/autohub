@@ -27,6 +27,35 @@ test('the public pages render', async (t) => {
   assert.match(cars, /in stock/, 'the catalogue reports how many cars are in stock');
 });
 
+test('the car page is built, not just text', async (t) => {
+  // A page can answer 200 and still be a wall of text: every assertion above
+  // reads the words, so a template that lost its tags passes all of them. This
+  // one reads the structure a visitor actually sees.
+  const app = await startApp();
+  t.after(() => app.close());
+  const visitor = await useEnglish(client(app.base));
+
+  const list = await (await visitor.request('/cars')).text();
+  const id = (list.match(/href="\/cars\/(\d+)"/) || [])[1];
+  assert.ok(id, 'the catalogue links to a car');
+
+  const page = await (await visitor.request(`/cars/${id}`)).text();
+  assert.match(page, /<h1>[^<]+<\/h1>/, 'the car page has a heading');
+  assert.match(page, /<dl class="spec-grid">/, 'the specifications are a definition list');
+  assert.ok((page.match(/<dt>/g) || []).length >= 10, 'the specification list has its rows');
+  assert.match(page, /<dd>/, 'each specification has a value');
+  assert.match(page, /data-instalment[^>]*data-price="\d+"/, 'the instalment calculator is on the page with a price');
+  assert.match(page, /<input[^>]*data-down/, 'the calculator has a down-payment control');
+  assert.match(page, /data-monthly/, 'the calculator has a result to update');
+  assert.match(page, /<nav class="breadcrumb"/, 'the page says where it sits');
+
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const signedIn = await (await customer.request(`/cars/${id}`)).text();
+  assert.match(signedIn, /<form[^>]*action="\/test-drives"/, 'the test-drive form is a real form for a signed-in customer');
+  assert.match(signedIn, /<form[^>]*action="\/purchases"/, 'so is the purchase request');
+  assert.match(signedIn, /<button[^>]*type="submit"/, 'and it has a button to send it');
+});
+
 test('search and filters narrow the list', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

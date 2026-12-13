@@ -567,28 +567,34 @@ function carDetail(ctx) {
 
  let actions = '';
  if (!user) {
- actions = `
- Log in to book a test drive or to buy this car. 
- Log in to continue 
- Create an account `;
+ actions = `<div class="card buy-card">
+ <p class="action-note">Log in to book a test drive or to buy this car.</p>
+ <p class="form-actions">
+ <a class="btn btn-primary" href="/login?next=%2Fcars%2F${car.CarID}">Log in to continue</a>
+ <a class="btn btn-ghost" href="/register">Create an account</a>
+ </p>
+ </div>`;
  } else if (isStaff) {
- actions = `
- You are signed in as staff. 
- Edit this car 
- ${car.Status === 'Available' ? ` Record a sale ` : ''}`;
+ actions = `<div class="card buy-card">
+ <p class="action-note">You are signed in as staff.</p>
+ <p class="form-actions">
+ <a class="btn btn-primary" href="/staff/cars/${car.CarID}/edit">Edit this car</a>
+ ${car.Status === 'Available' ? `<a class="btn btn-ghost" href="/staff/sales/new?carId=${car.CarID}">Record a sale</a>` : ''}
+ </p>
+ </div>`;
  } else {
  const blocks = [];
  if (owns) { /* the service block now lives in serviceSection */ }
  if (canDrive) {
  if (myDrive) {
- blocks.push(` You have a ${h(myDrive.Status.toLowerCase())} test drive on ${h(fmtDateTime(myDrive.DriveDate))}. `);
+ blocks.push(`<div class="card buy-card">
+ <p class="action-note">You have a ${h(myDrive.Status.toLowerCase())} test drive on ${h(fmtDateTime(myDrive.DriveDate))}.</p>
+ </div>`);
  } else {
- blocks.push(`
- 
+ blocks.push(`<form method="post" action="/test-drives" class="card buy-card stack">
  ${csrfField(ctx)}
- 
- Book a test drive 
- 
+ <input type="hidden" name="carId" value="${car.CarID}">
+ <h3 class="form-title">Book a test drive</h3>
  ${(() => {
  // 16: a booking form that does not say when the branch is open invites a
  // time nobody can keep. The hours come from the branch row, and the time
@@ -600,39 +606,39 @@ function carDetail(ctx) {
  ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(2), attrs: `min="${minDate}" max="${maxDate}"` })}
  ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(closes)}"` })}`;
  })()}
- 
- Request test drive 
- The branch confirms your slot. We will show it in your account. 
- `);
+ <button class="btn btn-primary" type="submit">Request test drive</button>
+ <p class="muted small">The branch confirms your slot. We will show it in your account.</p>
+ </form>`);
  }
  }
  if (canBuy) {
  if (myPendingSale) {
- blocks.push(` Your purchase request is waiting for the branch to confirm it. `);
+ blocks.push(`<div class="card buy-card">
+ <p class="action-note">Your purchase request is waiting for the branch to confirm it.</p>
+ </div>`);
  } else {
- blocks.push(`
- 
+ blocks.push(`<form method="post" action="/purchases" class="card buy-card stack">
  ${csrfField(ctx)}
- 
- Buy this car 
+ <input type="hidden" name="carId" value="${car.CarID}">
+ <h3 class="form-title">Buy this car</h3>
  ${ui.selectField({ label: 'Payment method', name: 'paymentMethod', value: 'Bank Transfer', options: ['Cash', 'Card', 'Bank Transfer', 'Installments'] })}
- Request to buy 
- The branch confirms the sale and you get a contract and an invoice. 
- `);
+ <button class="btn btn-primary" type="submit">Request to buy</button>
+ <p class="muted small">The branch confirms the sale and you get a contract and an invoice.</p>
+ </form>`);
  }
  }
  if (ctx.user && ctx.user.role === 'customer') {
  // 24: keep the car for a day while the customer decides.
  if (heldByMe) {
- blocks.push(`<form method="post" action="/cars/${car.CarID}/hold/release">
+ blocks.push(`<form method="post" action="/cars/${car.CarID}/hold/release" class="card buy-card stack">
  ${csrfField(ctx)}
  <p class="hold-note">محجوزة لك حتى ${h(hold.until)}</p>
  <button class="btn btn-ghost" type="submit">إلغاء الحجز</button>
  </form>`);
  } else if (hold) {
- blocks.push(`<p class="hold-note muted">محجوزة لحد ${h(hold.until)}</p>`);
+ blocks.push(`<div class="card buy-card"><p class="hold-note muted">محجوزة لحد ${h(hold.until)}</p></div>`);
  } else if (car.Status === 'Available') {
- blocks.push(`<form method="post" action="/cars/${car.CarID}/hold">
+ blocks.push(`<form method="post" action="/cars/${car.CarID}/hold" class="card buy-card stack">
  ${csrfField(ctx)}
  <p class="muted small">احجزها لمدة ${carState.HOLD_HOURS} ساعة باسمك، وتفضل محجوزة لك لحد ما تحجز تست درايف أو تشتري.</p>
  <button class="btn btn-ghost" type="submit">احجزها ${carState.HOLD_HOURS} ساعة</button>
@@ -640,7 +646,552 @@ function carDetail(ctx) {
  }
  }
  if (!blocks.length) {
- blocks.push(` This car is ${h(car.Status.toLowerCase())} and cannot be booked right now. `);
+ blocks.push(`<div class="card buy-card">
+ <p class="action-note">This car is ${h(car.Status.toLowerCase())} and cannot be booked right now.</p>
+ </div>`);
+ }
+ actions = blocks.join('');
+ }
+
+ const saved =
+ ctx.user && ctx.user.role === 'customer'
+ ? db.prepare('SELECT 1 AS yes FROM Favourite WHERE CustomerID = ? AND CarID = ?').get(ctx.user.id, car.CarID)
+ : null;
+ const favouriteButton =
+ ctx.user && ctx.user.role === 'customer'
+ ? `<form method="post" action="/account/favourites/${car.CarID}" class="inline-form">
+ ${csrfField(ctx)}
+ <button class="btn btn-ghost" type="submit">${saved ? 'Saved to your cars' : 'Save this car'}</button>
+ </form>`
+ : '';
+
+ const body = `
+ 
+ 
+ Multi-branch car showroom 
+ Find the car you will drive next. 
+ Browse live stock across our branches, book a test drive, buy online and keep every service record in one place. 
+ 
+ 
+ ${ui.textField({ label: 'Search', name: 'q', value: '', placeholder: 'Brand, model or body type' })}
+ ${ui.selectField({ label: 'Brand', name: 'brand', value: '', options: brands })}
+ ${ui.selectField({ label: 'Branch', name: 'branch', value: '', options: branchList })}
+ ${icon('search')} Search cars 
+ 
+ 
+ 
+ ${stats.available} cars available 
+ ${stats.branches} branches 
+ ${stats.delivered} cars delivered 
+ 
+ 
+ 
+ ${carArt(featured[0] || { CarID: 0, Brand: 'Auto Hub', Model: 'Showroom', Year: 2026 })}
+ 
+ In stock now 
+ ${featured[0] ? `${h(featured[0].Brand)} ${h(featured[0].Model)}` : 'Browse our stock'} 
+ ${featured[0] ? ` ${money(featured[0].Price)} ` : ''}
+ 
+ 
+ 
+
+ 
+ 
+ Everything in one place 
+ From the first search to the last service visit. 
+ 
+ 
+ ${services
+ .map(
+ (item) => `
+ 
+ ${icon(item.icon)} 
+ ${h(item.title)} 
+ ${h(item.text)} 
+ ${h(item.cta)} ${icon('arrow')} 
+ `,
+ )
+ .join('')}
+ 
+ 
+
+ 
+ 
+ Staff console 
+ Four of the staff screens, open to try. They need a staff login: a customer who opens one is told which demo account to use. 
+ 
+ 
+ 
+ ${icon('dashboard')} 
+ Sales dashboard 
+ Today's test drives, open requests and the stock that needs attention. 
+ Open the console ${icon('arrow')} 
+ 
+ 
+ ${icon('box')} 
+ Inventory 
+ Stock per branch, transfers between branches and a CSV export. 
+ Open inventory ${icon('arrow')} 
+ 
+ 
+ ${icon('chart')} 
+ Management reports 
+ Sales by branch and by employee, stock value and maintenance cost. 
+ Open reports ${icon('arrow')} 
+ 
+ 
+ ${icon('users')} 
+ Users and roles 
+ Staff accounts and the customers registered on the site. 
+ Admin only ${icon('arrow')} 
+ 
+ 
+ 
+
+ 
+ 
+ Available now 
+ See all cars ${icon('arrow')} 
+ 
+ 
+ ${featured.map(carCard).join('')}
+ 
+ 
+
+ 
+ 
+ Our branches 
+ Visit any branch for a test drive or a service. 
+ 
+ 
+ ${branches
+ .map(
+ (branch) => `
+ 
+ ${icon('pin')} 
+ ${h(branch.Name)} 
+ ${h(branch.Location)} 
+ ${icon('phone')} ${h(branch.Phone)} ${branch.InStock} cars in stock 
+ `,
+ )
+ .join('')}
+ 
+ `;
+
+ return ctx.html(ui.layout(ctx, { title: 'Car showroom', body }));
+}
+
+/* ---------------------------------------------------------------------------
+ * Browse cars with filters
+ * ------------------------------------------------------------------------- */
+
+function browse(ctx) {
+ const db = ctx.db;
+ carState.releaseExpiredHolds(db);
+ const q = ctx.query;
+ const status = typeof q.status === 'string' && q.status ? q.status : 'Available';
+ const where = [];
+ const params = [];
+ const FROM = `FROM Car c
+ JOIN Branch b ON b.BranchID = c.BranchID
+ LEFT JOIN CarSpec sp ON sp.CarID = c.CarID`;
+
+ if (status !== 'All') {
+ where.push('c.Status = ?');
+ params.push(status);
+ }
+ if (q.brand) {
+ where.push('c.Brand = ?');
+ params.push(String(q.brand));
+ }
+ if (q.model) {
+ where.push('c.Model LIKE ?');
+ params.push(`%${String(q.model).slice(0, 40)}%`);
+ }
+ // 28: a branch picked in the top bar stays picked on the next page. A
+ // ?branch= in the address still wins, so a shared link opens the same list.
+ const rememberedBranch = !q.branch && ctx.session && ctx.session.branch ? Number(ctx.session.branch) : 0;
+ const branchFilter = q.branch ? Number(q.branch) : rememberedBranch;
+ if (branchFilter) {
+ where.push('c.BranchID = ?');
+ params.push(branchFilter);
+ }
+ if (q.body) {
+ where.push('sp.BodyType = ?');
+ params.push(String(q.body));
+ }
+ if (q.fuel) {
+ where.push('sp.Fuel = ?');
+ params.push(String(q.fuel));
+ }
+ if (q.gearbox) {
+ where.push('sp.Transmission = ?');
+ params.push(String(q.gearbox));
+ }
+ // The one search box covers what a customer actually types: a brand, a model,
+ // a body type ("SUV"), a colour, a fuel, or the name of a branch.
+ if (q.q) {
+ const term = `%${String(q.q).slice(0, 60)}%`;
+ where.push(`(c.Brand LIKE ? OR c.Model LIKE ? OR c.Color LIKE ? OR sp.BodyType LIKE ?
+ OR sp.Fuel LIKE ? OR b.Name LIKE ?)`);
+ params.push(term, term, term, term, term, term);
+ }
+ if (q.yearMin) {
+ where.push('c.Year >= ?');
+ params.push(Number(q.yearMin));
+ }
+ if (q.yearMax) {
+ where.push('c.Year <= ?');
+ params.push(Number(q.yearMax));
+ }
+ if (q.priceMin) {
+ where.push('c.Price >= ?');
+ params.push(Number(q.priceMin));
+ }
+ if (q.priceMax) {
+ where.push('c.Price <= ?');
+ params.push(Number(q.priceMax));
+ }
+
+ const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+ let orderSql = SORTS[q.sort] || SORTS.newest;
+ const orderParams = [];
+ if (q.sort === 'nearest') {
+ const near = Number(q.near) || null;
+ if (near) {
+ orderSql = 'CASE WHEN c.BranchID = ? THEN 0 ELSE 1 END, c.Price ASC';
+ orderParams.push(near);
+ } else {
+ orderSql = SORTS['price-asc'];
+ }
+ }
+ const total = db.prepare(`SELECT COUNT(*) AS c ${FROM} ${whereSql}`).get(...params).c;
+ const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+ const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
+ const cars = db
+ .prepare(
+ `SELECT c.*, b.Name AS BranchName, sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.Power
+ ${FROM} ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`,
+ )
+ .all(...params, ...orderParams, PER_PAGE, (page - 1) * PER_PAGE);
+ photos.attachPhotos(db, cars);
+
+ const years = db.prepare('SELECT MIN(Year) AS minYear, MAX(Year) AS maxYear FROM Car').get();
+ const yearOptions = [{ value: '', label: 'Any year' }];
+ for (let year = years.maxYear; year >= years.minYear; year -= 1) {
+ yearOptions.push({ value: year, label: String(year) });
+ }
+ const priceOptions = [
+ { value: '', label: 'Any price' },
+ { value: 800000, label: 'Up to EGP 800,000' },
+ { value: 1200000, label: 'Up to EGP 1,200,000' },
+ { value: 2000000, label: 'Up to EGP 2,000,000' },
+ { value: 3500000, label: 'Up to EGP 3,500,000' },
+ { value: 7000000, label: 'Up to EGP 7,000,000' },
+ { value: 12000000, label: 'Up to EGP 12,000,000' },
+ ];
+ const distinct = (column, table) =>
+ db
+ .prepare(`SELECT DISTINCT ${column} AS v FROM ${table} WHERE ${column} IS NOT NULL ORDER BY 1`)
+ .all()
+ .map((row) => row.v);
+ const bodyOptions = [{ value: '', label: 'Any body type' }].concat(
+ distinct('BodyType', 'CarSpec').map((v) => ({ value: v, label: v })),
+ );
+ const fuelOptions = [{ value: '', label: 'Any fuel' }].concat(
+ distinct('Fuel', 'CarSpec').map((v) => ({ value: v, label: v })),
+ );
+ const gearboxOptions = [{ value: '', label: 'Any gearbox' }].concat(
+ distinct('Transmission', 'CarSpec').map((v) => ({ value: v, label: v })),
+ );
+
+ // A chip per active filter; each chip is a link that drops that one filter.
+ const branchLabels = branchOptions(db);
+ const CHIPS = [
+ ['q', 'Search', (v) => `"${v}"`],
+ ['brand', 'Brand', (v) => v],
+ ['model', 'Model', (v) => v],
+ ['body', 'Body', (v) => v],
+ ['fuel', 'Fuel', (v) => v],
+ ['gearbox', 'Gearbox', (v) => v],
+ ['branch', 'Branch', (v) => (branchLabels.find((o) => String(o.value) === String(v)) || {}).label || v],
+ ['yearMin', 'From', (v) => v],
+ ['yearMax', 'To', (v) => v],
+ ['priceMax', 'Max price', (v) => money(Number(v))],
+ ['status', 'Status', (v) => v],
+ ];
+ const chips = CHIPS.filter(
+ ([key]) => q[key] && !(key === 'status' && status === 'Available'),
+ ).map(([key, label, show]) => {
+ const next = new URLSearchParams();
+ for (const [k, v] of Object.entries(q)) {
+ if (k === key || k === 'page' || !v) continue;
+ next.set(k, String(v));
+ }
+ const href = `/cars${next.toString() ? `?${next.toString()}` : ''}`;
+ return ` ${h(label)}: ${h(show(String(q[key])))} × `;
+ });
+ const chipRow = chips.length
+ ? ` ${chips.join('')} Clear all `
+ : '';
+
+ const body = `
+ 
+ 
+ Cars 
+ ${total.toLocaleString('en-US')} car${total === 1 ? '' : 's'} in stock${total ? `, page ${page} of ${pages}` : ''}. 
+ 
+ 
+ 
+ 
+ Filters 
+ ${ui.textField({ label: 'Search', name: 'q', value: q.q || '', placeholder: 'Chery, Tiggo, SUV, Alexandria' })}
+ ${ui.selectField({ label: 'Brand', name: 'brand', value: q.brand || '', options: brandOptions(db) })}
+ ${ui.textField({ label: 'Model', name: 'model', value: q.model || '', placeholder: 'e.g. Corolla' })}
+ ${ui.selectField({ label: 'Body type', name: 'body', value: q.body || '', options: bodyOptions })}
+ ${ui.selectField({ label: 'Fuel', name: 'fuel', value: q.fuel || '', options: fuelOptions })}
+ ${ui.selectField({ label: 'Gearbox', name: 'gearbox', value: q.gearbox || '', options: gearboxOptions })}
+ ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || (rememberedBranch ? String(rememberedBranch) : ''), options: branchOptions(db) })}
+ 
+ ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: yearOptions })}
+ ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: yearOptions })}
+ 
+ ${ui.selectField({ label: 'Maximum price', name: 'priceMax', value: q.priceMax || '', options: priceOptions })}
+ ${ui.selectField({ label: 'Status', name: 'status', value: status, options: ['Available', 'Reserved', 'Sold', 'In Maintenance', 'All'] })}
+ ${ui.selectField({ label: 'Sort by', name: 'sort', value: q.sort || 'newest', options: [
+ { value: 'newest', label: 'Newest arrivals' },
+ { value: 'price-asc', label: 'Price: low to high' },
+ { value: 'price-desc', label: 'Price: high to low' },
+ { value: 'year-desc', label: 'Newest model year' },
+ { value: 'nearest', label: 'Nearest branch first' },
+ ] })}
+ 
+ Apply filters 
+ Reset 
+ 
+ 
+
+ 
+ ${chipRow}
+ ${cars.length ? ` ${cars.map(carCard).join('')} ` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
+ ${ui.pagination(ctx, { page, pages, total })}
+ 
+ `;
+
+ return ctx.html(ui.layout(ctx, { title: 'Browse cars', body }));
+}
+
+/* ---------------------------------------------------------------------------
+ * Car details
+ * ------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------
+ * The car gallery
+ *
+ * Six rendered views per car (front, side, rear, interior, engine, chassis)
+ * drawn from the car's own record, or the real photographs staff uploaded,
+ * which replace the renders for that car. Plus the share row: a WhatsApp
+ * message pre-filled with the car and its price, the compare button, and the
+ * QR code.
+ * ------------------------------------------------------------------------- */
+
+function carGalleryBlock(ctx, car, carPhotos) {
+ const art = require('../art');
+ const views = art.VIEWS.map((view) => ({
+ Url: `/car-art/${car.CarID}/${view.key}.svg`,
+ Caption: `${car.Brand} ${car.Model} - ${view.label.toLowerCase()}`,
+ }));
+ const photos = carPhotos && carPhotos.length ? carPhotos : [];
+ const gallery = ui.carGallery(car, photos.length ? photos : views);
+ const videos = (() => {
+ try {
+ const rows = ctx.db.prepare('SELECT Title, Url FROM CarVideo WHERE CarID = ? ORDER BY VideoID').all(car.CarID);
+ if (!rows.length) return '';
+ return ` Video ${rows
+ .map((row) => ` ${h(row.Title)} `)
+ .join('')} `;
+ } catch (err) {
+ return '';
+ }
+ })();
+ const waText = `${car.Brand} ${car.Model} ${car.Year} - ${money(car.Price)}`;
+ const waPhone = String(car.BranchPhone || '').replace(/[^0-9]/g, '');
+ const share = ` 
+ Ask on WhatsApp 
+ Compare this car 
+ QR code 
+ `;
+ return `${gallery}${videos}${share}`;
+}
+
+function carDetail(ctx) {
+ const db = ctx.db;
+ carState.releaseExpiredHolds(db);
+ const car = db
+ .prepare(
+ `SELECT c.*, b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
+ COALESCE(bd.OpensAt, '09:00') AS OpensAt, COALESCE(bd.ClosesAt, '21:00') AS ClosesAt,
+ sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.EngineCC, sp.Power, sp.Origin
+ FROM Car c
+ JOIN Branch b ON b.BranchID = c.BranchID
+ LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+ LEFT JOIN BranchDetail bd ON bd.BranchID = b.BranchID
+ WHERE c.CarID = ? AND c.DeletedAt IS NULL`,
+ )
+ .get(Number(ctx.params.id));
+ if (!car) return ctx.notFound();
+
+ const carPhotos = photos.photosForCar(db, car.CarID);
+ const user = ctx.user;
+ const isStaff = user && (user.role === 'admin' || user.role === 'employee');
+ const owns =
+ user &&
+ user.role === 'customer' &&
+ db
+ .prepare('SELECT SaleID FROM Sale WHERE CarID = ? AND CustomerID = ?')
+ .get(car.CarID, user.id);
+
+ const myDrive =
+ user && user.role === 'customer'
+ ? db
+ .prepare(
+ `SELECT * FROM TestDrive WHERE CarID = ? AND CustomerID = ?
+ AND Status IN ('Pending', 'Confirmed') ORDER BY DriveDate LIMIT 1`,
+ )
+ .get(car.CarID, user.id)
+ : null;
+ const myPendingSale =
+ user && user.role === 'customer'
+ ? db
+ .prepare("SELECT * FROM PurchaseRequest WHERE CarID = ? AND CustomerID = ? AND Status = 'Pending'")
+ .get(car.CarID, user.id)
+ : null;
+
+ const hold = carState.activeHold(db, car.CarID);
+ const heldByMe = Boolean(hold && ctx.user && hold.customerId === Number(ctx.user.id));
+ const canDrive = car.Status === 'Available';
+ const canBuy = car.Status === 'Available';
+ const minDate = offsetDate(0);
+ const maxDate = offsetDate(60);
+
+ /* The service side of the car page is for everyone: an owner books and reads
+    the record, a signed-in customer is pointed at his own cars, and a visitor
+    is told how service booking works and where to sign in. */
+ const serviceSection = owns
+ ? `<section id="service" class="card">
+ <h2>Service and maintenance</h2>
+ <p>Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
+ <p>This car is yours. Keep the service record up to date.</p>
+ <h3>Service history</h3>
+ <p><a class="btn btn-ghost" href="/cars/${car.CarID}/service">Service history</a></p>
+ <h3>Book a service</h3>
+ <form method="post" action="/maintenance" class="stack">
+ ${csrfField(ctx)}
+ <input type="hidden" name="carId" value="${car.CarID}">
+ ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(1), attrs: `min="${minDate}" max="${maxDate}"` })}
+ ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: '10:00' })}
+ ${ui.textField({ label: 'What needs doing?', name: 'description', placeholder: 'Periodic maintenance at 20,000 km' })}
+ <button class="btn btn-primary" type="submit">Book appointment</button>
+ </form>
+ </section>`
+ : user
+ ? `<section id="service" class="card">
+ <h2>Service and maintenance</h2>
+ <p>Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
+ <p>Service booking is for a car you bought from Auto Hub. Your own cars and their service records are in your account.</p>
+ <p><a class="btn btn-ghost" href="/account">Your account</a></p>
+ </section>`
+ : `<section id="service" class="card">
+ <h2>Service and maintenance</h2>
+ <p>Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
+ <p>Service booking is for a car you bought from Auto Hub. Log in to book a service for your car.</p>
+ <p><a class="btn btn-ghost" href="/login?next=%2Faccount">Log in</a></p>
+ </section>`;
+
+ let actions = '';
+ if (!user) {
+ actions = `<div class="card buy-card">
+ <p class="action-note">Log in to book a test drive or to buy this car.</p>
+ <p class="form-actions">
+ <a class="btn btn-primary" href="/login?next=%2Fcars%2F${car.CarID}">Log in to continue</a>
+ <a class="btn btn-ghost" href="/register">Create an account</a>
+ </p>
+ </div>`;
+ } else if (isStaff) {
+ actions = `<div class="card buy-card">
+ <p class="action-note">You are signed in as staff.</p>
+ <p class="form-actions">
+ <a class="btn btn-primary" href="/staff/cars/${car.CarID}/edit">Edit this car</a>
+ ${car.Status === 'Available' ? `<a class="btn btn-ghost" href="/staff/sales/new?carId=${car.CarID}">Record a sale</a>` : ''}
+ </p>
+ </div>`;
+ } else {
+ const blocks = [];
+ if (owns) { /* the service block now lives in serviceSection */ }
+ if (canDrive) {
+ if (myDrive) {
+ blocks.push(`<div class="card buy-card">
+ <p class="action-note">You have a ${h(myDrive.Status.toLowerCase())} test drive on ${h(fmtDateTime(myDrive.DriveDate))}.</p>
+ </div>`);
+ } else {
+ blocks.push(`<form method="post" action="/test-drives" class="card buy-card stack">
+ ${csrfField(ctx)}
+ <input type="hidden" name="carId" value="${car.CarID}">
+ <h3 class="form-title">Book a test drive</h3>
+ ${(() => {
+ // 16: a booking form that does not say when the branch is open invites a
+ // time nobody can keep. The hours come from the branch row, and the time
+ // field refuses a slot outside them before the form is sent.
+ const opens = car.OpensAt || '09:00';
+ const closes = car.ClosesAt || '21:00';
+ return `<p class="hours-note"><span class="hours-label">Open</span> <strong>${h(opens)}–${h(closes)}</strong>
+ <span class="muted small">Pick a time inside the branch hours.</span></p>
+ ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(2), attrs: `min="${minDate}" max="${maxDate}"` })}
+ ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(closes)}"` })}`;
+ })()}
+ <button class="btn btn-primary" type="submit">Request test drive</button>
+ <p class="muted small">The branch confirms your slot. We will show it in your account.</p>
+ </form>`);
+ }
+ }
+ if (canBuy) {
+ if (myPendingSale) {
+ blocks.push(`<div class="card buy-card">
+ <p class="action-note">Your purchase request is waiting for the branch to confirm it.</p>
+ </div>`);
+ } else {
+ blocks.push(`<form method="post" action="/purchases" class="card buy-card stack">
+ ${csrfField(ctx)}
+ <input type="hidden" name="carId" value="${car.CarID}">
+ <h3 class="form-title">Buy this car</h3>
+ ${ui.selectField({ label: 'Payment method', name: 'paymentMethod', value: 'Bank Transfer', options: ['Cash', 'Card', 'Bank Transfer', 'Installments'] })}
+ <button class="btn btn-primary" type="submit">Request to buy</button>
+ <p class="muted small">The branch confirms the sale and you get a contract and an invoice.</p>
+ </form>`);
+ }
+ }
+ if (ctx.user && ctx.user.role === 'customer') {
+ // 24: keep the car for a day while the customer decides.
+ if (heldByMe) {
+ blocks.push(`<form method="post" action="/cars/${car.CarID}/hold/release" class="card buy-card stack">
+ ${csrfField(ctx)}
+ <p class="hold-note">محجوزة لك حتى ${h(hold.until)}</p>
+ <button class="btn btn-ghost" type="submit">إلغاء الحجز</button>
+ </form>`);
+ } else if (hold) {
+ blocks.push(`<div class="card buy-card"><p class="hold-note muted">محجوزة لحد ${h(hold.until)}</p></div>`);
+ } else if (car.Status === 'Available') {
+ blocks.push(`<form method="post" action="/cars/${car.CarID}/hold" class="card buy-card stack">
+ ${csrfField(ctx)}
+ <p class="muted small">احجزها لمدة ${carState.HOLD_HOURS} ساعة باسمك، وتفضل محجوزة لك لحد ما تحجز تست درايف أو تشتري.</p>
+ <button class="btn btn-ghost" type="submit">احجزها ${carState.HOLD_HOURS} ساعة</button>
+ </form>`);
+ }
+ }
+ if (!blocks.length) {
+ blocks.push(`<div class="card buy-card">
+ <p class="action-note">This car is ${h(car.Status.toLowerCase())} and cannot be booked right now.</p>
+ </div>`);
  }
  actions = blocks.join('');
  }
@@ -659,78 +1210,80 @@ function carDetail(ctx) {
  : '';
 
  const body = `
- Cars / ${h(car.Brand)} ${h(car.Model)} 
- 
- 
- ${h(car.Brand)} ${h(car.Model)} ${h(car.Year)} 
- ${h(car.BodyType || 'Car')} · ${h(car.Color)} · ${h(car.BranchName)} · stock AH-${String(car.CarID).padStart(4, '0')} 
- 
- ${statusPill(car.Status)} 
- 
- 
- 
+ <nav class="breadcrumb" aria-label="Breadcrumb">
+ <a href="/cars">Cars</a> <span aria-hidden="true">/</span> <span>${h(car.Brand)} ${h(car.Model)}</span>
+ </nav>
+
+ <div class="detail">
+ <div class="detail-main">
+ <header class="detail-head">
+ <p class="eyebrow">${h(car.BodyType || 'Car')} · ${h(car.Color)} · ${h(car.BranchName)} · stock AH-${String(car.CarID).padStart(4, '0')}</p>
+ <h1>${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</h1>
+ <p>${statusPill(car.Status)}</p>
+ </header>
+
  ${carGalleryBlock(ctx, car, carPhotos)}
- 
- Specifications 
- 
- Brand ${h(car.Brand)} 
- Model ${h(car.Model)} 
- Body type ${h(car.BodyType || '-')} 
- Year ${h(car.Year)} 
- Colour ${h(car.Color)} 
- Fuel ${h(car.Fuel || '-')} 
- Gearbox ${h(car.Transmission || '-')} 
- Engine ${car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'} 
- Power ${car.Power ? `${h(String(car.Power))} hp` : '-'} 
- Seats ${h(String(car.Seats || 5))} 
- Origin ${h(car.Origin || '-')} 
- Price ${money(car.Price)} 
- Status ${statusPill(car.Status)} 
- Branch ${h(car.BranchName)} 
- Stock number AH-${String(car.CarID).padStart(4, '0')} 
- 
- 
- 
- Where to find it 
- ${h(car.BranchLocation)} 
- ${icon('phone')} ${h(car.BranchPhone)} ${h(car.BranchName)} 
- 
- 
- 
- 
- Instalment calculator 
- 
- 
- Down payment 20% 
- 
- 
- 
- Years 5 
- 
- 
- 
- Estimated monthly payment 
- -- 
- 21.5% annual rate, estimate only 
- 
- 
- 
- 
- ${h(car.Brand)} ${h(car.Model)} ${h(car.Year)} 
- ${money(car.Price)} 
- ${h(car.Color)} · ${h(car.BranchName)} 
- 
- ${actions}
+
+ <section class="card">
+ <h2>Specifications</h2>
+ <dl class="spec-grid">
+ <div><dt>Brand</dt><dd>${h(car.Brand)}</dd></div>
+ <div><dt>Model</dt><dd>${h(car.Model)}</dd></div>
+ <div><dt>Body type</dt><dd>${h(car.BodyType || '-')}</dd></div>
+ <div><dt>Year</dt><dd>${h(car.Year)}</dd></div>
+ <div><dt>Colour</dt><dd>${h(car.Color)}</dd></div>
+ <div><dt>Fuel</dt><dd>${h(car.Fuel || '-')}</dd></div>
+ <div><dt>Gearbox</dt><dd>${h(car.Transmission || '-')}</dd></div>
+ <div><dt>Engine</dt><dd>${car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'}</dd></div>
+ <div><dt>Power</dt><dd>${car.Power ? `${h(String(car.Power))} hp` : '-'}</dd></div>
+ <div><dt>Seats</dt><dd>${h(String(car.Seats || 5))}</dd></div>
+ <div><dt>Origin</dt><dd>${h(car.Origin || '-')}</dd></div>
+ <div><dt>Price</dt><dd>${money(car.Price)}</dd></div>
+ <div><dt>Status</dt><dd>${statusPill(car.Status)}</dd></div>
+ <div><dt>Branch</dt><dd>${h(car.BranchName)}</dd></div>
+ <div><dt>Stock number</dt><dd>AH-${String(car.CarID).padStart(4, '0')}</dd></div>
+ </dl>
+ </section>
+
+ <section class="card">
+ <h2>Where to find it</h2>
+ <p>${h(car.BranchLocation)}</p>
+ <p>${icon('phone')} ${h(car.BranchPhone)} · ${h(car.BranchName)}</p>
+ </section>
+
  ${serviceSection}
+ </div>
+
+ <aside class="detail-side">
+ <div class="card buy-card">
+ <p class="big-price">${money(car.Price)}</p>
+ <p class="muted">${h(car.Color)} · ${h(car.BranchName)}</p>
+ <p class="muted small">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</p>
+ </div>
+
+ <div class="card buy-card calc-card" data-instalment data-price="${Number(car.Price)}">
+ <h3 class="form-title">Instalment calculator</h3>
+ <label class="calc-range" for="calc-down">Down payment <output id="calc-down-out" data-down-out>20%</output>
+ <input id="calc-down" type="range" min="0" max="60" step="5" value="20" data-down>
+ </label>
+ <label class="calc-range" for="calc-years">Years <output id="calc-years-out" data-years-out>5</output>
+ <input id="calc-years" type="range" min="1" max="7" step="1" value="5" data-years>
+ </label>
+ <p class="calc-result">Estimated monthly payment <strong data-monthly>--</strong></p>
+ <p class="muted small">21.5% annual rate, estimate only</p>
+ </div>
+
+ ${actions}
  ${favouriteButton}
- 
- 
- Scan on your phone 
- 
- Opens this car's page. Useful on the showroom floor. 
- Download the QR code 
- 
- 
+
+ <div class="card buy-card">
+ <h3 class="form-title">Scan on your phone</h3>
+ <p class="muted small">Opens this car's page. Useful on the showroom floor.</p>
+ <p><img src="/cars/${car.CarID}/qr.svg" alt="QR code for ${h(car.Brand)} ${h(car.Model)}" width="132" height="132" loading="lazy"></p>
+ <p><a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/qr.svg" download="autohub-${car.CarID}.svg">Download the QR code</a></p>
+ </div>
+ </aside>
+ </div>
  `;
 
  return ctx.html(ui.layout(ctx, { title: `${car.Brand} ${car.Model}`, body }));
