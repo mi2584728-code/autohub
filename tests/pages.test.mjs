@@ -135,3 +135,28 @@ test('a form post without the CSRF token is refused', async (t) => {
   });
   assert.equal(response.status, 400);
 });
+
+test('the account reminds a customer the day before a test drive', async (t) => {
+  // 17: the reminder is in the app, not in an inbox, so the test reads the
+  // page the customer actually opens.
+  const app = await startApp();
+  t.after(() => app.close());
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const row = app.db.prepare('SELECT CustomerID FROM Customer WHERE Email = ?').get(ACCOUNTS.customer.email);
+  const car = app.db.prepare("SELECT CarID FROM Car WHERE Status = 'Available' LIMIT 1").get().CarID;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const day = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 11:00`;
+  };
+  const insert = app.db.prepare('INSERT INTO TestDrive (CarID, CustomerID, DriveDate, Status) VALUES (?, ?, ?, ?)');
+  insert.run(car, row.CustomerID, day(1), 'Confirmed');
+  insert.run(car, row.CustomerID, day(3), 'Confirmed');
+
+  const page = await (await customer.request('/account')).text();
+  const reminders = page.match(/id="drive-reminder-\d+"/g) || [];
+  assert.equal(reminders.length, 1, 'only tomorrow\'s drive is reminded');
+  assert.match(page, /تذكير: تست درايف بكرة/, 'the reminder says which day it is');
+});

@@ -165,6 +165,21 @@ function accountPage(ctx) {
     )
     .all(userId);
 
+  /* 17: a reminder the day before a booked test drive. The demo sends no mail,
+     so the reminder lives where the customer actually looks: at the top of
+     their own account, on the day before the booking. */
+  const tomorrowStart = new Date();
+  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  tomorrowStart.setHours(0, 0, 0, 0);
+  const tomorrowEnd = new Date(tomorrowStart.getTime() + 24 * 60 * 60 * 1000);
+  const when = (value) => new Date(String(value).replace(' ', 'T'));
+  const reminders = testDrives.filter(
+    (drive) =>
+      (drive.Status === 'Pending' || drive.Status === 'Confirmed') &&
+      when(drive.DriveDate) >= tomorrowStart &&
+      when(drive.DriveDate) < tomorrowEnd,
+  );
+
   const services = db
     .prepare(
       `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus, c.Brand, c.Model, c.Year, b.Name AS BranchName
@@ -317,6 +332,23 @@ function accountPage(ctx) {
       <a class="btn btn-primary" href="/cars">${icon('search')} Browse cars</a>
     </div>
   </div>
+
+  ${
+    reminders.length
+      ? reminders
+          .map(
+            (drive) => `<section class="card reminder-card" id="drive-reminder-${drive.TestDriveID}">
+    <h2>Reminder: your test drive is tomorrow</h2>
+    <p><strong>${h(drive.Brand)} ${h(drive.Model)} ${h(drive.Year)}</strong> at ${h(drive.BranchName)}, ${h(fmtDateTime(drive.DriveDate))}.</p>
+    <p class="muted small">The branch confirms the slot. If you cannot make it, reschedule or cancel from the list below, so the car is free for someone else.</p>
+    <div class="row-actions">
+      <a class="btn btn-ghost btn-sm" href="/cars/${drive.CarID}">The car</a>
+    </div>
+  </section>`,
+          )
+          .join('')
+      : ''
+  }
 
   <div class="stat-row">
     <div class="stat"><span class="stat-label">My cars</span><strong>${myCars.length}</strong></div>
