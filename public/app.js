@@ -891,3 +891,132 @@ if ('serviceWorker' in navigator) {
     window.ahEmptyLists = empties;
   }
 })();
+
+/* ==========================================================================
+   The fifth pass: long tables on a laptop and on a phone. A header that stays
+   put, a card layout under 720px, a column chooser, a density switch, and
+   print rules that keep a report readable on paper.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var AR = document.documentElement.lang === 'ar';
+  var T = AR ? { columns: 'الأعمدة', density: 'كثافة الصفوف', compact: 'مضغوط', comfy: 'مريح', all: 'الكل' }
+             : { columns: 'Columns', density: 'Row density', compact: 'Compact', comfy: 'Comfortable', all: 'All' };
+
+  var tables = document.querySelectorAll('table.data');
+  if (!tables.length) return;
+
+  var css = document.createElement('style');
+  css.id = 'ah-tables-css';
+  css.textContent =
+    /* 287: the header stays put while the rows scroll */
+    'table.data thead th{position:sticky;top:0;z-index:2;background:#fff;box-shadow:inset 0 -1px 0 #d7e0ea}' +
+    'html[data-theme="dark"] table.data thead th{background:#0f1b28}' +
+    /* 290: two row densities */
+    'body.ah-compact table.data td,body.ah-compact table.data th{padding-top:3px!important;padding-bottom:3px!important;font-size:13px}' +
+    /* 289: a hidden column stays hidden after a reload */
+    'table.data .ah-col-off{display:none}' +
+    /* 288: on a phone every row becomes its own card */
+    '@media (max-width:720px){' +
+    'table.data{display:block;border:0}table.data thead{display:none}' +
+    'table.data tbody{display:block}' +
+    'table.data tr{display:block;border:1px solid #d7e0ea;border-radius:12px;margin:0 0 10px;padding:8px 10px;background:#fff}' +
+    'table.data td{display:flex;justify-content:space-between;gap:10px;border:0!important;padding:4px 0!important}' +
+    'table.data td::before{content:attr(data-label);font-weight:600;color:#5b6b7c;flex:0 0 45%}' +
+    '}' +
+    /* 42: a report that prints properly */
+    '@media print{' +
+    'table.data{width:100%;border-collapse:collapse;font-size:11px}' +
+    'table.data thead{display:table-header-group}' +
+    'table.data tr{page-break-inside:avoid}' +
+    'table.data th,table.data td{border:1px solid #bbb!important;padding:3px 5px!important}' +
+    '.card,.panel{box-shadow:none!important;border:1px solid #ccc!important}' +
+    '}';
+  document.head.appendChild(css);
+
+  /* 288: give every cell the name of its column, so the phone layout can label it */
+  Array.prototype.forEach.call(tables, function (table) {
+    var heads = table.querySelectorAll('thead th');
+    if (!heads.length) return;
+    var labels = Array.prototype.map.call(heads, function (th) { return th.textContent.trim(); });
+    table.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (!td.hasAttribute('data-label') && labels[i]) td.setAttribute('data-label', labels[i]);
+      });
+    });
+  });
+
+  /* 289 / 290: one small toolbar above the first table */
+  var first = tables[0];
+  if (first && first.parentNode && !document.getElementById('ah-table-tools')) {
+    var tools = document.createElement('div');
+    tools.className = 'ah-row';
+    tools.id = 'ah-table-tools';
+
+    var density = document.createElement('button');
+    density.type = 'button'; density.className = 'ah-chip'; density.id = 'ah-density';
+    var compact = false;
+    try { compact = localStorage.getItem('ah-compact') === '1'; } catch (e) { compact = false; }
+    var paintDensity = function () {
+      document.body.classList.toggle('ah-compact', compact);
+      density.textContent = T.density + ': ' + (compact ? T.compact : T.comfy);
+      density.setAttribute('aria-pressed', compact ? 'true' : 'false');
+    };
+    density.addEventListener('click', function () {
+      compact = !compact;
+      try { localStorage.setItem('ah-compact', compact ? '1' : '0'); } catch (e) {}
+      paintDensity();
+    });
+    paintDensity();
+    tools.appendChild(density);
+
+    var colsBtn = document.createElement('button');
+    colsBtn.type = 'button'; colsBtn.className = 'ah-chip'; colsBtn.id = 'ah-cols';
+    colsBtn.textContent = T.columns;
+    var panel = document.createElement('div');
+    panel.className = 'ah-panel';
+    panel.id = 'ah-cols-panel';
+    panel.style.display = 'none';
+    var heads = first.querySelectorAll('thead th');
+    var hidden = [];
+    try { hidden = JSON.parse(localStorage.getItem('ah-cols-off') || '[]') || []; } catch (e) { hidden = []; }
+    var paintCols = function () {
+      Array.prototype.forEach.call(first.querySelectorAll('tr'), function (tr) {
+        Array.prototype.forEach.call(tr.children, function (cell, i) {
+          cell.classList.toggle('ah-col-off', hidden.indexOf(i) >= 0);
+        });
+      });
+      try { localStorage.setItem('ah-cols-off', JSON.stringify(hidden)); } catch (e) {}
+    };
+    panel.innerHTML = '<h4>' + T.columns + '</h4>';
+    Array.prototype.forEach.call(heads, function (th, i) {
+      var label = document.createElement('label');
+      label.style.display = 'block';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = hidden.indexOf(i) < 0;
+      cb.addEventListener('change', function () {
+        if (cb.checked) hidden = hidden.filter(function (x) { return x !== i; });
+        else if (hidden.indexOf(i) < 0) hidden.push(i);
+        paintCols();
+      });
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(' ' + th.textContent.trim()));
+      panel.appendChild(label);
+    });
+    var all = document.createElement('button');
+    all.type = 'button'; all.className = 'ah-chip'; all.id = 'ah-cols-all'; all.textContent = T.all;
+    all.addEventListener('click', function () {
+      hidden = []; paintCols();
+      panel.querySelectorAll('input').forEach(function (cb) { cb.checked = true; });
+    });
+    panel.appendChild(all);
+    colsBtn.addEventListener('click', function () {
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    });
+    tools.appendChild(colsBtn);
+    document.body.appendChild(panel);
+    first.parentNode.insertBefore(tools, first);
+    paintCols();
+  }
+})();
