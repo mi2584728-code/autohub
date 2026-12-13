@@ -60,7 +60,7 @@ money or publish anything without the owner's yes.
 
 ## Reports and numbers
 
-[ ] 37. A revenue chart by month on the reports page
+[x] 37. A revenue chart by month on the reports page
 [ ] 38. A stock ageing table
 [ ] 39. A top-ten slow movers list
 [x] 40. An export of any report to CSV

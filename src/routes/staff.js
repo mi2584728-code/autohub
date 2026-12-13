@@ -1694,6 +1694,13 @@ function reports(ctx) {
       </table>
     </div>`;
 
+  // The same numbers as the table below, drawn: a manager reading six months
+  // of revenue should not have to add up a column in their head.
+  const revenueChart = charts.barChart(
+    [...byMonth].reverse().map((row) => ({ label: fmtMonth(row.Month), value: Number(row.Revenue) || 0 })),
+    { format: (value) => (value >= 1000000 ? `${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)) },
+  );
+
   const monthTable = table(
     ['Month', 'Sales', 'Revenue'],
     byMonth.map((row) => `<tr><td>${h(fmtMonth(row.Month))}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
@@ -1777,7 +1784,7 @@ function reports(ctx) {
   </div>
 
   <div class="grid-2">
-    <section class="card"><h2>Sales by month</h2>${monthTable}</section>
+    <section class="card"><h2>Sales by month</h2>${revenueChart}${monthTable}</section>
     <section class="card"><h2>Sales by branch</h2>${branchTable}</section>
   </div>
   <section class="card">
