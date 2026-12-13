@@ -283,7 +283,8 @@ function navFor(user, path, csrf) {
   const customerLinks =
     user && user.role === 'customer'
       ? `<a href="/compare-cars"${is('/compare-cars')}>Compare</a>
-         <a href="/account/favourites"${is('/account/favourites')}>Saved cars</a>`
+         <a href="/account/favourites"${is('/account/favourites')}>Saved cars</a>
+         <a href="/sessions"${is('/sessions')}>Devices</a>`
       : '';
   const links = [
     `<a href="/cars"${is('/cars')}>Browse cars</a>`,
@@ -305,6 +306,38 @@ function navFor(user, path, csrf) {
       <form method="post" action="/logout" class="inline">${csrfField({ csrf })}<button class="btn btn-link" type="submit">Log out</button></form>`;
   }
   return { links, actions };
+}
+
+/**
+ * The branch the visitor picked, kept in the session so it survives the next
+ * page. "All branches" is the empty value, and the select applies itself as
+ * soon as it changes.
+ */
+function branchPill(ctx) {
+  const db = ctx && ctx.db;
+  if (!db) return '';
+  let branches = [];
+  try {
+    branches = db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all();
+  } catch (err) {
+    return '';
+  }
+  if (!branches.length) return '';
+  const chosen = ctx.session && ctx.session.branch ? Number(ctx.session.branch) : 0;
+  const next = encodeURIComponent((ctx && ctx.path) || '/');
+  const options = ['<option value="">All branches</option>']
+    .concat(
+      branches.map(
+        (branch) =>
+          `<option value="${branch.BranchID}"${Number(branch.BranchID) === chosen ? ' selected' : ''}>${h(branch.Name)}</option>`,
+      ),
+    )
+    .join('');
+  return `<form class="branch-pick" method="get" action="/branch">
+      <input type="hidden" name="next" value="${h((ctx && ctx.path) || '/')}">
+      <select name="branch" aria-label="Your branch" data-branch-pick>${options}</select>
+      <noscript><button class="pref-btn" type="submit">Go</button></noscript>
+    </form>`;
 }
 
 /** Language and theme switches. Kept in the session, so they survive navigation. */
@@ -392,7 +425,7 @@ ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
     </a>
     <button class="menu-btn" type="button" data-menu-toggle aria-label="Menu" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav class="nav" data-menu id="site-nav" aria-label="Main">${links}</nav>
-    <div class="nav-actions">${actions}${prefsLinks(ctx)}</div>
+    <div class="nav-actions">${branchPill(ctx)}${actions}${prefsLinks(ctx)}</div>
   </div>
 </header>
 <main class="wrap page" id="main" tabindex="-1">
@@ -437,6 +470,7 @@ ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 const STAFF_NAV = [
   { href: '/staff', label: 'Dashboard', icon: 'dashboard' },
   { href: '/staff/cars', label: 'Cars', icon: 'car' },
+  { href: '/staff/cars/deleted', label: 'Deleted cars', icon: 'box' },
   { href: '/staff/test-drives', label: 'Test drives', icon: 'key' },
   { href: '/staff/sales', label: 'Sales', icon: 'receipt' },
   { href: '/staff/maintenance', label: 'Maintenance', icon: 'wrench' },
@@ -456,6 +490,7 @@ const STAFF_NAV = [
   { href: '/staff/messages', label: 'Message outbox', icon: 'mail' },
   { href: '/staff/owner', label: 'Owner dashboard', icon: 'chart' },
   { href: '/staff/integrations', label: 'Connections', icon: 'plug' },
+  { href: '/sessions', label: 'Signed-in devices', icon: 'shield' },
 ];
 
 /**

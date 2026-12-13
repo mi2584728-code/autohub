@@ -79,7 +79,8 @@ CREATE TABLE Car (
   BranchID INT          NOT NULL,
   CONSTRAINT fk_car_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID),
   CONSTRAINT chk_car_year  CHECK (Year BETWEEN 1950 AND 2100),
-  CONSTRAINT chk_car_price CHECK (Price >= 0)
+  CONSTRAINT chk_car_price CHECK (Price >= 0),
+  DeletedAt DATETIME NULL -- soft delete: set when a car is removed, cleared on restore
 ) ENGINE = InnoDB;
 
 CREATE TABLE Sale (

@@ -44,6 +44,7 @@ function findCarInScope(ctx, carId) {
   const branchId = scopeBranch(ctx);
   const car = ctx.db.prepare('SELECT * FROM Car WHERE CarID = ?').get(carId);
   if (!car) return null;
+  if (car.DeletedAt) return null;
   if (branchId && car.BranchID !== branchId) return null;
   return car;
 }
@@ -60,7 +61,7 @@ function dashboard(ctx) {
   const monthStart = `${nowString().slice(0, 7)}-01 00:00`;
 
   const countCars = (status) =>
-    db.prepare(`SELECT COUNT(*) AS n FROM Car c WHERE c.Status = ?${scope}`).get(status, ...params).n;
+    db.prepare(`SELECT COUNT(*) AS n FROM Car c WHERE c.Status = ? AND c.DeletedAt IS NULL${scope}`).get(status, ...params).n;
 
   const salesThisMonth = db
     .prepare(
@@ -237,6 +238,37 @@ function dashboard(ctx) {
         .join('')
     : `<tr><td colspan="4" class="muted">No open service jobs.</td></tr>`;
 
+  /* 302: a branch that has just opened has nothing to count yet, so the
+     dashboard says so and offers the first step instead of six rows of zeros
+     over three empty charts. */
+  const totalCars = db
+    .prepare(`SELECT COUNT(*) AS n FROM Car c WHERE c.DeletedAt IS NULL${scope}`)
+    .get(...params).n;
+  if (branchId && totalCars === 0) {
+    const branch = db.prepare('SELECT Name, Location FROM Branch WHERE BranchID = ?').get(branchId);
+    const emptyBody = `
+  <section class="card empty-first">
+    <p class="empty-kicker">Fresh branch</p>
+    <h2>${h(branch ? branch.Name : 'This branch')} has no cars yet</h2>
+    <p class="muted">The dashboard fills in as soon as the first car is in stock. Add one by hand, or import a
+    spreadsheet of stock if you already keep one.</p>
+    <div class="empty-actions">
+      <a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add the first car</a>
+      <a class="btn btn-ghost" href="/staff/inventory">Stock and transfers</a>
+      <a class="btn btn-ghost" href="/staff/reports">Reports</a>
+    </div>
+    <p class="muted small">Nothing here is broken: the branch is simply new.</p>
+  </section>`;
+    return ctx.html(
+      ui.staffLayout(ctx, {
+        title: 'Dashboard',
+        subtitle: 'A branch with no stock yet',
+        body: emptyBody,
+        active: '/staff',
+      }),
+    );
+  }
+
   const notices = growth.notifications(db, branchId);
   const commission = ctx.user.role === 'employee' ? growth.commissionSummary(db, ctx.user.id) : null;
 
@@ -303,18 +335,12 @@ function dashboard(ctx) {
   </section>` : ''}
 
   <div class="chart-row">
-    <div class="card chart-card">
-      <div class="card-head"><h2>${chartOne.title}</h2></div>
-      ${charts.barChart(chartOne.rows)}
-    </div>
-    <div class="card chart-card">
-      <div class="card-head"><h2>Top models</h2></div>
-      ${charts.donutChart(topModels)}
-    </div>
-    <div class="card chart-card">
-      <div class="card-head"><h2>${chartThree.title}</h2></div>
-      ${charts.barChart(chartThree.rows, { format: (value) => (value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)) })}
-    </div>
+    ${charts.chartCard(chartOne.title, charts.barChart(chartOne.rows))}
+    ${charts.chartCard('Top models', charts.donutChart(topModels), { note: 'Share of the cars sold, by model.' })}
+    ${charts.chartCard(
+      chartThree.title,
+      charts.barChart(chartThree.rows, { format: (value) => (value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)) }),
+    )}
   </div>
 
   <div class="grid-2">
@@ -355,7 +381,7 @@ function carList(ctx) {
   const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
   const search = typeof ctx.query.q === 'string' ? ctx.query.q.slice(0, 60) : '';
 
-  let sql = `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE 1 = 1`;
+  let sql = `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.DeletedAt IS NULL`;
   const params = [];
   if (branchId) {
     sql += ' AND c.BranchID = ?';
@@ -420,7 +446,7 @@ function carList(ctx) {
       subtitle: 'Stock of your showroom',
       body,
       active: '/staff/cars',
-      actions: `<a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add a car</a>`,
+      actions: `<a class="btn btn-ghost" href="/staff/cars/deleted">Deleted cars</a><a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add a car</a>`,
     }),
   );
 }
@@ -621,10 +647,80 @@ function carDelete(ctx) {
     return ctx.redirect('/staff/cars');
   }
 
-  db.prepare('DELETE FROM Car WHERE CarID = ?').run(car.CarID);
+  // 33: the row stays, marked with the moment it was removed. A car that left
+  // the inventory by mistake comes back with its photos and its number intact.
+  db.prepare("UPDATE Car SET DeletedAt = datetime('now') WHERE CarID = ?").run(car.CarID);
   logUserActivity(db, ctx.user, 'Car deleted', `Car #${car.CarID}: ${car.Brand} ${car.Model}`);
-  ctx.flash('success', 'Car deleted.');
+  ctx.flash('success', `${car.Brand} ${car.Model} moved to deleted cars. You can restore it from there.`);
   return ctx.redirect('/staff/cars');
+}
+
+/** The cars that were removed, so a mistake is one click from being undone. */
+function deletedCars(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const rows = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE c.DeletedAt IS NOT NULL${branchId ? ' AND c.BranchID = ?' : ''}
+       ORDER BY c.DeletedAt DESC, c.CarID DESC`,
+    )
+    .all(...(branchId ? [branchId] : []));
+  photos.attachPhotos(db, rows);
+
+  const body = rows.length
+    ? `<section class="card">
+    <div class="card-head"><h2>${rows.length} deleted car${rows.length === 1 ? '' : 's'}</h2></div>
+    <p class="muted small">A deleted car is out of the catalogue, the reports and the API. Restoring it puts it back exactly as it was.</p>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th></th><th>Car</th><th>Branch</th><th>Year</th><th class="num">Price</th><th>Deleted</th><th></th></tr></thead>
+      <tbody>
+      ${rows
+        .map(
+          (car) => `<tr>
+        <td class="thumb-cell">${carArt(car, 'thumb')}</td>
+        <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
+        <td>${h(car.BranchName)}</td>
+        <td>${h(car.Year)}</td>
+        <td class="num">${money(car.Price)}</td>
+        <td class="muted small">${h(fmtDateTime(car.DeletedAt))}</td>
+        <td>
+          <form method="post" action="/staff/cars/${car.CarID}/restore" class="inline">
+            ${csrfField({ csrf: ctx.csrf })}
+            <button class="btn btn-ghost btn-sm" type="submit">Restore</button>
+          </form>
+        </td>
+      </tr>`,
+        )
+        .join('')}
+      </tbody>
+    </table>
+    </div>
+  </section>`
+    : ui.emptyState('No deleted cars', 'A car you remove from the inventory waits here until you restore it or the demo data is reset.');
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Deleted cars',
+      subtitle: 'Restore a car that was removed by mistake',
+      body,
+      active: '/staff/cars',
+      actions: `<a class="btn btn-ghost" href="/staff/cars">Back to cars</a>`,
+    }),
+  );
+}
+
+function carRestore(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const car = db.prepare('SELECT * FROM Car WHERE CarID = ?').get(Number(ctx.params.id));
+  if (!car || !car.DeletedAt) return ctx.notFound();
+  if (branchId && car.BranchID !== branchId) return ctx.notFound();
+  db.prepare('UPDATE Car SET DeletedAt = NULL WHERE CarID = ?').run(car.CarID);
+  logUserActivity(db, ctx.user, 'Car restored', `Car #${car.CarID}: ${car.Brand} ${car.Model}`);
+  ctx.flash('success', `${car.Brand} ${car.Model} is back in the inventory.`);
+  return ctx.redirect('/staff/cars/deleted');
 }
 
 /* ---------------------------------------------------------------------------
@@ -1649,6 +1745,8 @@ function carPhotoDelete(ctx) {
 module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
   app.get('/staff/cars', requireStaff(carList));
+  app.get('/staff/cars/deleted', requireStaff(deletedCars));
+  app.post('/staff/cars/:id/restore', requireStaff(carRestore));
   app.get('/staff/cars/new', requireStaff(carNew));
   app.post('/staff/cars', requireStaff(carCreate));
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));

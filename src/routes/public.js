@@ -58,7 +58,7 @@ function landing(ctx) {
  `SELECT c.*, b.Name AS BranchName, sp.BodyType FROM Car c
  JOIN Branch b ON b.BranchID = c.BranchID
  LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
- WHERE c.Status = 'Available' ORDER BY (c.CarID * 37) % 101, c.CarID LIMIT 6`,
+ WHERE c.Status = 'Available' AND c.DeletedAt IS NULL ORDER BY (c.CarID * 37) % 101, c.CarID LIMIT 6`,
  )
  .all();
  photos.attachPhotos(db, featured);
@@ -263,9 +263,13 @@ function browse(ctx) {
  where.push('c.Model LIKE ?');
  params.push(`%${String(q.model).slice(0, 40)}%`);
  }
- if (q.branch) {
+ // 28: a branch picked in the top bar stays picked on the next page. A
+ // ?branch= in the address still wins, so a shared link opens the same list.
+ const rememberedBranch = !q.branch && ctx.session && ctx.session.branch ? Number(ctx.session.branch) : 0;
+ const branchFilter = q.branch ? Number(q.branch) : rememberedBranch;
+ if (branchFilter) {
  where.push('c.BranchID = ?');
- params.push(Number(q.branch));
+ params.push(branchFilter);
  }
  if (q.body) {
  where.push('sp.BodyType = ?');
@@ -402,7 +406,7 @@ function browse(ctx) {
  ${ui.selectField({ label: 'Body type', name: 'body', value: q.body || '', options: bodyOptions })}
  ${ui.selectField({ label: 'Fuel', name: 'fuel', value: q.fuel || '', options: fuelOptions })}
  ${ui.selectField({ label: 'Gearbox', name: 'gearbox', value: q.gearbox || '', options: gearboxOptions })}
- ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || '', options: branchOptions(db) })}
+ ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || (rememberedBranch ? String(rememberedBranch) : ''), options: branchOptions(db) })}
  
  ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: yearOptions })}
  ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: yearOptions })}
@@ -484,7 +488,7 @@ function carDetail(ctx) {
  FROM Car c
  JOIN Branch b ON b.BranchID = c.BranchID
  LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
- WHERE c.CarID = ?`,
+ WHERE c.CarID = ? AND c.DeletedAt IS NULL`,
  )
  .get(Number(ctx.params.id));
  if (!car) return ctx.notFound();
@@ -1008,6 +1012,121 @@ function safeNext(value) {
  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/';
 }
 
+/** The branch the visitor chose in the top bar (idea 28). */
+function branchSwitch(ctx) {
+ const value = Number(ctx.query.branch);
+ ctx.session.branch = Number.isFinite(value) && value > 0 ? value : null;
+ return ctx.redirect(safeNext(ctx.query.next));
+}
+
+/* ---------------------------------------------------------------------------
+ * Where this account is signed in (idea 36)
+ * ------------------------------------------------------------------------- */
+
+/** A readable name for the browser and device behind a session. */
+function deviceLabel(ua) {
+ const text = String(ua || '');
+ const browser = /Edg\//.test(text)
+ ? 'Edge'
+ : /OPR\//.test(text)
+ ? 'Opera'
+ : /Chrome\//.test(text)
+ ? 'Chrome'
+ : /Firefox\//.test(text)
+ ? 'Firefox'
+ : /Safari\//.test(text)
+ ? 'Safari'
+ : 'Browser';
+ const device = /iPhone/.test(text)
+ ? 'iPhone'
+ : /iPad/.test(text)
+ ? 'iPad'
+ : /Android/.test(text)
+ ? 'Android'
+ : /Windows/.test(text)
+ ? 'Windows PC'
+ : /Macintosh/.test(text)
+ ? 'Mac'
+ : /Linux/.test(text)
+ ? 'Linux'
+ : 'Unknown device';
+ return `${device} · ${browser}`;
+}
+
+/** "12 min ago", so a session list reads at a glance. */
+function timeAgo(then) {
+ const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
+ if (minutes < 1) return 'just now';
+ if (minutes < 60) return `${minutes} min ago`;
+ const hours = Math.round(minutes / 60);
+ if (hours < 24) return `${hours} h ago`;
+ return `${Math.round(hours / 24)} d ago`;
+}
+
+function sessionList(ctx) {
+ if (!ctx.user) return ctx.redirect(`/login?next=${encodeURIComponent('/sessions')}`);
+ const rows = ctx.sessions ? ctx.sessions.list(ctx.user.id) : [];
+ const otherCount = rows.filter((row) => row.sid !== ctx.sid).length;
+ const body = `
+ <h1>Where you are signed in</h1>
+ <p class="lede">Every browser that is still signed in to ${h(ctx.user.name)}. A session ends on its own after twelve quiet hours, or straight away when you sign it out here.</p>
+
+ <section class="card">
+ <div class="table-wrap">
+ <table class="data">
+ <thead><tr><th>Device</th><th>Address</th><th>Signed in</th><th>Last active</th><th></th></tr></thead>
+ <tbody>
+ ${rows
+ .map(
+ (row) => `<tr>
+ <td><strong>${h(deviceLabel(row.ua))}</strong>${row.sid === ctx.sid ? ' <span class="pill pill-ok">This device</span>' : ''}</td>
+ <td class="muted small">${h(row.ip || 'not recorded')}</td>
+ <td>${h(timeAgo(row.startedAt))}</td>
+ <td>${h(timeAgo(row.lastSeen))}</td>
+ <td class="num">${
+ row.sid === ctx.sid
+ ? '<span class="muted small">current</span>'
+ : `<form method="post" action="/sessions/revoke" class="inline">${csrfField({ csrf: ctx.csrf })}
+ <input type="hidden" name="ref" value="${h(row.ref)}">
+ <button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>`
+ }</td>
+ </tr>`,
+ )
+ .join('')}
+ </tbody>
+ </table>
+ </div>
+ ${
+ otherCount
+ ? `<form method="post" action="/sessions/revoke-others" class="inline">${csrfField({ csrf: ctx.csrf })}
+ <button class="btn btn-primary" type="submit">Sign out the other ${otherCount} device${otherCount === 1 ? '' : 's'}</button></form>`
+ : '<p class="muted small">This is the only device signed in.</p>'
+ }
+ </section>
+
+ <p class="muted small">If a device here is not yours, sign it out and change your password.</p>
+ `;
+ return ctx.html(ui.layout(ctx, { title: 'Signed-in devices', body }));
+}
+
+function sessionRevoke(ctx) {
+ if (!ctx.user) return ctx.redirect(`/login?next=${encodeURIComponent('/sessions')}`);
+ const ref = String(ctx.body.ref || '');
+ const ended = ctx.sessions ? ctx.sessions.revoke(ctx.user.id, ref) : false;
+ ctx.flash(ended ? 'success' : 'info', ended ? 'That device is signed out.' : 'That session had already ended.');
+ return ctx.redirect('/sessions');
+}
+
+function sessionRevokeOthers(ctx) {
+ if (!ctx.user) return ctx.redirect(`/login?next=${encodeURIComponent('/sessions')}`);
+ const ended = ctx.sessions ? ctx.sessions.revokeOthers(ctx.user.id, ctx.sid) : 0;
+ ctx.flash(
+ ended ? 'success' : 'info',
+ ended ? `${ended} other session${ended === 1 ? '' : 's'} signed out.` : 'No other device was signed in.',
+ );
+ return ctx.redirect('/sessions');
+}
+
 /** Arabic / English switch. */
 function languageSwitch(ctx) {
  ctx.session.lang = ctx.query.lang === 'ar' ? 'ar' : 'en';
@@ -1038,6 +1157,10 @@ module.exports = function registerPublic(app) {
  });
  app.get('/language', languageSwitch);
  app.get('/theme', themeSwitch);
+ app.get('/branch', branchSwitch);
+ app.get('/sessions', sessionList);
+ app.post('/sessions/revoke', sessionRevoke);
+ app.post('/sessions/revoke-others', sessionRevokeOthers);
  app.get('/car-art/:file', (ctx) => {
  const car = ctx.db
  .prepare(

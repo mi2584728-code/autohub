@@ -88,4 +88,17 @@ function donutChart(rows, { size = 190 } = {}) {
   </div>`;
 }
 
-module.exports = { barChart, donutChart, PALETTE };
+/**
+ * One frame for every chart on the site: the same card, the same heading, the
+ * same quiet note under it. A chart added later uses this instead of copying
+ * the markup, which is how the analytics page had drifted into its own style.
+ */
+function chartCard(title, chart, { note = '' } = {}) {
+  return `<figure class="card chart-card">
+    <figcaption class="card-head"><h2>${escape(title)}</h2></figcaption>
+    ${chart}
+    ${note ? `<p class="muted small chart-note">${escape(note)}</p>` : ''}
+  </figure>`;
+}
+
+module.exports = { barChart, donutChart, chartCard, PALETTE };

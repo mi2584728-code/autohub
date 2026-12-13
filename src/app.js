@@ -187,10 +187,67 @@ class SessionStore {
     if (typeof timer.unref === 'function') timer.unref();
   }
 
-  create(data) {
+  create(data, meta = {}) {
     const id = crypto.randomBytes(24).toString('hex');
-    this.sessions.set(id, { data, expires: Date.now() + this.ttl });
+    const now = Date.now();
+    this.sessions.set(id, {
+      data,
+      expires: now + this.ttl,
+      // Where this session was opened, so the account can show its own
+      // devices. `ref` is a short public handle: the cookie value itself never
+      // appears in a page, because whoever reads it owns the session.
+      meta: {
+        ref: crypto.randomBytes(6).toString('hex'),
+        ip: meta.ip || '',
+        ua: meta.ua || '',
+        startedAt: now,
+        lastSeen: now,
+      },
+    });
     return id;
+  }
+
+  /** Every live session of one account, most recently active first. */
+  list(userId) {
+    const wanted = Number(userId);
+    const rows = [];
+    for (const [id, entry] of this.sessions) {
+      if (!entry.data || Number(entry.data.userId) !== wanted) continue;
+      rows.push({
+        sid: id,
+        ref: entry.meta.ref,
+        ip: entry.meta.ip,
+        ua: entry.meta.ua,
+        startedAt: entry.meta.startedAt,
+        lastSeen: entry.meta.lastSeen,
+      });
+    }
+    return rows.sort((a, b) => b.lastSeen - a.lastSeen);
+  }
+
+  /** End one session of this account, found by its public handle. */
+  revoke(userId, ref) {
+    const wanted = Number(userId);
+    for (const [id, entry] of this.sessions) {
+      if (!entry.data || Number(entry.data.userId) !== wanted) continue;
+      if (entry.meta.ref !== ref) continue;
+      this.sessions.delete(id);
+      return true;
+    }
+    return false;
+  }
+
+  /** End every session of this account except the one asking. */
+  revokeOthers(userId, keepId) {
+    const wanted = Number(userId);
+    let ended = 0;
+    for (const [id, entry] of this.sessions) {
+      if (id === keepId) continue;
+      if (!entry.data || Number(entry.data.userId) !== wanted) continue;
+      this.sessions.delete(id);
+      ended += 1;
+    }
+    return ended;
   }
 
   read(id) {
@@ -205,7 +262,10 @@ class SessionStore {
 
   touch(id) {
     const entry = this.sessions.get(id);
-    if (entry) entry.expires = Date.now() + this.ttl;
+    if (entry) {
+      entry.expires = Date.now() + this.ttl;
+      entry.meta.lastSeen = Date.now();
+    }
   }
 
   destroy(id) {
@@ -331,6 +391,7 @@ class App {
       req,
       res,
       db: this.db,
+      sessions: this.sessions,
       session,
       sid,
       path: pathname,
@@ -397,7 +458,10 @@ class App {
           lang: DEFAULT_LANG,
           theme: 'light',
         };
-        sid = this.sessions.create(session);
+        sid = this.sessions.create(session, {
+          ip: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '',
+          ua: String(req.headers['user-agent'] || ''),
+        });
       } else {
         this.sessions.touch(sid);
       }

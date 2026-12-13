@@ -53,7 +53,8 @@ CREATE TABLE Car (
   Price    REAL NOT NULL CHECK (Price >= 0),
   Status   TEXT NOT NULL DEFAULT 'Available'
            CHECK (Status IN ('Available', 'Reserved', 'Sold', 'In Maintenance')),
-  BranchID INTEGER NOT NULL REFERENCES Branch (BranchID)
+  BranchID INTEGER NOT NULL REFERENCES Branch (BranchID),
+  DeletedAt TEXT -- set when a car is removed; a restore clears it
 );
 
 CREATE TABLE Sale (

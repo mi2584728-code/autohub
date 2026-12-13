@@ -14,6 +14,7 @@ const { requireStaff, requireAdmin, startSession } = require('../auth');
 const { reseedDatabase } = require('../db');
 const analytics = require('../analytics');
 const { logUserActivity } = require('../activity');
+const charts = require('../charts');
 
 const DAY_LABEL = (day, locale = 'en-GB') => {
   const date = new Date(`${day}T12:00:00`);
@@ -21,21 +22,6 @@ const DAY_LABEL = (day, locale = 'en-GB') => {
     ? day
     : date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' });
 };
-
-function barChart(series, peak, locale) {
-  const top = Math.max(peak, 1);
-  return `<div class="bars" role="img" aria-label="Views per day for the last ${series.length} days">
-    ${series
-      .map(
-        (point) => `<div class="bar-col">
-        <span class="bar-value">${point.views}</span>
-        <div class="bar" style="height:${Math.round((point.views / top) * 100)}%"></div>
-        <span class="bar-label">${h(DAY_LABEL(point.day, locale))}</span>
-      </div>`,
-      )
-      .join('')}
-  </div>`;
-}
 
 function analyticsPage(ctx) {
   const data = analytics.summary(ctx.db, 7);
@@ -82,11 +68,11 @@ function analyticsPage(ctx) {
     <div class="stat"><p class="stat-label">Busiest day</p><p class="stat-value stat-value-sm">${h(busiest)}</p></div>
   </div>
 
-  <div class="card">
-    <h2>Views over the last seven days</h2>
-    <p class="muted small">One bar per day, today on the right. Each bar counts the car pages opened that day.</p>
-    ${barChart(data.series, data.peak, locale)}
-  </div>
+  ${charts.chartCard(
+    'Views over the last seven days',
+    charts.barChart(data.series.map((point) => ({ label: DAY_LABEL(point.day, locale), value: point.views }))),
+    { note: 'One bar per day, today on the right. Each bar counts the car pages opened that day.' },
+  )}
 
   <div class="grid-2">
     <div class="card">
