@@ -1871,6 +1871,39 @@ function activityFeed(ctx) {
   );
 }
 
+/**
+ * The role matrix: what each of the three roles may do, with the route that
+ * enforces it next to the row. Read this before handing someone a login.
+ */
+function roleMatrix(ctx) {
+  const { ROLES: R, CAPABILITIES } = require('../permissions');
+  const label = { admin: 'Admin', employee: 'Sales employee', customer: 'Customer' };
+  const rows = CAPABILITIES.map(
+    (row) => `<tr>
+      <td>${h(row.what)}<div class="muted small"><code>${h(row.route)}</code></div></td>
+      ${R.map((role) =>
+        row.roles.includes(role)
+          ? '<td class="yes">Yes</td>'
+          : '<td class="no muted">No</td>',
+      ).join('')}
+    </tr>`,
+  ).join('');
+  const body = `
+  <p class="muted">Three roles, and the route that enforces each line. A sales employee sees only their own branch; an admin sees every branch.</p>
+  <div class="table-wrap"><table class="data role-matrix">
+    <thead><tr><th>What</th>${R.map((role) => `<th>${h(label[role])}</th>`).join('')}</tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Roles',
+      subtitle: 'What each role may do',
+      body,
+      active: '/staff/roles',
+    }),
+  );
+}
+
 function carPhotoUpload(ctx) {
   const db = ctx.db;
   const car = findCarInScope(ctx, Number(ctx.params.id));
@@ -1911,6 +1944,7 @@ function carPhotoDelete(ctx) {
 module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
   app.get('/staff/activity', requireStaff(activityFeed));
+  app.get('/staff/roles', requireStaff(roleMatrix));
   app.get('/staff/cars', requireStaff(carList));
   app.get('/staff/cars/deleted', requireStaff(deletedCars));
   app.post('/staff/cars/:id/restore', requireStaff(carRestore));
