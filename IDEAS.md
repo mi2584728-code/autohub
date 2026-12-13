@@ -34,7 +34,7 @@ money or publish anything without the owner's yes.
 [x] 16. A test-drive booking that shows the branch's open hours
 [ ] 17. A reminder mail the day before a booked test drive
 [x] 18. A cancel and reschedule path for the customer, not only staff
-[ ] 19. An instalment calculator that shows the total paid over the term
+[x] 19. An instalment calculator that shows the total paid over the term
 [x] 20. A printable invoice with the branch stamp area
 [x] 21. A deposit step that records the amount and the balance
 [x] 22. A receipt for a part payment
