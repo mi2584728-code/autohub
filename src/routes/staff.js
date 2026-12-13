@@ -678,6 +678,7 @@ function carDelete(ctx) {
 /** The cars that were removed, so a mistake is one click from being undone. */
 function deletedCars(ctx) {
   const db = ctx.db;
+  const arabic = ctx.session && ctx.session.lang === 'ar';
   const branchId = scopeBranch(ctx);
   const rows = db
     .prepare(
@@ -722,11 +723,13 @@ function deletedCars(ctx) {
 
   return ctx.html(
     ui.staffLayout(ctx, {
-      title: 'Deleted cars',
-      subtitle: 'Restore a car that was removed by mistake',
+      // The page title and the meta description are written before the
+      // translation pass runs, so they are picked here in the reader's language.
+      title: arabic ? 'السيارات المحذوفة' : 'Deleted cars',
+      subtitle: arabic ? 'استرجاع عربية اتشالت بالغلط' : 'Restore a car that was removed by mistake',
       body,
       active: '/staff/cars',
-      actions: `<a class="btn btn-ghost" href="/staff/cars">Back to cars</a>`,
+      actions: `<a class="btn btn-ghost" href="/staff/cars">${arabic ? 'رجوع للسيارات' : 'Back to cars'}</a>`,
     }),
   );
 }

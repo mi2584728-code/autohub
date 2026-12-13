@@ -1117,7 +1117,8 @@ function sessionList(ctx) {
 
  <p class="muted small">If a device here is not yours, sign it out and change your password.</p>
  `;
- return ctx.html(ui.layout(ctx, { title: 'Signed-in devices', body }));
+ const arabic = ctx.session && ctx.session.lang === 'ar';
+ return ctx.html(ui.layout(ctx, { title: arabic ? 'الأجهزة المسجلة' : 'Signed-in devices', body }));
 }
 
 function sessionRevoke(ctx) {
