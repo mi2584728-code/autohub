@@ -8,6 +8,7 @@ const { h, money, fmtDate, fmtDateTime, statusPill, carCard, carArt, carGallery,
 const { hashPassword, verifyPassword, startSession, findLoginAccount } = require('../auth');
 const { carArtSvg, carViewSvg } = require('../art');
 const { logActivity } = require('../activity');
+const carState = require('../cars');
 const photos = require('../photos');
 const documents = require('../documents');
 const qr = require('../qr');
@@ -243,6 +244,7 @@ function landing(ctx) {
 
 function browse(ctx) {
  const db = ctx.db;
+ carState.releaseExpiredHolds(db);
  const q = ctx.query;
  const status = typeof q.status === 'string' && q.status ? q.status : 'Available';
  const where = [];
@@ -481,6 +483,7 @@ function carGalleryBlock(ctx, car, carPhotos) {
 
 function carDetail(ctx) {
  const db = ctx.db;
+ carState.releaseExpiredHolds(db);
  const car = db
  .prepare(
  `SELECT c.*, b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
@@ -521,6 +524,8 @@ function carDetail(ctx) {
  .get(car.CarID, user.id)
  : null;
 
+ const hold = carState.activeHold(db, car.CarID);
+ const heldByMe = Boolean(hold && ctx.user && hold.customerId === Number(ctx.user.id));
  const canDrive = car.Status === 'Available';
  const canBuy = car.Status === 'Available';
  const minDate = offsetDate(0);
@@ -614,6 +619,24 @@ function carDetail(ctx) {
  Request to buy 
  The branch confirms the sale and you get a contract and an invoice. 
  `);
+ }
+ }
+ if (ctx.user && ctx.user.role === 'customer') {
+ // 24: keep the car for a day while the customer decides.
+ if (heldByMe) {
+ blocks.push(`<form method="post" action="/cars/${car.CarID}/hold/release">
+ ${csrfField(ctx)}
+ <p class="hold-note">محجوزة لك حتى ${h(hold.until)}</p>
+ <button class="btn btn-ghost" type="submit">إلغاء الحجز</button>
+ </form>`);
+ } else if (hold) {
+ blocks.push(`<p class="hold-note muted">محجوزة لحد ${h(hold.until)}</p>`);
+ } else if (car.Status === 'Available') {
+ blocks.push(`<form method="post" action="/cars/${car.CarID}/hold">
+ ${csrfField(ctx)}
+ <p class="muted small">احجزها لمدة ${carState.HOLD_HOURS} ساعة باسمك، وتفضل محجوزة لك لحد ما تحجز تست درايف أو تشتري.</p>
+ <button class="btn btn-ghost" type="submit">احجزها ${carState.HOLD_HOURS} ساعة</button>
+ </form>`);
  }
  }
  if (!blocks.length) {
@@ -1023,6 +1046,64 @@ function safeNext(value) {
  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/';
 }
 
+/** 24: hold a car for the signed-in customer for a day. */
+function holdCar(ctx) {
+ const db = ctx.db;
+ if (!ctx.user || ctx.user.role !== 'customer') return ctx.forbidden();
+ const car = db.prepare('SELECT * FROM Car WHERE CarID = ? AND DeletedAt IS NULL').get(Number(ctx.params.id));
+ if (!car) return ctx.notFound();
+
+ const hold = carState.activeHold(db, car.CarID);
+ if (hold && hold.customerId !== Number(ctx.user.id)) {
+ ctx.flash('error', 'العربية محجوزة لحد تاني دلوقتي. جرّب تاني بعد شوية.');
+ return ctx.redirect(`/cars/${car.CarID}`);
+ }
+ if (!hold && car.Status !== 'Available') {
+ ctx.flash('error', `العربية ${car.Status === 'Reserved' ? 'محجوزة' : 'مش متاحة'} ومينفعش تتحجز دلوقتي.`);
+ return ctx.redirect(`/cars/${car.CarID}`);
+ }
+
+ const until = carState.holdUntilFromNow();
+ db.prepare('UPDATE Car SET HoldUntil = ?, HoldCustomerID = ?, Status = ? WHERE CarID = ?').run(
+ until,
+ ctx.user.id,
+ 'Reserved',
+ car.CarID,
+ );
+ logActivity(db, {
+ actorType: 'customer',
+ actorId: ctx.user.id,
+ actorName: ctx.user.name,
+ action: 'Car held',
+ details: `Car #${car.CarID} ${car.Brand} ${car.Model} held until ${until}`,
+ });
+ ctx.flash('success', `العربية محجوزة لك لحد ${until}.`);
+ return ctx.redirect(`/cars/${car.CarID}`);
+}
+
+function releaseHold(ctx) {
+ const db = ctx.db;
+ if (!ctx.user || ctx.user.role !== 'customer') return ctx.forbidden();
+ const car = db.prepare('SELECT * FROM Car WHERE CarID = ?').get(Number(ctx.params.id));
+ if (!car) return ctx.notFound();
+ const hold = carState.activeHold(db, car.CarID);
+ if (!hold || hold.customerId !== Number(ctx.user.id)) {
+ ctx.flash('error', 'مفيش حجز باسمك على العربية دي.');
+ return ctx.redirect(`/cars/${car.CarID}`);
+ }
+ db.prepare('UPDATE Car SET HoldUntil = NULL, HoldCustomerID = NULL WHERE CarID = ?').run(car.CarID);
+ carState.refreshCarStatus(db, car.CarID);
+ logActivity(db, {
+ actorType: 'customer',
+ actorId: ctx.user.id,
+ actorName: ctx.user.name,
+ action: 'Car hold released',
+ details: `Car #${car.CarID} ${car.Brand} ${car.Model}`,
+ });
+ ctx.flash('success', 'تم إلغاء الحجز.');
+ return ctx.redirect(`/cars/${car.CarID}`);
+}
+
 /** The branch the visitor chose in the top bar (idea 28). */
 function branchSwitch(ctx) {
  const value = Number(ctx.query.branch);
@@ -1169,6 +1250,8 @@ module.exports = function registerPublic(app) {
  });
  app.get('/language', languageSwitch);
  app.get('/theme', themeSwitch);
+ app.post('/cars/:id/hold', holdCar);
+ app.post('/cars/:id/hold/release', releaseHold);
  app.get('/branch', branchSwitch);
  app.get('/sessions', sessionList);
  app.post('/sessions/revoke', sessionRevoke);

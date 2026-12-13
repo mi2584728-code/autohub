@@ -23,7 +23,45 @@ function nowString() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
+/** How long a customer can hold a car for themselves. */
+const HOLD_HOURS = 24;
+
+/** The moment a hold placed now would end, in the same shape as nowString(). */
+function holdUntilFromNow(hours = HOLD_HOURS) {
+  const date = new Date();
+  date.setHours(date.getHours() + hours);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * 24: release the holds whose time is up. Called on the pages that show cars,
+ * so an expired hold never keeps a car out of the catalogue even when no
+ * background job is running.
+ */
+function releaseExpiredHolds(db) {
+  const expired = db
+    .prepare('SELECT CarID FROM Car WHERE HoldUntil IS NOT NULL AND HoldUntil <= ?')
+    .all(nowString());
+  if (!expired.length) return 0;
+  db.prepare(
+    'UPDATE Car SET HoldUntil = NULL, HoldCustomerID = NULL WHERE HoldUntil IS NOT NULL AND HoldUntil <= ?',
+  ).run(nowString());
+  for (const row of expired) refreshCarStatus(db, row.CarID);
+  return expired.length;
+}
+
+/** Is this car held right now, and by whom? */
+function activeHold(db, carId) {
+  const row = db.prepare('SELECT HoldUntil, HoldCustomerID FROM Car WHERE CarID = ?').get(carId);
+  if (!row || !row.HoldUntil) return null;
+  if (row.HoldUntil <= nowString()) return null;
+  return { until: row.HoldUntil, customerId: Number(row.HoldCustomerID) || 0 };
+}
+
 function deriveCarStatus(db, carId) {
+  const hold = activeHold(db, carId);
+  if (hold) return 'Reserved';
   const inService = db
     .prepare(
       `SELECT m.MaintenanceID FROM Maintenance m
@@ -61,4 +99,13 @@ function refreshAllCarStatuses(db) {
   for (const row of ids) refreshCarStatus(db, row.CarID);
 }
 
-module.exports = { deriveCarStatus, refreshCarStatus, refreshAllCarStatuses, nowString };
+module.exports = {
+  deriveCarStatus,
+  refreshCarStatus,
+  refreshAllCarStatuses,
+  nowString,
+  releaseExpiredHolds,
+  activeHold,
+  holdUntilFromNow,
+  HOLD_HOURS,
+};

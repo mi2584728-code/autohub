@@ -14,6 +14,7 @@ const { h, money, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField } =
 const { requireStaff } = require('../auth');
 const { refreshCarStatus, nowString } = require('../cars');
 const { logUserActivity } = require('../activity');
+const { releaseExpiredHolds } = require('../cars');
 const documents = require('../documents');
 const growth = require('./growth');
 const photos = require('../photos');
@@ -397,6 +398,7 @@ function dashboard(ctx) {
 
 function carList(ctx) {
   const db = ctx.db;
+  releaseExpiredHolds(db);
   const branchId = scopeBranch(ctx);
   const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
   const search = typeof ctx.query.q === 'string' ? ctx.query.q.slice(0, 60) : '';

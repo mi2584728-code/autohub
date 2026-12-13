@@ -790,6 +790,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .funnel-count { font-size: 26px; font-weight: 800; line-height: 1; }
 .funnel-label { font-size: 12px; color: var(--muted); }
 .funnel-label em { display: block; font-style: normal; font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+.hold-note { font-weight: 700; color: var(--ink); margin: 6px 0; }
 .drive-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .drive-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
 .input-sm { padding: 5px 8px; font-size: 13px; width: auto; }

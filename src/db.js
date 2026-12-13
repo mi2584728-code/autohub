@@ -63,6 +63,13 @@ function ensureColumns(db) {
   if (!columns.includes('DeletedAt')) {
     db.exec('ALTER TABLE Car ADD COLUMN DeletedAt TEXT');
   }
+  // 24: a customer can hold a car for a few hours while they decide.
+  if (!columns.includes('HoldUntil')) {
+    db.exec('ALTER TABLE Car ADD COLUMN HoldUntil TEXT');
+  }
+  if (!columns.includes('HoldCustomerID')) {
+    db.exec('ALTER TABLE Car ADD COLUMN HoldCustomerID INTEGER');
+  }
 }
 
 function openDatabase({ quiet = false } = {}) {
