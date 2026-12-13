@@ -150,16 +150,32 @@ test('the spoken price-drop sentence is Arabic too, not only the visible one', a
   assert.ok(!/sr-only"> \(\$\{said\} \$\{money/.test(src), 'the hidden sentence does not use the page translator');
 });
 
-test('the sign-in page a visitor lands on has no English left in it', async (t) => {
-  // The demo sign-in buttons were English on an Arabic page: the first screen a
-  // visitor sees, half in the wrong language.
+test('no Latin letter is left in the text of a page that carries no car names', async (t) => {
+  // "No English sentence" was too weak a measure: a path segment printed as
+  // "login" is not a sentence, and it still reads as a half-translated site.
+  // These pages carry no car names, so any Latin word in the visible text is a
+  // leftover - an untranslated label, a path, a placeholder.
   const app = await startApp();
   t.after(() => app.close());
-  const html = await (await client(app.base).request('/login')).text();
-  const main = /<main[\s\S]*?<\/main>/.exec(html);
-  assert.ok(main, 'the page has a body');
-  const text = main[0].replace(/<[^>]+>/g, ' ');
-  const english = ['Log in with one click', 'Press a role', 'Log in as Admin', 'Welcome back', 'New here?']
-    .filter((phrase) => text.includes(phrase));
-  assert.deepEqual(english, [], 'no English sentence is left on the sign-in page');
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  // Pages whose text is all labels. The activity feed is not one of them: the
+  // rows it prints are data, and the action names are still logged in English
+  // ("Service booked"), which is its own piece of work.
+  const pages = ['/login', '/register', '/password', '/staff/roles'];
+  for (const path of pages) {
+    const response = await admin.request(path);
+    assert.equal(response.status, 200, `${path} answers`);
+    const html = await response.text();
+    const main = /<main[\s\S]*?<\/main>/.exec(html);
+    assert.ok(main, `${path} has a body`);
+    const text = main[0]
+      .replace(/<script[\s\S]*?<\/script>/g, ' ')
+      .replace(/<code[\s\S]*?<\/code>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&[a-z]+;/g, ' ');
+    // A person's own name is not a leftover: the signed-in staff member is
+    // called Mohamed Ibrahem and that is how the header greets them.
+    const latin = (text.replace(/Mohamed Ibrahem/g, ' ').match(/[A-Za-z]{3,}/g)) || [];
+    assert.deepEqual(latin, [], `${path} shows no Latin word in its text (found ${latin.slice(0, 5).join(', ')})`);
+  }
 });
