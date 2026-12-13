@@ -96,6 +96,28 @@ function requestOutcome(request) {
   return `<span class="muted small">${h(note)}</span>`;
 }
 
+/**
+ * 18: a customer who cannot make a slot has to be able to move or drop it
+ * without ringing the branch. Only a drive that has not happened yet offers
+ * either button.
+ */
+function driveActions(ctx, drive) {
+  if (!['Pending', 'Confirmed'].includes(drive.Status)) return '<span class="muted small">—</span>';
+  const when = String(drive.DriveDate || '');
+  const date = when.slice(0, 10);
+  const time = when.slice(11, 16) || '11:00';
+  return `<form method="post" action="/test-drives/${drive.TestDriveID}/reschedule" class="drive-form">
+      ${csrfField({ csrf: ctx.csrf })}
+      <input class="input input-sm" type="date" name="date" value="${h(date)}" required aria-label="New date">
+      <input class="input input-sm" type="time" name="time" value="${h(time)}" min="09:00" max="19:00" required aria-label="New time">
+      <button class="btn btn-ghost btn-sm" type="submit">Move</button>
+    </form>
+    <form method="post" action="/test-drives/${drive.TestDriveID}/cancel" class="inline">
+      ${csrfField({ csrf: ctx.csrf })}
+      <button class="btn btn-link btn-sm" type="submit">Cancel</button>
+    </form>`;
+}
+
 function accountPage(ctx) {
   const db = ctx.db;
   const userId = ctx.user.id;
@@ -228,10 +250,11 @@ function accountPage(ctx) {
         <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${h(row.BranchName)}</div></td>
         <td>${h(fmtDateTime(row.DriveDate))}</td>
         <td>${statusPill(row.Status)}</td>
+        <td class="drive-actions">${driveActions(ctx, row)}</td>
       </tr>`,
         )
         .join('')
-    : `<tr><td colspan="3" class="muted">No test drives booked yet.</td></tr>`;
+    : `<tr><td colspan="4" class="muted">No test drives booked yet.</td></tr>`;
 
   const serviceRows = services.length
     ? services
@@ -481,10 +504,67 @@ function closeSavedSearch(ctx) {
   return ctx.redirect('/account#saved-searches');
 }
 
+/** Move a booked test drive to another slot the customer picks. */
+function customerDriveReschedule(ctx) {
+  const db = ctx.db;
+  const drive = db
+    .prepare('SELECT * FROM TestDrive WHERE TestDriveID = ? AND CustomerID = ?')
+    .get(Number(ctx.params.id), ctx.user.id);
+  if (!drive) return ctx.notFound();
+  if (!['Pending', 'Confirmed'].includes(drive.Status)) {
+    ctx.flash('error', 'That test drive has already happened, so it cannot be moved.');
+    return ctx.redirect('/account');
+  }
+  const form = new Form(ctx.body);
+  const when = form.dateTime('date', 'time', 'Test drive', { minDays: 0, maxDays: 60 });
+  if (hourOf(ctx.body.time) < 9) form.fail('time', 'Test drives start at 9:00 AM or later.');
+  if (hourOf(ctx.body.time) >= 19) form.fail('time', 'The last test drive starts at 6:00 PM.');
+  if (!form.valid()) {
+    ctx.flash('error', firstErrors(form.errors));
+    return ctx.redirect('/account');
+  }
+  // A moved booking goes back to Pending: the branch confirms the new slot.
+  db.prepare("UPDATE TestDrive SET DriveDate = ?, Status = 'Pending' WHERE TestDriveID = ?").run(when, drive.TestDriveID);
+  logActivity(db, {
+    actorType: 'customer',
+    actorId: ctx.user.id,
+    actorName: ctx.user.name,
+    action: 'Test drive moved',
+    details: `Test drive #${drive.TestDriveID} moved to ${when}`,
+  });
+  ctx.flash('success', 'Test drive moved. The branch will confirm the new slot.');
+  return ctx.redirect('/account');
+}
+
+/** Drop a booked test drive from the customer side. */
+function customerDriveCancel(ctx) {
+  const db = ctx.db;
+  const drive = db
+    .prepare('SELECT * FROM TestDrive WHERE TestDriveID = ? AND CustomerID = ?')
+    .get(Number(ctx.params.id), ctx.user.id);
+  if (!drive) return ctx.notFound();
+  if (!['Pending', 'Confirmed'].includes(drive.Status)) {
+    ctx.flash('error', 'That test drive has already happened, so it cannot be cancelled.');
+    return ctx.redirect('/account');
+  }
+  db.prepare("UPDATE TestDrive SET Status = 'Cancelled' WHERE TestDriveID = ?").run(drive.TestDriveID);
+  logActivity(db, {
+    actorType: 'customer',
+    actorId: ctx.user.id,
+    actorName: ctx.user.name,
+    action: 'Test drive cancelled',
+    details: `Test drive #${drive.TestDriveID} on ${drive.DriveDate}`,
+  });
+  ctx.flash('success', 'Test drive cancelled. You can book another slot from the car page.');
+  return ctx.redirect('/account');
+}
+
 module.exports = function registerCustomer(app) {
   app.get('/account', requireCustomer(accountPage));
   app.post('/saved-searches/:id/close', requireCustomer(closeSavedSearch));
   app.post('/test-drives', requireCustomer(bookTestDrive));
+  app.post('/test-drives/:id/reschedule', requireCustomer(customerDriveReschedule));
+  app.post('/test-drives/:id/cancel', requireCustomer(customerDriveCancel));
   app.post('/purchases', requireCustomer(requestPurchase));
   app.post('/maintenance', requireCustomer(bookMaintenance));
   app.get('/account/sales/:id/contract', requireCustomer(documents.contract));
