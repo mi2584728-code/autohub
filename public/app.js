@@ -286,11 +286,16 @@ if ('serviceWorker' in navigator) {
   var qInput = document.querySelector('[name="q"]');
   if (!filterRoot && qInput) filterRoot = qInput.closest('div, section') || qInput.parentNode.parentNode;
   if (filterRoot && qInput) {
-    var FIELDS = ['q', 'brand', 'branch', 'fuel', 'gearbox', 'status', 'sort'];
+    // Every field the form actually has, so a remembered filter restores the
+    // whole search and not half of it.
+    var FIELDS = ['q', 'brand', 'model', 'branch', 'body', 'fuel', 'gearbox', 'status', 'sort', 'yearMin', 'yearMax', 'priceMax'];
     var saved = null;
     try { saved = JSON.parse(ls('ah-filters') || 'null'); } catch (e) { saved = null; }
     var hasQuery = location.search.length > 1;
 
+    function hasSaved(o) {
+      return !o || !FIELDS.some(function (n) { return o[n] !== undefined && o[n] !== '' && o[n] !== null; });
+    }
     function currentValues() {
       var o = {};
       FIELDS.forEach(function (n) {
@@ -308,6 +313,22 @@ if ('serviceWorker' in navigator) {
     }
     filterRoot.addEventListener('change', function () { ls('ah-filters', JSON.stringify(currentValues())); });
     filterRoot.addEventListener('input', function () { ls('ah-filters', JSON.stringify(currentValues())); });
+
+    // 2: a visitor who filtered once comes back to the same list. The filters
+    // are applied straight away on the bare /cars address, once per session, so
+    // a deliberate "clear all" is not undone by this on the next page.
+    if (saved && !hasQuery && !hasSaved(saved)) {
+      try {
+        if (!sessionStorage.getItem('ah-filter-restored')) {
+          sessionStorage.setItem('ah-filter-restored', '1');
+          var restored = urlFor(saved);
+          if (restored !== '/cars') {
+            location.replace(restored);
+            return;
+          }
+        }
+      } catch (e) { /* storage blocked: fall through to the chip */ }
+    }
 
     var row = document.createElement('div');
     row.className = 'ah-row';
