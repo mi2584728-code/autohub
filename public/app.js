@@ -520,3 +520,137 @@ if ('serviceWorker' in navigator) {
     }
   }
 })();
+
+/* ==========================================================================
+   The second pass: keyboard, print, and a few honest signs about where you
+   are. Same rule as above - if the page does not have what a block needs, the
+   block does nothing.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var AR = document.documentElement.lang === 'ar';
+  var T = AR ? {
+    demo: 'نسخة تجريبية · بيانات وهمية', back: 'رجوع للنتائج', print: 'اطبع',
+    search: 'بحث', skeleton: 'بيحمّل…'
+  } : {
+    demo: 'Demo build · sample data', back: 'Back to results', print: 'Print',
+    search: 'Search', skeleton: 'Loading…'
+  };
+
+  var css = document.createElement('style');
+  css.id = 'ah-ui2-css';
+  css.textContent =
+    /* 273: a focus ring that survives both themes */
+    'a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,' +
+    '[tabindex]:focus-visible{outline:3px solid #ffb703!important;outline-offset:2px!important;border-radius:6px}' +
+    /* 276: the skeleton the grid shows while the next page arrives */
+    '.ah-skel{border-radius:14px;background:linear-gradient(90deg,#e8eef5 25%,#f4f8fc 37%,#e8eef5 63%);' +
+    'background-size:400% 100%;animation:ah-shimmer 1.2s ease-in-out infinite;min-height:210px;margin:0 0 14px}' +
+    '@keyframes ah-shimmer{0%{background-position:100% 0}100%{background-position:0 0}}' +
+    /* 308: the demo badge */
+    '.ah-demo-badge{display:inline-flex;align-items:center;gap:6px;border:1px dashed #ffb703;color:#7a4b00;' +
+    'background:#fff7e0;border-radius:999px;padding:3px 10px;font:12px system-ui,sans-serif;margin-inline-start:10px}' +
+    /* 299 / 300: print */
+    '@media print{header,footer,nav,.skip-link,.ah-row,#ah-tray,#ah-lightbox,.ah-demo-badge{display:none!important}' +
+    'a[href]:after{content:""}body{background:#fff;color:#000}}';
+  document.head.appendChild(css);
+
+  /* 308: say plainly that this is a demo, next to the logo */
+  var logo = document.querySelector('.logo') || document.querySelector('header a');
+  if (logo && !document.querySelector('.ah-demo-badge')) {
+    var badge = document.createElement('span');
+    badge.className = 'ah-demo-badge';
+    badge.textContent = T.demo;
+    if (logo.parentNode) logo.parentNode.insertBefore(badge, logo.nextSibling);
+  }
+
+  /* 274: arrow keys walk the car grid, Home and End jump to the ends */
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.car-card'));
+  if (cards.length) {
+    cards.forEach(function (card, i) {
+      var link = card.querySelector('h3 a') || card.querySelector('a');
+      if (!link) return;
+      if (!link.hasAttribute('data-ah-card')) link.setAttribute('data-ah-card', String(i));
+    });
+    var links = Array.prototype.slice.call(document.querySelectorAll('[data-ah-card]'));
+    function focusAt(i) {
+      var n = links.length;
+      if (!n) return;
+      var k = (i + n) % n;
+      links[k].focus();
+      if (links[k].scrollIntoView) links[k].scrollIntoView({ block: 'center' });
+    }
+    document.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if (!t || !t.hasAttribute || !t.hasAttribute('data-ah-card')) return;
+      var i = Number(t.getAttribute('data-ah-card'));
+      var cols = 4;
+      if (e.key === 'ArrowRight') { focusAt(i + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { focusAt(i - 1); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { focusAt(i + cols); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { focusAt(i - cols); e.preventDefault(); }
+      else if (e.key === 'Home') { focusAt(0); e.preventDefault(); }
+      else if (e.key === 'End') { focusAt(links.length - 1); e.preventDefault(); }
+    });
+  }
+
+  /* 276: a skeleton while the next page of cars is on its way */
+  var pager = document.querySelector('.pagination');
+  var mainEl = document.querySelector('main.page') || document.querySelector('main');
+  if (pager && mainEl) {
+    pager.addEventListener('click', function (e) {
+      var btn = e.target.closest('a.page-btn, button.page-btn');
+      if (!btn) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'ah-skel-wrap';
+      wrap.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 3; i++) {
+        var sk = document.createElement('div');
+        sk.className = 'ah-skel';
+        wrap.appendChild(sk);
+      }
+      mainEl.appendChild(wrap);
+      var clear = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); };
+      setTimeout(clear, 4000);
+      window.addEventListener('pageshow', clear);
+    });
+  }
+
+  /* 294 / 295: remember the filtered list, and offer a way back to it */
+  if (/^\/cars/.test(location.pathname) && location.pathname === '/cars') {
+    try { sessionStorage.setItem('ah-last-list', location.pathname + location.search); } catch (e) {}
+  }
+  if (/^\/cars\/\d+/.test(location.pathname)) {
+    var last = null;
+    try { last = sessionStorage.getItem('ah-last-list'); } catch (e) { last = null; }
+    var back = document.createElement('a');
+    back.className = 'ah-chip';
+    back.id = 'ah-back';
+    back.textContent = '← ' + T.back;
+    back.href = last || '/cars';
+    var h1 = document.querySelector('main h1') || document.querySelector('main');
+    if (h1 && h1.parentNode) h1.parentNode.insertBefore(back, h1);
+  }
+
+  /* 298: the slash key jumps to the search box */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    var q = document.querySelector('[name="q"]');
+    if (q) { q.focus(); q.select && q.select(); e.preventDefault(); }
+  });
+
+  /* 299: a print button on the pages where a printout makes sense */
+  var printable = /^\/cars(\/\d+)?$/.test(location.pathname);
+  if (printable && !document.getElementById('ah-print-any')) {
+    var row = document.createElement('div');
+    row.className = 'ah-row';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ah-chip'; b.id = 'ah-print-any'; b.textContent = '🖨 ' + T.print;
+    b.addEventListener('click', function () { window.print(); });
+    row.appendChild(b);
+    var anchor = document.querySelector('main h1') || mainEl;
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor.nextSibling);
+  }
+})();
