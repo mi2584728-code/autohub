@@ -674,15 +674,57 @@ function receiptNumber(payment) {
 
 /** Everything paid towards the same car by the same customer. */
 function paymentTotals(db, payment) {
-  const paid = db
-    .prepare(
-      `SELECT COALESCE(SUM(p.Amount), 0) AS paid FROM Payment p
-       WHERE p.CustomerID = ? AND p.Status = 'Confirmed'
-         AND (p.PaymentID = ? OR (p.PurchaseRequestID IS NOT NULL AND p.PurchaseRequestID = ?))`,
-    )
-    .get(payment.CustomerID, payment.PaymentID, payment.PurchaseRequestID).paid;
+  const sumFor = (status) =>
+    Number(
+      db
+        .prepare(
+          `SELECT COALESCE(SUM(p.Amount), 0) AS total FROM Payment p
+           WHERE p.CustomerID = ? AND p.Status = ?
+             AND (p.PurchaseRequestID IS NOT NULL AND p.PurchaseRequestID = ?)`,
+        )
+        .get(payment.CustomerID, status, payment.PurchaseRequestID).total,
+    );
+  // One rule, on the page and in the arithmetic: the balance counts money the
+  // branch has confirmed. A transfer still being checked is shown on its own
+  // line, so no two lines can disagree.
+  const paid = sumFor('Confirmed');
+  const pending = sumFor('Awaiting review');
   const price = Number(payment.CarPrice || 0);
-  return { paid: Number(paid), price, balance: Math.max(0, price - Number(paid)) };
+  return { paid, pending, price, balance: Math.max(0, price - paid) };
+}
+
+/** The receipt reads in Arabic; only identifiers stay Latin. */
+const RECEIPT_WORDS = {
+  title: 'إيصال',
+  number: 'رقم الإيصال',
+  date: 'التاريخ',
+  from: 'استلمنا من',
+  against: 'عن',
+  description: 'البيان',
+  amount: 'المبلغ',
+  paid: 'مدفوع ومؤكد حتى الآن',
+  pending: 'قيد المراجعة',
+  price: 'ثمن السيارة',
+  balance: 'المتبقي',
+  method: 'طريقة الدفع',
+  reference: 'المرجع',
+  status: 'الحالة',
+  stamp: 'ختم الفرع',
+  received: 'استلم',
+  thanks: 'شكراً لتعاملكم مع أوتو هب. هذا الإيصال يخص دفعة مقدمة من إجمالي ثمن السيارة.',
+  confirmed: 'مؤكد',
+  awaiting: 'قيد المراجعة',
+  rejected: 'مرفوض',
+};
+
+function statusWord(status) {
+  if (status === 'Confirmed') return RECEIPT_WORDS.confirmed;
+  if (status === 'Rejected') return RECEIPT_WORDS.rejected;
+  return RECEIPT_WORDS.awaiting;
+}
+
+function egp(value) {
+  return `${Number(value).toLocaleString('en-US')} ج.م`;
 }
 
 function paymentReceipt(ctx) {
@@ -690,57 +732,58 @@ function paymentReceipt(ctx) {
   if (!payment) return ctx.notFound();
   if (!canSeePayment(ctx, payment)) return ctx.forbidden();
   const totals = paymentTotals(ctx.db, payment);
-  const car = payment.CarID ? `${h(payment.Brand)} ${h(payment.Model)} ${h(payment.Year)}` : 'A car from the showroom';
+  const car = payment.CarID ? `${h(payment.Brand)} ${h(payment.Model)} ${h(payment.Year)}` : 'سيارة من المعرض';
 
   const body = `
-  <article class="doc">
+  <article class="doc" dir="rtl">
     <header class="doc-head">
       <div>
-        <p class="doc-brand">Auto Hub</p>
-        <p class="muted small">${h(payment.BranchName || 'Auto Hub')} &middot; <bdi class="doc-address">${h(payment.BranchLocation || '')}</bdi></p>
+        <p class="doc-brand">أوتو هب</p>
+        <p class="muted small">${h(payment.BranchName || 'أوتو هب')} &middot; <bdi class="doc-address">${h(payment.BranchLocation || '')}</bdi></p>
       </div>
       <div class="doc-meta">
-        <p class="doc-title">Receipt</p>
-        <p class="muted small">Receipt no. ${h(receiptNumber(payment))}</p>
-        <p class="muted small">Date ${h(fmtDateTime(payment.CreatedAt))}</p>
-        <p class="doc-paid">${h(payment.Status)}</p>
+        <p class="doc-title">${RECEIPT_WORDS.title}</p>
+        <p class="muted small">${RECEIPT_WORDS.number} <bdi>${h(receiptNumber(payment))}</bdi></p>
+        <p class="muted small">${RECEIPT_WORDS.date} <bdi>${h(fmtDateTime(payment.CreatedAt))}</bdi></p>
+        <p class="doc-paid">${h(statusWord(payment.Status))}</p>
       </div>
     </header>
 
     <section class="doc-section">
       <div class="doc-two">
         <div>
-          <p class="doc-label">Received from</p>
+          <p class="doc-label">${RECEIPT_WORDS.from}</p>
           <p><strong>${h(payment.CustomerName)}</strong></p>
           <p class="muted small">${h(payment.CustomerEmail)}</p>
           <p class="muted small"><bdi class="doc-phone">${h(payment.CustomerPhone)}</bdi></p>
         </div>
         <div>
-          <p class="doc-label">Against</p>
+          <p class="doc-label">${RECEIPT_WORDS.against}</p>
           <p><strong>${car}</strong></p>
-          <p class="muted small">Stock number ${payment.CarID ? `AH-${String(payment.CarID).padStart(4, '0')}` : '—'}</p>
-          <p class="muted small">${h(payment.Method)} &middot; reference ${h(payment.Reference || '—')}</p>
+          <p class="muted small">AH-${payment.CarID ? String(payment.CarID).padStart(4, '0') : '—'}</p>
+          <p class="muted small">${h(payment.Method)} &middot; ${RECEIPT_WORDS.reference} <bdi>${h(payment.Reference || '—')}</bdi></p>
         </div>
       </div>
     </section>
 
     <section class="doc-section">
       <table class="doc-table doc-items">
-        <thead><tr><th>Description</th><th class="num">Amount</th></tr></thead>
+        <thead><tr><th>${RECEIPT_WORDS.description}</th><th class="num">${RECEIPT_WORDS.amount}</th></tr></thead>
         <tbody>
-          <tr><td>Part payment towards the car above</td><td class="num">${money(payment.Amount)}</td></tr>
+          <tr><td>دفعة مقدمة من ثمن السيارة</td><td class="num">${egp(payment.Amount)}</td></tr>
         </tbody>
         <tfoot>
-          <tr><td>Paid and confirmed so far</td><td class="num"><strong>${money(totals.paid)}</strong></td></tr>
-          <tr><td>Balance remaining</td><td class="num">${money(totals.balance)}</td></tr>
+          <tr><td>${RECEIPT_WORDS.paid}</td><td class="num"><strong>${egp(totals.paid)}</strong></td></tr>
+          <tr><td>${RECEIPT_WORDS.pending}</td><td class="num">${egp(totals.pending)}</td></tr>
+          <tr><td>${RECEIPT_WORDS.balance}</td><td class="num">${egp(totals.balance)}</td></tr>
         </tfoot>
       </table>
     </section>
 
-    <p class="muted small">${payment.Status === 'Confirmed' ? 'This payment has been checked and counted against the balance.' : 'This receipt records the transfer you sent. The branch checks it and confirms it against your order.'}</p>
-    <p><a class="btn btn-ghost btn-sm" href="/account">Back to my account</a></p>
+    <p class="muted small">${RECEIPT_WORDS.thanks}</p>
+    <p><a class="btn btn-ghost btn-sm" href="/account">رجوع إلى حسابي</a></p>
   </article>`;
-  return docShell(ctx, 'Receipt', body, `${ctx.path}/receipt.pdf`);
+  return docShell(ctx, RECEIPT_WORDS.title, body, `${ctx.path}/receipt.pdf`);
 }
 
 function paymentReceiptPdf(ctx) {
@@ -748,55 +791,88 @@ function paymentReceiptPdf(ctx) {
   if (!payment) return ctx.notFound();
   if (!canSeePayment(ctx, payment)) return ctx.forbidden();
   const totals = paymentTotals(ctx.db, payment);
+  const W = RECEIPT_WORDS;
+  const RIGHT = 547;
+  const LEFT = 48;
 
   const doc = new PdfDoc(arabicFace());
-  const number = receiptNumber(payment);
-  // The shared header and party block expect the shape of a sale, so the
-  // payment is dressed as one: its own date, and the branch as the issuer.
-  const forPdf = {
-    ...payment,
-    SaleDate: payment.CreatedAt,
-    EmployeeName: payment.ReviewedBy ? 'Branch staff' : 'Auto Hub',
+
+  /**
+   * An Arabic label with a Latin value to its left. Drawing them as two runs
+   * instead of one mixed string keeps the reference and the method readable
+   * without relying on bidi inside a single line.
+   */
+  const labelValue = (label, value, y, { size = 10, valueSize = 9, gap = 8 } = {}) => {
+    doc.right(label, 539, y, { size });
+    const labelWidth = doc.widthOf(label, { size });
+    // The value is right-aligned too, so an Arabic value grows to the left
+    // instead of running into its label.
+    doc.right(value, 539 - labelWidth - gap, y, { size: valueSize });
   };
-  pdfHeader(doc, forPdf, 'Receipt', number);
-  pdfParties(doc, forPdf, 160);
-  doc.text(
-    payment.CarID ? `For: ${payment.Brand} ${payment.Model} ${payment.Year} (AH-${String(payment.CarID).padStart(4, '0')})` : 'For: a car from the showroom',
-    48,
-    216,
-    { size: 10, bold: true },
-  );
-  let y = 252;
-  doc.rect(48, y - 12, 499, 22);
-  doc.text('Description', 56, y, { size: 10, bold: true });
-  doc.right('Amount', 539, y, { size: 10, bold: true });
-  y += 28;
-  doc.text('Part payment towards the car above', 56, y);
-  doc.right(`EGP ${Number(payment.Amount).toLocaleString('en-US')}`, 539, y);
-  y += 26;
-  doc.line(48, y - 8, 547, y - 8);
-  y += 14;
-  doc.text('Paid and confirmed so far', 56, y, { size: 10 });
-  doc.right(`EGP ${totals.paid.toLocaleString('en-US')}`, 539, y, { size: 10 });
+
+  // The page reads right to left: the showroom is on the right, the document
+  // name on the left, and every label sits against its own margin.
+  doc.right('أوتو هب', RIGHT, 62, { size: 22, bold: true });
+  doc.right(payment.BranchName || 'أوتو هب', RIGHT, 84, { size: 10 });
+  doc.right(payment.BranchLocation || '', RIGHT, 98, { size: 10 });
+  doc.right(payment.BranchPhone || '', RIGHT, 112, { size: 10 });
+
+  doc.text(W.title, LEFT, 62, { size: 18, bold: true });
+  doc.text(`${W.number} ${receiptNumber(payment)}`, LEFT, 86, { size: 10 });
+  doc.text(`${W.date} ${String(payment.CreatedAt || '').slice(0, 10)}`, LEFT, 100, { size: 10 });
+  doc.line(48, 128, 547, 128, 1.2);
+
+  doc.right(W.from, RIGHT, 158, { size: 11, bold: true });
+  doc.right(payment.CustomerName, RIGHT, 176, { size: 11 });
+  doc.right(payment.CustomerEmail || '', RIGHT, 192, { size: 9 });
+  doc.right(payment.CustomerPhone || '', RIGHT, 206, { size: 9 });
+
+  doc.text(W.against, LEFT, 158, { size: 11, bold: true });
+  doc.text(`${payment.Brand || ''} ${payment.Model || ''} ${payment.Year || ''}`.trim(), LEFT, 176, { size: 11 });
+  doc.text(`AH-${String(payment.CarID || '').padStart(4, '0')}`, LEFT, 192, { size: 9 });
+  doc.text(`${payment.Method}`, LEFT, 206, { size: 9 });
+  doc.text(`${payment.Reference || '—'}`, LEFT, 220, { size: 9 });
+
+  doc.rect(48, 232, 499, 22);
+  doc.right(W.description, 539, 247, { size: 10, bold: true });
+  doc.text(W.amount, 56, 247, { size: 10, bold: true });
+  doc.right('دفعة مقدمة من ثمن السيارة', 539, 278, { size: 10 });
+  doc.text(egp(payment.Amount), 56, 278, { size: 10 });
+  doc.line(48, 294, 547, 294);
+
+  let y = 318;
+  doc.right(W.price, 539, y, { size: 10 });
+  doc.text(egp(totals.price), 56, y, { size: 10 });
   y += 20;
-  doc.text('Balance remaining', 56, y, { size: 12, bold: true });
-  doc.right(`EGP ${totals.balance.toLocaleString('en-US')}`, 539, y, { size: 12, bold: true });
-  y += 26;
-  doc.text(`${payment.Method}, reference ${payment.Reference || '-'}`, 56, y, { size: 10 });
-  y += 16;
-  doc.text(`Status: ${payment.Status}`, 56, y, { size: 10 });
+  doc.right(W.paid, 539, y, { size: 10 });
+  doc.text(egp(totals.paid), 56, y, { size: 10 });
+  y += 20;
+  doc.right(W.pending, 539, y, { size: 10 });
+  doc.text(egp(totals.pending), 56, y, { size: 10 });
+  y += 28;
+  doc.right(W.balance, 539, y, { size: 12, bold: true });
+  doc.text(egp(totals.balance), 56, y, { size: 12, bold: true });
 
-  const stampY = y + 30;
-  doc.rect(48, stampY, 220, 84);
-  doc.text('Branch stamp', 58, stampY + 18, { size: 9 });
-  doc.text(payment.BranchName || 'Auto Hub', 58, stampY + 44, { size: 11, bold: true });
+  y += 32;
+  labelValue(W.status, statusWord(payment.Status), y, { valueSize: 10 });
+  y += 18;
+  labelValue(W.method, payment.Method, y, { valueSize: 10 });
+  y += 18;
+  labelValue(W.reference, payment.Reference || '—', y, { valueSize: 10 });
+
+  const stampY = y + 36;
   doc.rect(327, stampY, 220, 84);
-  doc.text('Received by', 337, stampY + 18, { size: 9 });
-  doc.line(337, stampY + 54, 537, stampY + 54);
-  doc.text(payment.CustomerName, 337, stampY + 74, { size: 10 });
+  doc.right(W.stamp, 539, stampY + 18, { size: 9 });
+  doc.right(payment.BranchName || 'أوتو هب', 539, stampY + 46, { size: 11, bold: true });
+  doc.rect(48, stampY, 220, 84);
+  doc.text(W.received, 58, stampY + 18, { size: 9 });
+  doc.line(58, stampY + 54, 258, stampY + 54);
+  doc.text(payment.CustomerName, 58, stampY + 72, { size: 10 });
 
+  doc.text(W.thanks, 48, stampY + 122, { size: 9 });
   doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
-  const name = `receipt-${number}.pdf`;
+
+  const name = `receipt-${receiptNumber(payment)}.pdf`;
   return {
     kind: 'binary',
     status: 200,
