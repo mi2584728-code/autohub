@@ -1498,7 +1498,38 @@ function reports(ctx) {
     'No service jobs.',
   );
 
+  const exportKeys = [
+    ['sales', 'Sales'],
+    ['inventory', 'Stock'],
+    ['testdrives', 'Test drives'],
+    ['profit', 'Profit'],
+    ['turnover', 'Turnover'],
+    ['deadstock', 'Slow movers'],
+    ['requests', 'Purchase requests'],
+  ];
+  const exportRow = `
+  <section class="card">
+    <h2>Every report as a file</h2>
+    <p class="muted small">Each report leaves as Excel, CSV or a print view you can save as PDF.</p>
+    <table class="data">
+      <thead><tr><th>Report</th><th>Excel</th><th>CSV</th><th>Print / PDF</th></tr></thead>
+      <tbody>
+        ${exportKeys
+          .map(
+            ([key, label]) => `<tr>
+          <td data-label="Report">${h(label)}</td>
+          <td data-label="Excel"><a class="btn btn-ghost btn-sm" href="/staff/export/${key}.xlsx">Excel</a></td>
+          <td data-label="CSV"><a class="btn btn-ghost btn-sm" href="/staff/export/${key}.csv">CSV</a></td>
+          <td data-label="Print"><a class="btn btn-ghost btn-sm" href="/staff/reports/${key}/print">Print</a></td>
+        </tr>`,
+          )
+          .join('')}
+      </tbody>
+    </table>
+  </section>`;
+
   const body = `
+  ${exportRow}
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Cars sold</span><strong>${totals.Sales}</strong></div>
     <div class="stat"><span class="stat-label">Sales revenue</span><strong>${money(totals.Revenue)}</strong></div>
