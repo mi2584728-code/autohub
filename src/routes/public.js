@@ -534,6 +534,30 @@ function carDetail(ctx) {
  .get(car.CarID, user.id)
  : null;
 
+ /* 4: a price that moved is worth saying out loud on the car's own page. The
+ staff screen already writes these rows; here they are read back. */
+ /* 6: three cars that answer the same need as this one - the same body type or
+ the same brand, nearest in price first - so the page does not end in a dead end. */
+ const similar = db
+ .prepare(
+ `SELECT c.*, b.Name AS BranchName, sp.BodyType
+ FROM Car c
+ JOIN Branch b ON b.BranchID = c.BranchID
+ LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+ WHERE c.CarID != ? AND c.DeletedAt IS NULL AND c.Status = 'Available'
+ AND (c.Brand = ? OR sp.BodyType = ?)
+ ORDER BY ABS(c.Price - ?), c.CarID LIMIT 3`,
+ )
+ .all(car.CarID, car.Brand, car.BodyType || '', Number(car.Price));
+ photos.attachPhotos(db, similar);
+
+ const priceHistory = db
+ .prepare(
+ `SELECT OldPrice, NewPrice, ChangedAt FROM CarPriceHistory
+ WHERE CarID = ? ORDER BY ChangedAt DESC LIMIT 3`,
+ )
+ .all(car.CarID);
+
  const hold = carState.activeHold(db, car.CarID);
  const heldByMe = Boolean(hold && ctx.user && hold.customerId === Number(ctx.user.id));
  const canDrive = car.Status === 'Available';
@@ -724,6 +748,17 @@ function carDetail(ctx) {
  <aside class="detail-side">
  <div class="card buy-card">
  <p class="big-price">${money(car.Price)}</p>
+ ${
+   priceHistory.length
+     ? `<p class="price-history small">${priceHistory
+         .map(
+           (row) =>
+             `<span>${money(row.OldPrice)} &rarr; ${money(row.NewPrice)} <span class="muted">${h(fmtDate(row.ChangedAt))}</span></span>`,
+         )
+         .join('<br>')}</p>
+       <p class="muted small">Price history</p>`
+     : ''
+ }
  <p class="muted">${h(car.Color)} · ${h(car.BranchName)}</p>
  <p class="muted small">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</p>
  </div>
@@ -753,6 +788,18 @@ function carDetail(ctx) {
  </div>
  </aside>
  </div>
+
+ ${
+   similar.length
+     ? `<section class="section" id="similar">
+ <div class="section-head">
+ <h2>Similar cars</h2>
+ <a class="btn btn-ghost btn-sm" href="/cars?brand=${encodeURIComponent(car.Brand)}">More ${h(car.Brand)}</a>
+ </div>
+ <div class="car-grid">${similar.map(carCard).join('')}</div>
+ </section>`
+     : ''
+ }
  `;
 
  return ctx.html(ui.layout(ctx, { title: `${car.Brand} ${car.Model}`, body }));

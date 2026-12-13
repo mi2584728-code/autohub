@@ -15,9 +15,9 @@ money or publish anything without the owner's yes.
 [x] 1. Collapse the filter column behind one button on a phone
 [x] 2. Remember the last filter set per visitor
 [x] 3. A compare tray that holds three cars side by side
-[ ] 4. A price history line on a car page when the price changed
+[x] 4. A price history line on a car page when the price changed
 [x] 5. Sort by newest arrival as the default for a returning visitor
-[ ] 6. A 'similar cars' strip at the foot of a car page
+[x] 6. A similar cars strip at the foot of a car page
 [x] 7. A gallery that opens the photos full screen with a swipe
 [ ] 8. A 360 view built from a sequence of photos when they exist
 [ ] 9. A badge for cars that sat in stock longer than sixty days

@@ -48,6 +48,9 @@ test('the car page is built, not just text', async (t) => {
   assert.match(page, /<input[^>]*data-down/, 'the calculator has a down-payment control');
   assert.match(page, /data-monthly/, 'the calculator has a result to update');
   assert.match(page, /<nav class="breadcrumb"/, 'the page says where it sits');
+  assert.match(page, /id="similar"/, 'the page does not end in a dead end: similar cars sit at the foot');
+  const similarBlock = page.slice(page.indexOf('id="similar"'));
+  assert.ok((similarBlock.match(/class="car-card"/g) || []).length >= 1, 'the similar strip holds cars');
 
   const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
   const signedIn = await (await customer.request(`/cars/${id}`)).text();
