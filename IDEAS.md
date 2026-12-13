@@ -50,8 +50,8 @@ money or publish anything without the owner's yes.
 [x] 28. A branch switcher that keeps the choice between pages
 [x] 29. A per-branch stock count on the dashboard
 [ ] 30. A role matrix page that lists what each role may do
-[ ] 31. An audit line on every edit: who, when, what changed
-[ ] 32. A staff activity feed for the last day
+[x] 31. An audit line on every edit: who, when, what changed
+[x] 32. A staff activity feed for the last day
 [x] 33. A soft delete for a car with a restore, instead of a hard delete
 [x] 34. A guard so a staff account cannot delete a sale
 [ ] 35. A password change screen inside the app

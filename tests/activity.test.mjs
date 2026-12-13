@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startApp, client, login, ACCOUNTS } from './helpers.mjs';
+
+const csrfFrom = (html) => /name="_csrf"\s+value="([^"]+)"/.exec(html)[1];
+
+/**
+ * The staff activity feed, and the audit line behind it: who changed what.
+ * A manager asking "who dropped the price on the Patrol" should get an answer
+ * from the app, not from a database console.
+ */
+
+test('the activity feed shows the last day, and only staff can open it', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+
+  const anonymous = client(app.base);
+  const out = await anonymous.request('/staff/activity');
+  assert.equal(out.status, 303, 'a visitor is sent to the login page');
+
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const page = await admin.request('/staff/activity');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes('/staff/activity'), 'the sidebar links to the feed');
+  assert.ok(/sign|login|تسجيل/i.test(html), 'the feed already carries the sign-in line');
+});
+
+test('editing a car records what changed, not just that it changed', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const edit = await (await admin.request('/staff/cars/1/edit')).text();
+  const token = csrfFrom(edit);
+  const before = Number(/name="price"[^>]*value="(\d+)"/.exec(edit)[1]);
+
+  const response = await admin.request('/staff/cars/1', {
+    method: 'POST',
+    body: new URLSearchParams({
+      _csrf: token,
+      brand: 'Toyota',
+      model: 'Corolla',
+      year: '2024',
+      color: 'White',
+      price: String(before - 50000),
+      branchId: '1',
+    }),
+  });
+  assert.equal(response.status, 303, 'the edit is accepted');
+
+  const feed = await (await admin.request('/staff/activity')).text();
+  const money = (n) => Number(n).toLocaleString('en-US');
+  const rows = [...feed.matchAll(/<td>(Car updated)<\/td>\s*<td>(.*?)<\/td>/g)].map((m) => m[2]);
+  assert.ok(rows.length, 'the feed carries the edit');
+  const line = rows[0].replace(/&#x27;/g, "'");
+  assert.ok(line.includes(money(before)), `the audit line keeps the old price (${line})`);
+  assert.ok(line.includes(money(before - 50000)), `the audit line keeps the new price (${line})`);
+  assert.match(line, /price /, 'the audit line says which field changed');
+});

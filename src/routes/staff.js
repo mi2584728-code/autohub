@@ -606,6 +606,25 @@ function carCreate(ctx) {
   return ctx.redirect('/staff/cars');
 }
 
+/** What a staff edit actually changed, in the words a manager would use. */
+function carChanges(before, after) {
+  const money = (value) => Number(value).toLocaleString('en-US');
+  const pairs = [
+    ['Brand', 'brand', before.Brand, after.brand],
+    ['Model', 'model', before.Model, after.model],
+    ['Year', 'year', before.Year, after.year],
+    ['Color', 'color', before.Color, after.color],
+    ['Price', 'price', before.Price, after.price],
+    ['Branch', 'branch', before.BranchID, after.branchId],
+  ];
+  const changes = [];
+  for (const [label, , was, now] of pairs) {
+    if (String(was) === String(now)) continue;
+    changes.push(label === 'Price' ? `price ${money(was)} -> ${money(now)}` : `${label.toLowerCase()} ${was} -> ${now}`);
+  }
+  return changes;
+}
+
 function carEdit(ctx) {
   const car = findCarInScope(ctx, Number(ctx.params.id));
   if (!car) return ctx.notFound();
@@ -642,7 +661,15 @@ function carUpdate(ctx) {
     car.Price,
     values.price,
   );
-  logUserActivity(db, ctx.user, 'Car updated', `Car #${car.CarID}: ${values.brand} ${values.model} ${values.year}`);
+  // The audit line says what changed, not just that something did: "price
+  // 1,250,000 -> 1,190,000" is what a manager asks about a week later.
+  const changes = carChanges(car, values);
+  logUserActivity(
+    db,
+    ctx.user,
+    'Car updated',
+    `Car #${car.CarID} ${values.brand} ${values.model}${changes.length ? ` - ${changes.join(', ')}` : ' (no field changed)'}`,
+  );
   ctx.flash(
     'success',
     priceDrops
@@ -1784,6 +1811,66 @@ function reports(ctx) {
  * Car photos
  * ------------------------------------------------------------------------- */
 
+/**
+ * What the staff did in the last day, newest first. Every write already records
+ * an ActivityLog row; this is the page that reads them back, so a manager can
+ * see who changed a price or moved a car without opening the database.
+ */
+function activityFeed(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const hours = 24;
+  const rows = db
+    .prepare(
+      `SELECT l.LogID, l.ActorType, l.ActorName, l.Action, l.Details, l.CreatedAt
+       FROM ActivityLog l
+       WHERE l.CreatedAt >= datetime('now', '-${hours} hours')
+       ORDER BY l.CreatedAt DESC, l.LogID DESC
+       LIMIT 200`,
+    )
+    .all();
+
+  const counts = rows.reduce((tally, row) => {
+    tally[row.Action] = (tally[row.Action] || 0) + 1;
+    return tally;
+  }, {});
+  const summary = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([action, count]) => `<span class="pill">${h(action)} <strong>${count}</strong></span>`)
+    .join(' ');
+
+  const body = `
+  <p class="muted">Everything recorded in the last 24 hours, newest first.</p>
+  <div class="pill-row">${summary || '<span class="muted">Nothing has been changed yet today.</span>'}</div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+    <tbody>${
+      rows.length
+        ? rows
+            .map(
+              (row) => `<tr>
+        <td class="nowrap">${h(fmtDateTime(row.CreatedAt))}</td>
+        <td>${h(row.ActorName || 'System')}<div class="muted small">${h(row.ActorType || '')}</div></td>
+        <td>${h(row.Action)}</td>
+        <td>${h(row.Details || '')}</td>
+      </tr>`,
+            )
+            .join('')
+        : '<tr><td colspan="4" class="muted">No activity in the last day.</td></tr>'
+    }</tbody>
+  </table></div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Activity',
+      subtitle: 'Who changed what, in the last day',
+      body,
+      active: '/staff/activity',
+    }),
+  );
+}
+
 function carPhotoUpload(ctx) {
   const db = ctx.db;
   const car = findCarInScope(ctx, Number(ctx.params.id));
@@ -1823,6 +1910,7 @@ function carPhotoDelete(ctx) {
 
 module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
+  app.get('/staff/activity', requireStaff(activityFeed));
   app.get('/staff/cars', requireStaff(carList));
   app.get('/staff/cars/deleted', requireStaff(deletedCars));
   app.post('/staff/cars/:id/restore', requireStaff(carRestore));
