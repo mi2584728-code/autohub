@@ -70,7 +70,7 @@ const EXACT = {
   Users: 'المستخدمون',
   'Activity log': 'سجل النشاط',
   Customers: 'العملاء',
-  'Drive your next journey': 'اقترب من سيارتك القادمة',
+  'Drive your next journey': 'اختر سيارتك القادمة',
   'Car showroom management system · Assignment 2 · team Automatrix': 'نظام إدارة معارض السيارات · الواجب الثاني · فريق أوتوماتريكس',
 
   // Home
@@ -1216,6 +1216,9 @@ Object.assign(EXACT, {
   "In stock": "في المخزون",
   "Installable web app": "تطبيق ويب قابل للتثبيت",
   "Instalment calculator": "حاسبة التقسيط",
+  "Total paid over the term": "إجمالي المدفوع على المدة",
+  "Of which": "منها",
+  "is the cost of the instalments, over the cash price.": "تكلفة التقسيط فوق سعر الكاش.",
   "InstaPay": "إنستاباي",
   "InstaPay / mobile wallet deposits": "تحويلات إنستاباي والمحفظة",
   "InstaPay address / wallet number that receives deposits": "عنوان إنستاباي أو رقم المحفظة التي تستقبل العربون",

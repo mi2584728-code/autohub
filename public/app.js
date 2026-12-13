@@ -49,6 +49,21 @@ function updateInstalment(box) {
   box.querySelector('[data-years-out]').textContent = String(years);
   var amount = Math.round(monthly).toLocaleString('en-US');
   box.querySelector('[data-monthly]').textContent = AR ? amount + ' ج.م في الشهر' : 'EGP ' + amount + ' / month';
+
+  /* 19: the monthly figure alone hides what the term costs. Show the total
+     paid once the last instalment clears, and how much of it is the price of
+     borrowing. Deposit plus every instalment, against the cash price. */
+  var deposit = price * (down / 100);
+  var total = deposit + monthly * months;
+  var extra = total - price;
+  var money = function (n) {
+    var v = Math.round(n).toLocaleString('en-US');
+    return AR ? v + ' ج.م' : 'EGP ' + v;
+  };
+  var totalEl = box.querySelector('[data-total]');
+  var extraEl = box.querySelector('[data-extra]');
+  if (totalEl) totalEl.textContent = money(total);
+  if (extraEl) extraEl.textContent = money(extra);
 }
 
 document.addEventListener('input', function (event) {

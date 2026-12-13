@@ -737,6 +737,8 @@ function carDetail(ctx) {
  <input id="calc-years" type="range" min="1" max="7" step="1" value="5" data-years>
  </label>
  <p class="calc-result">Estimated monthly payment <strong data-monthly>--</strong></p>
+ <p class="calc-result">Total paid over the term <strong data-total>--</strong></p>
+ <p class="calc-extra muted small">Of which <strong data-extra>--</strong> is the cost of the instalments, over the cash price.</p>
  <p class="muted small">21.5% annual rate, estimate only</p>
  </div>
 
