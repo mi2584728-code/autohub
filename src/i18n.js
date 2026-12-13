@@ -411,7 +411,7 @@ const EXTRA = {
   'Stock ageing': 'أعمار المخزون',
   'What has been standing, and for how long': 'إيه اللي قاعد، ومن امتى',
   'How long the stock has been standing': 'المخزون قاعد من امتى',
-  'Counted from the day each car arrived at the showroom, for the cars still on the floor.': 'محسوب من يوم وصول كل عربية للمعرض، للعربيات اللي لسه في المعرض.',
+  'Counted from the day each car arrived at the showroom, for the cars on sale today. A reserved car is not counted here, so the total matches the catalogue.': 'محسوب من يوم وصول كل عربية للمعرض، للعربيات المعروضة للبيع النهاردة. العربية المحجوزة مش محسوبة هنا، فالرقم بيطابق الكاتالوج.',
   Age: 'العمر',
   '0-30 days': '0-30 يوم',
   '31-60 days': '31-60 يوم',

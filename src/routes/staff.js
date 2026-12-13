@@ -1943,7 +1943,7 @@ function stockAgeing(ctx) {
               COUNT(*) AS Cars, COALESCE(SUM(c.Price), 0) AS Value
        FROM (SELECT c.*, CAST(julianday('now') - julianday(c.ArrivalDate) AS INTEGER) AS age
              FROM Car c
-             WHERE c.DeletedAt IS NULL AND c.Status IN ('Available', 'Reserved')${scope}) c
+             WHERE c.DeletedAt IS NULL AND c.Status = 'Available'${scope}) c
        GROUP BY Band`,
     )
     .all(...params);
@@ -1983,7 +1983,7 @@ function stockAgeing(ctx) {
   const body = `
   <section class="card">
     <h2>How long the stock has been standing</h2>
-    <p class="muted">Counted from the day each car arrived at the showroom, for the cars still on the floor.</p>
+    <p class="muted">Counted from the day each car arrived at the showroom, for the cars on sale today. A reserved car is not counted here, so the total matches the catalogue.</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Age</th><th class="num">Cars</th><th class="num">Stock value</th></tr></thead>
       <tbody>${ageingRows}</tbody>

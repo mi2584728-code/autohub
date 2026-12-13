@@ -247,16 +247,30 @@ function seed(db) {
   const soldOn = new Map(SALES.map(([carId, , , dayOffset]) => [carId, dayOffset]));
   const arrivalFor = (carId) => {
     const sale = soldOn.get(carId);
-    // Squared, so most of the floor is recent stock and a long stay is the
-    // exception - which is what a showroom that sells looks like.
-    const r = ((carId * 37) % 1000) / 1000;
-    const daysOnTheFloor = 5 + Math.floor(330 * r * r);
-    // Most of the floor is recent stock: the smaller of two counts, so long
-    // stays are the exception rather than half the showroom.
-    const extra = Math.min((carId * 53) % 40, (carId * 97) % 40);
-    const back = sale === undefined ? daysOnTheFloor + extra : daysOnTheFloor;
+    // A showroom that sells has recent stock: the bands are weighted so the
+    // newest cars are the biggest group and a car over six months old is rare.
+    const pick = ((carId * 37) % 1000) / 1000;
+    const BANDS = [
+      [0, 30, 0.36],
+      [31, 60, 0.26],
+      [61, 90, 0.18],
+      [91, 180, 0.13],
+      [181, 330, 0.07],
+    ];
+    let edge = 0;
+    let daysOnTheFloor = 5;
+    for (const [low, high, weight] of BANDS) {
+      edge += weight;
+      if (pick < edge || weight === BANDS[BANDS.length - 1][2]) {
+        const inside = ((carId * 53) % 1000) / 1000;
+        daysOnTheFloor = low + Math.floor((high - low) * inside);
+        break;
+      }
+    }
+    // A sold car arrived before it sold; one still on the floor arrived that
+    // many days ago, which is always in the past.
     const from = sale === undefined ? 0 : sale;
-    return at(from - back, 9).slice(0, 10);
+    return at(from - daysOnTheFloor, 9).slice(0, 10);
   };
 
   db.exec('BEGIN');
