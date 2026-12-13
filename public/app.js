@@ -364,11 +364,17 @@ if ('serviceWorker' in navigator) {
     bar.appendChild(share); bar.appendChild(count); bar.appendChild(listBtn); bar.appendChild(gridBtn);
     firstCard.parentNode.insertBefore(bar, firstCard);
 
+    var lastCount = -1;
     function paintCount() {
-      count.textContent = main.querySelectorAll('.car-card').length + ' ' + T.count;
+      var n = main.querySelectorAll('.car-card').length;
+      if (n === lastCount) return;          /* never write when nothing changed */
+      lastCount = n;
+      count.textContent = n + ' ' + T.count;
     }
     paintCount();
-    if (window.MutationObserver) new MutationObserver(paintCount).observe(main, { childList: true, subtree: true });
+    /* a light poll instead of an observer: writing inside the observed subtree
+       would feed the observer its own change and spin */
+    setInterval(paintCount, 1200);
     applyMode(ls('ah-mode') === 'list' ? 'list' : 'grid');
 
     /* 12 - an empty list offers to clear the filters */
