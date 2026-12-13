@@ -367,8 +367,27 @@ const FULL_CATALOG = (() => {
  * The arithmetic is deterministic: the same install always produces the same
  * stock, so screenshots and the walkthrough stay reproducible.
  */
+/**
+ * The six cars that greet a visitor. The catalogue opens on the newest arrival,
+ * and a showroom's newest arrivals are six different cars, not the same model
+ * four times over: two German saloons, a German SUV, a Porsche, and the two
+ * exotics that make the front page worth a second look. Prices are what these
+ * cars actually cost in Egypt.
+ */
+const FEATURED = [
+  ['Ferrari', 'Roma', 'Coupe', 'Petrol', 'DCT', 4, 3855, 620, 'Italy', 17800000, 'Rosso Corsa'],
+  ['Lamborghini', 'Urus', 'SUV', 'Petrol', 'Automatic', 5, 3996, 650, 'Italy', 19500000, 'Nero Noctis'],
+  ['Porsche', 'Macan', 'SUV', 'Petrol', 'DCT', 5, 1984, 265, 'Germany', 5900000, 'Carrara White'],
+  ['Audi', 'Q5', 'SUV', 'Petrol', 'DCT', 5, 1984, 265, 'Germany', 4300000, 'Navarra Blue'],
+  ['BMW', '520i', 'Sedan', 'Petrol', 'Automatic', 5, 1998, 208, 'Germany', 4650000, 'Alpine White'],
+  ['Mercedes-Benz', 'GLC 300', 'SUV', 'Petrol', 'Automatic', 5, 1999, 258, 'Germany', 4850000, 'Obsidian Black'],
+];
+
 function expandCatalog({ branches = 5 } = {}) {
-  const cars = [];
+  // One entry per model, holding the physical units of that model. The units are
+  // then dealt out model by model, so two identical cars never end up next to
+  // each other in the grid.
+  const groups = [];
   FULL_CATALOG.forEach((entry, index) => {
     // A premium model carries the specification and price the maker publishes;
     // every other model keeps the value the generator derived for it.
@@ -376,9 +395,10 @@ function expandCatalog({ branches = 5 } = {}) {
       PREMIUM_BY_KEY.get(`${entry[0]} ${entry[1]}`) || entry;
     const [brand, model] = entry;
     const units = index % 3 === 0 ? 5 : 4;
+    const group = [];
     for (let unit = 0; unit < units; unit += 1) {
       const k = index * 3 + unit;
-      cars.push({
+      group.push({
         brand,
         model,
         year: 2026 - (k % 5),
@@ -394,6 +414,34 @@ function expandCatalog({ branches = 5 } = {}) {
         origin,
       });
     }
+    groups.push(group);
+  });
+
+  const cars = [];
+  const widest = groups.reduce((most, group) => Math.max(most, group.length), 0);
+  for (let round = 0; round < widest; round += 1) {
+    for (const group of groups) {
+      if (group[round]) cars.push(group[round]);
+    }
+  }
+
+  // Pushed last, so they are the newest arrivals: the catalogue opens on them.
+  FEATURED.forEach(([brand, model, body, fuel, transmission, seats, cc, hp, origin, price, color], i) => {
+    cars.push({
+      brand,
+      model,
+      year: 2026,
+      color,
+      price,
+      branchId: (i % branches) + 1,
+      body,
+      fuel,
+      transmission,
+      seats,
+      engineCc: cc,
+      power: hp,
+      origin,
+    });
   });
   return cars;
 }
