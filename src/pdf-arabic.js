@@ -260,7 +260,19 @@ function shapeLine(text) {
 
   const glyphs = [];
   for (const run of ordered) {
-    const pieces = run.kind === 'rtl' ? run.pieces.slice().reverse() : run.pieces;
+    let pieces;
+    if (run.kind === 'rtl') {
+      pieces = run.pieces.slice().reverse();
+    } else if (rtl) {
+      // In a right-to-left line the space that followed a number sits on its
+      // left, so it is drawn before the digits rather than after them.
+      const trailing = [];
+      pieces = run.pieces.slice();
+      while (pieces.length && pieces[pieces.length - 1].cp === 0x20) trailing.push(pieces.pop());
+      pieces = trailing.concat(pieces);
+    } else {
+      pieces = run.pieces;
+    }
     for (const piece of pieces) glyphs.push(piece);
   }
   return { glyphs, rtl };
