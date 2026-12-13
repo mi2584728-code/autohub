@@ -239,6 +239,18 @@ function invoice(ctx) {
       </table>
     </section>
 
+    <section class="doc-stamp">
+      <div class="stamp-box">
+        <p class="doc-label">Branch stamp</p>
+        <p class="stamp-branch">${h(sale.BranchName)}</p>
+      </div>
+      <div class="stamp-box">
+        <p class="doc-label">Received by</p>
+        <p class="sign-line"></p>
+        <p class="muted small">${h(sale.CustomerName)}</p>
+      </div>
+    </section>
+
     <p class="muted small">Thank you for choosing Auto Hub. Keep this invoice with your contract.</p>
     <p><a class="btn btn-ghost btn-sm" href="${h(ctx.path.replace(/\/invoice$/, '/tax-invoice'))}">Tax invoice (فاتورة ضريبية)</a></p>
   </article>`;
@@ -305,6 +317,15 @@ function buildInvoicePdf(sale) {
   let y = pdfLineItem(doc, sale, 236);
   y += 40;
   doc.text('Thank you for choosing Auto Hub. Keep this invoice with your contract.', 48, y, { size: 10 });
+  // The paper copy is stamped at the branch, so the printable one leaves room.
+  const stampY = y + 26;
+  doc.rect(48, stampY, 220, 84);
+  doc.text('Branch stamp', 58, stampY + 18, { size: 9 });
+  doc.text(sale.BranchName, 58, stampY + 44, { size: 11, bold: true });
+  doc.rect(327, stampY, 220, 84);
+  doc.text('Received by', 337, stampY + 18, { size: 9 });
+  doc.line(337, stampY + 62, 537, stampY + 62);
+  doc.text(sale.CustomerName, 337, stampY + 76, { size: 9 });
   doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
   return doc.build();
 }

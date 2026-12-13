@@ -530,6 +530,12 @@ textarea.input { resize: vertical; min-height: 76px; }
 .doc-table th { text-align: left; font-weight: 600; color: var(--muted); padding: 8px 0; width: 40%; border-bottom: 1px solid var(--line); }
 .doc-table td { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .doc-items th, .doc-items td { border-bottom: 1px solid var(--line); }
+.doc-stamp { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 26px 0 12px; }
+.stamp-box { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 14px 16px; min-height: 92px; }
+.stamp-branch { font-weight: 700; margin: 6px 0 0; color: var(--ink-2); }
+.sign-line { border-bottom: 1px solid var(--ink-2); height: 26px; margin: 12px 0 6px; }
+@media (max-width: 720px) { .doc-stamp { grid-template-columns: 1fr; } }
+@media print { .doc-stamp { break-inside: avoid; } }
 .doc-items thead th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; width: auto; }
 .doc-items tfoot td { font-weight: 600; border-bottom: 0; padding-top: 12px; }
 .doc-items tfoot tr:first-child td { border-top: 2px solid var(--ink); }
