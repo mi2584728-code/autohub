@@ -40,7 +40,7 @@ money or publish anything without the owner's yes.
 [x] 22. A receipt for a part payment
 [x] 23. A sales funnel count on the dashboard (enquiries, drives, sales)
 [x] 24. A hold on a car for a customer for a set number of hours
-[ ] 25. A queue so two staff cannot sell the same car at once
+[x] 25. A queue so two staff cannot sell the same car at once
 [x] 26. A service history timeline on the car page for the customer
 [!] 27. Payment collection, which needs the owner's decision and a paid provider
 
