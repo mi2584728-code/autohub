@@ -339,7 +339,8 @@ function accountPage(ctx) {
           .map(
             (drive) => `<section class="card reminder-card" id="drive-reminder-${drive.TestDriveID}">
     <h2>Reminder: your test drive is tomorrow</h2>
-    <p><strong>${h(drive.Brand)} ${h(drive.Model)} ${h(drive.Year)}</strong> at ${h(drive.BranchName)}, ${h(fmtDateTime(drive.DriveDate))}.</p>
+    <p><strong>${h(drive.Brand)} ${h(drive.Model)} ${h(drive.Year)}</strong></p>
+    <p class="muted">${h(drive.BranchName)} &middot; ${h(fmtDateTime(drive.DriveDate))}</p>
     <p class="muted small">The branch confirms the slot. If you cannot make it, reschedule or cancel from the list below, so the car is free for someone else.</p>
     <div class="row-actions">
       <a class="btn btn-ghost btn-sm" href="/cars/${drive.CarID}">The car</a>
