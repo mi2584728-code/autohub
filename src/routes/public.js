@@ -751,7 +751,7 @@ function carDetail(ctx) {
      ? `<p class="price-history small">${priceHistory
          .map(
            (row) =>
-             `<span>${money(row.OldPrice)} &rarr; ${money(row.NewPrice)} <span class="muted">${h(fmtDate(row.ChangedAt))}</span></span>`,
+             `<span class="price-was">${money(row.OldPrice)}</span> <span aria-hidden="true">&rarr;</span> <span class="price-now">${money(row.NewPrice)}</span> <span class="muted">${h(fmtDate(row.ChangedAt))}</span>`,
          )
          .join('<br>')}</p>
        <p class="muted small">Price history</p>`
