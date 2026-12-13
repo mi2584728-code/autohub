@@ -13,20 +13,20 @@ money or publish anything without the owner's yes.
 ## The catalogue and the car pages
 
 [x] 1. Collapse the filter column behind one button on a phone
-[ ] 2. Remember the last filter set per visitor
-[ ] 3. A compare tray that holds three cars side by side
+[x] 2. Remember the last filter set per visitor
+[x] 3. A compare tray that holds three cars side by side
 [ ] 4. A price history line on a car page when the price changed
-[ ] 5. Sort by newest arrival as the default for a returning visitor
+[x] 5. Sort by newest arrival as the default for a returning visitor
 [ ] 6. A 'similar cars' strip at the foot of a car page
-[ ] 7. A gallery that opens the photos full screen with a swipe
+[x] 7. A gallery that opens the photos full screen with a swipe
 [ ] 8. A 360 view built from a sequence of photos when they exist
 [ ] 9. A badge for cars that sat in stock longer than sixty days
-[ ] 10. A share button that copies a clean link with no filter state
-[ ] 11. A printable spec sheet for one car
-[ ] 12. An empty-state that offers to clear the filters in one tap
-[ ] 13. A count of how many cars match the filters, next to the filters button
+[x] 10. A share button that copies a clean link with no filter state
+[x] 11. A printable spec sheet for one car
+[x] 12. An empty-state that offers to clear the filters in one tap
+[x] 13. A count of how many cars match the filters, next to the filters button
 [ ] 14. Sticky filters on wide screens so the list scrolls under them
-[ ] 15. A grid and list switch that survives a reload
+[x] 15. A grid and list switch that survives a reload
 
 
 ## Selling, test drives and invoices
