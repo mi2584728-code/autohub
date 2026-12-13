@@ -53,7 +53,7 @@ money or publish anything without the owner's yes.
 [ ] 31. An audit line on every edit: who, when, what changed
 [ ] 32. A staff activity feed for the last day
 [x] 33. A soft delete for a car with a restore, instead of a hard delete
-[ ] 34. A guard so a staff account cannot delete a sale
+[x] 34. A guard so a staff account cannot delete a sale
 [ ] 35. A password change screen inside the app
 [x] 36. A session list that shows where the account is signed in
 

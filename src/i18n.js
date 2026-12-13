@@ -1220,6 +1220,7 @@ Object.assign(EXACT, {
   "Reminder: your test drive is tomorrow": "تذكير: تست درايف بكرة",
   "Price history": "سجل السعر",
   "Similar cars": "عربيات زيها",
+  "Only an admin can cancel a sale.": "إلغاء عملية بيع لازم يكون من الأدمن.",
   "The branch confirms the slot. If you cannot make it, reschedule or cancel from the list below, so the car is free for someone else.":
     "الفرع بيثبّت الميعاد. لو مش هتقدر تحضر، أجّله أو الغيه من القايمة تحت، عشان العربية تبقى متاحة لحد تاني.",
   "The car": "العربية",

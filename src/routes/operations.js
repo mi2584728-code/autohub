@@ -789,6 +789,13 @@ function cancellationsPage(ctx) {
 
 function cancellationCreate(ctx) {
   const db = ctx.db;
+  /* 34: cancelling a sale takes the row away and puts the car back on the
+     market. A sales account can do the paperwork; only an admin can undo a
+     sale, so a mistaken click cannot rewrite someone's numbers. */
+  if (!ctx.user || ctx.user.role !== 'admin') {
+    ctx.flash('error', 'Only an admin can cancel a sale.');
+    return ctx.redirect('/staff/cancellations');
+  }
   const form = new Form(ctx.body);
   const saleId = form.int('saleId', 'Sale', { min: 1 });
   const reason = form.text('reason', 'Reason', { max: 60 });

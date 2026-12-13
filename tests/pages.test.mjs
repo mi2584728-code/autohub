@@ -163,3 +163,23 @@ test('the account reminds a customer the day before a test drive', async (t) => 
   assert.equal(reminders.length, 1, 'only tomorrow\'s drive is reminded');
   assert.match(page, /تذكير: تست درايف بكرة/, 'the reminder says which day it is');
 });
+
+test('only an admin can cancel a sale', async (t) => {
+  // 34: a sale is the record the reports are built from. A sales account can
+  // file the paperwork, but undoing a sale is an admin decision.
+  const app = await startApp();
+  t.after(() => app.close());
+  const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  const sale = app.db.prepare('SELECT SaleID FROM Sale LIMIT 1').get();
+
+  const page = await (await sales.request('/staff/cancellations')).text();
+  const token = (page.match(/name="_csrf" value="([^"]+)"/) || [])[1];
+  const attempt = await sales.request('/staff/cancellations', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ _csrf: token, saleId: String(sale.SaleID), reason: 'Customer changed their mind' }),
+  });
+  assert.ok([302, 303].includes(attempt.status), 'the form answers with a redirect');
+  const still = app.db.prepare('SELECT COUNT(*) AS c FROM Sale WHERE SaleID = ?').get(sale.SaleID).c;
+  assert.equal(still, 1, 'the sale is still there after a sales account tried to cancel it');
+});
