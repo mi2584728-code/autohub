@@ -12,9 +12,8 @@ const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField } = ui;
 const { requireStaff } = require('../auth');
-const { refreshCarStatus, nowString } = require('../cars');
+const { refreshCarStatus, nowString, releaseExpiredHolds } = require('../cars');
 const { logUserActivity } = require('../activity');
-const { releaseExpiredHolds } = require('../cars');
 const documents = require('../documents');
 const growth = require('./growth');
 const photos = require('../photos');
@@ -971,6 +970,39 @@ function saleList(ctx) {
   );
 }
 
+/* ---------------------------------------------------------------------------
+ * 25: one car, one sale
+ *
+ * Two staff members can open the sale form for the same car at the same time.
+ * A short claim, kept in memory for ten minutes, shows the second one who is
+ * already selling it, and the insert itself only lands if the car is still
+ * sellable, so even a race that slips past the claim cannot write two sales.
+ * ------------------------------------------------------------------------- */
+
+const SALE_CLAIMS = new Map();
+const CLAIM_MINUTES = 10;
+
+function claimCar(carId, user) {
+  const now = Date.now();
+  const existing = SALE_CLAIMS.get(carId);
+  if (existing && existing.until > now && existing.employeeId !== Number(user.id)) {
+    return { mine: false, ...existing };
+  }
+  const claim = { employeeId: Number(user.id), name: user.name, until: now + CLAIM_MINUTES * 60 * 1000 };
+  SALE_CLAIMS.set(carId, claim);
+  return { mine: true, ...claim };
+}
+
+function activeClaim(carId) {
+  const claim = SALE_CLAIMS.get(carId);
+  if (!claim) return null;
+  if (claim.until <= Date.now()) {
+    SALE_CLAIMS.delete(carId);
+    return null;
+  }
+  return claim;
+}
+
 function saleNew(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
@@ -984,6 +1016,7 @@ function saleNew(ctx) {
   sql += ' ORDER BY c.Brand, c.Model';
   const cars = db.prepare(sql).all(...params);
   const preselectedCar = cars.find((car) => car.CarID === preselected);
+  const claim = preselectedCar ? claimCar(preselectedCar.CarID, ctx.user) : null;
 
   const carOptions = cars.map((car) => ({
     value: car.CarID,
@@ -992,6 +1025,10 @@ function saleNew(ctx) {
   }));
 
   const body = `
+  ${claim && !claim.mine ? `<section class="card claim-warning">
+    <p class="claim-title">${h(claim.name)} is selling this car right now</p>
+    <p class="muted small">The claim lasts ${CLAIM_MINUTES} minutes. If they are done, pick the car again in a few minutes; if the sale went through, it will no longer be in the list.</p>
+  </section>` : ''}
   <form method="post" action="/staff/sales" class="card form-card">
     ${csrfField(ctx)}
     ${cars.length ? '' : '<p class="field-error">There are no available cars to sell right now.</p>'}
@@ -1061,20 +1098,38 @@ function saleCreate(ctx) {
   const customer = customerId ? db.prepare('SELECT * FROM Customer WHERE CustomerID = ?').get(customerId) : null;
   if (!car) form.fail('carId', 'Choose a car from your branch.');
   if (!customer) form.fail('customerId', 'Choose a customer.');
-  if (car && car.Status !== 'Available') form.fail('carId', `This car is ${car.Status.toLowerCase()} and cannot be sold.`);
+  if (car && !['Available', 'Reserved'].includes(car.Status)) {
+    form.fail('carId', `This car is ${car.Status.toLowerCase()} and cannot be sold.`);
+  }
+  const claim = carId ? activeClaim(carId) : null;
+  if (claim && claim.employeeId !== Number(ctx.user.id)) {
+    form.fail('carId', `${claim.name} is selling this car right now.`);
+  }
 
   if (!form.valid()) {
     ctx.flash('error', firstErrors(form.errors));
     return ctx.redirect('/staff/sales/new');
   }
 
+  // Take the car before writing the sale: the update only lands while the car
+  // is still sellable, so a second submit for the same car changes nothing.
+  const taken = db
+    .prepare("UPDATE Car SET Status = 'Sold' WHERE CarID = ? AND Status IN ('Available', 'Reserved')")
+    .run(carId);
+  if (taken.changes !== 1) {
+    ctx.flash('error', 'This car was sold by someone else a moment ago. Pick another car.');
+    return ctx.redirect('/staff/sales');
+  }
+
   const result = db
     .prepare('INSERT INTO Sale (CarID, CustomerID, EmployeeID, SaleDate, Amount, PaymentMethod) VALUES (?, ?, ?, ?, ?, ?)')
     .run(carId, customerId, ctx.user.id, nowString(), amount, paymentMethod);
+  SALE_CLAIMS.delete(carId);
 
   // A sold car cannot keep a test drive booking or a pending request.
   db.prepare("UPDATE TestDrive SET Status = 'Cancelled' WHERE CarID = ? AND Status IN ('Pending', 'Confirmed')").run(carId);
   db.prepare("UPDATE PurchaseRequest SET Status = 'Cancelled' WHERE CarID = ? AND Status = 'Pending'").run(carId);
+  db.prepare('UPDATE Car SET HoldUntil = NULL, HoldCustomerID = NULL WHERE CarID = ?').run(carId);
   refreshCarStatus(db, carId);
   logUserActivity(
     db,
