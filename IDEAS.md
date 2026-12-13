@@ -36,8 +36,8 @@ money or publish anything without the owner's yes.
 [ ] 18. A cancel and reschedule path for the customer, not only staff
 [ ] 19. An instalment calculator that shows the total paid over the term
 [x] 20. A printable invoice with the branch stamp area
-[ ] 21. A deposit step that records the amount and the balance
-[ ] 22. A receipt for a part payment
+[x] 21. A deposit step that records the amount and the balance
+[x] 22. A receipt for a part payment
 [x] 23. A sales funnel count on the dashboard (enquiries, drives, sales)
 [ ] 24. A hold on a car for a customer for a set number of hours
 [ ] 25. A queue so two staff cannot sell the same car at once
