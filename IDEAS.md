@@ -540,3 +540,57 @@ money or publish anything without the owner's yes.
 [ ] 448. A forecast of next month's sales from the last year
 [ ] 449. A page that shows the schema as an interactive diagram
 [ ] 450. A small CLI that seeds a demo database from a JSON file
+
+
+## More ideas, to reach five hundred
+
+[ ] 451. A saved-search digest page showing the last digest
+[ ] 452. A compare-three-cars table
+[ ] 453. A monthly payment calculator on each car page
+[ ] 454. A trade-in estimate form with a rough formula
+[ ] 455. A test drive calendar that shows booked slots
+[ ] 456. A branch map with pins
+[ ] 457. A service reminder badge on the account page
+[ ] 458. A documents folder with invoices and contracts
+[ ] 459. A download-the-invoice-as-PDF button
+[ ] 460. A print-the-contract view
+[ ] 461. A finance application form with validation
+[ ] 462. A reserve-for-48-hours hold on a car
+[ ] 463. A price history line on the car page
+[ ] 464. A views counter per car for the staff report
+[ ] 465. A favourite heart on the car cards
+[ ] 466. A recently viewed strip
+[ ] 467. A similar cars row
+[ ] 468. A photo gallery with keyboard arrows
+[ ] 469. A 360 photo placeholder with a note
+[ ] 470. A colour swatch picker on the car page
+[ ] 471. A spec sheet table
+[ ] 472. A safety rating block
+[ ] 473. A warranty block
+[ ] 474. A delivery estimate by branch
+[ ] 475. A WhatsApp share button
+[ ] 476. A copy-the-car-link button
+[ ] 477. A print stylesheet for the car page
+[ ] 478. A staff dashboard chart of sales by month
+[ ] 479. A branch comparison table
+[ ] 480. A stock ageing list with days in stock
+[ ] 481. A price drop flag for cars over sixty days
+[ ] 482. A bulk price update for staff with a preview
+[ ] 483. A role switch button that signs in as each demo role
+[ ] 484. An activity log filter by user
+[ ] 485. A button that downloads a database backup
+[ ] 486. A restore-from-backup upload
+[ ] 487. A seed reset button that rebuilds the demo data
+[ ] 488. A demo banner that says this is a demo
+[ ] 489. A no-index meta so search engines skip the demo
+[ ] 490. A robots.txt that blocks crawlers
+[ ] 491. A security headers check page
+[ ] 492. A password change flow for the customer
+[ ] 493. A session list with sign-out everywhere
+[ ] 494. A two-factor placeholder with a note
+[ ] 495. A rate limit note on the login page
+[ ] 496. A 404 page with a search box
+[ ] 497. A 500 page with a contact link
+[ ] 498. A status page that lists the app health
+[ ] 499. A changelog page
+[ ] 500. A handover note that lists what is unfinished
