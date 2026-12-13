@@ -870,7 +870,7 @@ function paymentReceiptPdf(ctx) {
   doc.text(payment.CustomerName, 58, stampY + 72, { size: 10 });
 
   doc.text(W.thanks, 48, stampY + 122, { size: 9 });
-  doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
+  doc.text('أوتو هب - نظام إدارة معارض السيارات', 48, 800, { size: 9 });
 
   const name = `receipt-${receiptNumber(payment)}.pdf`;
   return {
