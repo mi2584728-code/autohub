@@ -783,15 +783,17 @@ textarea.input { resize: vertical; min-height: 76px; }
 .branch-pick select {
   font: inherit;
   font-size: 13px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: transparent;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
   color: var(--ink);
-  max-width: 160px;
+  max-width: 170px;
 }
 @media (max-width: 720px) {
-  .branch-pick select { max-width: 110px; }
+  .branch-pick { width: 100%; }
+  .branch-pick select { max-width: none; width: 100%; }
 }
 .chart-card { margin: 0 0 20px; }
 figure.chart-card { margin: 0 0 20px; }
