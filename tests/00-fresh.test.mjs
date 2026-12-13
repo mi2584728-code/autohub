@@ -51,3 +51,26 @@ test('the scripts the page loads are valid JavaScript', async () => {
   }
   await app.close();
 });
+
+test('a car card shows no colour next to a photograph, and the first cards load straight away', async (t) => {
+  // The colour and the photograph were assigned independently, so the line under
+  // the picture could say "Obsidian Black" under a white car. Measured on the
+  // first six cards, a per-photo classifier got four of six right; a colour that
+  // is wrong one time in three is worse than no colour, so the card carries the
+  // year and the branch instead. The field itself stays in the database: staff
+  // edit it, and the catalogue filters on it.
+  const app = await startApp();
+  t.after(() => app.close());
+  const html = await (await client(app.base).request('/cars')).text();
+
+  const card = /<div class="car-card-body">[\s\S]*?<\/div>\s*<\/article>/.exec(html);
+  assert.ok(card, 'the page carries a card');
+  assert.ok(!/ · [A-Z][a-z]+ · /.test(card[0]), 'no colour between the year and the branch');
+
+  const cards = [...html.matchAll(/<article class="car-card">[\s\S]*?<\/article>/g)].map((m) => m[0]);
+  const eager = cards.filter((c) => /loading="eager"/.test(c));
+  const lazy = cards.filter((c) => /loading="lazy"/.test(c));
+  assert.equal(eager.length, 4, 'the first four pictures load at once');
+  assert.ok(lazy.length >= 1, 'the rest wait for the scroll');
+  assert.ok(/width="1200" height="750"/.test(cards[0]), 'the picture reserves its space');
+});

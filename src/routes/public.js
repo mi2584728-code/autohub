@@ -211,7 +211,7 @@ function landing(ctx) {
  <h2>Available now</h2>
  <a class="btn btn-ghost btn-sm" href="/cars">See all cars ${icon('arrow')}</a>
  </div>
- <div class="car-grid">${featured.map(carCard).join('')}</div>
+ <div class="car-grid">${featured.map((car, index) => carCard(car, { eager: index < 4 })).join('')}</div>
  </section>
 
  <section class="section">
@@ -432,7 +432,7 @@ function browse(ctx) {
  </div>
  </div>
  ${chipRow}
- ${cars.length ? `<div class="car-grid">${cars.map(carCard).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
+ ${cars.length ? `<div class="car-grid">${cars.map((car, index) => carCard(car, { eager: index < 4 })).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
  ${ui.pagination(ctx, { page, pages, total })}
  </div>
  </section>
@@ -706,7 +706,7 @@ function carDetail(ctx) {
  <div class="detail">
  <div class="detail-main">
  <header class="detail-head">
- <p class="eyebrow">${h(car.BodyType || 'Car')} · ${h(car.Color)} · ${h(car.BranchName)} · stock AH-${String(car.CarID).padStart(4, '0')}</p>
+ <p class="eyebrow">${h(car.BodyType || 'Car')} · ${h(car.BranchName)} · stock AH-${String(car.CarID).padStart(4, '0')}</p>
  <h1>${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</h1>
  <p>${statusPill(car.Status)}</p>
  </header>
@@ -720,7 +720,6 @@ function carDetail(ctx) {
  <div><dt>Model</dt><dd>${h(car.Model)}</dd></div>
  <div><dt>Body type</dt><dd>${h(car.BodyType || '-')}</dd></div>
  <div><dt>Year</dt><dd>${h(car.Year)}</dd></div>
- <div><dt>Colour</dt><dd>${h(car.Color)}</dd></div>
  <div><dt>Fuel</dt><dd>${h(car.Fuel || '-')}</dd></div>
  <div><dt>Gearbox</dt><dd>${h(car.Transmission || '-')}</dd></div>
  <div><dt>Engine</dt><dd>${car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'}</dd></div>
@@ -757,7 +756,7 @@ function carDetail(ctx) {
        <p class="muted small">Price history</p>`
      : ''
  }
- <p class="muted">${h(car.Color)} · ${h(car.BranchName)}</p>
+ <p class="muted">${h(car.BranchName)}</p>
  <p class="muted small">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</p>
  </div>
 

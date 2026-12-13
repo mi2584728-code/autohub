@@ -145,7 +145,7 @@ function statusPill(status) {
  * generated artwork as the last resort, so no card is ever empty and a dead
  * photo link falls back to the drawing instead of a broken image.
  */
-function carArt(car, className = '') {
+function carArt(car, className = '', { loading = 'lazy' } = {}) {
   const alt = `${car.Brand || ''} ${car.Model || ''}`.trim() || 'Car';
   const drawn = Number.isFinite(Number(car.CarID)) ? `/car-art/${h(car.CarID)}.svg` : null;
   const photo = car.PhotoUrl || carPhotos.photoFor(car);
@@ -153,7 +153,7 @@ function carArt(car, className = '') {
   if (!src) return '';
   const extra = photo ? ' car-photo' : '';
   const fallback = photo && drawn ? ` onerror="this.onerror=null;this.src='${drawn}'"` : '';
-  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" width="1200" height="750" loading="lazy" decoding="async"${fallback}>`;
+  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" width="1200" height="750" loading="${loading}" decoding="async"${fallback}>`;
 }
 
 /** Photo gallery for the car page: a main picture and clickable thumbnails. */
@@ -179,16 +179,18 @@ function carGallery(car, photos) {
   </div>`;
 }
 
-function carCard(car) {
+function carCard(car, { eager = false } = {}) {
+  // The first cards of a page are the ones a visitor waits for, so they load
+  // straight away; the rest can wait until they are scrolled to.
   return `
     <article class="car-card">
       <a class="car-card-media" href="/cars/${h(car.CarID)}">
-        ${carArt(car)}
+        ${carArt(car, '', { loading: eager ? 'eager' : 'lazy' })}
         <span class="car-card-status">${statusPill(car.Status)}</span>
       </a>
       <div class="car-card-body">
         <h3><a href="/cars/${h(car.CarID)}">${h(car.Brand)} ${h(car.Model)}</a></h3>
-        <p class="muted">${h(car.BodyType ? `${car.BodyType} · ` : '')}${h(car.Year)} &middot; ${h(car.Color)} &middot; ${h(car.BranchName || '')}</p>
+        <p class="muted">${h(car.BodyType ? `${car.BodyType} · ` : '')}${h(car.Year)} &middot; ${h(car.BranchName || '')}</p>
         <div class="car-card-foot">
           <strong>${money(car.Price)}</strong>
           <a class="btn btn-ghost btn-sm" href="/cars/${h(car.CarID)}">View details</a>
