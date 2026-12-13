@@ -320,6 +320,12 @@ if ('serviceWorker' in navigator) {
     var newest = chip(T.newest, 'ah-newest');
     newest.addEventListener('click', function () { location.href = '/cars?sort=newest'; });
     row.appendChild(newest);
+    /* 14: the filter panel stays put while the list scrolls under it */
+    if (filterRoot !== main && window.matchMedia && window.matchMedia('(min-width:900px)').matches) {
+      filterRoot.style.position = 'sticky';
+      filterRoot.style.top = '8px';
+      filterRoot.style.alignSelf = 'start';
+    }
     var anchorNode = firstCard ? firstCard : (filterRoot.nextSibling || null);
     if (firstCard && firstCard.parentNode) firstCard.parentNode.insertBefore(row, firstCard);
     else if (main) main.insertBefore(row, main.firstChild);
