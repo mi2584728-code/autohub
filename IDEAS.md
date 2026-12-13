@@ -41,7 +41,7 @@ money or publish anything without the owner's yes.
 [ ] 23. A sales funnel count on the dashboard (enquiries, drives, sales)
 [ ] 24. A hold on a car for a customer for a set number of hours
 [ ] 25. A queue so two staff cannot sell the same car at once
-[ ] 26. A service history timeline on the car page for the customer
+[x] 26. A service history timeline on the car page for the customer
 [!] 27. Payment collection, which needs the owner's decision and a paid provider
 
 
@@ -345,7 +345,7 @@ money or publish anything without the owner's yes.
 [ ] 277. A toast that names what was saved, with an undo where it is safe
 [ ] 278. A confirmation dialog written in the app's own style
 [ ] 279. Right-to-left fixes in the tables and the invoice
-[ ] 280. A font that renders Arabic numerals consistently across systems
+[x] 280. A font that renders Arabic numerals consistently across systems
 [ ] 281. An error page that matches the site
 [ ] 282. A 404 page that matches the site
 [ ] 283. A 500 page that says what to do next
@@ -357,7 +357,7 @@ money or publish anything without the owner's yes.
 [ ] 289. A column chooser for the tables
 [ ] 290. A row density switch (comfortable, compact)
 [ ] 291. A 'no results' state with a clear next step
-[ ] 292. A breadcrumb on every page
+[x] 292. A breadcrumb on every page
 [ ] 293. A page title that says where the user is
 [x] 294. A back button that returns to the filtered list
 [x] 295. A keep-filter when coming back from a car page
