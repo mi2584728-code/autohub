@@ -31,14 +31,14 @@ money or publish anything without the owner's yes.
 
 ## Selling, test drives and invoices
 
-[ ] 16. A test-drive booking that shows the branch's open hours
+[x] 16. A test-drive booking that shows the branch's open hours
 [ ] 17. A reminder mail the day before a booked test drive
 [ ] 18. A cancel and reschedule path for the customer, not only staff
 [ ] 19. An instalment calculator that shows the total paid over the term
-[ ] 20. A printable invoice with the branch stamp area
+[x] 20. A printable invoice with the branch stamp area
 [ ] 21. A deposit step that records the amount and the balance
 [ ] 22. A receipt for a part payment
-[ ] 23. A sales funnel count on the dashboard (enquiries, drives, sales)
+[x] 23. A sales funnel count on the dashboard (enquiries, drives, sales)
 [ ] 24. A hold on a car for a customer for a set number of hours
 [ ] 25. A queue so two staff cannot sell the same car at once
 [x] 26. A service history timeline on the car page for the customer
