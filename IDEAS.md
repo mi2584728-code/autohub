@@ -61,8 +61,8 @@ money or publish anything without the owner's yes.
 ## Reports and numbers
 
 [x] 37. A revenue chart by month on the reports page
-[ ] 38. A stock ageing table
-[ ] 39. A top-ten slow movers list
+[x] 38. A stock ageing table
+[x] 39. A top-ten slow movers list
 [x] 40. An export of any report to CSV
 [x] 41. An export of any report to PDF, matching the existing PDF style
 [x] 42. A print stylesheet for every report

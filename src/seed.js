@@ -212,7 +212,7 @@ function seed(db) {
   const insertStaffAccount = db.prepare('INSERT INTO StaffAccount (EmployeeID, Email, Password) VALUES (?, ?, ?)');
   const insertCustomer = db.prepare('INSERT INTO Customer (Name, Phone, Email, Password) VALUES (?, ?, ?, ?)');
   const insertCar = db.prepare(
-    'INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   );
   const insertSpec = db.prepare(
     'INSERT INTO CarSpec (CarID, BodyType, Fuel, Transmission, Seats, EngineCC, Power, Origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -241,6 +241,24 @@ function seed(db) {
     'INSERT INTO ActivityLog (ActorType, ActorID, ActorName, Action, Details, CreatedAt) VALUES (?, ?, ?, ?, ?, ?)',
   );
 
+  // A car cannot arrive after it was sold, and a car on the floor cannot have
+  // arrived tomorrow. Every arrival date is counted back from the sale when
+  // there is one, and spread over the last year when there is not.
+  const soldOn = new Map(SALES.map(([carId, , , dayOffset]) => [carId, dayOffset]));
+  const arrivalFor = (carId) => {
+    const sale = soldOn.get(carId);
+    // Squared, so most of the floor is recent stock and a long stay is the
+    // exception - which is what a showroom that sells looks like.
+    const r = ((carId * 37) % 1000) / 1000;
+    const daysOnTheFloor = 5 + Math.floor(330 * r * r);
+    // Most of the floor is recent stock: the smaller of two counts, so long
+    // stays are the exception rather than half the showroom.
+    const extra = Math.min((carId * 53) % 40, (carId * 97) % 40);
+    const back = sale === undefined ? daysOnTheFloor + extra : daysOnTheFloor;
+    const from = sale === undefined ? 0 : sale;
+    return at(from - back, 9).slice(0, 10);
+  };
+
   db.exec('BEGIN');
   try {
     for (const branch of BRANCHES) insertBranch.run(...branch);
@@ -268,7 +286,7 @@ function seed(db) {
 
     const carIds = [];
     for (const [brand, model, year, color, price, branchId] of CARS) {
-      const result = insertCar.run(brand, model, year, color, price, 'Available', branchId);
+      const result = insertCar.run(brand, model, year, color, price, 'Available', branchId, arrivalFor(carIds.length + 1));
       const carId = Number(result.lastInsertRowid);
       carIds.push(carId);
       const spec = ORIGINAL_SPECS[carIds.length - 1];
@@ -278,7 +296,7 @@ function seed(db) {
     // The rest of the catalogue: every brand and model the showroom sells, one
     // or two physical cars each, spread over the five branches.
     for (const car of expandCatalog({ branches: BRANCHES.length })) {
-      const result = insertCar.run(car.brand, car.model, car.year, car.color, car.price, 'Available', car.branchId);
+      const result = insertCar.run(car.brand, car.model, car.year, car.color, car.price, 'Available', car.branchId, arrivalFor(carIds.length + 1));
       const carId = Number(result.lastInsertRowid);
       carIds.push(carId);
       insertSpec.run(carId, car.body, car.fuel, car.transmission, car.seats, car.engineCc, car.power, car.origin);

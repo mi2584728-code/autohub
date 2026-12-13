@@ -54,6 +54,7 @@ CREATE TABLE Car (
   Status   TEXT NOT NULL DEFAULT 'Available'
            CHECK (Status IN ('Available', 'Reserved', 'Sold', 'In Maintenance')),
   BranchID INTEGER NOT NULL REFERENCES Branch (BranchID),
+  ArrivalDate TEXT, -- when the car reached the showroom; stock ageing counts from here
   DeletedAt TEXT -- set when a car is removed; a restore clears it
 );
 

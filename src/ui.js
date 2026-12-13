@@ -477,6 +477,7 @@ ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 const STAFF_NAV = [
   { href: '/staff', label: 'Dashboard', icon: 'dashboard' },
   { href: '/staff/activity', label: 'Activity', icon: 'list' },
+  { href: '/staff/stock-ageing', label: 'Stock ageing', icon: 'chart' },
   { href: '/staff/roles', label: 'Roles', icon: 'users' },
   { href: '/password', label: 'Password', icon: 'shield' },
   { href: '/staff/cars', label: 'Cars', icon: 'car' },

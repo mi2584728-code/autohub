@@ -80,6 +80,7 @@ CREATE TABLE Car (
   CONSTRAINT fk_car_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID),
   CONSTRAINT chk_car_year  CHECK (Year BETWEEN 1950 AND 2100),
   CONSTRAINT chk_car_price CHECK (Price >= 0),
+  ArrivalDate DATE NULL, -- when the car reached the showroom; stock ageing counts from here
   DeletedAt DATETIME NULL -- soft delete: set when a car is removed, cleared on restore
 ) ENGINE = InnoDB;
 

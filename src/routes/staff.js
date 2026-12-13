@@ -597,8 +597,10 @@ function carCreate(ctx) {
   if (!form.valid()) return carForm(ctx, null, form.errors, form.values);
 
   const result = db
-    .prepare('INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(values.brand, values.model, values.year, values.color, values.price, 'Available', values.branchId);
+    .prepare(
+      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate) VALUES (?, ?, ?, ?, ?, 'Available', ?, date('now'))",
+    )
+    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId);
   const carId = Number(result.lastInsertRowid);
   refreshCarStatus(db, carId);
   logUserActivity(db, ctx.user, 'Car added', `${values.brand} ${values.model} ${values.year} at branch #${values.branchId}`);
@@ -1911,6 +1913,97 @@ function roleMatrix(ctx) {
   );
 }
 
+
+/**
+ * How long the cars on the floor have been standing, and the ten that have been
+ * standing longest without selling. Both count from Car.ArrivalDate: a car that
+ * arrived three months ago and has not sold is the one tying up money.
+ */
+function stockAgeing(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const scope = branchId ? ' AND c.BranchID = ?' : '';
+  const params = branchId ? [branchId] : [];
+
+  const bands = [
+    ['0-30 days', 0, 30],
+    ['31-60 days', 31, 60],
+    ['61-90 days', 61, 90],
+    ['91-180 days', 91, 180],
+    ['Over 180 days', 181, 100000],
+  ];
+  const counts = db
+    .prepare(
+      `SELECT CASE
+                WHEN age <= 30 THEN '0-30 days'
+                WHEN age <= 60 THEN '31-60 days'
+                WHEN age <= 90 THEN '61-90 days'
+                WHEN age <= 180 THEN '91-180 days'
+                ELSE 'Over 180 days' END AS Band,
+              COUNT(*) AS Cars, COALESCE(SUM(c.Price), 0) AS Value
+       FROM (SELECT c.*, CAST(julianday('now') - julianday(c.ArrivalDate) AS INTEGER) AS age
+             FROM Car c
+             WHERE c.DeletedAt IS NULL AND c.Status IN ('Available', 'Reserved')${scope}) c
+       GROUP BY Band`,
+    )
+    .all(...params);
+  const byBand = new Map(counts.map((row) => [row.Band, row]));
+
+  const ageingRows = bands
+    .map(([label]) => {
+      const row = byBand.get(label) || { Cars: 0, Value: 0 };
+      return `<tr><td>${h(label)}</td><td class="num">${row.Cars}</td><td class="num">${money(row.Value)}</td></tr>`;
+    })
+    .join('');
+
+  const slow = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Price, c.ArrivalDate, b.Name AS BranchName,
+              CAST(julianday('now') - julianday(c.ArrivalDate) AS INTEGER) AS Days
+       FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE c.DeletedAt IS NULL AND c.Status = 'Available'
+         AND NOT EXISTS (SELECT 1 FROM Sale s WHERE s.CarID = c.CarID)${scope}
+       ORDER BY Days DESC, c.Price DESC LIMIT 10`,
+    )
+    .all(...params);
+
+  const slowRows = slow.length
+    ? slow
+        .map(
+          (car) => `<tr>
+        <td><a href="/cars/${car.CarID}">${h(car.Brand)} ${h(car.Model)}</a><div class="muted small">${h(car.BranchName)}</div></td>
+        <td class="num">${car.Year}</td>
+        <td class="num">${car.Days}</td>
+        <td class="num">${money(car.Price)}</td>
+      </tr>`,
+        )
+        .join('')
+    : '<tr><td colspan="4" class="muted">Every car on the floor has sold at least once.</td></tr>';
+
+  const body = `
+  <section class="card">
+    <h2>How long the stock has been standing</h2>
+    <p class="muted">Counted from the day each car arrived at the showroom, for the cars still on the floor.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Age</th><th class="num">Cars</th><th class="num">Stock value</th></tr></thead>
+      <tbody>${ageingRows}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>The ten cars that have been standing longest</h2>
+    <p class="muted">Available cars that have never sold, oldest arrival first.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Car</th><th class="num">Year</th><th class="num">Days in stock</th><th class="num">Price</th></tr></thead>
+      <tbody>${slowRows}</tbody>
+    </table></div>
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Stock ageing', subtitle: 'What has been standing, and for how long', body, active: '/staff/stock-ageing' }),
+  );
+}
+
 function carPhotoUpload(ctx) {
   const db = ctx.db;
   const car = findCarInScope(ctx, Number(ctx.params.id));
@@ -1952,6 +2045,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
   app.get('/staff/activity', requireStaff(activityFeed));
   app.get('/staff/roles', requireStaff(roleMatrix));
+  app.get('/staff/stock-ageing', requireStaff(stockAgeing));
   app.get('/staff/cars', requireStaff(carList));
   app.get('/staff/cars/deleted', requireStaff(deletedCars));
   app.post('/staff/cars/:id/restore', requireStaff(carRestore));
