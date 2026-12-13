@@ -257,9 +257,14 @@ function staffPaymentDecision(ctx) {
 
 function exportReport(ctx) {
   if (!isStaff(ctx)) return ctx.forbidden();
-  const report = reports.getReport(ctx.db, String(ctx.params.key));
+  // The router hands ":key.:format" back as one parameter, so the file name is
+  // split here: the last dot separates the report from the format.
+  const raw = String((ctx.params && (ctx.params['key.:format'] || ctx.params.key)) || '');
+  const dot = raw.lastIndexOf('.');
+  const key = dot > 0 ? raw.slice(0, dot) : raw;
+  const format = (dot > 0 ? raw.slice(dot + 1) : String(ctx.params.format || 'xlsx')).toLowerCase();
+  const report = reports.getReport(ctx.db, key);
   if (!report) return ctx.notFound();
-  const format = String(ctx.params.format || 'xlsx').toLowerCase();
   const stamp = new Date().toISOString().slice(0, 10);
   const base = `autohub-${report.key}-${stamp}`;
   if (format === 'xlsx') {
@@ -269,6 +274,21 @@ function exportReport(ctx) {
       body,
       contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       headers: { 'Content-Disposition': `attachment; filename="${base}.xlsx"` },
+    };
+  }
+  if (format === 'csv') {
+    // A byte-order mark first, so Excel opens the Arabic columns correctly.
+    const cell = (value) => {
+      const text = String(value === null || value === undefined ? '' : value);
+      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    const lines = [report.columns.map(cell).join(',')]
+      .concat(report.rows.map((row) => row.map(cell).join(',')));
+    return {
+      kind: 'binary',
+      body: '\uFEFF' + lines.join('\r\n') + '\r\n',
+      contentType: 'text/csv; charset=utf-8',
+      headers: { 'Content-Disposition': `attachment; filename="${base}.csv"` },
     };
   }
   if (format === 'pdf') {
@@ -300,6 +320,7 @@ function reportPrint(ctx) {
     <button class="btn btn-primary" type="button" onclick="window.print()">${isAr ? 'طباعة أو حفظ PDF' : 'Print or save as PDF'}</button>
     <a class="btn btn-ghost" href="/staff/reports?report=${h(report.key)}">${isAr ? 'رجوع للتقارير' : 'Back to reports'}</a>
     <a class="btn btn-ghost" href="/staff/export/${h(report.key)}.xlsx">Excel</a>
+    <a class="btn btn-ghost" href="/staff/export/${h(report.key)}.csv">CSV</a>
   </div>
   <article class="print-sheet">
     <header class="print-head">
