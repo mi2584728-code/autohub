@@ -419,7 +419,7 @@ function accountPage(ctx) {
     </div>
   </section>`;
 
-  return ctx.html(ui.layout(ctx, { title: 'My account', body }));
+  return ctx.html(ui.layout(ctx, { title: 'My account', body: `<p><a class="btn btn-ghost" href="/password">Change password</a></p>${body}` }));
 }
 
 /* ---------------------------------------------------------------------------

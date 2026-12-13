@@ -26,7 +26,7 @@ export async function startApp() {
     sessions: new SessionStore(),
     publicDir: path.join(root, 'public'),
   });
-  for (const name of ['public', 'customer', 'staff', 'admin', 'operations', 'growth', 'engage', 'commerce', 'branch', 'seo', 'api', 'insights']) {
+  for (const name of ['public', 'customer', 'account', 'staff', 'admin', 'operations', 'growth', 'engage', 'commerce', 'branch', 'seo', 'api', 'insights']) {
     require(`../src/routes/${name}`)(app);
   }
 

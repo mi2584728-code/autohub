@@ -12,6 +12,7 @@ const { App } = require('./src/app');
 const { SessionStore } = require('./src/app');
 const registerPublic = require('./src/routes/public');
 const registerCustomer = require('./src/routes/customer');
+const registerAccount = require('./src/routes/account');
 const registerStaff = require('./src/routes/staff');
 const registerAdmin = require('./src/routes/admin');
 const registerOperations = require('./src/routes/operations');
@@ -44,6 +45,7 @@ const app = new App({
 // Each module registers its own routes on the shared router.
 registerPublic(app);
 registerCustomer(app);
+registerAccount(app);
 registerStaff(app);
 registerAdmin(app);
 registerOperations(app);

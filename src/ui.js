@@ -476,6 +476,7 @@ const STAFF_NAV = [
   { href: '/staff', label: 'Dashboard', icon: 'dashboard' },
   { href: '/staff/activity', label: 'Activity', icon: 'list' },
   { href: '/staff/roles', label: 'Roles', icon: 'users' },
+  { href: '/password', label: 'Password', icon: 'shield' },
   { href: '/staff/cars', label: 'Cars', icon: 'car' },
   { href: '/staff/cars/deleted', label: 'Deleted cars', icon: 'box' },
   { href: '/staff/test-drives', label: 'Test drives', icon: 'key' },

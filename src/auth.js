@@ -127,6 +127,15 @@ function guard(...roles) {
   };
 }
 
+/** Any signed-in person, whatever their role: the password screen, own settings. */
+const requireAnyUser = (handler) => (ctx) => {
+  if (!ctx.user) {
+    ctx.flash('error', 'Please log in to continue.');
+    const next = ctx.path === '/' ? '' : `?next=${encodeURIComponent(ctx.path)}`;
+    return ctx.redirect(`/login${next}`);
+  }
+  return handler(ctx);
+};
 const requireCustomer = guard(ROLES.CUSTOMER);
 const requireStaff = guard(ROLES.ADMIN, ROLES.EMPLOYEE);
 const requireAdmin = guard(ROLES.ADMIN);
@@ -140,6 +149,7 @@ module.exports = {
   findLoginAccount,
   startSession,
   guard,
+  requireAnyUser,
   requireCustomer,
   requireStaff,
   requireAdmin,
