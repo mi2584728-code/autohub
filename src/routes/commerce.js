@@ -20,6 +20,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { Form } = require('../validate');
 const ui = require('../ui');
+const documents = require('../documents');
 const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, emptyState, textField, selectField } = ui;
 const reports = require('../reports');
 
@@ -88,6 +89,36 @@ function queueMessage(db, { toPhone, template, body, relatedType = null, related
  * Deposit transfer (InstaPay / mobile wallet)
  * ------------------------------------------------------------------------- */
 
+/**
+ * 21: what a customer has already paid towards one car, and what is left.
+ * Only a confirmed transfer counts; a receipt still waiting to be checked is
+ * shown to the customer but not subtracted from the balance.
+ */
+function depositSummary(db, customerId, carId) {
+  const car = db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(carId);
+  if (!car) return null;
+  const paid = db
+    .prepare(
+      `SELECT COALESCE(SUM(p.Amount), 0) AS paid FROM Payment p
+       JOIN PurchaseRequest r ON r.PurchaseRequestID = p.PurchaseRequestID
+       WHERE r.CarID = ? AND p.CustomerID = ? AND p.Status = 'Confirmed'`,
+    )
+    .get(carId, customerId).paid;
+  const waiting = db
+    .prepare(
+      `SELECT COALESCE(SUM(p.Amount), 0) AS waiting FROM Payment p
+       JOIN PurchaseRequest r ON r.PurchaseRequestID = p.PurchaseRequestID
+       WHERE r.CarID = ? AND p.CustomerID = ? AND p.Status = 'Awaiting review'`,
+    )
+    .get(carId, customerId).waiting;
+  return {
+    price: Number(car.Price),
+    paid: Number(paid),
+    waiting: Number(waiting),
+    balance: Math.max(0, Number(car.Price) - Number(paid)),
+  };
+}
+
 function depositPage(ctx, { errors = {}, values = {}, carId } = {}) {
   if (!ctx.user || ctx.user.role !== 'customer') return ctx.forbidden();
   const db = ctx.db;
@@ -101,6 +132,7 @@ function depositPage(ctx, { errors = {}, values = {}, carId } = {}) {
   const handle = getSetting(db, 'payment.handle', '');
   const bank = getSetting(db, 'payment.bankName', '');
   const suggested = Math.max(DEPOSIT_MIN, Math.round((car.Price * DEPOSIT_RATE) / 1000) * 1000);
+  const summary = depositSummary(db, ctx.user.id, car.CarID);
 
   const form = enabled
     ? `<form class="card form" method="post" action="/account/deposit/${car.CarID}" enctype="multipart/form-data">
@@ -135,6 +167,15 @@ function depositPage(ctx, { errors = {}, values = {}, carId } = {}) {
     <h1>Pay a deposit</h1>
     <p class="muted">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)} · ${money(car.Price)} · ${h(car.BranchName)}</p>
   </div></section>
+  <section class="card deposit-summary">
+    <div class="stat-row">
+      <div class="stat"><span class="stat-label">Car price</span><strong>${money(summary.price)}</strong></div>
+      <div class="stat"><span class="stat-label">Paid and confirmed</span><strong>${money(summary.paid)}</strong>
+        ${summary.waiting > 0 ? `<span class="muted small">${money(summary.waiting)} still being checked</span>` : ''}</div>
+      <div class="stat"><span class="stat-label">Balance</span><strong>${money(summary.balance)}</strong>
+        <span class="muted small">before this transfer</span></div>
+    </div>
+  </section>
   ${form}`;
   return ctx.html(ui.layout(ctx, { title: 'Pay a deposit', body }));
 }
@@ -193,23 +234,38 @@ function staffPayments(ctx) {
   const db = ctx.db;
   const rows = db
     .prepare(
-      `SELECT p.*, cu.Name AS CustomerName, cu.Phone AS CustomerPhone
+      `SELECT p.*, cu.Name AS CustomerName, cu.Phone AS CustomerPhone,
+              c.CarID, c.Brand, c.Model, c.Price AS CarPrice
        FROM Payment p JOIN Customer cu ON cu.CustomerID = p.CustomerID
+       LEFT JOIN PurchaseRequest r ON r.PurchaseRequestID = p.PurchaseRequestID
+       LEFT JOIN Car c ON c.CarID = r.CarID
        ORDER BY (p.Status = 'Awaiting review') DESC, p.PaymentID DESC LIMIT 60`,
     )
     .all();
   const awaiting = rows.filter((row) => row.Status === 'Awaiting review').length;
   const table = rows.length
     ? `<div class="table-wrap"><table class="table data">
-        <thead><tr><th>Customer</th><th>Amount</th><th>Method</th><th>Reference</th><th>Receipt</th><th>Status</th><th>Action</th></tr></thead>
+        <thead><tr><th>Customer</th><th>Car</th><th>Amount</th><th>Balance</th><th>Method</th><th>Reference</th><th>Receipt</th><th>Status</th><th>Action</th></tr></thead>
         <tbody>${rows
           .map(
             (row) => `<tr>
           <td>${h(row.CustomerName)}<br><span class="muted small">${h(row.CustomerPhone)}</span></td>
+          <td>${
+            row.CarID
+              ? `<a href="/staff/cars/${row.CarID}/edit">${h(row.Brand)} ${h(row.Model)}</a>`
+              : '<span class="muted small">—</span>'
+          }</td>
           <td>${money(row.Amount)}<br><span class="muted small">${h(fmtDate(row.CreatedAt))}</span></td>
+          <td>${
+            row.CarPrice
+              ? `${money(Math.max(0, Number(row.CarPrice) - depositSummary(db, row.CustomerID, row.CarID).paid))}
+                 <br><span class="muted small">of ${money(row.CarPrice)}</span>`
+              : '<span class="muted small">—</span>'
+          }</td>
           <td>${h(row.Method)}</td>
           <td>${h(row.Reference || '—')}</td>
-          <td>${row.ReceiptPath ? `<a href="${h(row.ReceiptPath)}" target="_blank" rel="noopener"><img class="receipt-thumb" src="${h(row.ReceiptPath)}" alt="Receipt"></a>` : '<span class="muted small">none</span>'}</td>
+          <td>${row.ReceiptPath ? `<a href="${h(row.ReceiptPath)}" target="_blank" rel="noopener"><img class="receipt-thumb" src="${h(row.ReceiptPath)}" alt="Receipt"></a>` : '<span class="muted small">none</span>'}
+            <div><a class="link small" href="/receipts/${row.PaymentID}">Receipt</a></div></td>
           <td>${statusPill(row.Status)}</td>
           <td>${
             row.Status === 'Awaiting review'
@@ -644,6 +700,9 @@ module.exports = function registerCommerce(app) {
   app.get('/account/deposit/:carId', (ctx) => depositPage(ctx));
   app.post('/account/deposit/:carId', depositSubmit);
   app.get('/staff/payments', staffPayments);
+  // A receipt for one part payment, for the customer who sent it and for staff.
+  app.get('/receipts/:id', documents.paymentReceipt);
+  app.get('/receipts/:id/receipt.pdf', documents.paymentReceiptPdf);
   app.post('/staff/payments/:id', staffPaymentDecision);
   app.get('/staff/export/:key.:format', exportReport);
   app.get('/staff/reports/:key/print', reportPrint);
@@ -655,6 +714,7 @@ module.exports = function registerCommerce(app) {
 };
 
 module.exports.getSetting = getSetting;
+module.exports.depositSummary = depositSummary;
 module.exports.setSetting = setSetting;
 module.exports.queueMessage = queueMessage;
 module.exports.CONNECTORS = CONNECTORS;

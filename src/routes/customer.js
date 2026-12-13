@@ -242,6 +242,30 @@ function accountPage(ctx) {
     )
     .join('');
 
+  // 21 + 22: what this customer has paid towards each car, and the receipt.
+  const payments = db
+    .prepare(
+      `SELECT p.*, c.CarID, c.Brand, c.Model, c.Year, c.Price AS CarPrice
+       FROM Payment p
+       LEFT JOIN PurchaseRequest r ON r.PurchaseRequestID = p.PurchaseRequestID
+       LEFT JOIN Car c ON c.CarID = r.CarID
+       WHERE p.CustomerID = ? ORDER BY p.PaymentID DESC`,
+    )
+    .all(userId);
+  const paymentRows = payments.length
+    ? payments
+        .map(
+          (row) => `<tr>
+        <td>${row.CarID ? `<strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">AH-${String(row.CarID).padStart(4, '0')}</div>` : '<span class="muted small">—</span>'}</td>
+        <td class="num">${money(row.Amount)}</td>
+        <td>${statusPill(row.Status)}</td>
+        <td class="num">${row.CarPrice ? money(Math.max(0, Number(row.CarPrice) - payments.filter((p) => p.CarID === row.CarID && p.Status === 'Confirmed').reduce((sum, p) => sum + Number(p.Amount), 0))) : '—'}</td>
+        <td><a class="link" href="/receipts/${row.PaymentID}">Receipt</a></td>
+      </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="5" class="muted">No deposits yet.</td></tr>`;
+
   const driveRows = testDrives.length
     ? testDrives
         .map(
@@ -319,6 +343,16 @@ function accountPage(ctx) {
       <table class="data">
         <thead><tr><th>Car</th><th>When</th><th>Status</th></tr></thead>
         <tbody>${driveRows}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Deposits and receipts</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Car</th><th class="num">Paid</th><th>Status</th><th class="num">Balance</th><th></th></tr></thead>
+        <tbody>${paymentRows}</tbody>
       </table>
     </div>
   </section>

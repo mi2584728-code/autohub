@@ -637,4 +637,173 @@ function historyPdf(ctx) {
   };
 }
 
-module.exports = { requestNumber, contract, invoice, contractPdf, invoicePdf, taxInvoice, taxInvoicePdf, historyPdf, loadSale };
+/* ---------------------------------------------------------------------------
+ * Receipt for a part payment (idea 22)
+ *
+ * A customer who transfers a deposit gets a document for the money: how much,
+ * by which method, against which car, and what is left to pay afterwards.
+ * ------------------------------------------------------------------------- */
+
+function loadPayment(db, id) {
+  return db
+    .prepare(
+      `SELECT p.*, cu.Name AS CustomerName, cu.Email AS CustomerEmail, cu.Phone AS CustomerPhone,
+              c.CarID, c.Brand, c.Model, c.Year, c.Color, c.Price AS CarPrice,
+              b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone
+       FROM Payment p
+       JOIN Customer cu ON cu.CustomerID = p.CustomerID
+       LEFT JOIN PurchaseRequest r ON r.PurchaseRequestID = p.PurchaseRequestID
+       LEFT JOIN Car c ON c.CarID = r.CarID
+       LEFT JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE p.PaymentID = ?`,
+    )
+    .get(id);
+}
+
+/** A customer sees only their own payments; staff see every one. */
+function canSeePayment(ctx, payment) {
+  if (!ctx.user) return false;
+  if (ctx.user.role === 'customer') return Number(payment.CustomerID) === Number(ctx.user.id);
+  return true;
+}
+
+function receiptNumber(payment) {
+  const year = String(payment.CreatedAt || '').slice(0, 4) || String(new Date().getFullYear());
+  return `RC-${year}-${String(payment.PaymentID).padStart(4, '0')}`;
+}
+
+/** Everything paid towards the same car by the same customer. */
+function paymentTotals(db, payment) {
+  const paid = db
+    .prepare(
+      `SELECT COALESCE(SUM(p.Amount), 0) AS paid FROM Payment p
+       WHERE p.CustomerID = ? AND p.Status = 'Confirmed'
+         AND (p.PaymentID = ? OR (p.PurchaseRequestID IS NOT NULL AND p.PurchaseRequestID = ?))`,
+    )
+    .get(payment.CustomerID, payment.PaymentID, payment.PurchaseRequestID).paid;
+  const price = Number(payment.CarPrice || 0);
+  return { paid: Number(paid), price, balance: Math.max(0, price - Number(paid)) };
+}
+
+function paymentReceipt(ctx) {
+  const payment = loadPayment(ctx.db, Number(ctx.params.id));
+  if (!payment) return ctx.notFound();
+  if (!canSeePayment(ctx, payment)) return ctx.forbidden();
+  const totals = paymentTotals(ctx.db, payment);
+  const car = payment.CarID ? `${h(payment.Brand)} ${h(payment.Model)} ${h(payment.Year)}` : 'A car from the showroom';
+
+  const body = `
+  <article class="doc">
+    <header class="doc-head">
+      <div>
+        <p class="doc-brand">Auto Hub</p>
+        <p class="muted small">${h(payment.BranchName || 'Auto Hub')} &middot; <bdi class="doc-address">${h(payment.BranchLocation || '')}</bdi></p>
+      </div>
+      <div class="doc-meta">
+        <p class="doc-title">Receipt</p>
+        <p class="muted small">Receipt no. ${h(receiptNumber(payment))}</p>
+        <p class="muted small">Date ${h(fmtDateTime(payment.CreatedAt))}</p>
+        <p class="doc-paid">${h(payment.Status)}</p>
+      </div>
+    </header>
+
+    <section class="doc-section">
+      <div class="doc-two">
+        <div>
+          <p class="doc-label">Received from</p>
+          <p><strong>${h(payment.CustomerName)}</strong></p>
+          <p class="muted small">${h(payment.CustomerEmail)}</p>
+          <p class="muted small"><bdi class="doc-phone">${h(payment.CustomerPhone)}</bdi></p>
+        </div>
+        <div>
+          <p class="doc-label">Against</p>
+          <p><strong>${car}</strong></p>
+          <p class="muted small">Stock number ${payment.CarID ? `AH-${String(payment.CarID).padStart(4, '0')}` : '—'}</p>
+          <p class="muted small">${h(payment.Method)} &middot; reference ${h(payment.Reference || '—')}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc-section">
+      <table class="doc-table doc-items">
+        <thead><tr><th>Description</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          <tr><td>Part payment towards the car above</td><td class="num">${money(payment.Amount)}</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>Paid and confirmed so far</td><td class="num"><strong>${money(totals.paid)}</strong></td></tr>
+          <tr><td>Balance remaining</td><td class="num">${money(totals.balance)}</td></tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <p class="muted small">${payment.Status === 'Confirmed' ? 'This payment has been checked and counted against the balance.' : 'This receipt records the transfer you sent. The branch checks it and confirms it against your order.'}</p>
+    <p><a class="btn btn-ghost btn-sm" href="/account">Back to my account</a></p>
+  </article>`;
+  return docShell(ctx, 'Receipt', body, `${ctx.path}/receipt.pdf`);
+}
+
+function paymentReceiptPdf(ctx) {
+  const payment = loadPayment(ctx.db, Number(ctx.params.id));
+  if (!payment) return ctx.notFound();
+  if (!canSeePayment(ctx, payment)) return ctx.forbidden();
+  const totals = paymentTotals(ctx.db, payment);
+
+  const doc = new PdfDoc(arabicFace());
+  const number = receiptNumber(payment);
+  // The shared header and party block expect the shape of a sale, so the
+  // payment is dressed as one: its own date, and the branch as the issuer.
+  const forPdf = {
+    ...payment,
+    SaleDate: payment.CreatedAt,
+    EmployeeName: payment.ReviewedBy ? 'Branch staff' : 'Auto Hub',
+  };
+  pdfHeader(doc, forPdf, 'Receipt', number);
+  pdfParties(doc, forPdf, 160);
+  doc.text(
+    payment.CarID ? `For: ${payment.Brand} ${payment.Model} ${payment.Year} (AH-${String(payment.CarID).padStart(4, '0')})` : 'For: a car from the showroom',
+    48,
+    216,
+    { size: 10, bold: true },
+  );
+  let y = 252;
+  doc.rect(48, y - 12, 499, 22);
+  doc.text('Description', 56, y, { size: 10, bold: true });
+  doc.right('Amount', 539, y, { size: 10, bold: true });
+  y += 28;
+  doc.text('Part payment towards the car above', 56, y);
+  doc.right(`EGP ${Number(payment.Amount).toLocaleString('en-US')}`, 539, y);
+  y += 26;
+  doc.line(48, y - 8, 547, y - 8);
+  y += 14;
+  doc.text('Paid and confirmed so far', 56, y, { size: 10 });
+  doc.right(`EGP ${totals.paid.toLocaleString('en-US')}`, 539, y, { size: 10 });
+  y += 20;
+  doc.text('Balance remaining', 56, y, { size: 12, bold: true });
+  doc.right(`EGP ${totals.balance.toLocaleString('en-US')}`, 539, y, { size: 12, bold: true });
+  y += 26;
+  doc.text(`${payment.Method}, reference ${payment.Reference || '-'}`, 56, y, { size: 10 });
+  y += 16;
+  doc.text(`Status: ${payment.Status}`, 56, y, { size: 10 });
+
+  const stampY = y + 30;
+  doc.rect(48, stampY, 220, 84);
+  doc.text('Branch stamp', 58, stampY + 18, { size: 9 });
+  doc.text(payment.BranchName || 'Auto Hub', 58, stampY + 44, { size: 11, bold: true });
+  doc.rect(327, stampY, 220, 84);
+  doc.text('Received by', 337, stampY + 18, { size: 9 });
+  doc.line(337, stampY + 54, 537, stampY + 54);
+  doc.text(payment.CustomerName, 337, stampY + 74, { size: 10 });
+
+  doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
+  const name = `receipt-${number}.pdf`;
+  return {
+    kind: 'binary',
+    status: 200,
+    body: doc.build(),
+    contentType: 'application/pdf',
+    headers: { 'Content-Disposition': `attachment; filename="${name}"` },
+  };
+}
+
+module.exports = { requestNumber, contract, invoice, contractPdf, invoicePdf, taxInvoice, taxInvoicePdf, historyPdf, loadSale, paymentReceipt, paymentReceiptPdf, loadPayment, canSeePayment };
