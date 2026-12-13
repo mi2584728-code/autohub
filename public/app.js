@@ -321,10 +321,14 @@ if ('serviceWorker' in navigator) {
     newest.addEventListener('click', function () { location.href = '/cars?sort=newest'; });
     row.appendChild(newest);
     /* 14: the filter panel stays put while the list scrolls under it */
-    if (filterRoot !== main && window.matchMedia && window.matchMedia('(min-width:900px)').matches) {
-      filterRoot.style.position = 'sticky';
-      filterRoot.style.top = '8px';
-      filterRoot.style.alignSelf = 'start';
+    var field = qInput.closest('label') || qInput;
+    var panel = field.parentNode;
+    if (panel && panel !== main && panel !== document.body &&
+        window.matchMedia && window.matchMedia('(min-width:900px)').matches) {
+      panel.style.position = 'sticky';
+      panel.style.top = '8px';
+      panel.style.alignSelf = 'start';
+      panel.id = panel.id || 'ah-filters-panel';
     }
     var anchorNode = firstCard ? firstCard : (filterRoot.nextSibling || null);
     if (firstCard && firstCard.parentNode) firstCard.parentNode.insertBefore(row, firstCard);
@@ -377,16 +381,6 @@ if ('serviceWorker' in navigator) {
     setInterval(paintCount, 1200);
     applyMode(ls('ah-mode') === 'list' ? 'list' : 'grid');
 
-    /* 12 - an empty list offers to clear the filters */
-    if (main.querySelectorAll('.car-card').length === 0) {
-      var empty = document.createElement('div');
-      empty.className = 'ah-row'; empty.id = 'ah-empty';
-      var p = document.createElement('p'); p.textContent = T.empty;
-      var clr = chip(T.clear, 'ah-clear');
-      clr.addEventListener('click', function () { location.href = '/cars'; });
-      empty.appendChild(p); empty.appendChild(clr);
-      main.insertBefore(empty, main.firstChild);
-    }
 
     /* -------------------------------------------------------------------
        3 - a compare tray that holds three cars side by side
@@ -450,6 +444,23 @@ if ('serviceWorker' in navigator) {
       body.appendChild(box);
     });
     paintTray();
+  }
+
+  /* ---------------------------------------------------------------------
+     12 - an empty list offers to clear the filters in one tap
+     --------------------------------------------------------------------- */
+  if (/^\/cars/.test(location.pathname) && main.querySelectorAll('.car-card').length === 0) {
+    var empty = document.createElement('div');
+    empty.className = 'ah-row'; empty.id = 'ah-empty';
+    var ep = document.createElement('p'); ep.textContent = T.empty;
+    var clr = chip(T.clear, 'ah-clear');
+    clr.addEventListener('click', function () { location.href = '/cars'; });
+    empty.appendChild(ep); empty.appendChild(clr);
+    var q0 = document.querySelector('[name="q"]');
+    var lab0 = q0 ? q0.closest('label') : null;
+    var anchor0 = lab0 ? lab0.parentNode : null;
+    if (anchor0 && anchor0.parentNode) anchor0.parentNode.insertBefore(empty, anchor0.nextSibling);
+    else main.insertBefore(empty, main.firstChild);
   }
 
   /* ---------------------------------------------------------------------
