@@ -819,3 +819,75 @@ if ('serviceWorker' in navigator) {
     window.ahAudit = small;
   }
 })();
+
+/* ==========================================================================
+   The fourth pass: where you are, numbers that line up, and an honest check
+   that no list is empty when the demo data says it should not be.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var AR = document.documentElement.lang === 'ar';
+  var T = AR ? { home: 'الرئيسية', cars: 'السيارات', here: 'أنت هنا', emptyList: 'قائمة فاضية' }
+             : { home: 'Home', cars: 'Cars', here: 'You are here', emptyList: 'empty list' };
+
+  var css = document.createElement('style');
+  css.id = 'ah-ui4-css';
+  css.textContent =
+    /* 280: Arabic-Indic digits keep their own width everywhere */
+    'body{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 0}' +
+    '.car-card strong,.pill,td,th,time{font-variant-numeric:tabular-nums}' +
+    /* 292: the breadcrumb */
+    '.ah-crumbs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:13px system-ui,sans-serif;color:#5b6b7c;margin:6px 0 2px}' +
+    '.ah-crumbs a{color:#1a5fb4;text-decoration:none}' +
+    '.ah-crumbs a:hover{text-decoration:underline}' +
+    '.ah-crumbs span[aria-current]{color:#12202e;font-weight:600}';
+  document.head.appendChild(css);
+
+  /* 292: a breadcrumb built from the path, on every page but the home page */
+  var path = location.pathname.replace(/\/+$/, '');
+  if (path && path !== '/' && !document.querySelector('.ah-crumbs')) {
+    var parts = path.split('/').filter(Boolean);
+    var crumbs = document.createElement('nav');
+    crumbs.className = 'ah-crumbs';
+    crumbs.setAttribute('aria-label', T.here);
+    var html = '<a href="/">' + T.home + '</a>';
+    var running = '';
+    parts.forEach(function (p, i) {
+      running += '/' + p;
+      var label = p;
+      if (i === 0 && p === 'cars') label = T.cars;
+      else if (/^\d+$/.test(p)) {
+        var h1 = document.querySelector('main h1');
+        label = h1 ? h1.textContent.trim().slice(0, 40) : ('#' + p);
+      } else {
+        label = p.replace(/-/g, ' ');
+      }
+      html += ' <span aria-hidden="true">›</span> ';
+      html += (i === parts.length - 1)
+        ? '<span aria-current="page">' + label + '</span>'
+        : '<a href="' + running + '">' + label + '</a>';
+    });
+    crumbs.innerHTML = html;
+    var mainEl = document.querySelector('main.page') || document.querySelector('main');
+    if (mainEl) mainEl.insertBefore(crumbs, mainEl.firstChild);
+  }
+
+  /* 309: the audit also says which lists are empty, so a broken page is loud */
+  if (/[?&]audit=1/.test(location.search) && window.ahAudit) {
+    var empties = [];
+    document.querySelectorAll('ul, ol, tbody, .car-grid').forEach(function (list) {
+      var items = list.querySelectorAll('li, tr, .car-card');
+      if (items.length === 0 && list.offsetParent !== null) {
+        empties.push((list.className || list.tagName).toString().slice(0, 30));
+      }
+    });
+    var box = document.getElementById('ah-audit');
+    if (box) {
+      var line = document.createElement('p');
+      line.id = 'ah-audit-empty';
+      line.textContent = T.emptyList + ': ' + (empties.length ? empties.join(', ') : '0');
+      box.appendChild(line);
+    }
+    window.ahEmptyLists = empties;
+  }
+})();
