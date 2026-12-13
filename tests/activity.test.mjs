@@ -58,3 +58,21 @@ test('editing a car records what changed, not just that it changed', async (t) =
   assert.ok(line.includes(money(before - 50000)), `the audit line keeps the new price (${line})`);
   assert.match(line, /price /, 'the audit line says which field changed');
 });
+
+test('the role matrix names a route for every line and only staff can open it', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+
+  const anonymous = client(app.base);
+  assert.equal((await anonymous.request('/staff/roles')).status, 303, 'a visitor is sent to the login page');
+
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const page = await admin.request('/staff/roles');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes('role-matrix'), 'the matrix is on the page');
+  const rows = html.match(/<tbody>[\s\S]*?<\/tbody>/)[0];
+  assert.equal((rows.match(/<tr>/g) || []).length, 11, 'every capability has a row');
+  assert.equal((rows.match(/class="yes"/g) || []).length + (rows.match(/class="no muted"/g) || []).length, 33, 'three roles per row');
+  assert.ok(rows.includes('/admin/users'), 'the admin-only routes are listed');
+});
