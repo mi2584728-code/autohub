@@ -47,15 +47,15 @@ money or publish anything without the owner's yes.
 
 ## Staff, branches and permissions
 
-[ ] 28. A branch switcher that keeps the choice between pages
+[x] 28. A branch switcher that keeps the choice between pages
 [x] 29. A per-branch stock count on the dashboard
 [ ] 30. A role matrix page that lists what each role may do
 [ ] 31. An audit line on every edit: who, when, what changed
 [ ] 32. A staff activity feed for the last day
-[ ] 33. A soft delete for a car with a restore, instead of a hard delete
+[x] 33. A soft delete for a car with a restore, instead of a hard delete
 [ ] 34. A guard so a staff account cannot delete a sale
 [ ] 35. A password change screen inside the app
-[ ] 36. A session list that shows where the account is signed in
+[x] 36. A session list that shows where the account is signed in
 
 
 ## Reports and numbers
@@ -366,8 +366,8 @@ money or publish anything without the owner's yes.
 [x] 298. A keyboard shortcut to jump to search
 [x] 299. A print button on every page that makes sense
 [x] 300. A print stylesheet that hides the navigation
-[ ] 301. A chart style shared by every chart
-[ ] 302. An empty dashboard state for a fresh branch
+[x] 301. A chart style shared by every chart
+[x] 302. An empty dashboard state for a fresh branch
 [x] 303. A first-run tour that points at the main pages
 [x] 304. A help panel that explains the current page
 [x] 305. A shortcut list page
