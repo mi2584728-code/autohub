@@ -238,6 +238,17 @@ function dashboard(ctx) {
         .join('')
     : `<tr><td colspan="4" class="muted">No open service jobs.</td></tr>`;
 
+  /* 23: the three numbers a manager reads as one story - how many people asked,
+     how many drove, how many bought - with the two conversion rates between
+     them, so a weak step shows up instead of hiding in separate cards. */
+  const countIn = (sql) => db.prepare(sql).get(...params).n;
+  const funnel = {
+    enquiries: countIn(`SELECT COUNT(*) AS n FROM PurchaseRequest r JOIN Car c ON c.CarID = r.CarID WHERE 1 = 1${scope}`),
+    drives: countIn(`SELECT COUNT(*) AS n FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE 1 = 1${scope}`),
+    sales: countIn(`SELECT COUNT(*) AS n FROM Sale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`),
+  };
+  const rate = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
+
   /* 302: a branch that has just opened has nothing to count yet, so the
      dashboard says so and offers the first step instead of six rows of zeros
      over three empty charts. */
@@ -281,6 +292,15 @@ function dashboard(ctx) {
     <div class="stat"><span class="stat-label">Purchase requests</span><strong>${pendingRequests}</strong><span class="muted small">waiting for confirmation</span></div>
     <div class="stat"><span class="stat-label">Test drives to confirm</span><strong>${pendingDrives}</strong><span class="muted small">waiting for a slot</span></div>
   </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Sales funnel</h2></div>
+    <ol class="funnel">
+      <li class="funnel-step"><span class="funnel-count">${funnel.enquiries}</span><span class="funnel-label">Asked about a car</span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.drives}</span><span class="funnel-label">Booked a test drive <em>${rate(funnel.drives, funnel.enquiries)} of enquiries</em></span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.sales}</span><span class="funnel-label">Bought <em>${rate(funnel.sales, funnel.drives)} of drives</em></span></li>
+    </ol>
+  </section>
 
   ${(() => {
     /* 29: how much stock sits in each branch, so the dashboard answers the

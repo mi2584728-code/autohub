@@ -484,10 +484,12 @@ function carDetail(ctx) {
  const car = db
  .prepare(
  `SELECT c.*, b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
+ COALESCE(bd.OpensAt, '09:00') AS OpensAt, COALESCE(bd.ClosesAt, '21:00') AS ClosesAt,
  sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.EngineCC, sp.Power, sp.Origin
  FROM Car c
  JOIN Branch b ON b.BranchID = c.BranchID
  LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+ LEFT JOIN BranchDetail bd ON bd.BranchID = b.BranchID
  WHERE c.CarID = ? AND c.DeletedAt IS NULL`,
  )
  .get(Number(ctx.params.id));
@@ -582,8 +584,17 @@ function carDetail(ctx) {
  
  Book a test drive 
  
+ ${(() => {
+ // 16: a booking form that does not say when the branch is open invites a
+ // time nobody can keep. The hours come from the branch row, and the time
+ // field refuses a slot outside them before the form is sent.
+ const opens = car.OpensAt || '09:00';
+ const closes = car.ClosesAt || '21:00';
+ return `<p class="hours-note"><span class="hours-label">Open</span> <strong>${h(opens)}–${h(closes)}</strong>
+ <span class="muted small">Pick a time inside the branch hours.</span></p>
  ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(2), attrs: `min="${minDate}" max="${maxDate}"` })}
- ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: '11:00' })}
+ ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(closes)}"` })}`;
+ })()}
  
  Request test drive 
  The branch confirms your slot. We will show it in your account. 
