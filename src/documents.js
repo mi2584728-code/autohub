@@ -10,6 +10,24 @@ const ui = require('./ui');
 const { h, money, fmtDateTime } = ui;
 
 const { PdfDoc } = require('./pdf');
+const pdfArabic = require('./pdf-arabic');
+
+/**
+ * The Arabic face, loaded once per process. If the font file is missing the
+ * documents still build; the Arabic lines fall back to Helvetica, which is the
+ * old behaviour, rather than failing the download.
+ */
+let arabicFont;
+function arabicFace() {
+  if (arabicFont === undefined) {
+    try {
+      arabicFont = pdfArabic.loadFont();
+    } catch (err) {
+      arabicFont = null;
+    }
+  }
+  return arabicFont;
+}
 
 function loadSale(db, saleId) {
   return db
@@ -311,7 +329,7 @@ function pdfLineItem(doc, sale, y) {
 }
 
 function buildInvoicePdf(sale) {
-  const doc = new PdfDoc();
+  const doc = new PdfDoc(arabicFace());
   pdfHeader(doc, sale, 'Invoice', documentNumber('I', sale));
   pdfParties(doc, sale, 160);
   let y = pdfLineItem(doc, sale, 236);
@@ -324,14 +342,14 @@ function buildInvoicePdf(sale) {
   doc.text(sale.BranchName, 58, stampY + 44, { size: 11, bold: true });
   doc.rect(327, stampY, 220, 84);
   doc.text('Received by', 337, stampY + 18, { size: 9 });
-  doc.line(337, stampY + 62, 537, stampY + 62);
-  doc.text('Signature', 337, stampY + 76, { size: 9 });
+  doc.line(337, stampY + 54, 537, stampY + 54);
+  doc.text(sale.CustomerName, 337, stampY + 74, { size: 10 });
   doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
   return doc.build();
 }
 
 function buildContractPdf(sale) {
-  const doc = new PdfDoc();
+  const doc = new PdfDoc(arabicFace());
   pdfHeader(doc, sale, 'Sales contract', documentNumber('C', sale));
   pdfParties(doc, sale, 160);
   let y = pdfLineItem(doc, sale, 236) + 34;
@@ -464,7 +482,7 @@ function taxInvoice(ctx) {
 }
 
 function buildTaxInvoicePdf(sale, tax) {
-  const doc = new PdfDoc();
+  const doc = new PdfDoc(arabicFace());
   // Amounts are printed without the currency inside the table so the columns
   // cannot collide; the header says the currency once.
   const egp = (value) => Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -564,7 +582,7 @@ function historyPdf(ctx) {
   if (!isStaff && !isOwner) return ctx.forbidden();
 
   const records = serviceRecords(db, car.CarID);
-  const doc = new PdfDoc();
+  const doc = new PdfDoc(arabicFace());
   const egp = (value) => `EGP ${Number(value).toLocaleString('en-US')}`;
 
   doc.text('Auto Hub', 48, 62, { size: 22, bold: true });
