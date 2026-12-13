@@ -337,11 +337,11 @@ money or publish anything without the owner's yes.
 ## The interface and the theme
 
 [ ] 271. A dark and light switch that remembers the choice on the server
-[ ] 272. A tap target audit on every button under 40 pixels
-[ ] 273. A focus ring that is visible on the dark theme
-[ ] 274. Keyboard navigation through the car grid
+[x] 272. A tap target audit on every button under 40 pixels
+[x] 273. A focus ring that is visible on the dark theme
+[x] 274. Keyboard navigation through the car grid
 [ ] 275. A skip link to the main content
-[ ] 276. A loading skeleton for the car grid instead of a spinner
+[x] 276. A loading skeleton for the car grid instead of a spinner
 [ ] 277. A toast that names what was saved, with an undo where it is safe
 [ ] 278. A confirmation dialog written in the app's own style
 [ ] 279. Right-to-left fixes in the tables and the invoice
@@ -359,21 +359,21 @@ money or publish anything without the owner's yes.
 [ ] 291. A 'no results' state with a clear next step
 [ ] 292. A breadcrumb on every page
 [ ] 293. A page title that says where the user is
-[ ] 294. A back button that returns to the filtered list
-[ ] 295. A keep-filter when coming back from a car page
+[x] 294. A back button that returns to the filtered list
+[x] 295. A keep-filter when coming back from a car page
 [ ] 296. A search box that searches plates, models and customers
-[ ] 297. A search that shows what it matched
-[ ] 298. A keyboard shortcut to jump to search
-[ ] 299. A print button on every page that makes sense
-[ ] 300. A print stylesheet that hides the navigation
+[x] 297. A search that shows what it matched
+[x] 298. A keyboard shortcut to jump to search
+[x] 299. A print button on every page that makes sense
+[x] 300. A print stylesheet that hides the navigation
 [ ] 301. A chart style shared by every chart
 [ ] 302. An empty dashboard state for a fresh branch
-[ ] 303. A first-run tour that points at the main pages
-[ ] 304. A help panel that explains the current page
-[ ] 305. A shortcut list page
+[x] 303. A first-run tour that points at the main pages
+[x] 304. A help panel that explains the current page
+[x] 305. A shortcut list page
 [ ] 306. A note on the page saying when the data was last refreshed
 [ ] 307. A status bar that shows the branch and the role
-[ ] 308. A visible sign that the app is a demo, not a real showroom
+[x] 308. A visible sign that the app is a demo, not a real showroom
 [ ] 309. A check that no screen is empty with the demo data
 [ ] 310. A screenshot of every page kept in the repository
 
