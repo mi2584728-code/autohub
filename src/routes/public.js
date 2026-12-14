@@ -14,6 +14,7 @@ const photos = require('../photos');
 const documents = require('../documents');
 const qr = require('../qr');
 const { PUBLIC_STATUSES, ANY_STATUS, isPublicStatus } = require('../statuses');
+const instalments = require('../instalments');
 
 const PER_PAGE = 24;
 
@@ -983,6 +984,7 @@ function carDetail(ctx) {
  <p class="calc-result">Total paid over the term <strong data-total>--</strong></p>
  <p class="calc-extra muted small">Of which <strong data-extra>--</strong> is the cost of the instalments, over the cash price.</p>
  <p class="muted small">21.5% annual rate, estimate only</p>
+ <p><a class="btn btn-ghost btn-sm" href="/cars/${h(String(car.CarID))}/instalments">Show the month-by-month plan</a></p>
  </div>
 
  ${actions}
@@ -1635,6 +1637,7 @@ module.exports = function registerPublic(app) {
 
  app.get('/cars', browse);
  app.get('/cars/:id', carDetail);
+ app.get('/cars/:id/instalments', instalmentPlan);
  app.get('/cars/:id/spec-sheet', specSheet);
  app.get('/cars/:id/history', carHistory);
  app.get('/cars/:id/history.pdf', documents.historyPdf);
@@ -1649,6 +1652,85 @@ module.exports = function registerPublic(app) {
  * the site with no navigation and no footer, because everything on it has to
  * survive being printed.
  */
+/**
+ * 141: the instalment plan, written out month by month.
+ *
+ * The calculator on the car page gives one monthly figure; this page answers the
+ * next question, which is what the customer is signing up to: every month, what
+ * of it is the price of borrowing, and what is left after each one. It is the
+ * same arithmetic (src/instalments.js), so the two cannot disagree, and it
+ * prints as it stands.
+ */
+function instalmentPlan(ctx) {
+  const db = ctx.db;
+  const car = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE c.CarID = ? AND c.DeletedAt IS NULL`,
+    )
+    .get(Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+
+  const down = typeof ctx.query.down === 'string' && /^\d{1,2}$/.test(ctx.query.down) ? Number(ctx.query.down) : 20;
+  const years = typeof ctx.query.years === 'string' && /^\d$/.test(ctx.query.years) ? Number(ctx.query.years) : 5;
+  const plan = instalments.plan({ price: car.Price, downPercent: down, years });
+
+  const options = (from, to, step, chosen) => {
+    const out = [];
+    for (let value = from; value <= to; value += step) {
+      out.push(`<option value="${value}"${value === chosen ? ' selected' : ''}>${value}</option>`);
+    }
+    return out.join('');
+  };
+
+  const rows = plan.rows
+    .map(
+      (row) => `<tr>
+        <td>${row.n}</td>
+        <td>${h(fmtDate(row.due))}</td>
+        <td class="num">${money(row.amount)}</td>
+        <td class="num">${money(row.interest)}</td>
+        <td class="num">${money(row.remaining)}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const body = `
+  <div class="main-head">
+    <div>
+      <h1>${h(car.Brand)} ${h(car.Model)} ${h(String(car.Year))}</h1>
+      <p class="muted">${money(plan.price)} &middot; ${h(car.BranchName)}</p>
+    </div>
+    <div class="main-actions"><a class="btn btn-ghost" href="/cars/${h(String(car.CarID))}">Back to the car</a></div>
+  </div>
+  <form class="toolbar" method="get" action="/cars/${h(String(car.CarID))}/instalments">
+    <label for="down">Down payment</label>
+    <select class="input" id="down" name="down">${options(0, 60, 5, plan.downPercent)}</select>
+    <label for="years">Years</label>
+    <select class="input" id="years" name="years">${options(1, 7, 1, plan.years)}</select>
+    <button class="btn btn-ghost" type="submit">Show the plan</button>
+    <span class="muted small">21.5% annual rate, estimate only</span>
+  </form>
+  <div class="stat-row">
+    <div class="stat"><span class="stat-label">Down payment</span><strong>${money(plan.deposit)}</strong></div>
+    <div class="stat"><span class="stat-label">Financed amount</span><strong>${money(plan.financed)}</strong></div>
+    <div class="stat"><span class="stat-label">Every month</span><strong>${money(plan.monthly)}</strong></div>
+    <div class="stat"><span class="stat-label">Total paid over the term</span><strong>${money(plan.total)}</strong><span class="muted small">${money(plan.extra)}</span> <span class="muted small">over the cash price</span></div>
+  </div>
+  <section class="card">
+    <h2>The plan, month by month</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Month</th><th>Due</th><th class="num">Instalment</th><th class="num">Of which interest</th><th class="num">Left after it</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p class="muted small"><span>${plan.months} instalments.</span> <span>The deposit is paid on the day, the first instalment a month later.</span> <span>An estimate: the finance desk confirms the rate and the term in writing.</span></p>
+  </section>`;
+
+  return ctx.html(ui.layout(ctx, { title: 'Instalment plan', body }));
+}
+
 function specSheet(ctx) {
  const db = ctx.db;
  const car = db

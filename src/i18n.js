@@ -398,6 +398,20 @@ const EXACT = {
   'You are signed in as': 'انت داخل بحساب',
   'This is a staff page, and your account is a customer account.': 'دي صفحة موظفين، وحسابك حساب عميل.',
   'Go to your account page': 'روح لصفحة حسابك',
+  // 141: the instalment plan, written out month by month. The calculator's own
+  // labels were already in the dictionary; these are the plan page's.
+  'Instalment plan': 'جدول التقسيط',
+  'Show the plan': 'اعرض الجدول',
+  'Financed amount': 'المبلغ الممول',
+  'Every month': 'كل شهر',
+  'The plan, month by month': 'الجدول شهر بشهر',
+  Due: 'الاستحقاق',
+  'Of which interest': 'منها فايدة',
+  'Left after it': 'الباقي بعده',
+  'over the cash price': 'فوق سعر الكاش',
+  'Show the month-by-month plan': 'اعرض الجدول شهر بشهر',
+  'The deposit is paid on the day, the first instalment a month later.': 'المقدم بيتدفع في نفس اليوم، وأول قسط بعد شهر.',
+  'An estimate: the finance desk confirms the rate and the term in writing.': 'ده تقدير: قسم التمويل بيأكد الفايدة والمدة في ورقة.',
   'Demo account for this page': 'حساب تجريبي للصفحة دي',
   'The whole console is a demo, so the passwords above are published on purpose.': 'اللوحة كلها ديمو، فالباسوردات اللي فوق منشورة بقصد.',
   'Continue as staff': 'كمّل كموظف',
@@ -1166,6 +1180,9 @@ Object.assign(EXACT, {
 
 const PATTERNS = [
   ...MESSAGES,
+
+  // 141: the plan's own count line, "60 instalments." The number is the live one.
+  [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
 
   // A car's spec line on a card: "Sedan · 2025 · Silver · Auto Hub Cairo".
   [/^(.+?) \u00b7 (\d{4}) \u00b7 (.+?) \u00b7 (.+)$/,

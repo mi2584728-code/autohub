@@ -191,8 +191,8 @@ money or publish anything without the owner's yes.
 [x] 138. A conversion count from test drive to sale
 [x] 139. A deposit step that records the amount and the balance
 [x] 140. A receipt for a part payment
-[ ] 141. An instalment plan with the schedule written out
-[ ] 142. An instalment calculator that shows the total paid over the term
+[x] 141. An instalment plan with the schedule written out
+[x] 142. An instalment calculator that shows the total paid over the term
 [ ] 143. A printable invoice with the branch stamp area
 [ ] 144. A printable contract page
 [ ] 145. A queue so two staff cannot sell the same car at once
