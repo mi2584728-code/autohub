@@ -82,35 +82,35 @@ money or publish anything without the owner's yes.
 [x] 52. A toast that names what was saved, with an undo where it is safe
 [x] 53. A confirmation dialog written in the app's own style, not the browser's
 [x] 54. Right-to-left fixes in the tables and the invoice
-[ ] 55. A font that renders Arabic numerals consistently across systems
-[ ] 56. An error page that matches the site instead of a bare stack trace
+[x] 55. A font that renders Arabic numerals consistently across systems
+[x] 56. An error page that matches the site instead of a bare stack trace
 
 
 ## The demo experience
 
 [!] 57. The keep-alive workflow is committed but GitHub Actions has never run it; the owner has to enable it or accept the cold start
-[ ] 58. A one-page 'what to click in five minutes' sheet linked from the top
-[ ] 59. A demo banner that says the data is sample data
-[ ] 60. A reset button that says how long the reset takes
-[ ] 61. A 'cold start' note that appears only while the server is waking
-[ ] 62. Sample photos that load fast on a phone connection
-[ ] 63. A seeded dataset that covers every status, so no screen is empty
-[ ] 64. A guest login that lands on a read-only dashboard
+[x] 58. A one-page 'what to click in five minutes' sheet linked from the top
+[x] 59. A demo banner that says the data is sample data
+[x] 60. A reset button that says how long the reset takes
+[x] 61. A 'cold start' note that appears only while the server is waking
+[x] 62. Sample photos that load fast on a phone connection
+[x] 63. A seeded dataset that covers every status, so no screen is empty
+[x] 64. A guest login that lands on a read-only dashboard
 
 
 ## The API and the code
 
-[ ] 65. A test suite that covers the ten documented endpoints
-[ ] 66. A check that the API and the pages agree on the car status rules
+[x] 65. A test suite that covers the ten documented endpoints
+[x] 66. A check that the API and the pages agree on the car status rules
 [ ] 67. A rate limit note in the API docs
-[ ] 68. A version field in the API response
+[x] 68. A version field in the API response
 [ ] 69. A schema diagram that matches the SQL file exactly
-[ ] 70. A single source of truth for the status list, used by the pages and the API
+[x] 70. A single source of truth for the status list, used by the pages and the API
 [ ] 71. A migration file for every schema change
 [ ] 72. A seed script that can be run twice without duplicating rows
 [ ] 73. An index review on the queries the reports page runs
 [ ] 74. A cache header on the static files
-[ ] 75. A health endpoint that also reports the database state
+[x] 75. A health endpoint that also reports the database state
 
 
 ## Documents and the repository

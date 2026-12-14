@@ -23,6 +23,7 @@
  *   GET    /api/reports/summary    the numbers behind the reports page
  */
 const { CAR_STATUSES, API_ANY_STATUS, isCarStatus } = require('../statuses');
+const { API_VERSION } = require('../api-version');
 const crypto = require('node:crypto');
 const { verifyPassword } = require('../auth');
 const { refreshCarStatus, nowString } = require('../cars');
@@ -53,7 +54,8 @@ function guard(handler, roles) {
   return (ctx) => {
     const user = currentUser(ctx);
     if (!user) {
-      return ctx.json(
+      return send(
+        ctx,
         {
           error: 'unauthorized',
           message: 'Get a token from POST /api/token and send it as "Authorization: Bearer <token>".',
@@ -62,14 +64,14 @@ function guard(handler, roles) {
       );
     }
     if (roles && !roles.includes(user.role)) {
-      return ctx.json({ error: 'forbidden', message: `This endpoint needs one of: ${roles.join(', ')}.` }, 403);
+      return send(ctx, { error: 'forbidden', message: `This endpoint needs one of: ${roles.join(', ')}.` }, 403);
     }
     ctx.apiUser = user;
     return handler(ctx);
   };
 }
 
-const bad = (ctx, message, status = 400) => ctx.json({ error: 'invalid_request', message }, status);
+const bad = (ctx, message, status = 400) => send(ctx, { error: 'invalid_request', message }, status);
 const num = (value) => (value === undefined || value === null || value === '' ? null : Number(value));
 
 function carRow(row) {
@@ -89,10 +91,23 @@ function carRow(row) {
 
 /* ---------------------------------------------------------------- handlers */
 
+/**
+ * Idea 68: every answer says which version of the API produced it.
+ *
+ * Wrapping ctx.json in one helper means a new endpoint cannot forget the
+ * stamp, and a client that pins a version finds the field on every reply.
+ */
+function send(ctx, body, status = 200) {
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    return ctx.json({ apiVersion: API_VERSION, ...body }, status);
+  }
+  return ctx.json(body, status);
+}
+
 function index(ctx) {
-  return ctx.json({
+  return send(ctx, {
     name: 'Auto Hub API',
-    version: '1.0',
+    apiVersion: API_VERSION,
     documentation: '/docs/api.md',
     authentication: 'POST /api/token with { "email": "...", "password": "..." }, then send Authorization: Bearer <token>.',
     endpoints: [
@@ -127,7 +142,7 @@ function token(ctx) {
     .get(email);
   if (staff && verifyPassword(password, staff.hash)) {
     const role = staff.role === 'Admin' ? 'admin' : 'sales';
-    return ctx.json({
+    return send(ctx, {
       token: issueToken({ role, id: staff.id, name: staff.name, branchId: staff.branchId }),
       role,
       name: staff.name,
@@ -139,7 +154,7 @@ function token(ctx) {
     .prepare('SELECT CustomerID AS id, Name AS name, Password AS hash FROM Customer WHERE lower(Email) = ?')
     .get(email);
   if (customer && verifyPassword(password, customer.hash)) {
-    return ctx.json({
+    return send(ctx, {
       token: issueToken({ role: 'customer', id: customer.id, name: customer.name, branchId: null }),
       role: 'customer',
       name: customer.name,
@@ -147,7 +162,7 @@ function token(ctx) {
     });
   }
 
-  return ctx.json({ error: 'invalid_credentials', message: 'Email or password is not correct.' }, 401);
+  return send(ctx, { error: 'invalid_credentials', message: 'Email or password is not correct.' }, 401);
 }
 
 function listCars(ctx) {
@@ -194,7 +209,7 @@ function listCars(ctx) {
        ${whereSql} ORDER BY c.CarID LIMIT ? OFFSET ?`,
     )
     .all(...params, limit, offset);
-  return ctx.json({ count: rows.length, total, limit, offset, cars: rows.map(carRow) });
+  return send(ctx, { count: rows.length, total, limit, offset, cars: rows.map(carRow) });
 }
 
 function getCar(ctx) {
@@ -205,14 +220,14 @@ function getCar(ctx) {
        FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?`,
     )
     .get(Number(ctx.params.id));
-  if (!row) return ctx.json({ error: 'not_found', message: 'No car with that id.' }, 404);
+  if (!row) return send(ctx, { error: 'not_found', message: 'No car with that id.' }, 404);
   const photos = ctx.db
     .prepare('SELECT PhotoID AS id, Url AS url, Caption AS caption, IsPrimary AS isPrimary FROM CarPhoto WHERE CarID = ? ORDER BY IsPrimary DESC, SortOrder')
     .all(row.CarID);
   const history = ctx.db
     .prepare('SELECT MaintenanceID AS id, ServiceDate AS date, Description AS description, Cost AS cost FROM Maintenance WHERE CarID = ? ORDER BY ServiceDate DESC')
     .all(row.CarID);
-  return ctx.json({ car: carRow(row), photos, serviceHistory: history });
+  return send(ctx, { car: carRow(row), photos, serviceHistory: history });
 }
 
 function carFields(ctx) {
@@ -247,13 +262,13 @@ function createCar(ctx) {
     action: 'api_car_create',
     details: `${brand} ${model} (#${id})`,
   });
-  return ctx.json({ car: carRow(ctx.db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(id)) }, 201);
+  return send(ctx, { car: carRow(ctx.db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(id)) }, 201);
 }
 
 function updateCar(ctx) {
   const id = Number(ctx.params.id);
   const existing = ctx.db.prepare('SELECT * FROM Car WHERE CarID = ?').get(id);
-  if (!existing) return ctx.json({ error: 'not_found', message: 'No car with that id.' }, 404);
+  if (!existing) return send(ctx, { error: 'not_found', message: 'No car with that id.' }, 404);
   const parsed = carFields(ctx);
   if (parsed.error) return bad(ctx, parsed.error);
   const { brand, model, year, colour, price, branchId } = parsed.value;
@@ -268,16 +283,16 @@ function updateCar(ctx) {
     action: 'api_car_update',
     details: `#${id} ${brand} ${model}`,
   });
-  return ctx.json({ car: carRow(ctx.db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(id)) });
+  return send(ctx, { car: carRow(ctx.db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(id)) });
 }
 
 function deleteCar(ctx) {
   const id = Number(ctx.params.id);
   const existing = ctx.db.prepare('SELECT * FROM Car WHERE CarID = ?').get(id);
-  if (!existing) return ctx.json({ error: 'not_found', message: 'No car with that id.' }, 404);
+  if (!existing) return send(ctx, { error: 'not_found', message: 'No car with that id.' }, 404);
   const sale = ctx.db.prepare('SELECT SaleID FROM Sale WHERE CarID = ?').get(id);
   if (sale) {
-    return ctx.json({ error: 'conflict', message: 'This car has a sale, so it cannot be deleted. Cancel the sale first.' }, 409);
+    return send(ctx, { error: 'conflict', message: 'This car has a sale, so it cannot be deleted. Cancel the sale first.' }, 409);
   }
   ctx.db.prepare('DELETE FROM CarPhoto WHERE CarID = ?').run(id);
   ctx.db.prepare('DELETE FROM Car WHERE CarID = ?').run(id);
@@ -288,7 +303,7 @@ function deleteCar(ctx) {
     action: 'api_car_delete',
     details: `#${id} ${existing.Brand} ${existing.Model}`,
   });
-  return ctx.json({ deleted: true, id });
+  return send(ctx, { deleted: true, id });
 }
 
 function branches(ctx) {
@@ -299,7 +314,7 @@ function branches(ctx) {
        FROM Branch b ORDER BY b.Name`,
     )
     .all();
-  return ctx.json({ count: rows.length, branches: rows });
+  return send(ctx, { count: rows.length, branches: rows });
 }
 
 function sales(ctx) {
@@ -320,7 +335,7 @@ function sales(ctx) {
     )
     .all(...params);
   const revenue = rows.reduce((sum, row) => sum + row.amount, 0);
-  return ctx.json({ count: rows.length, revenue, sales: rows });
+  return send(ctx, { count: rows.length, revenue, sales: rows });
 }
 
 function testDrives(ctx) {
@@ -338,7 +353,7 @@ function testDrives(ctx) {
        ${scope} ORDER BY t.DriveDate DESC`,
     )
     .all(...params);
-  return ctx.json({ count: rows.length, testDrives: rows });
+  return send(ctx, { count: rows.length, testDrives: rows });
 }
 
 function bookTestDrive(ctx) {
@@ -350,16 +365,16 @@ function bookTestDrive(ctx) {
     return bad(ctx, 'date must look like 2026-12-20 or "2026-12-20 11:00".');
   }
   const car = ctx.db.prepare('SELECT * FROM Car WHERE CarID = ?').get(carId);
-  if (!car) return ctx.json({ error: 'not_found', message: 'No car with that id.' }, 404);
+  if (!car) return send(ctx, { error: 'not_found', message: 'No car with that id.' }, 404);
   if (car.Status !== 'Available') {
-    return ctx.json({ error: 'conflict', message: `That car is ${car.Status} and cannot be booked.` }, 409);
+    return send(ctx, { error: 'conflict', message: `That car is ${car.Status} and cannot be booked.` }, 409);
   }
   const when = date.length === 10 ? `${date} 10:00` : date.replace('T', ' ');
   const info = ctx.db
     .prepare('INSERT INTO TestDrive (CarID, CustomerID, DriveDate, Status) VALUES (?, ?, ?, ?)')
     .run(carId, user.id, when, 'Pending');
   refreshCarStatus(ctx.db, carId);
-  return ctx.json({ testDrive: { id: Number(info.lastInsertRowid), carId, date: when, status: 'Pending' } }, 201);
+  return send(ctx, { testDrive: { id: Number(info.lastInsertRowid), carId, date: when, status: 'Pending' } }, 201);
 }
 
 function maintenance(ctx) {
@@ -376,7 +391,7 @@ function maintenance(ctx) {
        ORDER BY m.ServiceDate DESC`,
     )
     .all();
-  return ctx.json({ count: rows.length, maintenance: rows });
+  return send(ctx, { count: rows.length, maintenance: rows });
 }
 
 function summary(ctx) {
@@ -407,7 +422,7 @@ function summary(ctx) {
        GROUP BY b.BranchID, b.Name ORDER BY revenue DESC`,
     )
     .all(...params);
-  return ctx.json({
+  return send(ctx, {
     generatedAt: nowString(),
     sales: totals.sales,
     revenue: totals.revenue,
@@ -440,7 +455,7 @@ function health(ctx) {
     uptimeSeconds: Math.round(process.uptime()),
     database,
   };
-  return ctx.json(body, database.ok ? 200 : 503);
+  return send(ctx, body, database.ok ? 200 : 503);
 }
 
 module.exports = function registerApi(app) {

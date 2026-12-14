@@ -36,11 +36,22 @@ curl -X POST http://localhost:3000/api/token \
 `role` is `admin`, `sales` or `customer`, depending on which account signed in. A
 wrong email or password is `401 {"error":"invalid_credentials"}`.
 
+## Version
+
+Every answer carries `apiVersion`, including errors:
+
+```json
+{ "apiVersion": "1.0", "cars": [ ... ] }
+```
+
+The value lives in `src/api-version.js` and nowhere else. Pin it in a client and
+compare it before trusting a shape: a field that moves shows up here first.
+
 ## Endpoints
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
-| `GET` | `/api` | anyone | The endpoint list |
+| `GET` | `/api` | anyone | The endpoint list and the API version |
 | `POST` | `/api/token` | anyone | Get a token |
 | `GET` | `/api/cars` | anyone | List cars: `status`, `brand`, `model`, `q`, `branch`, `limit`, `offset` |
 | `GET` | `/api/cars/:id` | anyone | One car with its photos and service history |
