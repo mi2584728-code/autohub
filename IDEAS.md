@@ -104,7 +104,7 @@ money or publish anything without the owner's yes.
 [x] 66. A check that the API and the pages agree on the car status rules
 [x] 67. A rate limit note in the API docs
 [x] 68. A version field in the API response
-[ ] 69. A schema diagram that matches the SQL file exactly
+[x] 69. A schema diagram that matches the SQL file exactly
 [x] 70. A single source of truth for the status list, used by the pages and the API
 [ ] 71. A migration file for every schema change
 [ ] 72. A seed script that can be run twice without duplicating rows

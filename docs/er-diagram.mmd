@@ -20,6 +20,11 @@ erDiagram
     varchar150 Email
     varchar255 Password
   }
+  UserPreference {
+    varchar12 Kind
+    int UserID
+    varchar8 Theme
+  }
   Car {
     int CarID PK
     varchar60 Brand
@@ -29,6 +34,8 @@ erDiagram
     decimal12 2 Price
     enum Status
     int BranchID FK
+    date ArrivalDate
+    datetime DeletedAt
   }
   Sale {
     int SaleID PK
