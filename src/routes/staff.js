@@ -572,7 +572,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
   );
 }
 
-function validateCar(ctx) {
+function validateCar(ctx, { carId = null } = {}) {
   const db = ctx.db;
   const form = new Form(ctx.body);
   const branchId = scopeBranch(ctx);
@@ -582,6 +582,16 @@ function validateCar(ctx) {
   const color = form.text('color', 'Colour', { max: 40 });
   const price = form.money('price', 'Price', { min: 1, max: 100000000 });
   const vin = form.vin('vin', 'VIN');
+  // Two cars cannot share a VIN. Saying which car already holds it turns a
+  // refusal into something the person at the desk can act on.
+  if (vin) {
+    const clash = db
+      .prepare('SELECT CarID, Brand, Model FROM Car WHERE VIN = ? AND CarID != ?')
+      .get(vin, Number(carId) || 0);
+    if (clash) {
+      form.fail('vin', `That VIN is already on car #${clash.CarID}, a ${clash.Brand} ${clash.Model}.`);
+    }
+  }
   const chosenBranch = branchId || form.int('branchId', 'Branch', { min: 1 });
   if (chosenBranch && !db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(chosenBranch)) {
     form.fail('branchId', 'Choose an existing branch.');
@@ -640,7 +650,7 @@ function carUpdate(ctx) {
   const db = ctx.db;
   const car = findCarInScope(ctx, Number(ctx.params.id));
   if (!car) return ctx.notFound();
-  const { form, values } = validateCar(ctx);
+  const { form, values } = validateCar(ctx, { carId: car.CarID });
   if (!form.valid()) return carForm(ctx, car, form.errors, form.values);
 
   if (Number(car.Price) !== Number(values.price)) {

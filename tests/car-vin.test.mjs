@@ -60,6 +60,44 @@ test('a good VIN is saved in capitals and shown on the car page', async (t) => {
   assert.match(page, /<dt>VIN<\/dt><dd dir="ltr">/, 'and left-to-right, so it does not mirror');
 });
 
+test('a VIN that another car already holds is refused, and names that car', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+
+  const first = await postCar(session, car({ vin: '2T1BURHE0JC043092', model: 'First' }));
+  if (first.status !== 303) {
+    const body = await first.clone().text();
+    assert.fail(`the first car should be saved, got ${first.status}: ${/class="form-error"[^>]*>([^<]*)/.exec(body)?.[1] || body.slice(0, 300)}`);
+  }
+  const held = app.db.prepare("SELECT CarID FROM Car WHERE Model = 'First'").get().CarID;
+
+  const second = await postCar(session, car({ vin: '2t1burhe0jc043092', model: 'Second' }));
+  assert.equal(second.status, 200, 'the second should come back as the form');
+  const body = await second.text();
+  assert.match(body, new RegExp(`already on car #${held}`), 'the message should name the car that holds it');
+  assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM Car WHERE Model = 'Second'").get().n, 0, 'and nothing should be saved');
+});
+
+test('editing a car keeps its own VIN', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+  await postCar(session, car({ vin: '3VWFE21C04M000001', model: 'Keep' }));
+  const kept = app.db.prepare("SELECT CarID FROM Car WHERE Model = 'Keep'").get().CarID;
+
+  // Saving the same car again must not report its own VIN as a duplicate.
+  const page = await session.request(`/staff/cars/${kept}/edit`);
+  const token = /name="_csrf"\s+value="([^"]+)"/.exec(await page.text())[1];
+  const response = await session.request(`/staff/cars/${kept}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ _csrf: token, brand: 'VIN', model: 'Keep', year: '2026', color: 'Black', price: '510000', branchId: '1', vin: '3VWFE21C04M000001' }),
+  });
+  assert.equal(response.status, 303, 'saving a car with its own VIN should work');
+  assert.equal(app.db.prepare('SELECT VIN FROM Car WHERE CarID = ?').get(kept).VIN, '3VWFE21C04M000001');
+});
+
 test('a car without a VIN is still a car', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
