@@ -897,6 +897,7 @@ const MESSAGES = [
   [/^(.+) was added to the stock\.$/, (m) => `تم إضافة ${m[1]} إلى المخزون.`],
   // "Toyota Yaris moved to deleted cars." - the list itself has a name too.
   [/^(.+) moved to deleted cars\.$/, (m) => `${m[1]} اتنقلت للعربيات المحذوفة.`],
+  [/^(.+) is back in the inventory\.$/, (m) => `${m[1]} رجعت للمخزون.`],
   [/^(.+) moved to (.+)\.$/, (m) => `تم نقل ${m[1]} إلى ${translateText(m[2])}.`],
   [/^A (.+) test drive cannot be changed to (.+)\.$/, (m) => `ما ينفعش تحوّل تجربة قيادة حالتها «${statusWord(m[1])}» إلى «${statusWord(m[2])}».`],
   [/^This car is (.+) and cannot be reserved for a test drive\.$/, (m) => `حالة السيارة «${statusWord(m[1])}»، فما ينفعش تتحجز لتجربة قيادة.`],
