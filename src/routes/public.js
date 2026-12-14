@@ -9,6 +9,7 @@ const { hashPassword, verifyPassword, startSession, findLoginAccount, readPrefer
 const { carArtSvg, carViewSvg } = require('../art');
 const { logActivity } = require('../activity');
 const carState = require('../cars');
+const savedSearches = require('../saved-searches');
 const photos = require('../photos');
 const documents = require('../documents');
 const qr = require('../qr');
@@ -480,6 +481,26 @@ function browse(ctx) {
  ? `<div class="chip-row">${chips.join('')}<a class="chip chip-clear" href="/cars">Clear all</a></div>`
  : '';
 
+ /* 121: a customer who has built a search can keep it, under a name of their
+    own. The filters travel as hidden fields, so the search that is saved is the
+    one on the screen. */
+ const saveSearchBlock =
+ ctx.user && ctx.user.role === 'customer'
+ ? `<form class="save-search" method="post" action="/saved-searches">
+      ${csrfField(ctx)}
+      <input type="hidden" name="brand" value="${h(q.brand || '')}">
+      <input type="hidden" name="model" value="${h(q.model || '')}">
+      <input type="hidden" name="body" value="${h(q.body || '')}">
+      <input type="hidden" name="priceMax" value="${h(q.priceMax || '')}">
+      <label class="field save-search-name"><span class="field-label">Name this search (optional)</span>
+        <input class="input" type="text" name="label" maxlength="60" placeholder="A family SUV under a million">
+      </label>
+      <button class="btn btn-ghost" type="submit">Save this search</button>
+    </form>`
+ : ctx.user
+   ? ''
+   : `<p class="muted small save-search-hint">Signed in as a customer you can save this search and be told in your account when a matching car drops in price. <a href="/login?next=%2Fcars">Log in</a></p>`;
+
  const body = `
  <section class="browse">
  <form class="filters" method="get" action="/cars">
@@ -521,6 +542,7 @@ function browse(ctx) {
  </div>
  </div>
  ${chipRow}
+ ${saveSearchBlock}
  ${cars.length
  ? `<div class="car-grid" data-total="${total}">${cars.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>`
  : q.sort === 'since-visit' && previousVisit
@@ -1532,6 +1554,20 @@ function themeSwitch(ctx) {
 
 module.exports = function registerPublic(app) {
  app.get('/', landing);
+ /* 122: a share link opens the same search for whoever has it. It carries the
+    filters and nothing about the customer who saved them. */
+ app.get('/s/:token', (ctx) => {
+ const search = savedSearches.findByToken(ctx.db, ctx.params.token);
+ if (!search) return ctx.notFound();
+ const next = new URLSearchParams();
+ if (search.Brand) next.set('brand', search.Brand);
+ if (search.Model) next.set('model', search.Model);
+ if (search.BodyType) next.set('body', search.BodyType);
+ if (search.MaxPrice) next.set('priceMax', String(search.MaxPrice));
+ ctx.flash('info', `A search someone shared: ${search.Label}.`);
+ return ctx.redirect(`/cars${next.toString() ? `?${next.toString()}` : ''}`);
+ });
+
  app.get('/cars', browse);
  app.get('/cars/:id', carDetail);
  app.get('/cars/:id/spec-sheet', specSheet);

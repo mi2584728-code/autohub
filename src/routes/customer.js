@@ -73,11 +73,21 @@ function savedSearchRows(ctx, searches) {
             <p class="saved-search-title">${h(search.Label)}</p>
             <p class="muted small">Saved ${h(fmtDateTime(search.CreatedAt))}${active ? '' : ' \u00b7 no longer watched'}</p>
           </div>
-          ${active
-            ? `<form method="post" action="/saved-searches/${search.SearchID}/close" class="inline">
-                 ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Stop watching</button>
-               </form>`
-            : ''}
+          <div class="saved-search-actions">
+            ${active && search.ShareToken
+              ? `<p class="share-line"><label class="sr-only" for="share-${search.SearchID}">Share link</label>
+                   <input class="input input-share" id="share-${search.SearchID}" type="text" readonly dir="ltr" value="${h(`${baseUrl(ctx)}/s/${search.ShareToken}`)}">
+                   <button class="btn btn-ghost btn-sm" type="button" data-copy-target="share-${search.SearchID}">Copy</button></p>`
+              : ''}
+            ${active
+              ? `<form method="post" action="/saved-searches/${search.SearchID}/share" class="inline">
+                   ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">${search.ShareToken ? 'New share link' : 'Share link'}</button>
+                 </form>
+                 <form method="post" action="/saved-searches/${search.SearchID}/close" class="inline">
+                   ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Stop watching</button>
+                 </form>`
+              : ''}
+          </div>
         </div>
         ${hits}
       </div>`;
@@ -608,6 +618,56 @@ function bookMaintenance(ctx) {
   return ctx.redirect('/account');
 }
 
+/** The site's own address, so a share link is complete rather than a path. */
+function baseUrl(ctx) {
+  const forwarded = String(ctx.req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const proto = forwarded || (ctx.req.socket && ctx.req.socket.encrypted ? 'https' : 'http');
+  const host = String(ctx.req.headers['x-forwarded-host'] || ctx.req.headers.host || 'localhost');
+  return `${proto}://${host}`;
+}
+
+/**
+ * 121: save the search the visitor has built, under a name they choose.
+ *
+ * The name is optional: a customer who types nothing gets the search described
+ * back to them ("Toyota · SUV · up to EGP 900,000"), which is what the account
+ * list showed before there was a way to save one at all.
+ */
+function saveSearch(ctx) {
+  const body = ctx.body || {};
+  const filters = {
+    label: String(body.label || '').slice(0, 60),
+    brand: body.brand,
+    model: body.model,
+    bodyType: body.body,
+    maxPrice: body.priceMax,
+  };
+  // A search with nothing in it would watch the whole showroom; that is not a
+  // search, and the customer can see every car already.
+  if (!filters.brand && !filters.model && !filters.bodyType && !filters.maxPrice) {
+    ctx.flash('error', 'Set at least one filter first, then save the search.');
+    return ctx.redirect('/cars');
+  }
+  const { searchId, label } = savedSearches.createSearch(ctx.db, ctx.user.id, filters);
+  ctx.flash('success', `Saved "${label}". We will tell you in your account when a matching car drops in price.`, {
+    href: '/account#saved-searches',
+    csrf: ctx.session.csrf,
+    label: 'See my searches',
+  });
+  return ctx.redirect(Number(searchId) ? '/cars' : '/account');
+}
+
+/** 122: make (or refresh) the share link of one search. */
+function shareSavedSearch(ctx) {
+  const token = savedSearches.shareToken(ctx.db, ctx.user.id, Number(ctx.params.id));
+  if (!token) {
+    ctx.flash('error', 'That search was not found.');
+    return ctx.redirect('/account#saved-searches');
+  }
+  ctx.flash('success', 'The share link is ready below. Anyone who opens it sees the same search, without seeing your account.');
+  return ctx.redirect('/account#saved-searches');
+}
+
 /** Stop watching one saved search. Scoped to the signed-in customer. */
 function closeSavedSearch(ctx) {
   const closed = savedSearches.closeSearch(ctx.db, ctx.user.id, Number(ctx.params.id));
@@ -672,6 +732,8 @@ function customerDriveCancel(ctx) {
 
 module.exports = function registerCustomer(app) {
   app.get('/account', requireCustomer(accountPage));
+  app.post('/saved-searches', requireCustomer(saveSearch));
+  app.post('/saved-searches/:id/share', requireCustomer(shareSavedSearch));
   app.post('/saved-searches/:id/close', requireCustomer(closeSavedSearch));
   app.post('/test-drives', requireCustomer(bookTestDrive));
   app.post('/test-drives/:id/reschedule', requireCustomer(customerDriveReschedule));

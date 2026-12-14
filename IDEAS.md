@@ -167,8 +167,8 @@ money or publish anything without the owner's yes.
 [x] 118. A filter by body type
 [x] 119. A filter by year range
 [x] 120. A filter by mileage range
-[ ] 121. A saved search that can be named
-[ ] 122. A saved search that can be shared as a link
+[x] 121. A saved search that can be named
+[x] 122. A saved search that can be shared as a link
 [ ] 123. A note when a filter combination returns nothing, with the nearest match
 [ ] 124. A photo order that can be dragged
 [ ] 125. A cover photo choice

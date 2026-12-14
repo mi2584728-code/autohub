@@ -569,7 +569,8 @@ CREATE TABLE SavedSearch (
   MaxPrice   DECIMAL(12,2) NULL,
   CreatedAt  DATETIME NOT NULL,
   Status     VARCHAR(12) NOT NULL DEFAULT 'Active',
-  CONSTRAINT fk_savedsearch_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID) ON DELETE CASCADE
+  CONSTRAINT fk_savedsearch_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID) ON DELETE CASCADE,
+  ShareToken VARCHAR(32) NULL -- 122: the random token in a share link
 ) ENGINE = InnoDB;
 
 CREATE INDEX idx_savedsearch_customer ON SavedSearch (CustomerID);

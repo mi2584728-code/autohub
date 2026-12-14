@@ -530,7 +530,8 @@ CREATE TABLE SavedSearch (
   MaxPrice   REAL,
   CreatedAt  TEXT NOT NULL,
   Status     TEXT NOT NULL DEFAULT 'Active'
-             CHECK (Status IN ('Active', 'Closed'))
+             CHECK (Status IN ('Active', 'Closed')),
+  ShareToken TEXT -- 122: the random token in a share link; NULL until shared
 );
 
 CREATE INDEX idx_savedsearch_customer ON SavedSearch (CustomerID);

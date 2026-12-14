@@ -1326,3 +1326,44 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
     remember('installed');
   });
 })();
+
+/* 122: the copy button beside a share link. It copies the link in the field it
+   names, and says so out loud when the clipboard refuses instead of pretending
+   it worked. The feedback follows the page's language. */
+(function () {
+  var buttons = document.querySelectorAll('[data-copy-target]');
+  Array.prototype.forEach.call(buttons, function (button) {
+    button.addEventListener('click', function () {
+      var field = document.getElementById(button.getAttribute('data-copy-target'));
+      if (!field) return;
+      var said = button.textContent;
+      var copied = AR ? 'اتنسخ' : 'Copied';
+      var failed = AR ? 'مش قادر أنسخ' : 'Copy failed';
+      var finish = function (ok) {
+        button.textContent = ok ? copied : failed;
+        button.setAttribute('data-copied', ok ? 'yes' : 'no');
+        setTimeout(function () {
+          button.textContent = said;
+          button.removeAttribute('data-copied');
+        }, 2400);
+      };
+      var legacy = function () {
+        try {
+          field.removeAttribute('readonly');
+          field.select();
+          field.setSelectionRange(0, field.value.length);
+          var ok = document.execCommand('copy');
+          field.setAttribute('readonly', '');
+          return ok;
+        } catch (err) {
+          return false;
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(field.value).then(function () { finish(true); }, function () { finish(legacy()); });
+      } else {
+        finish(legacy());
+      }
+    });
+  });
+})();

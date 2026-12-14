@@ -13,6 +13,7 @@
  * is "you will see it when you open your account", which is exactly what the
  * code can keep.
  */
+const crypto = require('node:crypto');
 const { nowString } = require('./cars');
 
 function clean(value) {
@@ -140,8 +141,37 @@ function closeSearch(db, customerId, searchId) {
   return info.changes > 0;
 }
 
+/**
+ * 122: the share link of one search.
+ *
+ * The token is random and belongs to the search, so a link tells whoever opens
+ * it nothing about the customer and cannot be walked to the next search. It is
+ * made once and kept: a link that changes every time it is looked at is not a
+ * link anyone can pass on.
+ */
+function shareToken(db, customerId, searchId) {
+  const search = db
+    .prepare('SELECT SearchID, ShareToken FROM SavedSearch WHERE SearchID = ? AND CustomerID = ?')
+    .get(Number(searchId), customerId);
+  if (!search) return null;
+  if (search.ShareToken) return search.ShareToken;
+  const token = crypto.randomBytes(9).toString('base64url');
+  db.prepare('UPDATE SavedSearch SET ShareToken = ? WHERE SearchID = ?').run(token, search.SearchID);
+  return token;
+}
+
+/** The search a share link points at, or null. A closed search is not shared. */
+function findByToken(db, token) {
+  const text = String(token || '');
+  if (!/^[A-Za-z0-9_-]{8,32}$/.test(text)) return null;
+  const search = db.prepare("SELECT * FROM SavedSearch WHERE ShareToken = ? AND Status = 'Active'").get(text);
+  return search || null;
+}
+
 module.exports = {
   createSearch,
+  shareToken,
+  findByToken,
   describe,
   matches,
   onPriceDrop,

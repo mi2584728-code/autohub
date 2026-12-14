@@ -540,6 +540,7 @@ visible as extra tables.
 | `MaxPrice` | DECIMAL(12,2) |  |
 | `CreatedAt` | DATETIME | not null |
 | `Status` | VARCHAR(12) | not null |
+| `ShareToken` | VARCHAR(32) |  |
 
 ### SavedSearchHit
 

@@ -1237,6 +1237,11 @@ Object.assign(EXACT, {
 
   // Saved searches and price drops
   'Save this search': 'احفظ هذا البحث',
+  'Name this search (optional)': 'اسم البحث (اختياري)',
+  'Share link': 'لينك المشاركة',
+  'New share link': 'لينك مشاركة جديد',
+  Copy: 'نسخ',
+  'See my searches': 'شوف بحوثي',
   'Saved searches': 'أبحاث محفوظة',
   'Name it (optional)': 'اسم اختياري',
   'Stop watching': 'إيقاف المتابعة',
