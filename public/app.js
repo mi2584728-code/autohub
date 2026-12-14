@@ -920,6 +920,16 @@ if ('serviceWorker' in navigator) {
     if (mainEl) mainEl.insertBefore(crumbs, mainEl.firstChild);
   }
 
+  /* 65: the console's menu opens on a tap instead of filling the first screen */
+  document.querySelectorAll('[data-side-toggle]').forEach(function (btn) {
+    var nav = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!nav) return;
+    btn.addEventListener('click', function () {
+      var open = nav.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+
   /* 60: the reset takes a moment, so the button says it is working */
   document.querySelectorAll('[data-reset-form]').forEach(function (form) {
     form.addEventListener('submit', function () {

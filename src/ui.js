@@ -583,10 +583,13 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
       <span class="logo-mark">AH</span>
       <span class="logo-text"><span class="logo-name">Auto<span>Hub</span></span><small>Staff console</small></span>
     </a>
-    <p class="side-title">Workspace</p>
-    ${STAFF_NAV.map(link).join('')}
-    ${adminSection}
-    ${reportSection}
+    <button class="side-toggle" type="button" data-side-toggle aria-expanded="false" aria-controls="side-nav">Menu</button>
+    <div class="side-nav" id="side-nav">
+      <p class="side-title">Workspace</p>
+      ${STAFF_NAV.map(link).join('')}
+      ${adminSection}
+      ${reportSection}
+    </div>
     <div class="side-user">
       <span class="avatar avatar-dark">${h(initials(user ? user.name : '?'))}</span>
       <div>

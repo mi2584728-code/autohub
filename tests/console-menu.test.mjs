@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { startApp, login, ACCOUNTS, root } from './helpers.mjs';
+
+/**
+ * The console's menu is thirty links deep. On a phone it took the whole first
+ * screen and pushed the page the person opened below the fold, so below 900px
+ * the links live behind one button and the page starts at the top.
+ */
+
+test('the console menu is a disclosure, not a wall', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  await session.request('/language?lang=en&next=%2Fstaff');
+
+  const html = await (await session.request('/staff/maintenance')).text();
+  assert.match(html, /<button class="side-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="side-nav"/, 'the menu button must exist and start closed');
+  const nav = /<div class="side-nav" id="side-nav">([\s\S]*?)<\/div>\s*<div class="side-user"/.exec(html);
+  assert.ok(nav, 'the links must sit in one container');
+  assert.match(nav[1], /side-link/, 'the links must still be there, just inside the disclosure');
+
+  const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
+  const block = /@media \(max-width: 900px\) \{[\s\S]*?\n\}/.exec(css);
+  assert.ok(block, 'a 900px block must exist');
+  assert.match(block[0], /\.side-nav \{ display: none/, 'closed by default on a phone');
+  assert.match(block[0], /\.side-nav\.open \{ display: flex/, 'and opens on a tap');
+  assert.match(block[0], /\.side-toggle \{[^}]*display: inline-flex/, 'the button shows on a phone');
+
+  const script = fs.readFileSync(`${root}/public/app.js`, 'utf8');
+  assert.match(script, /data-side-toggle/, 'the button must do something');
+  assert.match(script, /aria-expanded/, 'and must report its state');
+});
+
+test('a wide screen still shows the menu without a tap', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  const html = await (await session.request('/staff')).text();
+  // The disclosure container is only hidden inside the phone block.
+  const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
+  const wide = /@media \(max-width: 1080px\) \{[\s\S]*?\n\}/.exec(css);
+  assert.match(wide[0], /\.side-nav \{ display: contents/, 'on a tablet the links flow as before');
+  assert.match(html, /id="side-nav"/);
+});

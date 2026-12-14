@@ -563,6 +563,17 @@ textarea.input { resize: vertical; min-height: 76px; }
 .stamp-box { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 14px 16px; min-height: 92px; }
 .stamp-branch { font-weight: 700; margin: 6px 0 0; color: var(--ink-2); }
 .sign-line { border-bottom: 1px solid var(--ink-2); height: 26px; margin: 12px 0 6px; }
+@media (max-width: 900px) {
+  .sidebar { align-items: center; }
+  .side-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; background: rgba(255, 255, 255, 0.08);
+    color: #fff; font: 600 13px/1 inherit; cursor: pointer; }
+  .side-toggle::after { content: "\25BE"; font-size: 11px; transition: transform 0.15s ease; }
+  .side-toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .side-nav { display: none; width: 100%; flex-wrap: wrap; gap: 4px; }
+  .side-nav.open { display: flex; }
+}
+
 @media (max-width: 720px) {
   /* The top bar carries the menu button, the brand, the demo badge and the
      account buttons. The tagline is the first thing to go: at 390 it ran into
@@ -652,6 +663,11 @@ textarea.input { resize: vertical; min-height: 76px; }
   .sidebar .logo { width: 100%; margin-bottom: 8px; }
   .side-title { display: none; }
   .side-link { padding: 7px 10px; }
+  /* On a phone the console's menu is thirty links deep: it took the whole first
+     screen and pushed the page the person opened below the fold. Below 900px
+     the links live behind one button, and the page starts at the top. */
+  .side-toggle { display: none; }
+  .side-nav { display: contents; }
   .side-user { margin: 0 0 0 auto; border: 0; padding: 0; }
   .side-logout { padding: 0; }
   .main { padding: 20px 18px 44px; }
