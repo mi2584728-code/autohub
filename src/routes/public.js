@@ -211,7 +211,7 @@ function landing(ctx) {
  <h2>Available now</h2>
  <a class="btn btn-ghost btn-sm" href="/cars">See all cars ${icon('arrow')}</a>
  </div>
- <div class="car-grid">${featured.map((car, index) => carCard(car, { eager: index < 4 })).join('')}</div>
+ <div class="car-grid">${featured.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>
  </section>
 
  <section class="section">
@@ -432,7 +432,7 @@ function browse(ctx) {
  </div>
  </div>
  ${chipRow}
- ${cars.length ? `<div class="car-grid">${cars.map((car, index) => carCard(car, { eager: index < 4 })).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
+ ${cars.length ? `<div class="car-grid">${cars.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
  ${ui.pagination(ctx, { page, pages, total })}
  </div>
  </section>

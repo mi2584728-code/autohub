@@ -71,9 +71,11 @@ test('a car card shows no colour next to a photograph, and the first cards load 
   const cards = [...html.matchAll(/<article class="car-card">[\s\S]*?<\/article>/g)].map((m) => m[0]);
   const eager = cards.filter((c) => /loading="eager"/.test(c));
   const lazy = cards.filter((c) => /loading="lazy"/.test(c));
-  assert.equal(eager.length, 4, 'the first four pictures load at once');
+  // Idea 62: on a phone one card is on screen, so one picture is worth fetching
+  // before the scroll; the other three would have been downloaded blind.
+  assert.equal(eager.length, 1, 'only the picture on screen loads at once');
   assert.ok(lazy.length >= 1, 'the rest wait for the scroll');
-  assert.ok(/width="1200" height="750"/.test(cards[0]), 'the picture reserves its space');
+  assert.ok(/width="800" height="600"/.test(cards[0]), 'the picture reserves the space it really needs');
 });
 
 test('every control is at least 40px tall, at every width', async () => {

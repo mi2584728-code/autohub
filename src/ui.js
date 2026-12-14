@@ -153,7 +153,7 @@ function carArt(car, className = '', { loading = 'lazy' } = {}) {
   if (!src) return '';
   const extra = photo ? ' car-photo' : '';
   const fallback = photo && drawn ? ` onerror="this.onerror=null;this.src='${drawn}'"` : '';
-  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" width="1200" height="750" loading="${loading}" decoding="async"${fallback}>`;
+  return `<img class="car-art${extra} ${className}" src="${h(src)}" alt="${h(alt)}" width="800" height="600" loading="${loading}" decoding="async"${fallback}>`;
 }
 
 /** Photo gallery for the car page: a main picture and clickable thumbnails. */
@@ -166,7 +166,7 @@ function carGallery(car, photos) {
       ? `<div class="gallery-thumbs">${photos
           .map(
             (photo, index) => `<button type="button" class="gallery-thumb${index === 0 ? ' is-active' : ''}" data-gallery-src="${h(photo.Url)}" data-gallery-alt="${h(photo.Caption || alt)}" aria-label="Show photo ${index + 1}">
-              <img src="${h(photo.Url)}" alt="" width="1200" height="750" loading="lazy">
+              <img src="${h(photo.Url)}" alt="" width="800" height="600" loading="lazy" decoding="async">
             </button>`,
           )
           .join('')}</div>`
