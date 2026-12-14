@@ -4,6 +4,27 @@
    printable documents. No frameworks: plain CSS with custom properties.
    ========================================================================== */
 
+/* Numerals: one small font (Carlito, OFL, digits only) carried by the site so
+   a price, a mileage and a date look the same on Windows, macOS, Android and
+iOS. It is asked for by code point only, so it never touches a letter. */
+@font-face {
+  font-family: "AutoHub Numerals";
+  src: url("/assets/fonts/numerals-regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
+@font-face {
+  font-family: "AutoHub Numerals";
+  src: url("/assets/fonts/numerals-bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
 :root {
   --ink: #0d1b2a;
   --ink-2: #16263a;
@@ -27,7 +48,7 @@
   --radius-sm: 9px;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-md: 0 10px 30px rgba(16, 24, 40, 0.08);
-  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font: "AutoHub Numerals", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -769,7 +790,7 @@ textarea.input { resize: vertical; min-height: 76px; }
    ========================================================================== */
 
 [dir="rtl"] body {
-  font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", system-ui, Arial, sans-serif;
+  font-family: "AutoHub Numerals", "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", system-ui, Arial, sans-serif;
 }
 
 [dir="rtl"] table.data th { text-align: right; }

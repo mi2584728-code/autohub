@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { startApp, client, root } from './helpers.mjs';
+
+/**
+ * Idea 55: a number must look the same on every machine.
+ *
+ * The site carries its own digits - a tiny font of the ten characters 0-9 and
+ * nothing else - and asks for it by code point, so a price, a mileage and a
+ * date come from one face on Windows, macOS, Android and iOS while every letter
+ * still comes from the reader's own font. The files are checked here so a
+ * deleted or broken font fails the build instead of quietly falling back.
+ */
+
+const FONTS = ['numerals-regular.woff', 'numerals-bold.woff'];
+
+test('the digit font is shipped, small and really a font', async (t) => {
+  for (const name of FONTS) {
+    const file = path.join(root, 'public', 'fonts', name);
+    assert.ok(fs.existsSync(file), `${name} is missing`);
+    const bytes = fs.readFileSync(file);
+    assert.equal(bytes.subarray(0, 4).toString('latin1'), 'wOFF', `${name} is not a WOFF file`);
+    assert.ok(bytes.length < 12 * 1024, `${name} is ${bytes.length} bytes, too heavy for ten digits`);
+  }
+  const licence = path.join(root, 'public', 'fonts', 'LICENSE-carlito.txt');
+  assert.ok(fs.existsSync(licence), 'the font licence must travel with the font');
+  assert.match(fs.readFileSync(licence, 'utf8'), /OFL|SIL Open Font License/i);
+});
+
+test('the stylesheet asks for the digits only, never for letters', async () => {
+  const css = fs.readFileSync(path.join(root, 'public', 'styles.css'), 'utf8');
+  const faces = css.match(/@font-face\s*\{[^}]*\}/g) || [];
+  const numeric = faces.filter((face) => face.includes('AutoHub Numerals'));
+  assert.equal(numeric.length, 2, 'one face for regular and one for bold');
+  for (const face of numeric) {
+    assert.match(face, /unicode-range:\s*U\+0030-0039/, 'the face must cover digits and nothing else');
+    assert.match(face, /format\("woff"\)/, 'the format must be declared');
+  }
+  // Both stacks that a page can inherit from must ask for it first.
+  assert.match(css, /--font:\s*"AutoHub Numerals",/, 'the Latin stack must lead with the digit face');
+  const rtl = /\[dir="rtl"\] body\s*\{[^}]*\}/.exec(css);
+  assert.ok(rtl, 'the Arabic body rule must exist');
+  assert.match(rtl[0], /font-family:\s*"AutoHub Numerals",/, 'the Arabic stack must lead with the digit face');
+});
+
+test('the font is served with a font content type and cached offline', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+
+  for (const name of FONTS) {
+    const response = await browser.request(`/assets/fonts/${name}`);
+    assert.equal(response.status, 200, `${name} did not load`);
+    assert.match(response.headers.get('content-type') || '', /^font\/woff/, `${name} was served as something else`);
+  }
+
+  const worker = fs.readFileSync(path.join(root, 'public', 'sw.js'), 'utf8');
+  for (const name of FONTS) {
+    assert.ok(worker.includes(`/assets/fonts/${name}`), `${name} must be cached for offline use`);
+  }
+});
