@@ -1588,7 +1588,7 @@ function testDrivePage(ctx) {
       <div><dt>When</dt><dd>${h(fmtDateTime(drive.DriveDate))}</dd></div>
       <div><dt>Status</dt><dd>${statusPill(driveStatusLabel(drive.Status))}</dd></div>
     </dl>
-    <div class="row-actions">${actions}</div>
+    ${actions ? `<div class="row-actions">${actions}</div>` : ''}
   </section>
   <section class="card">
     <h2>What the salesperson wrote</h2>

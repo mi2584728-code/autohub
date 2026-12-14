@@ -171,7 +171,7 @@ function depositPage(ctx, { errors = {}, values = {}, carId } = {}) {
     <div class="stat-row">
       <div class="stat"><span class="stat-label">ثمن العربية</span><strong>${money(summary.price)}</strong></div>
       <div class="stat"><span class="stat-label">مدفوع ومؤكد</span><strong>${money(summary.paid)}</strong>
-        ${summary.waiting > 0 ? `<span class="muted small">${money(summary.waiting)} لسه بيتأكد</span>` : ''}</div>
+        ${summary.waiting > 0 ? `<span class="muted small">${money(summary.waiting)}</span> <span class="muted small">لسه بيتأكد</span>` : ''}</div>
       <div class="stat"><span class="stat-label">المتبقي</span><strong>${money(summary.balance)}</strong>
         <span class="muted small">قبل التحويل ده</span></div>
     </div>

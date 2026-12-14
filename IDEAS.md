@@ -189,8 +189,8 @@ money or publish anything without the owner's yes.
 [x] 136. A conflict check so two bookings cannot share a car at once
 [x] 137. A test-drive note that the salesperson can add afterwards
 [x] 138. A conversion count from test drive to sale
-[ ] 139. A deposit step that records the amount and the balance
-[ ] 140. A receipt for a part payment
+[x] 139. A deposit step that records the amount and the balance
+[x] 140. A receipt for a part payment
 [ ] 141. An instalment plan with the schedule written out
 [ ] 142. An instalment calculator that shows the total paid over the term
 [ ] 143. A printable invoice with the branch stamp area

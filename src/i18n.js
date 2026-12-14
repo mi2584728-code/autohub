@@ -367,6 +367,27 @@ const EXACT = {
   Note: 'ملاحظة',
   'What the salesperson wrote': 'اللي كتبه موظف المبيعات',
   'Back to the day': 'رجوع لليوم',
+  // 139/140: the deposit page a customer lands on, and its flashes.
+  'Pay a deposit': 'ادفع مقدم',
+  'Send the deposit to': 'حوّل المقدم على',
+  'Not set': 'لسه متحددش',
+  'Amount you transferred (EGP)': 'المبلغ اللي حوّلته (ج.م)',
+  'How you sent it': 'بعتّه إزاي',
+  'Transfer reference': 'رقم عملية التحويل',
+  'The reference your bank app shows': 'الرقم اللي بيظهر في تطبيق البنك',
+  'Receipt picture': 'صورة الإيصال',
+  'A screenshot of the transfer, up to 5 MB (PNG, JPG or WebP).': 'سكرين شوت التحويل، لحد ٥ ميجا (PNG أو JPG أو WebP).',
+  'Nothing is charged automatically. A member of staff opens the receipt and confirms the deposit against your order.':
+    'مفيش أي خصم أوتوماتيك. موظف بيفتح الإيصال ويأكد المقدم على طلبك.',
+  'Send the receipt': 'ابعت الإيصال',
+  'Back to the car': 'رجوع للعربية',
+  'The showroom has not published a receiving number yet. Call the branch to pay a deposit, or ask the office to switch transfers on in Settings.':
+    'المعرض لسه منزّلش رقم للتحويل. كلّم الفرع عشان تدفع مقدم، أو خلّي الإدارة تشغّل التحويلات من الإعدادات.',
+  'Attach the transfer receipt so we can check it.': 'ارفع صورة التحويل عشان نقدر نتأكد منه.',
+  'The receipt must be a PNG, JPG or WebP picture.': 'الإيصال لازم يكون صورة PNG أو JPG أو WebP.',
+  'The receipt picture is larger than 5 MB.': 'صورة الإيصال أكبر من ٥ ميجا.',
+  'Deposit transfers are switched off.': 'تحويلات المقدم متقفلة.',
+  'Deposit receipt to check': 'إيصال مقدم محتاج مراجعة',
   Filter: 'فلتر',
   Edit: 'تعديل',
   Delete: 'حذف',
@@ -963,6 +984,9 @@ const MESSAGES = [
   [/^Nothing matches all of these filters\. Without (.+?) there (?:is|are) ([\d,]+) cars?\.$/,
     (m) => `مفيش عربية بتطابق كل الفلاتر دي. من غير ${translateText(m[1])} فيه ${m[2]} عربية.`],
   [/^Drop (.+)$/, (m) => `شيل ${translateText(m[1])}`],
+  // 140: the confirmation after a customer sends a deposit receipt.
+  [/^Receipt received for the (.+?)\. The showroom checks it and confirms your deposit\. Reference (\d+)\.$/,
+    (m) => `وصلنا إيصال ${m[1]}. المعرض هيراجعه ويأكد المقدم. رقم العملية ${m[2]}.`],
 
   // 131: the hours note on the booking form, which carries the last start time.
   [/^Pick a time inside the branch hours\. A drive takes an hour, so the last one starts at (.+?)\.$/,
@@ -1149,6 +1173,12 @@ const PATTERNS = [
   // stay inside one string so the Arabic keeps them where they belong.
   [/^The drives of (.+?), earliest first$/, (m) => `تجارب القيادة يوم ${translateText(m[1])}، بالترتيب`],
   [/^(\d+) bookings? on (.+)$/, (m) => `${m[1]} حجز يوم ${translateText(m[2])}`],
+  // 139/140: the deposit page's own lines. Each carries a value (a bank, a car
+  // number, an amount), so each is one string with a pattern rather than a
+  // dictionary entry, and the values keep their place in the Arabic.
+  [/^InstaPay or any mobile wallet\.(?:\s+Bank: (.+?)\.)?\s+Put the car number (\d+) in the transfer note\.$/,
+    (m) => `إنستاباي أو أي محفظة موبايل.${m[1] ? ` البنك: ${translateText(m[1])}.` : ''} اكتب رقم العربية ${m[2]} في ملاحظة التحويل.`],
+  [/^(.+?) sent EGP ([\d,]+) for the (.+?)\.$/, (m) => `${m[1]} حوّل ${m[2]} ج.م لـ ${m[3]}.`],
   // "Reset the demo data (about 2 seconds)" - the button that says how long it takes.
   [/^Reset the demo data \(about (\d+) seconds?\)$/, (m) => `إعادة ضبط بيانات الديمو (حوالي ${m[1]} ثانية)`],
   [/^Reset the demo data \(takes a few seconds\)$/, () => 'إعادة ضبط بيانات الديمو (بتحتاج كام ثانية)'],
