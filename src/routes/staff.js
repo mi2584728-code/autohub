@@ -404,7 +404,10 @@ function dashboard(ctx) {
 function reservedNote(db, car, cls = 'muted small') {
   if (!car || car.Status !== 'Reserved') return '';
   const who = reservedFor(db, car.CarID);
-  if (!who) return '';
+  // A car can say Reserved with nothing behind it - old demo data, or a status
+  // left over from a cancelled request. Saying so is better than a blank line
+  // that looks like the console failed to look.
+  if (!who) return `<div class="${cls}"><span>no hold or request on file</span></div>`;
   const detail =
     who.kind === 'hold'
       ? `<span>on hold until</span> <strong>${h(fmtDateTime(who.until))}</strong>`

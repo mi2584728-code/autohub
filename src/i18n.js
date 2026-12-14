@@ -202,6 +202,7 @@ const EXACT = {
   'Log in to book a test drive or to buy this car.': 'سجّل الدخول لحجز تجربة قيادة أو لشراء هذه السيارة.',
   'This car has been sold.': 'السيارة دي اتباعت.',
   'Reserved for': 'محجوزة لـ',
+  'no hold or request on file': 'مفيش حجز أو طلب مسجّل',
   'on hold until': 'محجوزة لحد',
   'asked to buy it': 'طلب يشتريها',
   'test drive on': 'تجربة قيادة يوم',

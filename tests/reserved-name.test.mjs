@@ -99,3 +99,15 @@ test('the Arabic console says who it is reserved for in Arabic', async (t) => {
   assert.doesNotMatch(arabic, /Reserved for/, 'with no English line left behind');
   assert.match(arabic, /محجوزة لحد/, 'and the reason is Arabic too');
 });
+
+test('a car that says Reserved with nothing behind it says so', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const carId = freeCar(app);
+  app.db.prepare("UPDATE Car SET Status = 'Reserved' WHERE CarID = ?").run(carId);
+  assert.equal(reservedFor(app.db, carId), null, 'nothing holds this car');
+
+  const session = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+  const staffList = await (await session.request('/staff/cars?status=Reserved')).text();
+  assert.match(staffList, /no hold or request on file/, 'the console says the record is missing');
+});
