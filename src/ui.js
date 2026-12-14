@@ -464,6 +464,28 @@ function socialMeta(ctx, { title, description, lang = 'en' }) {
 const DEFAULT_DESCRIPTION =
   'Auto Hub - buy, test drive and service cars across our branches.';
 
+/**
+ * Idea 84: the offer to install the site on a phone, shown once.
+ *
+ * Hidden in the markup and revealed by the script only when the browser says
+ * the site can be installed, so a desktop visitor never sees it and a visitor
+ * who dismissed it before never sees it again. The two buttons are real
+ * buttons: without the script nothing appears, and with it either choice is one
+ * press.
+ */
+function installPrompt() {
+  return `<div class="install-prompt" data-install-prompt hidden>
+  <div class="install-prompt-copy">
+    <strong>Install Auto Hub</strong>
+    <span class="muted">Keep the showroom on your home screen, one press away.</span>
+  </div>
+  <div class="install-prompt-actions">
+    <button type="button" class="btn btn-primary btn-sm" data-install-accept>Install</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-install-dismiss>Not now</button>
+  </div>
+</div>`;
+}
+
 function layout(ctx, { title, body, active = '', meta = '' }) {
   const user = ctx.user;
   const { links, actions } = navFor(user, ctx.path, ctx.csrf);
@@ -534,6 +556,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
     </div>
   </div>
 </footer>
+${installPrompt()}
 <script src="/assets/app.js?v=${ASSET_VERSION}" defer></script>
 </body>
 </html>`;
@@ -654,6 +677,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
     ${body}
   </main>
 </div>
+${installPrompt()}
 <script src="/assets/app.js?v=${ASSET_VERSION}" defer></script>
 </body>
 </html>`;

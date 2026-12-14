@@ -29,6 +29,9 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
   '.md': 'text/markdown; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  // The web app manifest has its own type. Served as a generic download, some
+  // phones ignore it and the site never offers to install.
+  '.webmanifest': 'application/manifest+json',
   '.pdf': 'application/pdf',
   '.mp4': 'video/mp4',
 };

@@ -1215,3 +1215,56 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
   viewer.addEventListener('pointerup', stop);
   viewer.addEventListener('pointercancel', stop);
 });
+
+/* ------------------------------------------------------------------ install
+ * The offer to put the site on a phone home screen. The browser fires
+ * beforeinstallprompt when the site can be installed; the prompt below is
+ * revealed once, and either choice is remembered for good:
+ *   - install: the browser's own sheet appears, and the prompt is not shown again
+ *   - not now: the prompt is not shown again either, which is what "for good" means
+ * A visitor in the installed app never sees it, and neither does a desktop
+ * browser that cannot install.
+ */
+(function () {
+  const panel = document.querySelector('[data-install-prompt]');
+  if (!panel) return;
+  const KEY = 'autohub-install';
+  let remembered = null;
+  try { remembered = window.localStorage.getItem(KEY); } catch (error) { remembered = null; }
+  const installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (installed || remembered) return;
+
+  let deferred = null;
+  const store = (value) => {
+    try { window.localStorage.setItem(KEY, value); } catch (error) { /* private mode */ }
+  };
+  const remember = (value) => {
+    store(value);
+    panel.hidden = true;
+  };
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferred = event;
+    panel.hidden = false;
+    // Shown once: the record is written now, so a visitor who ignores the offer
+    // is not asked again on the next page.
+    store('shown');
+  });
+
+  panel.querySelector('[data-install-accept]').addEventListener('click', async () => {
+    panel.hidden = true;
+    remember('accepted');
+    if (deferred && deferred.prompt) await deferred.prompt();
+    deferred = null;
+  });
+
+  panel.querySelector('[data-install-dismiss]').addEventListener('click', () => {
+    remember('dismissed');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    panel.hidden = true;
+    remember('installed');
+  });
+})();

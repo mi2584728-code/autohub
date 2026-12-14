@@ -127,13 +127,13 @@ money or publish anything without the owner's yes.
 
 ## Phone, PWA and offline
 
-[ ] 84. An install prompt that appears once and can be dismissed for good
-[ ] 85. An offline page that explains what still works
-[ ] 86. A cache-first strategy for the shell and network-first for the data
+[x] 84. An install prompt that appears once and can be dismissed for good
+[x] 85. An offline page that explains what still works
+[x] 86. A cache-first strategy for the shell and network-first for the data
 [ ] 87. A safe-area inset under the bottom bar
 [ ] 88. A landscape layout for the dashboard tables
 [!] 89. Test the install on a real handset, not only in a resized window
-[ ] 90. A check that the manifest icons exist at every declared size
+[x] 90. A check that the manifest icons exist at every declared size
 
 ## Cars, stock and pricing
 
