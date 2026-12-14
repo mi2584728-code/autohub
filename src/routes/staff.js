@@ -404,9 +404,12 @@ function dashboard(ctx) {
 function reservedNote(db, car, cls = 'muted small') {
   if (!car || car.Status !== 'Reserved') return '';
   const who = reservedFor(db, car.CarID);
-  // A car can say Reserved with nothing behind it - old demo data, or a status
-  // left over from a cancelled request. Saying so is better than a blank line
-  // that looks like the console failed to look.
+  // A car can say Reserved with nothing behind it - a status left over from a
+  // cancelled request or a stale row - so the console says the record is missing
+  // rather than leaving a blank line that looks like it failed to look. Every
+  // reserved car in the demo data does have a record (checked against the live
+  // staff list: 3 purchase requests, 2 confirmed test drives), so this is a
+  // guard, not a description of today's data.
   if (!who) return `<div class="${cls}"><span>no hold or request on file</span></div>`;
   const detail =
     who.kind === 'hold'
