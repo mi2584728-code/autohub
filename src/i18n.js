@@ -219,6 +219,8 @@ const EXACT = {
   'Preview first, then commit': 'شوف الأول، وبعدين أكّد',
   'Back to the cars': 'رجوع للعربيات',
   'The file': 'الملف',
+  'One car per line, with a header line naming the columns:': 'عربية في كل سطر، وأول سطر يسمّي الأعمدة:',
+  "The branch is the branch's name, and the VIN can be left empty.": 'الفرع تكتبه باسمه، والشاسيه ينفع تسيبه فاضي.',
   'or paste it here': 'أو الصق المحتوى هنا',
   'Preview the rows': 'اعرض الصفوف',
   'Line': 'السطر',

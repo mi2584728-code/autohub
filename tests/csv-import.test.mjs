@@ -108,10 +108,10 @@ test('the import page is Arabic on the Arabic console', async (t) => {
   t.after(() => app.close());
   const session = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const html = await (await session.request('/staff/cars/import')).text();
-  for (const arabic of ['استيراد عربيات من ملف CSV', 'الملف', 'أو الصق المحتوى هنا', 'اعرض الصفوف']) {
+  for (const arabic of ['استيراد عربيات من ملف CSV', 'الملف', 'أو الصق المحتوى هنا', 'اعرض الصفوف', 'عربية في كل سطر، وأول سطر يسمّي الأعمدة:']) {
     assert.ok(html.includes(arabic), `the Arabic label is there: ${arabic}`);
   }
-  for (const english of ['Import cars from a CSV', 'or paste it here', 'Preview the rows']) {
+  for (const english of ['Import cars from a CSV', 'or paste it here', 'Preview the rows', 'One car per line']) {
     assert.ok(!html.includes(english), `no English left behind: ${english}`);
   }
 });

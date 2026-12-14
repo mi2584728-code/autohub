@@ -809,7 +809,8 @@ function carImportPage(ctx, { text = '', rows = [], error = '' } = {}) {
   <form method="post" action="/staff/cars/import" class="card form-card" enctype="multipart/form-data">
     ${csrfField(ctx)}
     <input type="hidden" name="step" value="preview">
-    <p class="muted">One car per line, with a header line naming the columns: <code>brand,model,year,color,price,branch,vin</code>. The branch is the branch's name, and the VIN can be left empty.</p>
+    <p class="muted"><span>One car per line, with a header line naming the columns:</span> <code>brand,model,year,color,price,branch,vin</code></p>
+    <p class="muted small">The branch is the branch's name, and the VIN can be left empty.</p>
     ${error ? `<p class="form-error">${h(error)}</p>` : ''}
     <label class="field"><span class="field-label">The file</span><input class="input" type="file" name="csvfile" accept=".csv,text/csv"></label>
     <label class="field"><span class="field-label">or paste it here</span><textarea class="input" name="csv" rows="10" spellcheck="false" dir="ltr">${h(text)}</textarea></label>
