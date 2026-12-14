@@ -13,6 +13,21 @@ const CAR_STATUSES = ['Available', 'Reserved', 'Sold', 'In Maintenance'];
 /** The value a filter uses for "do not filter". */
 const ANY_STATUS = 'All';
 
+/**
+ * Idea 97: what a customer may browse.
+ *
+ * A sold car is not stock, so it does not belong in the catalogue a visitor
+ * filters - but staff need it in their lists, which is why this is a separate
+ * list rather than a change to CAR_STATUSES. A link to a sold car still opens
+ * its page, so an invoice or an old message does not rot; the page says sold and
+ * offers nothing to buy.
+ */
+const PUBLIC_STATUSES = ['Available', 'Reserved', 'In Maintenance'];
+
+function isPublicStatus(value) {
+  return PUBLIC_STATUSES.includes(String(value));
+}
+
 /** What the API accepts for the same idea, kept lowercase as it always was. */
 const API_ANY_STATUS = 'all';
 
@@ -20,4 +35,4 @@ function isCarStatus(value) {
   return CAR_STATUSES.includes(String(value));
 }
 
-module.exports = { CAR_STATUSES, ANY_STATUS, API_ANY_STATUS, isCarStatus };
+module.exports = { CAR_STATUSES, PUBLIC_STATUSES, ANY_STATUS, API_ANY_STATUS, isCarStatus, isPublicStatus };

@@ -143,7 +143,7 @@ money or publish anything without the owner's yes.
 [x] 94. A VIN field with a format check
 [x] 95. A duplicate VIN warning before a car is saved
 [x] 96. A mileage field that refuses letters
-[ ] 97. A 'sold' car that stays visible to staff but hides from customers
+[x] 97. A 'sold' car that stays visible to staff but hides from customers
 [ ] 98. A reserved state with the customer's name on it
 [ ] 99. A hold timer that releases a car automatically
 [ ] 100. A compare tray that holds three cars

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { startApp, client, login, ACCOUNTS, root } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
-const { CAR_STATUSES } = require('../src/statuses.js');
+const { CAR_STATUSES, PUBLIC_STATUSES } = require('../src/statuses.js');
 
 /**
  * Ideas 66 and 70: the car statuses are written once, and the API and the pages
@@ -27,7 +27,11 @@ test('the page and the API offer the same statuses', async (t) => {
   const select = /<select[^>]*name="status"[\s\S]*?<\/select>/.exec(html);
   assert.ok(select, 'the catalogue must have a status filter');
   const offered = [...select[0].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]).filter(Boolean);
-  assert.deepEqual(offered, [...CAR_STATUSES, 'All'], 'the filter must offer exactly the shared list plus All');
+  // Idea 97: a customer browses stock, so the catalogue offers the public list.
+  // The API below is a staff surface and keeps accepting every status.
+  assert.deepEqual(offered, [...PUBLIC_STATUSES, 'All'], 'the filter must offer the customer list plus All');
+  assert.deepEqual(CAR_STATUSES.filter((status) => !PUBLIC_STATUSES.includes(status)), ['Sold'],
+    'Sold is the one status a customer must not browse');
 
   const api = await (await browser.request('/api')).json();
   const cars = api.endpoints.find((row) => row.path === '/api/cars');

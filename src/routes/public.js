@@ -12,7 +12,7 @@ const carState = require('../cars');
 const photos = require('../photos');
 const documents = require('../documents');
 const qr = require('../qr');
-const { CAR_STATUSES, ANY_STATUS } = require('../statuses');
+const { PUBLIC_STATUSES, ANY_STATUS, isPublicStatus } = require('../statuses');
 
 const PER_PAGE = 24;
 
@@ -262,16 +262,23 @@ function browse(ctx) {
  const db = ctx.db;
  carState.releaseExpiredHolds(db);
  const q = ctx.query;
- const status = typeof q.status === 'string' && q.status ? q.status : 'Available';
+ // A visitor browses stock, not sold cars: a ?status=Sold in an old link falls
+ // back to the default rather than listing what is already gone.
+ const asked = typeof q.status === 'string' && q.status ? q.status : 'Available';
+ const status = asked === ANY_STATUS || isPublicStatus(asked) ? asked : 'Available';
  const where = [];
  const params = [];
  const FROM = `FROM Car c
  JOIN Branch b ON b.BranchID = c.BranchID
  LEFT JOIN CarSpec sp ON sp.CarID = c.CarID`;
 
- if (status !== 'All') {
+ if (status !== ANY_STATUS) {
  where.push('c.Status = ?');
  params.push(status);
+ } else {
+ // "All" for a customer means every status on sale, never the sold shelf.
+ where.push(`c.Status IN (${PUBLIC_STATUSES.map(() => '?').join(', ')})`);
+ params.push(...PUBLIC_STATUSES);
  }
  if (q.brand) {
  where.push('c.Brand = ?');
@@ -423,7 +430,7 @@ function browse(ctx) {
  ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: withCurrent(yearOptions, q.yearMin) })}
  ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: withCurrent(yearOptions, q.yearMax) })}
  ${ui.selectField({ label: 'Maximum price', name: 'priceMax', value: q.priceMax || '', options: withCurrent(priceOptions, q.priceMax, q.priceMax ? `Up to ${money(Number(q.priceMax))}` : '') })}
- ${ui.selectField({ label: 'Status', name: 'status', value: status, options: [...CAR_STATUSES, ANY_STATUS] })}
+ ${ui.selectField({ label: 'Status', name: 'status', value: status, options: [...PUBLIC_STATUSES, ANY_STATUS] })}
  ${ui.selectField({ label: 'Sort by', name: 'sort', value: q.sort || 'newest', options: [
  { value: 'newest', label: 'Newest arrivals' },
  { value: 'price-asc', label: 'Price: low to high' },
