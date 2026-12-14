@@ -154,7 +154,7 @@ money or publish anything without the owner's yes.
 [x] 105. A share button that copies a clean link with no filter state
 [x] 106. A count of matching cars next to the filters button
 [x] 107. An empty state that offers to clear the filters in one tap
-[ ] 108. Sticky filters on wide screens
+[x] 108. Sticky filters on wide screens
 [ ] 109. A grid and list switch that survives a reload
 [ ] 110. A sort by newest arrival for a returning visitor
 [ ] 111. A bulk edit for price and branch

@@ -399,7 +399,18 @@ table.data th.num, table.data td.num { text-align: right; }
 .main-actions { display: flex; gap: 10px; align-items: center; }
 
 .browse { display: grid; grid-template-columns: 268px 1fr; gap: 24px; align-items: start; }
-.filters { position: sticky; top: 88px; margin-bottom: 0; }
+/* 108: the filters follow the reader down a wide screen. The panel is taller
+   than a short window, so it scrolls inside itself rather than pushing the
+   Apply button below the fold where nobody can reach it. */
+.filters {
+  position: sticky;
+  top: 88px;
+  margin-bottom: 0;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  padding-inline-end: 6px;
+  scrollbar-width: thin;
+}
 .filters-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 14px; }
 .filters .field { margin-bottom: 12px; }
 .filters .input { font-size: 13.5px; padding: 9px 10px; }
