@@ -110,3 +110,18 @@ test('nothing ticked, and nothing chosen, both say so and change nothing', async
   assert.match(page2, /Choose a price change or a branch/, 'and so is an empty instruction');
   assert.equal(Number(app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price), Number(car.Price), 'the price never moved');
 });
+
+test('the bulk form is Arabic on the Arabic console', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const html = await (await session.request('/staff/cars')).text();
+  for (const arabic of ['تعديل جماعي', 'سيب الأسعار زي ما هي', 'سيب الفروع زي ما هي', 'طبّق على العربيات المعلّمة']) {
+    assert.ok(html.includes(arabic), `the Arabic label is there: ${arabic}`);
+  }
+  for (const english of ['Bulk edit', 'Leave prices alone', 'Leave branches alone', 'Apply to the ticked cars']) {
+    assert.ok(!html.includes(english), `no English left behind: ${english}`);
+  }
+  // The amount takes a price or a negative percentage, so it is not flipped by RTL.
+  assert.match(html, /name="priceValue"[^>]*dir="ltr"|dir="ltr"[^>]*name="priceValue"/, 'the amount field stays left to right');
+});

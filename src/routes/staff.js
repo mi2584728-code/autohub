@@ -495,7 +495,7 @@ function carList(ctx) {
           { value: 'percent', label: 'Change by %' },
         ],
       })}
-      ${ui.textField({ label: 'Amount', name: 'priceValue', value: '', placeholder: '900000 or -10', attrs: 'inputmode="decimal" autocomplete="off"' })}
+      ${ui.textField({ label: 'Amount', name: 'priceValue', value: '', placeholder: '900000 or -10', attrs: 'inputmode="decimal" autocomplete="off" dir="ltr"' })}
       ${ui.selectField({
         label: 'Branch',
         name: 'branchId',
