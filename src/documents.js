@@ -348,6 +348,90 @@ function buildInvoicePdf(sale) {
   return doc.build();
 }
 
+
+/* ---------------------------------------------------------------------------
+ * The invoice in Arabic.
+ *
+ * An Egyptian customer should not be handed an English invoice. The layout is
+ * mirrored: every label sits against the right edge, the amounts against the
+ * left, and the table runs right to left like the page itself.
+ * ------------------------------------------------------------------------- */
+
+function arHeader(doc, sale, title, number) {
+  doc.right('أوتو هوب', 547, 62, { size: 22, bold: true });
+  doc.right(ar(sale.BranchName), 547, 82, { size: 10 });
+  doc.right(ar(sale.BranchLocation), 547, 96, { size: 10 });
+  doc.right(sale.BranchPhone, 547, 110, { size: 10 });
+  doc.text(title, 48, 62, { size: 18, bold: true });
+  doc.text(`رقم ${number}`, 48, 84, { size: 10 });
+  doc.text(`التاريخ ${String(sale.SaleDate).slice(0, 10)}`, 48, 98, { size: 10 });
+  doc.line(48, 128, 547, 128, 1.2);
+}
+
+function arParties(doc, sale, y) {
+  doc.right('فاتورة إلى', 547, y, { size: 11, bold: true });
+  doc.right(ar(sale.CustomerName), 547, y + 16);
+  doc.right(sale.CustomerEmail || '', 547, y + 30, { size: 10 });
+  doc.right(sale.CustomerPhone || '', 547, y + 44, { size: 10 });
+  doc.text('البيع بواسطة', 48, y, { size: 11, bold: true });
+  doc.text(ar(sale.EmployeeName), 48, y + 16);
+  doc.text(sale.EmployeeEmail || '', 48, y + 30, { size: 10 });
+  doc.text(ar(sale.BranchName), 48, y + 44, { size: 10 });
+}
+
+/** Data that already reads Arabic on the page reads Arabic on the paper too. */
+function ar(value) {
+  return i18n.translateText(String(value || ''));
+}
+
+function arMoney(value) {
+  return `ج.م ${Number(value).toLocaleString('en-US')}`;
+}
+
+function arLineItem(doc, sale, y) {
+  doc.rect(48, y - 12, 499, 22);
+  doc.right('الوصف', 539, y, { size: 10, bold: true });
+  doc.text('المبلغ', 56, y, { size: 10, bold: true });
+  y += 28;
+  doc.right(`${sale.Brand} ${sale.Model} ${sale.Year}`, 539, y);
+  doc.text(arMoney(sale.ListPrice), 56, y);
+  y += 15;
+  doc.right(`رقم المخزون AH-${String(sale.CarID).padStart(4, '0')}`, 539, y, { size: 9 });
+  y += 20;
+  const discount = Number(sale.ListPrice) - Number(sale.Amount);
+  if (discount > 0) {
+    doc.right('خصم', 539, y);
+    doc.text(`- ${arMoney(discount)}`, 56, y);
+    y += 16;
+  }
+  doc.line(48, y + 2, 547, y + 2);
+  y += 20;
+  doc.right('الإجمالي المستحق', 539, y, { size: 12, bold: true });
+  doc.text(arMoney(sale.Amount), 56, y, { size: 12, bold: true });
+  y += 18;
+  doc.right(`طريقة الدفع: ${ar(sale.PaymentMethod)}`, 539, y, { size: 10 });
+  return y;
+}
+
+function buildInvoicePdfArabic(sale) {
+  const doc = new PdfDoc(arabicFace());
+  arHeader(doc, sale, 'فاتورة', documentNumber('I', sale));
+  arParties(doc, sale, 160);
+  let y = arLineItem(doc, sale, 236);
+  y += 40;
+  doc.right('شكرًا لاختيارك أوتو هوب. احتفظ بالفاتورة دي مع العقد.', 547, y, { size: 10 });
+  const stampY = y + 26;
+  doc.rect(48, stampY, 220, 84);
+  doc.right('ختم الفرع', 258, stampY + 18, { size: 9 });
+  doc.right(ar(sale.BranchName), 258, stampY + 44, { size: 11, bold: true });
+  doc.rect(327, stampY, 220, 84);
+  doc.right('استلم بواسطة', 537, stampY + 18, { size: 9 });
+  doc.line(337, stampY + 54, 537, stampY + 54);
+  doc.right(ar(sale.CustomerName), 537, stampY + 74, { size: 10 });
+  doc.right('أوتو هوب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
+  return doc.build();
+}
+
 function buildContractPdf(sale) {
   const doc = new PdfDoc(arabicFace());
   pdfHeader(doc, sale, 'Sales contract', documentNumber('C', sale));
@@ -378,7 +462,8 @@ function buildContractPdf(sale) {
 
 function sendPdf(ctx, sale, kind) {
   const isContract = kind === 'contract';
-  const body = isContract ? buildContractPdf(sale) : buildInvoicePdf(sale);
+  const arabic = ctx.session && ctx.session.lang === 'ar';
+  const body = isContract ? buildContractPdf(sale) : arabic ? buildInvoicePdfArabic(sale) : buildInvoicePdf(sale);
   const name = `${isContract ? 'contract' : 'invoice'}-${documentNumber(isContract ? 'C' : 'I', sale)}.pdf`;
   return {
     kind: 'binary',
