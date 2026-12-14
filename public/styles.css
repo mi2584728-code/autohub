@@ -563,6 +563,10 @@ textarea.input { resize: vertical; min-height: 76px; }
 .stamp-box { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 14px 16px; min-height: 92px; }
 .stamp-branch { font-weight: 700; margin: 6px 0 0; color: var(--ink-2); }
 .sign-line { border-bottom: 1px solid var(--ink-2); height: 26px; margin: 12px 0 6px; }
+/* A wide screen has the menu open in the sidebar, so the button that opens it
+   is not drawn at all; the phone rule below turns it on. */
+.side-toggle { display: none; }
+
 @media (max-width: 900px) {
   .sidebar { align-items: center; }
   .side-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
@@ -670,7 +674,6 @@ textarea.input { resize: vertical; min-height: 76px; }
   .sidebar .logo { width: 100%; margin-bottom: 8px; }
   .side-title { display: none; }
   .side-link { padding: 7px 10px; }
-  .side-toggle { display: none; }
   .side-user { margin: 0 0 0 auto; border: 0; padding: 0; }
   .side-logout { padding: 0; }
   .main { padding: 20px 18px 44px; }

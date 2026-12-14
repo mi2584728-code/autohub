@@ -27,6 +27,9 @@ test('the console menu is a disclosure, not a wall', async (t) => {
   assert.match(block[0], /\.side-nav \{ display: none/, 'closed by default on a phone');
   assert.match(block[0], /\.side-nav\.open \{ display: flex/, 'and opens on a tap');
   assert.match(block[0], /\.side-toggle \{[^}]*display: inline-flex/, 'the button shows on a phone');
+  // and nothing later in the sheet may hide it again
+  const after = css.slice(css.indexOf('@media (min-width: 901px)'));
+  assert.doesNotMatch(after, /\.side-toggle \{[^}]*display: none/, 'a later rule hides the menu button');
 
   const script = fs.readFileSync(`${root}/public/app.js`, 'utf8');
   assert.match(script, /data-side-toggle/, 'the button must do something');
