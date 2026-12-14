@@ -8,7 +8,8 @@
     "start": "node server.js",
     "seed": "node server.js --reset",
     "test": "node --test tests/*.test.mjs",
-    "docs": "node scripts/er-diagram.mjs && node scripts/schema-notes.mjs && node scripts/postman.mjs && node scripts/docs-copy.mjs"
+    "docs": "node scripts/er-diagram.mjs && node scripts/schema-notes.mjs && node scripts/postman.mjs && node scripts/docs-copy.mjs",
+    "seed:check": "node scripts/seed-twice.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

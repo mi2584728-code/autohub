@@ -205,6 +205,15 @@ const MAINTENANCE = [
 ];
 
 function seed(db) {
+  // Idea 72: seeding is a first-start step, not a merge. Everything below runs
+  // inside one transaction, so a database either has the whole demo set or none
+  // of it; a second run must not add a second copy of every branch, car and
+  // sale. Branch is the marker because every other table hangs off it.
+  const already = db.prepare('SELECT COUNT(*) AS n FROM Branch').get().n;
+  if (already > 0) {
+    return { seeded: false, reason: 'the demo data is already here' };
+  }
+
   const insertBranch = db.prepare('INSERT INTO Branch (Name, Location, Phone) VALUES (?, ?, ?)');
   const insertEmployee = db.prepare(
     'INSERT INTO Employee (Name, Role, Salary, Phone, BranchID) VALUES (?, ?, ?, ?, ?)',
@@ -680,6 +689,7 @@ function seed(db) {
     db.exec('ROLLBACK');
     throw err;
   }
+  return { seeded: true };
 }
 
 module.exports = { seed, at };
