@@ -56,10 +56,6 @@ const EXACT = {
   Open: 'مفتوح',
   'Sales funnel': 'مسار البيع',
   'Asked about a car': 'سأل عن عربية',
-  // The funnel shows a ratio under each step. The number is its own element so
-  // it stays a readable "110%"; these are the words beside it.
-  'of enquiries': 'من الاستفسارات',
-  'of drives': 'من تجارب القيادة',
   'Nothing picked yet': 'مفيش عربيات مختارة',
   'Download these cars (CSV)': 'نزّل العربيات دي (CSV)',
   'Share of the cars sold, by model.': 'نسبة العربيات اللي اتباعت، لكل موديل.',
@@ -1094,6 +1090,13 @@ const PATTERNS = [
   [/^The last reset on this server took ([\d.]+) seconds?\.$/, (m) => `آخر إعادة ضبط على السيرفر ده خدت ${m[1]} ثانية.`],
   [/^Page (\d+) of (\d+) · ([\d,]+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
   [/^(\d+) cars$/, (m) => `${m[1]} سيارة`],
+  // The ratio under a step of the sales funnel: "110% of drives". The number is
+  // the live one, so a dictionary entry cannot hold the line; the whole line is
+  // one string so the number keeps its place at the start of the Arabic.
+  [/^(\d+)% of enquiries$/, (m) => `${m[1]}% من الاستفسارات`],
+  [/^(\d+)% of drives$/, (m) => `${m[1]}% من تجارب القيادة`],
+  [/^\u2014 of enquiries$/, () => '\u2014 من الاستفسارات'],
+  [/^\u2014 of drives$/, () => '\u2014 من تجارب القيادة'],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
   // "Reports · Auto Hub" and other page titles (the entity form is what the
   // templates emit, the character form is what a browser hands back).

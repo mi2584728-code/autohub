@@ -297,8 +297,8 @@ function dashboard(ctx) {
     <div class="card-head"><h2>Sales funnel</h2></div>
     <ol class="funnel">
       <li class="funnel-step"><span class="funnel-count">${funnel.enquiries}</span><span class="funnel-label">Asked about a car</span></li>
-      <li class="funnel-step"><span class="funnel-count">${funnel.drives}</span><span class="funnel-label">Booked a test drive <em><span dir="ltr">${rate(funnel.drives, funnel.enquiries)}</span> <span>of enquiries</span></em></span></li>
-      <li class="funnel-step"><span class="funnel-count">${funnel.sales}</span><span class="funnel-label">Bought <em><span dir="ltr">${rate(funnel.sales, funnel.drives)}</span> <span>of drives</span></em></span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.drives}</span><span class="funnel-label">Booked a test drive <em>${rate(funnel.drives, funnel.enquiries)} of enquiries</em></span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.sales}</span><span class="funnel-label">Bought <em>${rate(funnel.sales, funnel.drives)} of drives</em></span></li>
     </ol>
   </section>
 

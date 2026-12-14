@@ -192,8 +192,9 @@ test('the dashboard ratios and the chart note read in Arabic, with the number st
   assert.ok(html.includes('من الاستفسارات'), 'the test-drive step explains its ratio in Arabic');
   assert.ok(html.includes('من تجارب القيادة'), 'the sales step explains its ratio in Arabic');
   assert.ok(!/of (enquiries|drives)/.test(html), 'no English ratio wording is left');
-  // The number is wrapped so "110%" cannot come out as "%110" on an RTL page.
-  assert.match(html, /<span dir="ltr">\d+%<\/span>/, 'the percentage keeps its left-to-right order');
+  // The whole ratio is one string, so the number sits at the start of the
+  // Arabic line instead of being pushed to the far end by the bidi order.
+  assert.match(html, /<em>\d+% من تجارب القيادة<\/em>/, 'the sales ratio reads number first');
   assert.ok(html.includes('نسبة العربيات اللي اتباعت، لكل موديل.'), 'the chart note is one Arabic sentence');
 });
 
