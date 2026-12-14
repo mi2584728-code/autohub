@@ -43,6 +43,22 @@ test('a sold car does not appear in the catalogue, even when asked for by name',
   assert.doesNotMatch(all, new RegExp(marker), 'All must not reach the sold cars');
 });
 
+test('a sold car tells a visitor it is gone instead of inviting a purchase', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const sold = app.db.prepare("SELECT CarID FROM Car WHERE Status = 'Sold' LIMIT 1").get();
+
+  const english = await useEnglish(client(app.base));
+  const page = await (await english.request(`/cars/${sold.CarID}`)).text();
+  assert.match(page, /This car has been sold\./, 'the page should say the car is gone');
+  assert.doesNotMatch(page, /Log in to book a test drive/, 'and must not ask a visitor to log in and buy it');
+
+  // The Arabic page is the one a customer here lands on: same block, in Arabic.
+  const arabic = await (await client(app.base).request(`/cars/${sold.CarID}`)).text();
+  assert.match(arabic, /السيارة دي اتباعت\./, 'the Arabic page says it too');
+  assert.doesNotMatch(arabic, /Log in to book a test drive/, 'with no English line left behind');
+});
+
 test('staff still see sold cars in their own list', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

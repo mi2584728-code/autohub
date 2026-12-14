@@ -200,6 +200,8 @@ const EXACT = {
   'Log in to continue': 'سجّل الدخول للمتابعة',
   'Create an account': 'أنشئ حسابًا',
   'Log in to book a test drive or to buy this car.': 'سجّل الدخول لحجز تجربة قيادة أو لشراء هذه السيارة.',
+  'This car has been sold.': 'السيارة دي اتباعت.',
+  'This car is not on sale right now.': 'السيارة دي مش معروضة للبيع دلوقتي.',
   'You are signed in as staff.': 'أنت مسجّل الدخول كموظف.',
   'Edit this car': 'تعديل السيارة',
   'Record a sale': 'تسجيل عملية بيع',

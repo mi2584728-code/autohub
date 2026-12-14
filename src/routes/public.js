@@ -624,6 +624,20 @@ function carDetail(ctx) {
 
  let actions = '';
  if (!user) {
+ // Idea 97: a car that is no longer on sale must not invite a visitor to log in
+ // and buy it. The page still opens - an invoice or an old message keeps working
+ // - but it says where the car stands and points at the stock instead.
+ if (car.Status === 'Sold') {
+ actions = `<div class="card buy-card">
+ <p class="action-note">This car has been sold.</p>
+ <p class="form-actions"><a class="btn btn-primary" href="/cars">Browse cars</a></p>
+ </div>`;
+ } else if (car.Status !== 'Available') {
+ actions = `<div class="card buy-card">
+ <p class="action-note">This car is not on sale right now.</p>
+ <p class="form-actions"><a class="btn btn-primary" href="/cars">Browse cars</a></p>
+ </div>`;
+ } else {
  actions = `<div class="card buy-card">
  <p class="action-note">Log in to book a test drive or to buy this car.</p>
  <p class="form-actions">
@@ -631,6 +645,7 @@ function carDetail(ctx) {
  <a class="btn btn-ghost" href="/register">Create an account</a>
  </p>
  </div>`;
+ }
  } else if (isStaff) {
  actions = `<div class="card buy-card">
  <p class="action-note">You are signed in as staff.</p>
