@@ -894,7 +894,10 @@ if ('serviceWorker' in navigator) {
 
   /* 292: a breadcrumb built from the path, on every page but the home page */
   var path = location.pathname.replace(/\/+$/, '');
-  if (path && path !== '/' && !document.querySelector('.ah-crumbs')) {
+  // An error page is not a place in the site: a dead address has no trail, and
+  // spelling the slug out put an English line on the Arabic 404.
+  var onErrorPage = !!document.querySelector('.error-page');
+  if (path && path !== '/' && !onErrorPage && !document.querySelector('.ah-crumbs')) {
     var parts = path.split('/').filter(Boolean);
     var crumbs = document.createElement('nav');
     crumbs.className = 'ah-crumbs';
@@ -903,13 +906,16 @@ if ('serviceWorker' in navigator) {
     var running = '';
     parts.forEach(function (p, i) {
       running += '/' + p;
-      var label = PAGES[p] || p;
+      var label = PAGES[p];
       if (i === 0 && p === 'cars') label = T.cars;
       else if (/^\d+$/.test(p)) {
         var h1 = document.querySelector('main h1');
         label = h1 ? h1.textContent.trim().slice(0, 40) : ('#' + p);
-      } else {
-        label = p.replace(/-/g, ' ');
+      } else if (!label) {
+        // A page this list does not know: its own heading is a better name
+        // than the address, and it is already in the reader's language.
+        var pageH1 = document.querySelector('main h1');
+        label = pageH1 ? pageH1.textContent.trim().slice(0, 40) : p.replace(/-/g, ' ');
       }
       html += ' <span aria-hidden="true">›</span> ';
       html += (i === parts.length - 1)

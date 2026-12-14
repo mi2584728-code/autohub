@@ -97,3 +97,14 @@ test('a shared link card is Arabic too, not half English', async (t) => {
   const description = /<meta property="og:description" content="([^"]*)"/.exec(html);
   assert.ok(description && !/[A-Za-z]{4,}/.test(description[1].replace(/Auto Hub/g, '')), `the card description stayed English: ${description && description[1]}`);
 });
+
+test('the breadcrumb script leaves an error page alone', async () => {
+  // The trail is built in the browser from the address. On a dead address it
+  // spelled the slug out ("this page does not exist") under an Arabic page.
+  const script = (await import('node:fs')).readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const block = script.slice(script.indexOf('292: a breadcrumb built from the path'), script.indexOf('309: the audit'));
+  assert.ok(block.length > 200, 'the breadcrumb block must still be there');
+  assert.match(block, /querySelector\('\.error-page'\)/, 'an error page must skip the trail');
+  assert.match(block, /var label = PAGES\[p\]/, 'a known page must use its own name');
+  assert.doesNotMatch(block, /PAGES\[p\] \|\| p/, 'the slug must not win over the page name');
+});
