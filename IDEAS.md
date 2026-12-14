@@ -117,7 +117,7 @@ money or publish anything without the owner's yes.
 
 [x] 76. A README section that maps each screen to the requirement it answers
 [x] 77. A screenshot in the README taken from the live demo
-[ ] 78. A short changelog per round
+[x] 78. A short changelog per round
 [ ] 79. The walkthrough video linked from the README
 [ ] 80. An English and an Arabic run guide kept in step
 [ ] 81. A CONTRIBUTING note naming the team roles

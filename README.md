@@ -207,7 +207,8 @@ autohub/
 │   ├── pwa-icons.mjs      renders the app icons
 │   └── docs-copy.mjs      copies the documents into public/docs for the app to serve
 ├── tests/                 automated tests (node --test), one file per area
-├── docs/                  ER diagrams, schema notes, API reference
+├── docs/                  ER diagrams, schema notes, API reference, index review
+├── CHANGELOG.md           one entry per round: what it was for, what changed
 ├── postman/               the Postman collection
 ├── Dockerfile             one-command run, node:22-alpine
 ├── docker-compose.yml     the same with a named volume for the database
