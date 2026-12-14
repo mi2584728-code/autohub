@@ -47,29 +47,9 @@ function loadDriver() {
 
 function createSchema(db) {
   db.exec(fs.readFileSync(SCHEMA_PATH, 'utf8'));
-  ensureColumns(db);
-}
-
-/**
- * Columns added after the first release.
- *
- * The demo database is a file that outlives a code change, so a build that
- * starts against yesterday's file has to add its new columns itself instead of
- * asking the owner to throw the demo data away. A fresh install gets them from
- * the schema file, and this is a no-op there.
- */
-function ensureColumns(db) {
-  const columns = db.prepare('PRAGMA table_info(Car)').all().map((row) => row.name);
-  if (!columns.includes('DeletedAt')) {
-    db.exec('ALTER TABLE Car ADD COLUMN DeletedAt TEXT');
-  }
-  // 24: a customer can hold a car for a few hours while they decide.
-  if (!columns.includes('HoldUntil')) {
-    db.exec('ALTER TABLE Car ADD COLUMN HoldUntil TEXT');
-  }
-  if (!columns.includes('HoldCustomerID')) {
-    db.exec('ALTER TABLE Car ADD COLUMN HoldCustomerID INTEGER');
-  }
+  // A fresh database already has what the migrations add; running them records
+  // that, so the ledger and the file agree on day one.
+  require('./migrations').applyMigrations(db);
 }
 
 function openDatabase({ quiet = false } = {}) {
@@ -78,8 +58,10 @@ function openDatabase({ quiet = false } = {}) {
   const isNew = !fs.existsSync(DB_PATH);
   const db = new Database(DB_PATH);
   db.exec('PRAGMA foreign_keys = ON');
-  if (!isNew && db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'Car'").get()) {
-    ensureColumns(db);
+  if (!isNew) {
+    // Bring an older file up to date: the schema file creates a fresh database,
+    // and db/migrations carries what changed after the first release.
+    require('./migrations').applyMigrations(db);
   }
   if (isNew) {
     createSchema(db);

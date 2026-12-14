@@ -106,7 +106,7 @@ money or publish anything without the owner's yes.
 [x] 68. A version field in the API response
 [x] 69. A schema diagram that matches the SQL file exactly
 [x] 70. A single source of truth for the status list, used by the pages and the API
-[ ] 71. A migration file for every schema change
+[x] 71. A migration file for every schema change
 [ ] 72. A seed script that can be run twice without duplicating rows
 [ ] 73. An index review on the queries the reports page runs
 [ ] 74. A cache header on the static files

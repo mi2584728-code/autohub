@@ -61,6 +61,8 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Price` | DECIMAL(12, 2) | not null |
 | `Status` | ENUM('Available', 'Reserved', 'Sold', 'In Maintenance') | not null |
 | `BranchID` | INT | foreign key to Branch |
+| `ArrivalDate` | DATE |  |
+| `cleared` | on |  |
 
 ### Sale
 
@@ -120,6 +122,14 @@ yet, or for the workshop state of a service job. Rather than adding columns to t
 seven entities, everything extra lives in its own table that references them. The
 seven stay byte for byte what the document specifies, and the extra behaviour is
 visible as extra tables.
+
+### UserPreference
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `Kind` | VARCHAR(12) | not null |
+| `UserID` | INT | not null |
+| `Theme` | VARCHAR(8) | not null |
 
 ### StaffAccount
 

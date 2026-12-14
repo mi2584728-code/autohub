@@ -64,6 +64,8 @@ CREATE TABLE Car (
            CHECK (Status IN ('Available', 'Reserved', 'Sold', 'In Maintenance')),
   BranchID INTEGER NOT NULL REFERENCES Branch (BranchID),
   ArrivalDate TEXT, -- when the car reached the showroom; stock ageing counts from here
+  HoldUntil TEXT, -- a customer can hold the car for a few hours while they decide
+  HoldCustomerID INTEGER, -- who holds it; cleared when the hold expires or is released
   DeletedAt TEXT -- set when a car is removed; a restore clears it
 );
 
