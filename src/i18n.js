@@ -1210,9 +1210,10 @@ function translatePage(html) {
     .map((chunk, index) => {
       if (index % 2 === 1) return chunk;
       return chunk
-        // data-confirm carries the question a dialog will show, so it is text a
-        // person reads even though it never sits between two tags.
-        .replace(/(title|placeholder|aria-label|alt|data-confirm)="([^"]*)"/g, (whole, attr, value) =>
+        // data-confirm carries the question a dialog will show, and content
+        // carries the card a shared link shows, so both are text a person
+        // reads even though they never sit between two tags.
+        .replace(/(title|placeholder|aria-label|alt|data-confirm|content)="([^"]*)"/g, (whole, attr, value) =>
           `${attr}="${translateText(value)}"`)
         .replace(/>([^<>]+)</g, (whole, text) => `>${translateText(text)}<`);
     })
@@ -1274,6 +1275,15 @@ Object.assign(EXACT, {
   "Saved to your cars": "محفوظة في سياراتك",
   "Load more cars": "عرض المزيد من السيارات",
   "Loading...": "جارٍ التحميل...",
+  "Auto Hub - buy, test drive and service cars across our branches.":
+    "أوتو هب - اشتري وجرّب وصيّن عربيتك في فروعنا.",
+  "Auto Hub - car showroom": "أوتو هب - معرض سيارات",
+  "Something went wrong": "حصلت مشكلة",
+  "The page did not finish loading. The error was written to the server log, so nothing you did is lost.":
+    "الصفحة مكمّلتش تحميل. الخطأ اتكتب في سجل السيرفر، فمفيش حاجة عملتها ضاعت.",
+  "Search the showroom": "ابحث في المعرض",
+  "Try this page again": "جرّب الصفحة دي تاني",
+  "You asked for": "إنت طلبت",
   "Page not found": "الصفحة غير موجودة",
   "That page does not exist. It may have been moved or removed.":
     "الصفحة دي مش موجودة. يمكن تكون اتغير مكانها أو اتشالت.",

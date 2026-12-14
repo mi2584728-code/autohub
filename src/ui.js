@@ -598,22 +598,58 @@ ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })
 </html>`;
 }
 
-function errorPage(app, status, title, message) {
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${h(title)} &middot; Auto Hub</title><link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}"></head>
-<body class="site"><main class="wrap page">
-  <div class="error-box">
-    <p class="error-code">${h(status)}</p>
-    <h1>${h(title)}</h1>
-    <p class="muted">${h(message)}</p>
-    <p><a class="btn btn-primary" href="/">Back to Auto Hub</a></p>
-  </div>
-</main></body></html>`;
+/**
+ * The page a visitor lands on when something goes wrong.
+ *
+ * It is built on the same shell as every other page - the logo, the menu, the
+ * language switch, the reader's own theme - because an error page is still a
+ * page: a visitor who hits a dead link should be able to search the showroom or
+ * step back into the site, not stare at a box on an empty screen.
+ */
+function errorPage(ctx, status, title, message, options = {}) {
+  const page = ctx || { user: null, path: '', csrf: '', session: {}, takeFlash: () => null };
+  const path = page.path || '';
+  const method = (page.req && page.req.method) || 'GET';
+  const asked = path && path !== '/'
+    ? `<p class="muted small"><span>You asked for</span> <code>${h(path)}</code></p>`
+    : '';
+  const again = method === 'GET' && path
+    ? `<a class="btn btn-ghost" href="${h(path)}">Try this page again</a>`
+    : '';
+  const body = `
+  <section class="error-page">
+    <div class="error-box">
+      <p class="error-code">${h(status)}</p>
+      <h1>${h(title)}</h1>
+      <p class="muted">${h(message)}</p>
+      <form class="error-search" method="get" action="/cars" role="search">
+        <label class="sr-only" for="error-q">Search the showroom</label>
+        <input id="error-q" type="search" name="q" placeholder="Brand, model or body type">
+        <button class="btn btn-primary" type="submit">Search cars</button>
+      </form>
+      <div class="error-links">
+        <a class="btn btn-ghost" href="/cars">Browse cars</a>
+        <a class="btn btn-ghost" href="/">Back to Auto Hub</a>
+        ${again}
+        ${options.actions || ''}
+      </div>
+      ${asked}
+    </div>
+  </section>`;
+  return layout(page, { title, body, active: '' });
 }
 
-function notFoundPage() {
-  return errorPage(null, 404, 'Page not found', 'That page does not exist. It may have been moved or removed.');
+function notFoundPage(ctx) {
+  return errorPage(ctx, 404, 'Page not found', 'That page does not exist. It may have been moved or removed.');
+}
+
+/**
+ * A crash is not the visitor's fault, so the page owns it: say the page did not
+ * finish, say the error was written down, and offer the same page again. The
+ * stack trace stays in the terminal where it belongs.
+ */
+function serverErrorPage(ctx) {
+  return errorPage(ctx, 500, 'Something went wrong', 'The page did not finish loading. The error was written to the server log, so nothing you did is lost.');
 }
 
 /**
@@ -693,5 +729,6 @@ module.exports = {
   staffLayout,
   errorPage,
   notFoundPage,
+  serverErrorPage,
   forbiddenPage,
 };

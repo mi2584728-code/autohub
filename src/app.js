@@ -476,6 +476,16 @@ class App {
         query: parseQuery(parsed.search),
       });
 
+      // An error page is a page: it goes through the same Arabic pass as the
+      // rest, or a visitor in Arabic would fall back to English the moment
+      // something went wrong.
+      const sendPage = (status, body) =>
+        this.send(res, {
+          kind: 'html',
+          status,
+          body: session.lang === 'ar' ? i18n.translatePage(body) : body,
+        }, { sid, isNewSession, req });
+
       const hasBody = ['POST', 'PUT', 'PATCH'].includes(req.method);
       if (hasBody) {
         const contentType = String(req.headers['content-type'] || '');
@@ -489,21 +499,13 @@ class App {
         // The JSON API is exempt: it authenticates with a bearer token and
         // carries no ambient credentials, so there is nothing to forge.
         if (!pathname.startsWith('/api/') && (!ctx.body._csrf || ctx.body._csrf !== session.csrf)) {
-          return this.send(res, {
-            kind: 'html',
-            status: 400,
-            body: ui.errorPage(this, 400, 'This form has expired', 'Reload the page and try again.'),
-          }, { sid, isNewSession, req });
+          return sendPage(400, ui.errorPage(ctx, 400, 'This form has expired', 'Reload the page and try again.'));
         }
       }
 
       const match = this.match(req.method, pathname);
       if (!match) {
-        return this.send(res, {
-          kind: 'html',
-          status: 404,
-          body: ui.notFoundPage(this),
-        }, { sid, isNewSession, req });
+        return sendPage(404, ui.notFoundPage(ctx));
       }
 
       ctx.params = match.params;
@@ -519,11 +521,9 @@ class App {
       return this.send(res, result, { sid, isNewSession, req });
     } catch (err) {
       console.error(`[${req.method} ${pathname}]`, err);
-      return this.send(res, {
-        kind: 'html',
-        status: 500,
-        body: ui.errorPage(this, 500, 'Something went wrong', 'The server hit an unexpected error. Check the terminal for the stack trace.'),
-      }, { sid: null, isNewSession: false, req });
+      const page = ui.serverErrorPage(ctx);
+      const body = ctx && ctx.session && ctx.session.lang === 'ar' ? i18n.translatePage(page) : page;
+      return this.send(res, { kind: 'html', status: 500, body }, { sid: null, isNewSession: false, req });
     } finally {
       const ms = Date.now() - started;
       if (process.env.AUTOHUB_LOG !== 'off') {
