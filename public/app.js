@@ -1367,3 +1367,51 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
     });
   });
 })();
+
+/* 124: dragging a car's photos into the order the manager wants. The tiles are
+   already draggable in the markup; this moves the one being dragged in front of
+   the one it was dropped on and posts the new order. The Earlier and Later
+   buttons do the same thing without any of this. */
+(function () {
+  var grid = document.querySelector('.photo-grid');
+  var form = document.getElementById('photo-order-form');
+  if (!grid || !form) return;
+  var dragging = null;
+
+  grid.addEventListener('dragstart', function (event) {
+    var tile = event.target.closest('[data-photo-id]');
+    if (!tile) return;
+    dragging = tile;
+    tile.classList.add('is-dragging');
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      // Firefox needs some data set before a drag will start.
+      event.dataTransfer.setData('text/plain', tile.getAttribute('data-photo-id'));
+    }
+  });
+
+  grid.addEventListener('dragend', function () {
+    if (dragging) dragging.classList.remove('is-dragging');
+    dragging = null;
+  });
+
+  grid.addEventListener('dragover', function (event) {
+    if (!dragging) return;
+    var over = event.target.closest('[data-photo-id]');
+    if (!over || over === dragging) return;
+    event.preventDefault();
+    var box = over.getBoundingClientRect();
+    var after = event.clientX > box.left + box.width / 2;
+    grid.insertBefore(dragging, after ? over.nextSibling : over);
+  });
+
+  grid.addEventListener('drop', function (event) {
+    if (!dragging) return;
+    event.preventDefault();
+    var ids = Array.prototype.map.call(grid.querySelectorAll('[data-photo-id]'), function (tile) {
+      return tile.getAttribute('data-photo-id');
+    });
+    form.querySelector('input[name="order"]').value = ids.join(',');
+    form.submit();
+  });
+})();

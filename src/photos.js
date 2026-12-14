@@ -100,10 +100,56 @@ function removePhoto(db, carId, photoId) {
   return true;
 }
 
+/**
+ * 124: the order of a car's photos, as the manager dragged them.
+ *
+ * Only the photos that belong to this car are touched: an id from another car
+ * in the list is ignored rather than moved, so a mistyped form cannot rearrange
+ * someone else's car. The order is written as 0, 1, 2 so it never drifts into
+ * ties, and a photo the form left out keeps a place after the ones it named.
+ */
+function setOrder(db, carId, orderedIds) {
+  const own = db.prepare('SELECT PhotoID FROM CarPhoto WHERE CarID = ? ORDER BY SortOrder, PhotoID').all(carId).map((row) => row.PhotoID);
+  const wanted = String(orderedIds || '')
+    .split(',')
+    .map((value) => Number(String(value).trim()))
+    .filter((value) => Number.isInteger(value) && own.includes(value));
+  const seen = new Set();
+  const order = [];
+  for (const id of wanted) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    order.push(id);
+  }
+  for (const id of own) if (!seen.has(id)) order.push(id);
+  const update = db.prepare('UPDATE CarPhoto SET SortOrder = ? WHERE PhotoID = ? AND CarID = ?');
+  order.forEach((id, index) => update.run(index, id, carId));
+  // The list is drawn cover first, so a photo dragged to the front has to become
+  // the cover: otherwise the manager's order and the page would disagree.
+  if (order.length) setPrimary(db, carId, order[0]);
+  return order.length;
+}
+
+/** 124: move one photo one place up or down, for the buttons that work without JavaScript. */
+function movePhoto(db, carId, photoId, direction) {
+  const list = db.prepare('SELECT PhotoID FROM CarPhoto WHERE CarID = ? ORDER BY SortOrder, PhotoID').all(carId).map((row) => row.PhotoID);
+  const at = list.indexOf(Number(photoId));
+  if (at === -1) return false;
+  const to = direction === 'up' ? at - 1 : at + 1;
+  if (to < 0 || to >= list.length) return false;
+  const swapped = list.slice();
+  swapped[at] = list[to];
+  swapped[to] = list[at];
+  const update = db.prepare('UPDATE CarPhoto SET SortOrder = ? WHERE PhotoID = ? AND CarID = ?');
+  swapped.forEach((id, index) => update.run(index, id, carId));
+  if (swapped.length) setPrimary(db, carId, swapped[0]);
+  return true;
+}
+
 /** Make one photo of a car the primary one. */
 function setPrimary(db, carId, photoId) {
   db.prepare('UPDATE CarPhoto SET IsPrimary = 0 WHERE CarID = ?').run(carId);
   db.prepare('UPDATE CarPhoto SET IsPrimary = 1 WHERE PhotoID = ? AND CarID = ?').run(photoId, carId);
 }
 
-module.exports = { photosForCar, attachPhotos, saveUploadedPhoto, addPhoto, removePhoto, setPrimary };
+module.exports = { photosForCar, attachPhotos, saveUploadedPhoto, addPhoto, removePhoto, setPrimary, setOrder, movePhoto };

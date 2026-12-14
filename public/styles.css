@@ -1636,3 +1636,9 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .saved-search-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .share-line { display: flex; gap: 6px; align-items: center; margin: 0; width: 100%; justify-content: flex-end; }
 .input-share { max-width: 340px; font-size: 12px; }
+
+/* 124: the photo order. A tile is grabbable, and the one being dragged is dimmed
+   so the manager can see what is moving. */
+.photo-tile { cursor: grab; }
+.photo-tile.is-dragging { opacity: 0.45; cursor: grabbing; }
+.photo-order-form { display: none; }

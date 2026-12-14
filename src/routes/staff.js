@@ -565,13 +565,23 @@ function photoManager(ctx, car) {
   const tiles = list.length
     ? list
         .map(
-          (photo) => `<figure class="photo-tile">
+          (photo, index) => `<figure class="photo-tile" draggable="true" data-photo-id="${photo.PhotoID}">
             <img src="${h(photo.Url)}" alt="${h(photo.Caption || `${car.Brand} ${car.Model}`)}">
             <figcaption>
               <span class="muted small">${h(photo.Caption || 'Photo')}</span>
               ${photo.IsPrimary ? '<span class="pill pill-available">Main photo</span>' : ''}
             </figcaption>
             <div class="photo-actions">
+              ${index === 0
+                ? ''
+                : `<form method="post" action="/staff/cars/${car.CarID}/photos/${photo.PhotoID}/move" class="inline">
+                     ${csrfField(ctx)}<input type="hidden" name="direction" value="up"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Move this photo earlier">Earlier</button>
+                   </form>`}
+              ${index === list.length - 1
+                ? ''
+                : `<form method="post" action="/staff/cars/${car.CarID}/photos/${photo.PhotoID}/move" class="inline">
+                     ${csrfField(ctx)}<input type="hidden" name="direction" value="down"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Move this photo later">Later</button>
+                   </form>`}
               ${
                 photo.IsPrimary
                   ? ''
@@ -591,7 +601,11 @@ function photoManager(ctx, car) {
   return `
   <section class="card form-card photo-manager">
     <h2>Photos</h2>
-    <p class="muted small">The main photo is the one customers see on the car cards and at the top of the car page.</p>
+    <p class="muted small">The main photo is the one customers see on the car cards and at the top of the car page. Drag a photo to change the order, or use Earlier and Later.</p>
+    <form method="post" action="/staff/cars/${car.CarID}/photos/order" class="photo-order-form" id="photo-order-form">
+      ${csrfField(ctx)}
+      <input type="hidden" name="order" value="${list.map((photo) => photo.PhotoID).join(',')}">
+    </form>
     <div class="photo-grid">${tiles}</div>
     <form method="post" action="/staff/cars/${car.CarID}/photos" enctype="multipart/form-data" class="photo-upload">
       ${csrfField(ctx)}
@@ -2626,6 +2640,33 @@ function carPhotoUpload(ctx) {
   return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
 }
 
+/**
+ * 124: the order of a car's photos.
+ *
+ * The drag in the browser fills one hidden field with the ids in their new
+ * order; the Earlier and Later buttons post one id and a direction. Both land
+ * here, and the order is written for this car only.
+ */
+function carPhotoOrder(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  const count = photos.setOrder(db, car.CarID, ctx.body.order);
+  logUserActivity(db, ctx.user, 'Photo order changed', `Car #${car.CarID}: ${count} photo(s)`);
+  ctx.flash('success', 'Photo order saved.');
+  return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
+}
+
+function carPhotoMove(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  const moved = photos.movePhoto(db, car.CarID, Number(ctx.params.photoId), String(ctx.body.direction || ''));
+  if (moved) logUserActivity(db, ctx.user, 'Photo order changed', `Car #${car.CarID}: photo #${ctx.params.photoId} moved ${ctx.body.direction}`);
+  ctx.flash(moved ? 'success' : 'error', moved ? 'Photo moved.' : 'That photo cannot move any further.');
+  return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
+}
+
 function carPhotoPrimary(ctx) {
   const db = ctx.db;
   const car = findCarInScope(ctx, Number(ctx.params.id));
@@ -2666,6 +2707,8 @@ module.exports = function registerStaff(app) {
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
   app.post('/staff/cars/:id/feature', requireStaff(carFeature));
   app.post('/staff/cars/:id/photos', requireStaff(carPhotoUpload));
+  app.post('/staff/cars/:id/photos/order', requireStaff(carPhotoOrder));
+  app.post('/staff/cars/:id/photos/:photoId/move', requireStaff(carPhotoMove));
   app.post('/staff/cars/:id/photos/:photoId/primary', requireStaff(carPhotoPrimary));
   app.post('/staff/cars/:id/photos/:photoId/delete', requireStaff(carPhotoDelete));
   app.get('/staff/test-drives', requireStaff(testDriveList));

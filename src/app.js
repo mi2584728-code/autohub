@@ -539,6 +539,12 @@ class App {
       return this.send(res, result, { sid, isNewSession, req });
     } catch (err) {
       console.error(`[${req.method} ${pathname}]`, err);
+      // 126: an upload over the body limit is the visitor's file, not a broken
+      // page, so it gets a page that says so instead of the 500 one.
+      if (err && err.message === 'Request body is too large') {
+        const tooBig = ui.errorPage(ctx, 413, 'That upload is too large', 'Photos can be up to 6 MB. Try a smaller picture.');
+        return this.send(res, { kind: 'html', status: 413, body: ctx && ctx.session && ctx.session.lang === 'ar' ? i18n.translatePage(tooBig) : tooBig }, { sid: null, isNewSession: false, req });
+      }
       const page = ui.serverErrorPage(ctx);
       const body = ctx && ctx.session && ctx.session.lang === 'ar' ? i18n.translatePage(page) : page;
       return this.send(res, { kind: 'html', status: 500, body }, { sid: null, isNewSession: false, req });
