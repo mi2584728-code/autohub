@@ -947,6 +947,10 @@ const MESSAGES = [
   [/^(.+?) must be within (\d+) days from today\.$/, (m) => `${translateText(m[1])} لازم يكون خلال ${m[2]} يوم من النهارده.`],
   [/^Choose a valid (.+?)\.$/, (m) => `اختر ${translateText(m[1])} صحيح.`],
 
+  // 121 and 122: the saved-search messages carry the name the customer chose.
+  [/^Saved "(.+)"\. We will tell you in your account when a matching car drops in price\.$/, (m) => `اتحفظ "${m[1]}". هنقولك في حسابك لما عربية مطابقة ينزل سعرها.`],
+  [/^A search someone shared: (.+)\.$/, (m) => `بحث حد شاركه: ${m[1]}.`],
+
   // Signing in and out.
   [/^Welcome back, (.+)\.$/, (m) => `أهلاً بعودتك، ${m[1]}.`],
   [/^Welcome to Auto Hub, (.+)\. Your account is ready\.$/, (m) => `أهلاً بك في أوتو هب، ${m[1]}. حسابك جاهز.`],
@@ -1242,6 +1246,12 @@ Object.assign(EXACT, {
   'New share link': 'لينك مشاركة جديد',
   Copy: 'نسخ',
   'See my searches': 'شوف بحوثي',
+  'Set at least one filter first, then save the search.': 'اختار فلتر واحد على الأقل الأول، وبعدها احفظ البحث.',
+  'The share link is ready below. Anyone who opens it sees the same search, without seeing your account.':
+    'لينك المشاركة جاهز تحت. أي حد يفتحه هيشوف نفس البحث، من غير ما يشوف حسابك.',
+  'That search is no longer watched.': 'البحث ده مبقالوش متابعة.',
+  'That search was not found.': 'البحث ده مش موجود.',
+  'We will tell you in your account when a matching car drops in price.': 'هنقولك في حسابك لما عربية مطابقة ينزل سعرها.',
   'Saved searches': 'أبحاث محفوظة',
   'Name it (optional)': 'اسم اختياري',
   'Stop watching': 'إيقاف المتابعة',

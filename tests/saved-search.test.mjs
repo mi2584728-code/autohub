@@ -124,3 +124,16 @@ test('another customer cannot share a search that is not theirs, and a closed on
   assert.ok(!gone.includes('/cars?brand=Kia'), 'a closed search does not open the catalogue');
   assert.ok(other, 'sanity: there is a staff account in the seed');
 });
+
+test('the saved-search messages read in Arabic, not half in English', async () => {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  const { translateText } = require('../src/i18n.js');
+
+  assert.equal(translateText('A search someone shared: كيا عائلية.'), 'بحث حد شاركه: كيا عائلية.');
+  assert.equal(
+    translateText('Saved "كيا عائلية". We will tell you in your account when a matching car drops in price.'),
+    'اتحفظ "كيا عائلية". هنقولك في حسابك لما عربية مطابقة ينزل سعرها.',
+  );
+  assert.equal(translateText('Set at least one filter first, then save the search.'), 'اختار فلتر واحد على الأقل الأول، وبعدها احفظ البحث.');
+});
