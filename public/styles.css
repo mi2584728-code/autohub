@@ -1487,3 +1487,16 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   align-items: center;
   justify-content: center;
 }
+
+/* A phone held sideways is short, not narrow: the console tables are the thing
+   that suffers, because a header row and two rows of data fill the screen and
+   the column headings scroll away with them. In landscape the padding shrinks,
+   the header sticks to the top of the scrolling box, and the table keeps its
+   own horizontal scroll instead of squeezing the columns. */
+@media (orientation: landscape) and (max-height: 560px) {
+  table.data { font-size: 13px; }
+  table.data th, table.data td { padding: 6px 10px; }
+  .table-wrap { overflow: auto; max-height: calc(100vh - 140px); }
+  table.data thead th { position: sticky; top: 0; z-index: 2; background: var(--card, #fff); }
+  .card { padding: 12px 14px; }
+}
