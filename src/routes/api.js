@@ -96,6 +96,7 @@ function index(ctx) {
     documentation: '/docs/api.md',
     authentication: 'POST /api/token with { "email": "...", "password": "..." }, then send Authorization: Bearer <token>.',
     endpoints: [
+      { method: 'GET', path: '/api', auth: 'none', description: 'This list' },
       { method: 'POST', path: '/api/token', auth: 'none', description: 'Get a token' },
       { method: 'GET', path: '/api/cars', auth: 'none', description: `List cars (status: ${CAR_STATUSES.join(', ')} or ${API_ANY_STATUS}; brand, model, q, branch, limit, offset)` },
       { method: 'GET', path: '/api/cars/:id', auth: 'none', description: 'One car with its photos' },
