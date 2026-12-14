@@ -1452,7 +1452,15 @@ module.exports = function registerPublic(app) {
  )
  .get(Number(String(ctx.params.file).replace(/\.svg$/, '')));
  if (!car) return ctx.notFound();
- return { kind: 'text', status: 200, body: carArtSvg(car), headers: { 'Content-Type': 'image/svg+xml' } };
+ // The drawing is generated per request from the car's own fields, so it stays
+ // the same until the car changes: an hour of caching saves a query and a draw
+ // on every card, and a colour change is still visible within the hour.
+ return {
+ kind: 'text',
+ status: 200,
+ body: carArtSvg(car),
+ headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600' },
+ };
  });
  // One of the six rendered views: /car-art/12/front.svg
  app.get('/car-art/:id/:view', (ctx) => {
@@ -1464,7 +1472,12 @@ module.exports = function registerPublic(app) {
  .get(Number(ctx.params.id));
  if (!car) return ctx.notFound();
  const view = String(ctx.params.view || 'side').replace(/\.svg$/, '');
- return { kind: 'text', status: 200, body: carViewSvg(car, view), headers: { 'Content-Type': 'image/svg+xml' } };
+ return {
+ kind: 'text',
+ status: 200,
+ body: carViewSvg(car, view),
+ headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600' },
+ };
  });
 
  // The offline page the service worker shows when the phone has no network.
