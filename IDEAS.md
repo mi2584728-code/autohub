@@ -137,7 +137,7 @@ money or publish anything without the owner's yes.
 
 ## Cars, stock and pricing
 
-[ ] 91. A price history line on the car page when the price changed
+[x] 91. A price history line on the car page when the price changed
 [x] 92. A badge for cars that sat in stock longer than sixty days
 [ ] 93. A stock ageing table with buckets of thirty, sixty and ninety days
 [ ] 94. A VIN field with a format check
