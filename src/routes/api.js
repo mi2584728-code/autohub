@@ -419,7 +419,40 @@ function summary(ctx) {
 
 /* -------------------------------------------------------------- registration */
 
+function health(ctx) {
+  const startedAt = Date.now();
+  let database = { ok: false };
+  try {
+    const row = ctx.db.prepare('SELECT COUNT(*) AS cars FROM Car').get();
+    const staff = ctx.db.prepare('SELECT COUNT(*) AS people FROM StaffAccount').get();
+    database = {
+      ok: true,
+      cars: Number(row.cars),
+      staff: Number(staff.people),
+      latencyMs: Date.now() - startedAt,
+    };
+  } catch (err) {
+    database = { ok: false, message: 'The database could not be read.' };
+  }
+  const body = {
+    status: database.ok ? 'ok' : 'degraded',
+    uptimeSeconds: Math.round(process.uptime()),
+    database,
+  };
+  return ctx.json(body, database.ok ? 200 : 503);
+}
+
 module.exports = function registerApi(app) {
+  /**
+   * Idea 75: a health check that looks at the database, not just at the process.
+   *
+   * A web service can be up while the file behind it is unreadable - a locked
+   * database, a half-written migration, a full disk. This answers 503 when the
+   * database cannot be read, so a monitor sees the difference between "the app
+   * is running" and "the app can serve a page".
+   */
+  app.get('/health', health);
+
   app.get('/api', index);
   app.post('/api/token', token);
 
