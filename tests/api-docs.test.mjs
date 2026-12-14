@@ -215,6 +215,7 @@ test('the reference the app serves is the reference in the repo', () => {
   const pairs = [
     ['docs/api.md', 'api.md'],
     ['docs/schema-notes.md', 'schema-notes.md'],
+    ['docs/index-review.md', 'index-review.md'],
     ['docs/er-diagram.svg', 'er-diagram.svg'],
     ['docs/er-supporting.svg', 'er-supporting.svg'],
     ['postman/AutoHub.postman_collection.json', 'AutoHub.postman_collection.json'],

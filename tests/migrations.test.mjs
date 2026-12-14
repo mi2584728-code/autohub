@@ -21,13 +21,20 @@ const { DatabaseSync } = require('node:sqlite');
 
 const memory = () => new DatabaseSync(':memory:');
 
+/** A database built the way the app builds one, from the schema file. */
+function schemaDatabase() {
+  const db = memory();
+  db.exec('PRAGMA foreign_keys = ON');
+  db.exec(fs.readFileSync(nodePath.join(root, 'db', 'schema.sqlite.sql'), 'utf8'));
+  return db;
+}
+
 function migrationFiles() {
   return fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort();
 }
 
 test('a fresh database records every migration as applied', () => {
-  const db = memory();
-  db.exec(`CREATE TABLE Car (CarID INTEGER PRIMARY KEY, DeletedAt TEXT, HoldUntil TEXT, HoldCustomerID INTEGER)`);
+  const db = schemaDatabase();
   const applied = applyMigrations(db);
   assert.deepEqual(applied, migrationFiles(), 'every file should be recorded on a fresh database');
   assert.deepEqual(appliedMigrations(db).map((row) => row.Name), migrationFiles());
@@ -35,8 +42,7 @@ test('a fresh database records every migration as applied', () => {
 });
 
 test('running the migrations a second time applies nothing', () => {
-  const db = memory();
-  db.exec(`CREATE TABLE Car (CarID INTEGER PRIMARY KEY, DeletedAt TEXT, HoldUntil TEXT, HoldCustomerID INTEGER)`);
+  const db = schemaDatabase();
   applyMigrations(db);
   const again = applyMigrations(db);
   assert.deepEqual(again, [], 'a second run must be a no-op');
@@ -44,10 +50,16 @@ test('running the migrations a second time applies nothing', () => {
 });
 
 test('an older database gains the columns and keeps its rows', () => {
-  const db = memory();
-  // The shape of the database before the change: no DeletedAt, no hold columns.
-  db.exec(`CREATE TABLE Car (CarID INTEGER PRIMARY KEY, Brand TEXT, Model TEXT)`);
-  db.prepare('INSERT INTO Car (Brand, Model) VALUES (?, ?)').run('Fiat', '500');
+  const db = schemaDatabase();
+  // The shape of the database before the change: the columns are not there yet.
+  for (const column of ['DeletedAt', 'HoldUntil', 'HoldCustomerID']) {
+    db.exec(`ALTER TABLE Car DROP COLUMN ${column}`);
+  }
+  const branch = Number(
+    db.prepare('INSERT INTO Branch (Name, Location, Phone) VALUES (?, ?, ?)').run('Test Branch', 'Somewhere', '+20 100 000 0000').lastInsertRowid,
+  );
+  db.prepare('INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run('Fiat', '500', 2020, 'White', 300000, 'Available', branch);
 
   const applied = applyMigrations(db);
   assert.ok(applied.includes('001-car-hold-and-soft-delete.sql'), 'the change should have run');
@@ -56,7 +68,7 @@ test('an older database gains the columns and keeps its rows', () => {
   for (const column of ['DeletedAt', 'HoldUntil', 'HoldCustomerID']) {
     assert.ok(columns.includes(column), `Car is missing ${column}`);
   }
-  assert.equal(db.prepare('SELECT Brand FROM Car').get().Brand, 'Fiat', 'the demo data must survive');
+  assert.ok(db.prepare("SELECT 1 FROM Car WHERE Brand = 'Fiat'").get(), 'the data must survive');
   db.close();
 });
 

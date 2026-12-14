@@ -108,7 +108,7 @@ money or publish anything without the owner's yes.
 [x] 70. A single source of truth for the status list, used by the pages and the API
 [x] 71. A migration file for every schema change
 [x] 72. A seed script that can be run twice without duplicating rows
-[ ] 73. An index review on the queries the reports page runs
+[x] 73. An index review on the queries the reports page runs
 [ ] 74. A cache header on the static files
 [x] 75. A health endpoint that also reports the database state
 

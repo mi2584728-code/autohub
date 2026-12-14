@@ -1495,7 +1495,7 @@ function schema(ctx) {
       title: 'Database schema',
       subtitle: 'The seven entities of the assignment diagram, and the tables built around them',
       active: '/staff/schema',
-      actions: '<a class="btn" href="/docs/schema-notes.md" download>Schema notes (.md)</a>',
+      actions: '<a class="btn" href="/docs/schema-notes.md" download>Schema notes (.md)</a> <a class="btn" href="/docs/index-review.md">Index review</a>',
       body: `
     <section class="card">
       <h2>The seven entities</h2>

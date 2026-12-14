@@ -263,6 +263,8 @@ CREATE TABLE InteractionLog (
 CREATE INDEX idx_carphoto_car ON CarPhoto (CarID);
 CREATE INDEX idx_car_branch      ON Car (BranchID);
 CREATE INDEX idx_car_status      ON Car (Status);
+CREATE INDEX idx_sale_date       ON Sale (SaleDate);
+CREATE INDEX idx_testdrive_date  ON TestDrive (DriveDate);
 CREATE INDEX idx_sale_customer   ON Sale (CustomerID);
 CREATE INDEX idx_sale_employee   ON Sale (EmployeeID);
 CREATE INDEX idx_testdrive_car   ON TestDrive (CarID);
