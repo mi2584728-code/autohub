@@ -102,7 +102,7 @@ money or publish anything without the owner's yes.
 
 [x] 65. A test suite that covers the ten documented endpoints
 [x] 66. A check that the API and the pages agree on the car status rules
-[ ] 67. A rate limit note in the API docs
+[x] 67. A rate limit note in the API docs
 [x] 68. A version field in the API response
 [ ] 69. A schema diagram that matches the SQL file exactly
 [x] 70. A single source of truth for the status list, used by the pages and the API

@@ -195,6 +195,19 @@ test('every documented endpoint answers as the docs say', async (t) => {
   }
 });
 
+test('the docs say what happens when a client asks too often', async () => {
+  const text = fs.readFileSync(DOC, 'utf8');
+  const section = text.split('## Rate limits')[1];
+  assert.ok(section, 'docs/api.md has no Rate limits section');
+  assert.match(section, /enforces no rate limit/i, 'the note must say plainly that no limit is enforced');
+  assert.match(section, /maximum 100/, 'the note must name the page cap a client will hit');
+
+  // The note has to match the code, or it is a story rather than documentation.
+  const source = fs.readFileSync(nodePath.join(root, 'src', 'routes', 'api.js'), 'utf8');
+  assert.match(source, /Math\.min\(100,/, 'the page cap in the note no longer matches the code');
+  assert.match(source, /12 \* 60 \* 60 \* 1000/, 'the token life in the note no longer matches the code');
+});
+
 test('a path the docs do not list is a clean 404, not a crash', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
