@@ -67,6 +67,7 @@ CREATE TABLE Car (
   VIN TEXT, -- the vehicle identification number, when staff have recorded it
   Featured INTEGER NOT NULL DEFAULT 0, -- 114: pinned to the top of the catalogue
   FeaturedRank INTEGER, -- 115: the order among the featured cars; lower first
+  Mileage INTEGER, -- 120: the odometer reading in km; NULL when nobody recorded one
   HoldUntil TEXT, -- a customer can hold the car for a few hours while they decide
   HoldCustomerID INTEGER, -- who holds it; cleared when the hold expires or is released
   DeletedAt TEXT -- set when a car is removed; a restore clears it

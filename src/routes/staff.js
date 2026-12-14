@@ -614,7 +614,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
   // The database columns are Brand, Model, ... while the form fields are lower
   // case, so map them explicitly; reading car[field] left every edit form blank.
   const current = car
-    ? { brand: car.Brand, model: car.Model, year: car.Year, color: car.Color, price: car.Price, branchId: car.BranchID, vin: car.VIN || '' }
+    ? { brand: car.Brand, model: car.Model, year: car.Year, color: car.Color, price: car.Price, branchId: car.BranchID, vin: car.VIN || '', mileage: car.Mileage === null || car.Mileage === undefined ? '' : car.Mileage }
     : {};
   const value = (field, fallback) => (values[field] !== undefined ? values[field] : current[field] !== undefined ? current[field] : fallback);
   const branchChoices = branchId ? branches(db).filter((branch) => branch.BranchID === branchId) : branches(db);
@@ -629,6 +629,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
       ${ui.textField({ label: 'Year', name: 'year', type: 'number', value: value('year', ''), attrs: 'min="1950" max="2100"', error: errors.year })}
       ${ui.textField({ label: 'Colour', name: 'color', value: value('color', ''), placeholder: 'Pearl White', error: errors.color })}
       ${ui.textField({ label: 'Price (EGP)', name: 'price', value: value('price', ''), placeholder: '1150000', error: errors.price })}
+      ${ui.textField({ label: 'Mileage (km, optional)', name: 'mileage', type: 'number', value: value('mileage', ''), placeholder: '0', attrs: 'min="0" max="900000" step="1000" dir="ltr"', error: errors.mileage })}
       ${ui.textField({ label: 'VIN (optional)', name: 'vin', value: value('vin', ''), placeholder: '1HGBH41JXMN109186', attrs: 'maxlength="17" autocomplete="off" spellcheck="false"', error: errors.vin })}
       ${ui.selectField({
         label: 'Branch',
@@ -667,6 +668,9 @@ function validateCar(ctx, { carId = null } = {}) {
   const color = form.text('color', 'Colour', { max: 40 });
   const price = form.money('price', 'Price', { min: 1, max: 100000000 });
   const vin = form.vin('vin', 'VIN');
+  // 120: optional, because a new car has no reading. A blank field clears it.
+  const mileageRaw = String(ctx.body.mileage === undefined ? '' : ctx.body.mileage).trim();
+  const mileage = mileageRaw === '' ? null : form.int('mileage', 'Mileage', { min: 0, max: 900000 });
   // Two cars cannot share a VIN. Saying which car already holds it turns a
   // refusal into something the person at the desk can act on.
   if (vin) {
@@ -681,7 +685,7 @@ function validateCar(ctx, { carId = null } = {}) {
   if (chosenBranch && !db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(chosenBranch)) {
     form.fail('branchId', 'Choose an existing branch.');
   }
-  return { form, values: { brand, model, year, color, price, branchId: chosenBranch, vin } };
+  return { form, values: { brand, model, year, color, price, branchId: chosenBranch, vin, mileage } };
 }
 
 /**
@@ -1073,9 +1077,9 @@ function carCreate(ctx) {
 
   const result = db
     .prepare(
-      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN) VALUES (?, ?, ?, ?, ?, 'Available', ?, date('now'), ?)",
+      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN, Mileage) VALUES (?, ?, ?, ?, ?, 'Available', ?, date('now'), ?, ?)",
     )
-    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, values.vin);
+    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, values.vin, values.mileage);
   const carId = Number(result.lastInsertRowid);
   refreshCarStatus(db, carId);
   logUserActivity(db, ctx.user, 'Car added', `${values.brand} ${values.model} ${values.year} at branch #${values.branchId}`);
@@ -1214,7 +1218,7 @@ function carUpdate(ctx) {
       'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
     ).run(car.CarID, car.Price, values.price, 'Edited on the car form', ctx.user.employeeId || null, new Date().toISOString().slice(0, 16).replace('T', ' '));
   }
-  db.prepare('UPDATE Car SET Brand = ?, Model = ?, Year = ?, Color = ?, Price = ?, BranchID = ?, VIN = ? WHERE CarID = ?').run(
+  db.prepare('UPDATE Car SET Brand = ?, Model = ?, Year = ?, Color = ?, Price = ?, BranchID = ?, VIN = ?, Mileage = ? WHERE CarID = ?').run(
     values.brand,
     values.model,
     values.year,
@@ -1222,6 +1226,7 @@ function carUpdate(ctx) {
     values.price,
     values.branchId,
     values.vin,
+    values.mileage,
     car.CarID,
   );
   refreshCarStatus(db, car.CarID);

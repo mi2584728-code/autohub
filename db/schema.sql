@@ -93,6 +93,7 @@ CREATE TABLE Car (
   VIN CHAR(17) NULL, -- the vehicle identification number, when staff have recorded it
   Featured TINYINT(1) NOT NULL DEFAULT 0, -- 114: pinned to the top of the catalogue
   FeaturedRank INT NULL, -- 115: the order among the featured cars; lower first
+  Mileage INT NULL, -- 120: the odometer reading in km; NULL when nobody recorded one
   HoldUntil DATETIME NULL, -- a customer can hold the car for a few hours while they decide
   HoldCustomerID INT NULL, -- who holds it; cleared when the hold expires or is released
   DeletedAt DATETIME NULL -- soft delete: set when a car is removed, cleared on restore

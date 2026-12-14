@@ -352,6 +352,12 @@ function browse(ctx) {
  where.push('c.Year <= ?');
  params.push(Number(q.yearMax));
  }
+ // 120: a car with no reading recorded is not a car with no kilometres, so a
+ // mileage filter leaves it out instead of treating it as zero.
+ if (q.mileageMax) {
+ where.push('c.Mileage IS NOT NULL AND c.Mileage <= ?');
+ params.push(Number(q.mileageMax));
+ }
  if (q.priceMin) {
  where.push('c.Price >= ?');
  params.push(Number(q.priceMin));
@@ -406,6 +412,15 @@ function browse(ctx) {
  for (let year = years.maxYear; year >= years.minYear; year -= 1) {
  yearOptions.push({ value: year, label: String(year) });
  }
+ // The demo stock is mostly new cars without a reading, so the menu says what
+ // each step means rather than pretending the whole showroom has one.
+ const mileageOptions = [
+ { value: '', label: 'Any mileage' },
+ { value: 20000, label: 'Up to 20,000 km' },
+ { value: 50000, label: 'Up to 50,000 km' },
+ { value: 100000, label: 'Up to 100,000 km' },
+ { value: 200000, label: 'Up to 200,000 km' },
+ ];
  const priceOptions = [
  { value: '', label: 'Any price' },
  { value: 800000, label: 'Up to EGP 800,000' },
@@ -446,6 +461,7 @@ function browse(ctx) {
  ['branch', 'Branch', (v) => (branchLabels.find((o) => String(o.value) === String(v)) || {}).label || v],
  ['yearMin', 'From', (v) => v],
  ['yearMax', 'To', (v) => v],
+ ['mileageMax', 'Max mileage', (v) => `${Number(v).toLocaleString('en-US')} km`],
  ['priceMax', 'Max price', (v) => money(Number(v))],
  ['status', 'Status', (v) => v],
  ];
@@ -479,6 +495,7 @@ function browse(ctx) {
  ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || (rememberedBranch ? String(rememberedBranch) : ''), options: withCurrent(branchOptions(db), q.branch) })}
  ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: withCurrent(yearOptions, q.yearMin) })}
  ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: withCurrent(yearOptions, q.yearMax) })}
+ ${ui.selectField({ label: 'Maximum mileage', name: 'mileageMax', value: q.mileageMax || '', options: withCurrent(mileageOptions, q.mileageMax) })}
  ${ui.selectField({ label: 'Maximum price', name: 'priceMax', value: q.priceMax || '', options: withCurrent(priceOptions, q.priceMax, q.priceMax ? `Up to ${money(Number(q.priceMax))}` : '') })}
  ${ui.selectField({ label: 'Status', name: 'status', value: status, options: [...PUBLIC_STATUSES, ANY_STATUS] })}
  ${ui.selectField({ label: 'Sort by', name: 'sort', value: q.sort || 'newest', options: [
@@ -824,6 +841,8 @@ function carDetail(ctx) {
  <div><dt>Model</dt><dd>${h(car.Model)}</dd></div>
  <div><dt>Body type</dt><dd>${h(car.BodyType || '-')}</dd></div>
  <div><dt>Year</dt><dd>${h(car.Year)}</dd></div>
+ <div><dt>Colour</dt><dd>${ui.colourSwatch(car.Color)}${h(car.Color || '-')}</dd></div>
+ ${car.Mileage === null || car.Mileage === undefined ? '' : `<div><dt>Mileage</dt><dd dir="ltr">${h(Number(car.Mileage).toLocaleString('en-US'))} km</dd></div>`}
  <div><dt>Fuel</dt><dd>${h(car.Fuel || '-')}</dd></div>
  <div><dt>Gearbox</dt><dd>${h(car.Transmission || '-')}</dd></div>
  <div><dt>Engine</dt><dd>${car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'}</dd></div>
@@ -1550,6 +1569,7 @@ function specSheet(ctx) {
  ['Body type', h(car.BodyType || '-')],
  ['Year', h(String(car.Year))],
  ['Colour', `${ui.colourSwatch(car.Color)}${h(car.Color || '-')}`],
+ ['Mileage', car.Mileage === null || car.Mileage === undefined ? '-' : `${h(Number(car.Mileage).toLocaleString('en-US'))} km`],
  ['Fuel', h(car.Fuel || '-')],
  ['Gearbox', h(car.Transmission || '-')],
  ['Engine', car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'],

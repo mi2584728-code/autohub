@@ -164,9 +164,9 @@ money or publish anything without the owner's yes.
 [x] 115. An ordering for the featured cars
 [x] 116. A colour swatch on the car card
 [x] 117. A filter by colour
-[ ] 118. A filter by body type
-[ ] 119. A filter by year range
-[ ] 120. A filter by mileage range
+[x] 118. A filter by body type
+[x] 119. A filter by year range
+[x] 120. A filter by mileage range
 [ ] 121. A saved search that can be named
 [ ] 122. A saved search that can be shared as a link
 [ ] 123. A note when a filter combination returns nothing, with the nearest match
