@@ -212,6 +212,7 @@ const EXACT = {
   'Cars held for you': 'عربيات محجوزة لك',
   'Add to compare': 'ضيفها للمقارنة',
   'Compare cars': 'قارن بين السيارات',
+  'Clear the filters': 'امسح الفلاتر',
   'Printable spec sheet': 'ورقة مواصفات للطباعة',
   'Print this sheet': 'اطبع الورقة دي',
   'Printed on': 'اطبعت في',

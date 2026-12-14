@@ -258,6 +258,28 @@ function landing(ctx) {
  * Browse cars with filters
  * ------------------------------------------------------------------------- */
 
+/**
+ * 107: an empty result offers the way out in one tap.
+ *
+ * The catalogue's own reset button sits at the top of the filter form, which on
+ * a phone is a scroll away from the message that says nothing matched. When the
+ * search had filters on it, the empty state carries its own way back to the
+ * whole showroom; when it had none, there is nothing to clear and it says so.
+ */
+const FILTER_KEYS = ['q', 'status', 'brand', 'model', 'body', 'fuel', 'gearbox', 'yearMin', 'yearMax', 'priceMin', 'priceMax', 'branch'];
+
+function hasFilters(query) {
+  return FILTER_KEYS.some((key) => {
+    const value = query[key];
+    return typeof value === 'string' && value.trim() !== '' && value !== 'Available' && value !== 'newest';
+  });
+}
+
+function clearFiltersAction(ctx, query) {
+  if (!hasFilters(query)) return '';
+  return `<a class="btn btn-primary" href="/cars">Clear the filters</a>`;
+}
+
 function browse(ctx) {
  const db = ctx.db;
  carState.releaseExpiredHolds(db);
@@ -453,7 +475,11 @@ function browse(ctx) {
  </div>
  </div>
  ${chipRow}
- ${cars.length ? `<div class="car-grid" data-total="${total}">${cars.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
+ ${cars.length
+ ? `<div class="car-grid" data-total="${total}">${cars.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>`
+ : hasFilters(q)
+ ? ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.', clearFiltersAction(ctx, q))
+ : ui.emptyState('Nothing in stock right now', 'No car is on sale in this branch today. Try another branch, or come back soon.')}
  ${ui.pagination(ctx, { page, pages, total })}
  </div>
  </section>
