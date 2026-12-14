@@ -449,6 +449,7 @@ function carList(ctx) {
     ? cars
         .map(
           (car) => `<tr>
+            <td class="pick-cell"><input type="checkbox" name="ids" value="${car.CarID}" aria-label="Pick ${h(car.Brand)} ${h(car.Model)}" data-bulk-pick></td>
             <td class="thumb-cell">${carArt(car, 'thumb')}</td>
             <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
             <td>${h(car.Year)}</td>
@@ -464,7 +465,10 @@ function carList(ctx) {
           </tr>`,
         )
         .join('')
-    : `<tr><td colspan="7" class="muted">No cars match.</td></tr>`;
+    : `<tr><td colspan="8" class="muted">No cars match.</td></tr>`;
+
+  // 111: the bulk form offers the branches this person may move cars to.
+  const branchChoices = branchId ? branches(db).filter((branch) => branch.BranchID === branchId) : branches(db);
 
   const body = `
   <form class="toolbar" method="get" action="/staff/cars">
@@ -476,14 +480,73 @@ function carList(ctx) {
     <button class="btn btn-ghost" type="submit">Filter</button>
     <span class="muted small">${cars.length} cars</span>
   </form>
+  <form method="post" action="/staff/cars/bulk" class="card bulk-card" id="bulk-form">
+    ${csrfField(ctx)}
+    <h2 class="form-title">Bulk edit</h2>
+    <p class="muted small">Tick the cars above, then change their price, their branch, or both. <strong id="bulk-count">Nothing picked yet</strong></p>
+    <div class="bulk-grid">
+      ${ui.selectField({
+        label: 'Price',
+        name: 'priceMode',
+        value: 'none',
+        options: [
+          { value: 'none', label: 'Leave prices alone' },
+          { value: 'set', label: 'Set to' },
+          { value: 'percent', label: 'Change by %' },
+        ],
+      })}
+      ${ui.textField({ label: 'Amount', name: 'priceValue', value: '', placeholder: '900000 or -10', attrs: 'inputmode="decimal" autocomplete="off"' })}
+      ${ui.selectField({
+        label: 'Branch',
+        name: 'branchId',
+        value: '',
+        options: [{ value: '', label: 'Leave branches alone' }, ...branchChoices.map((branch) => ({ value: branch.BranchID, label: branch.Name }))],
+      })}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Apply to the ticked cars</button>
+    </div>
+  </form>
   <div class="card">
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th></th><th>Car</th><th>Year</th><th class="num">Price</th><th>Status</th><th>Branch</th><th></th></tr></thead>
+        <thead><tr><th class="pick-cell"><input type="checkbox" aria-label="Pick every car on this page" data-bulk-all></th><th>Car</th><th>Year</th><th class="num">Price</th><th>Status</th><th>Branch</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
-  </div>`;
+  </div>
+  <script>
+    (function () {
+      var form = document.getElementById('bulk-form');
+      var count = document.getElementById('bulk-count');
+      if (!form || !count) return;
+      var picks = document.querySelectorAll('[data-bulk-pick]');
+      var all = document.querySelector('[data-bulk-all]');
+      function paint() {
+        var n = document.querySelectorAll('[data-bulk-pick]:checked').length;
+        count.textContent = n === 0 ? (document.documentElement.lang === 'ar' ? 'مفيش عربيات مختارة' : 'Nothing picked yet')
+          : n === 1 ? (document.documentElement.lang === 'ar' ? 'عربية واحدة مختارة' : '1 car picked')
+          : (n + (document.documentElement.lang === 'ar' ? ' عربيات مختارة' : ' cars picked'));
+      }
+      picks.forEach(function (box) { box.addEventListener('change', paint); });
+      if (all) all.addEventListener('change', function () { picks.forEach(function (box) { box.checked = all.checked; }); paint(); });
+      paint();
+      /* The ticked rows live in the table, the form that sends them is below it:
+         a hidden copy of the ids goes into the form on submit. */
+      form.addEventListener('submit', function () {
+        var checked = document.querySelectorAll('[data-bulk-pick]:checked');
+        form.querySelectorAll('input[data-bulk-ids]').forEach(function (old) { old.remove(); });
+        checked.forEach(function (box) {
+          var field = document.createElement('input');
+          field.type = 'hidden';
+          field.name = 'ids';
+          field.value = box.value;
+          field.setAttribute('data-bulk-ids', '');
+          form.appendChild(field);
+        });
+      });
+    })();
+  </script>`;
 
   return ctx.html(
     ui.staffLayout(ctx, {
@@ -670,6 +733,99 @@ function carEdit(ctx) {
   const car = findCarInScope(ctx, Number(ctx.params.id));
   if (!car) return ctx.notFound();
   return carForm(ctx, car);
+}
+
+/**
+ * 111: change the price or the branch of several cars at once.
+ *
+ * The desk does this in batches - a model gets a price cut across three
+ * branches, or a delivery moves five cars to one showroom - and doing it one
+ * form at a time is how a price ends up changed on two cars out of three. Every
+ * price change writes its own history row, so the car's own page still explains
+ * where the number came from, and the whole batch leaves one audit line.
+ */
+function carBulkUpdate(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const raw = ctx.body && ctx.body.ids;
+  const ids = (Array.isArray(raw) ? raw : raw ? [raw] : [])
+    .map((value) => Number(value))
+    .filter((value) => Number.isInteger(value) && value > 0);
+  if (!ids.length) {
+    ctx.flash('error', 'Pick at least one car first.');
+    return ctx.redirect('/staff/cars');
+  }
+
+  const priceMode = String((ctx.body && ctx.body.priceMode) || 'none');
+  const branchTarget = Number((ctx.body && ctx.body.branchId) || 0);
+  if (priceMode === 'none' && !branchTarget) {
+    ctx.flash('error', 'Choose a price change or a branch to move the cars to.');
+    return ctx.redirect('/staff/cars');
+  }
+
+  let amount = 0;
+  if (priceMode !== 'none') {
+    amount = Number(String((ctx.body && ctx.body.priceValue) || '').replace(/[^0-9.+-]/g, ''));
+    if (!isFinite(amount) || amount === 0) {
+      ctx.flash('error', 'That price amount is not a number.');
+      return ctx.redirect('/staff/cars');
+    }
+    if (priceMode === 'set' && amount < 0) {
+      ctx.flash('error', 'A price cannot be below zero.');
+      return ctx.redirect('/staff/cars');
+    }
+    if (priceMode === 'percent' && (amount <= -100 || amount > 200)) {
+      ctx.flash('error', 'A percentage change has to be between -99% and +200%.');
+      return ctx.redirect('/staff/cars');
+    }
+  }
+  if (branchTarget && !db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(branchTarget)) {
+    ctx.flash('error', 'That branch does not exist.');
+    return ctx.redirect('/staff/cars');
+  }
+
+  // Only the cars this person can see: a sales employee works in one branch.
+  const placeholders = ids.map(() => '?').join(',');
+  const cars = db
+    .prepare(`SELECT CarID, Brand, Model, Price, BranchID FROM Car WHERE CarID IN (${placeholders}) AND DeletedAt IS NULL`)
+    .all(...ids)
+    .filter((car) => !branchId || Number(car.BranchID) === Number(branchId));
+  if (!cars.length) {
+    ctx.flash('error', 'None of the ticked cars are yours to change.');
+    return ctx.redirect('/staff/cars');
+  }
+
+  const changedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  let priced = 0;
+  let moved = 0;
+  for (const car of cars) {
+    if (priceMode !== 'none') {
+      const next = priceMode === 'set' ? Math.round(amount) : Math.round(Number(car.Price) * (1 + amount / 100));
+      if (next !== Number(car.Price) && next >= 0) {
+        db.prepare(
+          'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
+        ).run(car.CarID, car.Price, next, priceMode === 'set' ? 'Bulk edit' : `Bulk edit, ${amount > 0 ? '+' : ''}${amount}%`, ctx.user.employeeId || null, changedAt);
+        db.prepare('UPDATE Car SET Price = ? WHERE CarID = ?').run(next, car.CarID);
+        priced += 1;
+      }
+    }
+    if (branchTarget && Number(car.BranchID) !== branchTarget) {
+      db.prepare('UPDATE Car SET BranchID = ? WHERE CarID = ?').run(branchTarget, car.CarID);
+      moved += 1;
+    }
+  }
+
+  const branchName = branchTarget ? (db.prepare('SELECT Name FROM Branch WHERE BranchID = ?').get(branchTarget) || {}).Name || '' : '';
+  const parts = [];
+  if (priced) parts.push(`${priced} price${priced === 1 ? '' : 's'} changed`);
+  if (moved) parts.push(`${moved} car${moved === 1 ? '' : 's'} moved to ${branchName}`);
+  if (!parts.length) {
+    ctx.flash('error', 'Nothing changed: those cars already have that price and branch.');
+    return ctx.redirect('/staff/cars');
+  }
+  logUserActivity(db, ctx.user, 'Cars edited in bulk', `${cars.length} car(s) ticked: ${parts.join(', ')}`);
+  ctx.flash('success', `Bulk edit done: ${parts.join(', ')}.`);
+  return ctx.redirect('/staff/cars');
 }
 
 function carUpdate(ctx) {
@@ -2120,6 +2276,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/cars/:id/restore', requireStaff(carRestore));
   app.get('/staff/cars/new', requireStaff(carNew));
   app.post('/staff/cars', requireStaff(carCreate));
+  app.post('/staff/cars/bulk', requireStaff(carBulkUpdate));
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));
   app.post('/staff/cars/:id', requireStaff(carUpdate));
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
