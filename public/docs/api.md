@@ -13,6 +13,29 @@ integration can read and write the showroom without scraping pages.
   run **Auth → Get token (admin)** once, and the token is stored for every other
   request.
 
+## Rate limits
+
+The server enforces no rate limit today. This note is here so a client plans for
+the real behaviour instead of guessing at one, and it will change the day a limit
+exists.
+
+What that means in practice:
+
+* Nothing throttles you. A loop of requests will all be answered, which is not the
+  same as being welcome.
+* The app is one process over one SQLite file, and it also serves the pages people
+  browse. A client that hammers `/api/reports/summary` or pages through every car
+  with `offset` slows the showroom for everyone, staff and visitors alike.
+* Read in pages: `GET /api/cars` takes `limit` (default 50, maximum 100) and
+  `offset`. Asking for everything in one call is refused by the cap, not served.
+* A token lasts 12 hours. Get one and reuse it; asking for a new token per request
+  is the fastest way to make a client look like an attack.
+* For a dashboard, poll no faster than once a minute. For a one-off import, run it
+  off-peak and keep the page size at the cap rather than the default.
+
+If a limit is added later it will answer `429` with a `Retry-After` header, and this
+section will say so before it ships.
+
 ## Why the API skips the CSRF token
 
 The web forms carry a per-session CSRF token because the browser sends the session
@@ -36,11 +59,22 @@ curl -X POST http://localhost:3000/api/token \
 `role` is `admin`, `sales` or `customer`, depending on which account signed in. A
 wrong email or password is `401 {"error":"invalid_credentials"}`.
 
+## Version
+
+Every answer carries `apiVersion`, including errors:
+
+```json
+{ "apiVersion": "1.0", "cars": [ ... ] }
+```
+
+The value lives in `src/api-version.js` and nowhere else. Pin it in a client and
+compare it before trusting a shape: a field that moves shows up here first.
+
 ## Endpoints
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
-| `GET` | `/api` | anyone | The endpoint list |
+| `GET` | `/api` | anyone | The endpoint list and the API version |
 | `POST` | `/api/token` | anyone | Get a token |
 | `GET` | `/api/cars` | anyone | List cars: `status`, `brand`, `model`, `q`, `branch`, `limit`, `offset` |
 | `GET` | `/api/cars/:id` | anyone | One car with its photos and service history |

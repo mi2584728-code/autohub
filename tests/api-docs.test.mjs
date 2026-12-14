@@ -208,6 +208,24 @@ test('the docs say what happens when a client asks too often', async () => {
   assert.match(source, /12 \* 60 \* 60 \* 1000/, 'the token life in the note no longer matches the code');
 });
 
+test('the reference the app serves is the reference in the repo', () => {
+  // /docs/api.md is served from public/docs, a copy made by scripts/docs-copy.mjs.
+  // A change made only in docs/api.md never reaches a client, so the two must
+  // match; this test failed the first time the copies drifted.
+  const pairs = [
+    ['docs/api.md', 'api.md'],
+    ['docs/schema-notes.md', 'schema-notes.md'],
+    ['docs/er-diagram.svg', 'er-diagram.svg'],
+    ['docs/er-supporting.svg', 'er-supporting.svg'],
+    ['postman/AutoHub.postman_collection.json', 'AutoHub.postman_collection.json'],
+  ];
+  for (const [from, to] of pairs) {
+    const source = fs.readFileSync(nodePath.join(root, from), 'utf8');
+    const served = fs.readFileSync(nodePath.join(root, 'public', 'docs', to), 'utf8');
+    assert.equal(served, source, `public/docs/${to} is stale: run \`node scripts/docs-copy.mjs\``);
+  }
+});
+
 test('a path the docs do not list is a clean 404, not a crash', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
