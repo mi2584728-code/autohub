@@ -1083,11 +1083,11 @@ function guestDashboard(ctx) {
 
   const banner = ctx.session && ctx.session.guest
     ? `<div class="guest-note" role="status">
-        <p><strong>Guest mode</strong> - everything on this page is read-only. Nothing you press here can change the showroom.</p>
+        <p><strong>Guest mode</strong> <span>Everything on this page is read-only. Nothing you press here can change the showroom.</span></p>
         <form method="post" action="/guest/leave" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Leave guest mode</button></form>
       </div>`
     : `<div class="guest-note" role="status">
-        <p><strong>Read-only view</strong> - this is the showroom at a glance. To buy a car, book a test drive or open the staff console, sign in.</p>
+        <p><strong>Read-only view</strong> <span>This is the showroom at a glance. To buy a car, book a test drive or open the staff console, sign in.</span></p>
         <a class="btn btn-primary btn-sm" href="/login">Sign in</a>
       </div>`;
 

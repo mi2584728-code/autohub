@@ -1290,6 +1290,10 @@ Object.assign(EXACT, {
     "أول إعادة ضبط على السيرفر ده بتقيس نفسها، والرقم بيظهر هنا بعدها.",
   "Resetting…": "بيتم الضبط…",
   "See what to click": "شوف تضغط إيه",
+  "This is the showroom at a glance. To buy a car, book a test drive or open the staff console, sign in.":
+    "ده المعرض في نظرة سريعة. عشان تشتري عربية أو تحجز تجربة قيادة أو تفتح كونسول الموظفين، سجّل الدخول.",
+  "Everything on this page is read-only. Nothing you press here can change the showroom.":
+    "كل حاجة في الصفحة دي للقراءة فقط. مفيش زرار هنا بيغيّر حاجة في المعرض.",
   "Enter as a guest": "ادخل كضيف",
   "Look around without an account: a read-only dashboard, nothing to change.":
     "اتفرّج من غير حساب: لوحة للقراءة بس، مفيش حاجة تتغير.",

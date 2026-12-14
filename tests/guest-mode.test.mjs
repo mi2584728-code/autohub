@@ -116,3 +116,22 @@ test('a real customer is not turned into a guest by the door', async (t) => {
   const page = await (await session.request('/account')).text();
   assert.match(page, /My account/i, 'the customer keeps their account');
 });
+
+test('no Latin sentence is left on the Arabic guest page', async (t) => {
+  // The note was one long text node, so the dictionary matched the label and
+  // left the sentence in English - exactly the mixed line the owner keeps
+  // catching. Each sentence now sits in its own node with its own translation.
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=ar&next=%2Fguest');
+
+  for (const page of ['/guest']) {
+    const html = await (await browser.request(page)).text();
+    const note = /<div class="guest-note"[\s\S]*?<\/div>/.exec(html);
+    assert.ok(note, 'the note must exist');
+    const text = note[0].replace(/<[^>]+>/g, ' ');
+    const latin = text.match(/[A-Za-z]{4,}(?:\s+[A-Za-z]{2,}){2,}/g) || [];
+    assert.deepEqual(latin, [], `English left in the Arabic note: ${latin.join(' | ')}`);
+  }
+});
