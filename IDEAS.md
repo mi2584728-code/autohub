@@ -139,7 +139,7 @@ money or publish anything without the owner's yes.
 
 [x] 91. A price history line on the car page when the price changed
 [x] 92. A badge for cars that sat in stock longer than sixty days
-[ ] 93. A stock ageing table with buckets of thirty, sixty and ninety days
+[x] 93. A stock ageing table with buckets of thirty, sixty and ninety days
 [ ] 94. A VIN field with a format check
 [ ] 95. A duplicate VIN warning before a car is saved
 [ ] 96. A mileage field that refuses letters
