@@ -100,7 +100,7 @@ function suppliersPage(ctx, errors = {}, values = {}) {
         <td class="num">${row.Orders}</td>
         <td class="num">${money(row.Spent)}</td>
         <td class="row-actions">
-          <form method="post" action="/staff/suppliers/${row.SupplierID}/delete" class="inline" onsubmit="return confirm('Delete this supplier?')">
+          <form method="post" action="/staff/suppliers/${row.SupplierID}/delete" class="inline" data-confirm="Delete this supplier?">
             ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit" ${row.Orders ? 'disabled title="This supplier has purchase orders"' : ''}>Delete</button>
           </form>
         </td>

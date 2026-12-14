@@ -51,7 +51,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
           ${
             employee.EmployeeID === ctx.user.id
               ? '<span class="muted small">You</span>'
-              : `<form method="post" action="/admin/users/${employee.EmployeeID}/delete" class="inline" onsubmit="return confirm('Delete this employee?');">
+              : `<form method="post" action="/admin/users/${employee.EmployeeID}/delete" class="inline" data-confirm="Delete this employee?">
                    ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Delete</button>
                  </form>`
           }
@@ -67,7 +67,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
         <td>${h(customer.Phone)}</td>
         <td class="num">${customer.Purchases}</td>
         <td class="row-actions">
-          <form method="post" action="/admin/customers/${customer.CustomerID}/delete" class="inline" onsubmit="return confirm('Delete this customer?');">
+          <form method="post" action="/admin/customers/${customer.CustomerID}/delete" class="inline" data-confirm="Delete this customer?">
             ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Delete</button>
           </form>
         </td>
@@ -298,7 +298,7 @@ function branchesPage(ctx, errors = {}, values = {}) {
             <input class="input input-sm" name="phone" value="${h(branch.Phone)}" aria-label="Phone">
             <button class="btn btn-ghost btn-sm" type="submit">Save</button>
           </form>
-          <form method="post" action="/admin/branches/${branch.BranchID}/delete" class="inline" onsubmit="return confirm('Delete this branch?');">
+          <form method="post" action="/admin/branches/${branch.BranchID}/delete" class="inline" data-confirm="Delete this branch?">
             ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Delete</button>
           </form>
         </td>

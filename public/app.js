@@ -1069,3 +1069,85 @@ if ('serviceWorker' in navigator) {
     paintCols();
   }
 })();
+
+/* ==========================================================================
+   The fifth pass: a confirmation in the app's own clothes.
+
+   The browser's confirm() box cannot be styled, cannot be read by a screen
+   reader as part of the page, and says nothing about what is about to happen.
+   Any form that carries data-confirm now asks in a dialog that belongs to this
+   site: the message names the thing, and Cancel is the safe default.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var AR = document.documentElement.lang === 'ar';
+  var T = AR
+    ? { title: 'متأكد؟', yes: 'آه، كمّل', no: 'لأ، رجّعني', close: 'اقفل' }
+    : { title: 'Are you sure?', yes: 'Yes, continue', no: 'No, take me back', close: 'Close' };
+
+  var css = document.createElement('style');
+  css.id = 'ah-ui5-css';
+  css.textContent =
+    '.ah-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;' +
+    'background:rgba(9,18,30,.55);padding:16px}' +
+    '.ah-modal-card{background:var(--card,#fff);color:inherit;border-radius:16px;max-width:420px;width:100%;' +
+    'padding:22px;box-shadow:0 24px 60px rgba(9,18,30,.35);font:15px system-ui,sans-serif}' +
+    '.ah-modal-card h2{margin:0 0 8px;font-size:18px}' +
+    '.ah-modal-card p{margin:0 0 18px;line-height:1.6}' +
+    '.ah-modal-actions{display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap}' +
+    '.ah-modal-actions .btn{min-height:40px}' +
+    '.ah-modal-no{background:#1f5eff;color:#fff;border:0}' +
+    '.ah-modal-yes{background:transparent;border:1px solid #c62828;color:#c62828}';
+  document.head.appendChild(css);
+
+  function ask(message, onYes) {
+    var wrap = document.createElement('div');
+    wrap.className = 'ah-modal';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'ah-modal-title');
+    wrap.innerHTML =
+      '<div class="ah-modal-card">' +
+      '<h2 id="ah-modal-title"></h2><p></p>' +
+      '<div class="ah-modal-actions">' +
+      '<button type="button" class="btn ah-modal-no"></button>' +
+      '<button type="button" class="btn ah-modal-yes"></button>' +
+      '</div></div>';
+    wrap.querySelector('h2').textContent = T.title;
+    wrap.querySelector('p').textContent = message;
+    var no = wrap.querySelector('.ah-modal-no');
+    var yes = wrap.querySelector('.ah-modal-yes');
+    no.textContent = T.no;
+    yes.textContent = T.yes;
+    document.body.appendChild(wrap);
+    no.focus();
+
+    function close() {
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') close();
+    }
+    document.addEventListener('keydown', onKey);
+    no.addEventListener('click', close);
+    yes.addEventListener('click', function () {
+      close();
+      onYes();
+    });
+  }
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || form.nodeName !== 'FORM') return;
+    var message = form.getAttribute('data-confirm');
+    if (!message) return;
+    if (form.dataset.ahConfirmed === 'yes') return;
+    e.preventDefault();
+    ask(message, function () {
+      form.dataset.ahConfirmed = 'yes';
+      if (form.requestSubmit) form.requestSubmit();
+      else form.submit();
+    });
+  }, true);
+})();

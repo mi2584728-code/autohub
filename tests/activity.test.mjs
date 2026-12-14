@@ -102,3 +102,26 @@ test('stock ageing counts from the day the car arrived, and never from a car tha
     .get();
   assert.equal(sold.c, 0, 'no car arrived after it was sold');
 });
+
+test('a destructive form asks in the app, not with the browser box', async (t) => {
+  // window.confirm cannot be styled, cannot be read as part of the page, and was
+  // not wired up at all for the demo reset: that form submitted with no question.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const pages = ['/staff/cars', '/staff/suppliers', '/admin/users', '/admin/branches'];
+  let found = 0;
+  for (const path of pages) {
+    const html = await (await admin.request(path)).text();
+    found += (html.match(/data-confirm="/g) || []).length;
+  }
+  assert.ok(found >= 4, `the delete forms carry a data-confirm message (found ${found})`);
+
+  const cars = await (await admin.request('/staff/cars')).text();
+  assert.ok(!/onsubmit="return confirm/.test(cars), 'no browser confirm box is left');
+
+  const script = await (await admin.request('/assets/app.js')).text();
+  assert.ok(script.includes('ah-modal'), 'the dialog is built by the page itself');
+  assert.ok(script.includes("dataset.ahConfirmed"), 'a confirmed form submits once');
+});

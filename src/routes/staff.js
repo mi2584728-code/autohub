@@ -432,7 +432,7 @@ function carList(ctx) {
             <td>${h(car.BranchName)}</td>
             <td class="row-actions">
               <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/edit">Edit</a>
-              <form method="post" action="/staff/cars/${car.CarID}/delete" class="inline" onsubmit="return confirm('Delete this car?');">
+              <form method="post" action="/staff/cars/${car.CarID}/delete" class="inline" data-confirm="Delete this car?">
                 ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Delete</button>
               </form>
             </td>
@@ -495,7 +495,7 @@ function photoManager(ctx, car) {
                        ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Make main</button>
                      </form>`
               }
-              <form method="post" action="/staff/cars/${car.CarID}/photos/${photo.PhotoID}/delete" class="inline" onsubmit="return confirm('Remove this photo?');">
+              <form method="post" action="/staff/cars/${car.CarID}/photos/${photo.PhotoID}/delete" class="inline" data-confirm="Remove this photo?">
                 ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Remove</button>
               </form>
             </div>
