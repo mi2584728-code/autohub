@@ -75,10 +75,10 @@ money or publish anything without the owner's yes.
 
 [x] 46. A dark and light switch that remembers the choice on the server, not only the browser
 [ ] 47. A larger tap target audit on every button under 40 pixels
-[ ] 48. A focus ring that is visible on the dark theme
+[x] 48. A focus ring that is visible on the dark theme
 [x] 49. Keyboard navigation through the car grid
-[ ] 50. A skip link to the main content
-[ ] 51. A loading skeleton for the car grid instead of a spinner
+[x] 50. A skip link to the main content
+[x] 51. A loading skeleton for the car grid instead of a spinner
 [ ] 52. A toast that names what was saved, with an undo where it is safe
 [ ] 53. A confirmation dialog written in the app's own style, not the browser's
 [ ] 54. Right-to-left fixes in the tables and the invoice
