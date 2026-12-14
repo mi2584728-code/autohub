@@ -1282,6 +1282,8 @@ Object.assign(EXACT, {
   "Auto Hub - buy, test drive and service cars across our branches.":
     "أوتو هب - اشتري وجرّب وصيّن عربيتك في فروعنا.",
   "Auto Hub - car showroom": "أوتو هب - معرض سيارات",
+  "The server just woke up, so this page may have taken a moment. Everything is quick from here.":
+    "السيرفر كان لسه صاحي، فالصفحة دي يمكن خدت لحظة. اللي بعدها سريع على طول.",
   "Demo build: every car, price and name here is sample data.":
     "نسخة تجريبية: كل عربية وسعر واسم هنا بيانات وهمية.",
   "The first reset on this server times itself, and the figure appears here afterwards.":

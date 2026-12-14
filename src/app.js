@@ -340,12 +340,20 @@ function compilePattern(pattern) {
   return { regex: new RegExp(`^/${source}/?$`), keys };
 }
 
+/**
+ * How long after boot the site still counts as waking up. A free host sleeps
+ * the app when nobody visits, and the first request after that waits for the
+ * machine to come back; this window is what the note on the page is tied to.
+ */
+const COLD_START_WINDOW_MS = 90 * 1000;
+
 class App {
   constructor({ db, sessions, publicDir }) {
     this.db = db;
     this.sessions = sessions;
     this.publicDir = publicDir;
     this.routes = [];
+    this.startedAt = Date.now();
   }
 
   get(pattern, handler) {
@@ -401,6 +409,8 @@ class App {
       body: {},
       user: null,
       csrf: session.csrf,
+      // Idea 61: only a request that lands while the app is still waking says so.
+      coldStart: Date.now() - this.startedAt < COLD_START_WINDOW_MS,
       ...respond,
       flash(type, message, action) {
         session.flash = { type, message, action };

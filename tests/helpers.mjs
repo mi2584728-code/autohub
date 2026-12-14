@@ -38,6 +38,9 @@ export async function startApp() {
   return {
     base,
     db,
+    // The App instance itself, for the few tests that need its own state
+    // (the waking-up window is measured from when it was built).
+    instance: app,
     async close() {
       await new Promise((resolve) => server.close(resolve));
       db.close();

@@ -435,6 +435,7 @@ ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 <body class="site">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="demo-banner" role="note"><span>Demo build: every car, price and name here is sample data.</span> <a href="/tour">See what to click</a></div>
+${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just woke up, so this page may have taken a moment. Everything is quick from here.</span></div>' : ''}
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="logo" href="/">
@@ -564,6 +565,7 @@ ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })
 <body class="app">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="demo-banner" role="note"><span>Demo build: every car, price and name here is sample data.</span> <a href="/tour">See what to click</a></div>
+${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just woke up, so this page may have taken a moment. Everything is quick from here.</span></div>' : ''}
 <div class="shell">
   <aside class="sidebar">
     <a class="logo logo-light" href="/">
