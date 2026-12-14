@@ -63,6 +63,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `BranchID` | INT | foreign key to Branch |
 | `ArrivalDate` | DATE |  |
 | `VIN` | CHAR(17) |  |
+| `Featured` | TINYINT(1) | not null |
 | `HoldUntil` | DATETIME |  |
 | `HoldCustomerID` | INT |  |
 | `DeletedAt` | DATETIME |  |

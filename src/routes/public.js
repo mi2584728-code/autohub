@@ -378,6 +378,10 @@ function browse(ctx) {
  orderSql = SORTS['price-asc'];
  }
  }
+ // 114: a featured car comes first, whichever order the visitor asked for,
+ // so it heads the whole showroom and every filtered view it belongs to.
+ orderSql = `c.Featured DESC, ${orderSql}`;
+
  const total = db.prepare(`SELECT COUNT(*) AS c ${FROM} ${whereSql}`).get(...params).c;
  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
  const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
@@ -795,7 +799,7 @@ function carDetail(ctx) {
  <header class="detail-head">
  <p class="eyebrow">${h(car.BodyType || 'Car')} · ${h(car.BranchName)} · stock AH-${String(car.CarID).padStart(4, '0')}</p>
  <h1>${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</h1>
- <p>${statusPill(car.Status)}</p>
+ <p>${car.Featured ? '<span class="pill pill-featured">Featured</span> ' : ''}${statusPill(car.Status)}</p>
  </header>
 
  ${carGalleryBlock(ctx, car, carPhotos)}

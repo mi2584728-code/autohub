@@ -58,6 +58,10 @@ const EXACT = {
   'Asked about a car': 'سأل عن عربية',
   'Nothing picked yet': 'مفيش عربيات مختارة',
   'Download these cars (CSV)': 'نزّل العربيات دي (CSV)',
+  // 114: the featured flag on a car.
+  Featured: 'مميزة',
+  Feature: 'تمييز',
+  Unfeature: 'إلغاء التمييز',
   'Share of the cars sold, by model.': 'نسبة العربيات اللي اتباعت، لكل موديل.',
   'Booked a test drive': 'حجز تجربة قيادة',
   Bought: 'اشترى',

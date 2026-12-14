@@ -435,13 +435,16 @@ function carList(ctx) {
           (car) => `<tr>
             <td class="pick-cell"><input type="checkbox" name="ids" value="${car.CarID}" aria-label="Pick ${h(car.Brand)} ${h(car.Model)}" data-bulk-pick></td>
             <td class="thumb-cell">${carArt(car, 'thumb')}</td>
-            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
+            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong>${car.Featured ? ' <span class="pill pill-featured">Featured</span>' : ''}<div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
             <td>${h(car.Year)}</td>
             <td class="num">${money(car.Price)}</td>
             <td>${statusPill(car.Status)}${reservedNote(db, car)}</td>
             <td>${h(car.BranchName)}</td>
             <td class="row-actions">
               <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/edit">Edit</a>
+              <form method="post" action="/staff/cars/${car.CarID}/feature" class="inline">
+                ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">${car.Featured ? 'Unfeature' : 'Feature'}</button>
+              </form>
               <form method="post" action="/staff/cars/${car.CarID}/delete" class="inline" data-confirm="Delete this car?">
                 ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Delete</button>
               </form>
@@ -923,6 +926,28 @@ function carImport(ctx) {
     'success',
     `Added ${added} car${added === 1 ? '' : 's'}${rows.length - added ? `, and left ${rows.length - added} row${rows.length - added === 1 ? '' : 's'} out because of the problems the preview showed` : ''}.`,
   );
+  return ctx.redirect('/staff/cars');
+}
+
+/**
+ * 114: a manager pins a car to the top of the catalogue. The flag is
+ * showroom-wide, but the permission is not: an employee can only feature a car
+ * in their own branch, and findCarInScope already refuses anyone else's.
+ */
+function carFeature(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+
+  const featured = car.Featured ? 0 : 1;
+  db.prepare('UPDATE Car SET Featured = ? WHERE CarID = ?').run(featured, car.CarID);
+  logUserActivity(
+    db,
+    ctx.user,
+    featured ? 'Car featured' : 'Car unfeatured',
+    `Car #${car.CarID}: ${car.Brand} ${car.Model}`,
+  );
+  ctx.flash('success', featured ? `${car.Brand} ${car.Model} is now featured at the top of the catalogue.` : `${car.Brand} ${car.Model} is no longer featured.`);
   return ctx.redirect('/staff/cars');
 }
 
@@ -2521,6 +2546,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));
   app.post('/staff/cars/:id', requireStaff(carUpdate));
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
+  app.post('/staff/cars/:id/feature', requireStaff(carFeature));
   app.post('/staff/cars/:id/photos', requireStaff(carPhotoUpload));
   app.post('/staff/cars/:id/photos/:photoId/primary', requireStaff(carPhotoPrimary));
   app.post('/staff/cars/:id/photos/:photoId/delete', requireStaff(carPhotoDelete));
