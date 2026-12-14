@@ -597,15 +597,6 @@ if ('serviceWorker' in navigator) {
     'a[href]:after{content:""}body{background:#fff;color:#000}}';
   document.head.appendChild(css);
 
-  /* 308: say plainly that this is a demo, next to the logo */
-  var logo = document.querySelector('.logo') || document.querySelector('header a');
-  if (logo && !document.querySelector('.ah-demo-badge')) {
-    var badge = document.createElement('span');
-    badge.className = 'ah-demo-badge';
-    badge.textContent = T.demo;
-    if (logo.parentNode) logo.parentNode.insertBefore(badge, logo.nextSibling);
-  }
-
   /* 274: arrow keys walk the car grid, Home and End jump to the ends */
   var cards = Array.prototype.slice.call(document.querySelectorAll('.car-card'));
   if (cards.length) {

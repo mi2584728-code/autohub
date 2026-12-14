@@ -1278,6 +1278,9 @@ Object.assign(EXACT, {
   "Auto Hub - buy, test drive and service cars across our branches.":
     "أوتو هب - اشتري وجرّب وصيّن عربيتك في فروعنا.",
   "Auto Hub - car showroom": "أوتو هب - معرض سيارات",
+  "Demo build: every car, price and name here is sample data.":
+    "نسخة تجريبية: كل عربية وسعر واسم هنا بيانات وهمية.",
+  "See what to click": "شوف تضغط إيه",
   "Five-minute tour": "جولة الخمس دقايق",
   "Five minutes, five clicks": "خمس دقايق، خمس ضغطات",
   "Five minutes in Auto Hub": "خمس دقايق في أوتو هب",
