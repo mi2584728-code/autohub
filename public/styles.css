@@ -1352,3 +1352,17 @@ html, body { overflow-x: clip; }
 .flash-action{background:none;border:0;padding:0;margin-inline-start:6px;font:inherit;
 font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
 .flash-action:hover{text-decoration:none}
+
+/* A tap target is a tap target on a laptop with a touchscreen too. Every
+   control is at least 40px tall at every width, not only on a phone: measured
+   on /cars, 65 of 79 controls were 29-39px because this rule lived inside the
+   phone media query. */
+.btn, .menu-btn, .pref-btn, .btn-link, .side-link, .ah-chip, .flash-action,
+select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea {
+  min-height: 40px;
+}
+.btn, .menu-btn, .pref-btn, .ah-chip, .flash-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

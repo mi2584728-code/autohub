@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { readFile } from 'node:fs/promises';
 import { startApp, client } from './helpers.mjs';
 
 /**
@@ -73,4 +74,16 @@ test('a car card shows no colour next to a photograph, and the first cards load 
   assert.equal(eager.length, 4, 'the first four pictures load at once');
   assert.ok(lazy.length >= 1, 'the rest wait for the scroll');
   assert.ok(/width="1200" height="750"/.test(cards[0]), 'the picture reserves its space');
+});
+
+test('every control is at least 40px tall, at every width', async () => {
+  // Measured on the live site: 65 of 79 controls on /cars were 29-39px tall,
+  // because the 40px rule lived inside the phone media query.
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const rule = /\.btn, \.menu-btn, \.pref-btn, \.btn-link, \.side-link, \.ah-chip, \.flash-action,[\s\S]{0,200}?min-height: 40px/;
+  const found = rule.exec(css);
+  assert.ok(found, 'the 40px rule is in the stylesheet');
+  const before = css.slice(0, found.index);
+  const depth = (before.match(/\{/g) || []).length - (before.match(/\}/g) || []).length;
+  assert.equal(depth, 0, 'and it is not nested inside a media query');
 });

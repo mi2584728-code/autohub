@@ -74,7 +74,7 @@ money or publish anything without the owner's yes.
 ## The interface
 
 [x] 46. A dark and light switch that remembers the choice on the server, not only the browser
-[ ] 47. A larger tap target audit on every button under 40 pixels
+[x] 47. A larger tap target audit on every button under 40 pixels
 [x] 48. A focus ring that is visible on the dark theme
 [x] 49. Keyboard navigation through the car grid
 [x] 50. A skip link to the main content
