@@ -701,19 +701,23 @@ function carDetail(ctx) {
  }
  if (ctx.user && ctx.user.role === 'customer') {
  // 24: keep the car for a day while the customer decides.
+ // 99: a hold the customer can see running out. The countdown is worked out
+ // from the same clock releaseExpiredHolds() uses, so the page and the release
+ // never disagree about when the car goes back on sale.
+ const left = hold ? carState.holdLeftText(carState.holdRemaining(hold.until)) : '';
  if (heldByMe) {
  blocks.push(`<form method="post" action="/cars/${car.CarID}/hold/release" class="card buy-card stack">
  ${csrfField(ctx)}
- <p class="hold-note">محجوزة لك حتى ${h(hold.until)}</p>
- <button class="btn btn-ghost" type="submit">إلغاء الحجز</button>
+ <p class="hold-note"><span>Held for you until</span> <strong>${h(fmtDateTime(hold.until))}</strong> · <span>${h(left)}</span></p>
+ <button class="btn btn-ghost" type="submit">Release my hold</button>
  </form>`);
  } else if (hold) {
- blocks.push(`<div class="card buy-card"><p class="hold-note muted">محجوزة لحد ${h(hold.until)}</p></div>`);
+ blocks.push(`<div class="card buy-card"><p class="hold-note muted"><span>Held until</span> <strong>${h(fmtDateTime(hold.until))}</strong> · <span>${h(left)}</span></p></div>`);
  } else if (car.Status === 'Available') {
  blocks.push(`<form method="post" action="/cars/${car.CarID}/hold" class="card buy-card stack">
  ${csrfField(ctx)}
- <p class="muted small">احجزها لمدة ${carState.HOLD_HOURS} ساعة باسمك، وتفضل محجوزة لك لحد ما تحجز تست درايف أو تشتري.</p>
- <button class="btn btn-ghost" type="submit">احجزها ${carState.HOLD_HOURS} ساعة</button>
+ <p class="muted small">Hold this car for ${carState.HOLD_HOURS} hours in your name, and it stays yours until you book a test drive or buy it.</p>
+ <button class="btn btn-ghost" type="submit">Hold it for ${carState.HOLD_HOURS} hours</button>
  </form>`);
  }
  }
@@ -1269,11 +1273,11 @@ function holdCar(ctx) {
 
  const hold = carState.activeHold(db, car.CarID);
  if (hold && hold.customerId !== Number(ctx.user.id)) {
- ctx.flash('error', 'العربية محجوزة لحد تاني دلوقتي. جرّب تاني بعد شوية.');
+ ctx.flash('error', 'This car is held by someone else right now. Try again in a little while.');
  return ctx.redirect(`/cars/${car.CarID}`);
  }
  if (!hold && car.Status !== 'Available') {
- ctx.flash('error', `العربية ${car.Status === 'Reserved' ? 'محجوزة' : 'مش متاحة'} ومينفعش تتحجز دلوقتي.`);
+ ctx.flash('error', 'This car is not available to hold right now.');
  return ctx.redirect(`/cars/${car.CarID}`);
  }
 
@@ -1291,7 +1295,7 @@ function holdCar(ctx) {
  action: 'Car held',
  details: `Car #${car.CarID} ${car.Brand} ${car.Model} held until ${until}`,
  });
- ctx.flash('success', `العربية محجوزة لك لحد ${until}.`);
+ ctx.flash('success', `The car is held for you until ${fmtDateTime(until)}.`);
  return ctx.redirect(`/cars/${car.CarID}`);
 }
 
@@ -1302,7 +1306,7 @@ function releaseHold(ctx) {
  if (!car) return ctx.notFound();
  const hold = carState.activeHold(db, car.CarID);
  if (!hold || hold.customerId !== Number(ctx.user.id)) {
- ctx.flash('error', 'مفيش حجز باسمك على العربية دي.');
+ ctx.flash('error', 'You have no hold on this car.');
  return ctx.redirect(`/cars/${car.CarID}`);
  }
  db.prepare('UPDATE Car SET HoldUntil = NULL, HoldCustomerID = NULL WHERE CarID = ?').run(car.CarID);
@@ -1314,7 +1318,7 @@ function releaseHold(ctx) {
  action: 'Car hold released',
  details: `Car #${car.CarID} ${car.Brand} ${car.Model}`,
  });
- ctx.flash('success', 'تم إلغاء الحجز.');
+ ctx.flash('success', 'Your hold is cancelled.');
  return ctx.redirect(`/cars/${car.CarID}`);
 }
 

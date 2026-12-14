@@ -26,7 +26,7 @@ const { CAR_STATUSES, API_ANY_STATUS, isCarStatus } = require('../statuses');
 const { API_VERSION } = require('../api-version');
 const crypto = require('node:crypto');
 const { verifyPassword } = require('../auth');
-const { refreshCarStatus, nowString } = require('../cars');
+const { refreshCarStatus, nowString, releaseExpiredHolds } = require('../cars');
 const { logActivity } = require('../activity');
 
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
@@ -166,6 +166,9 @@ function token(ctx) {
 }
 
 function listCars(ctx) {
+  // 99: an expired hold is released before the list is read, so an API client
+  // never sees a car as Reserved after the timer that held it has run out.
+  releaseExpiredHolds(ctx.db);
   const where = [];
   const params = [];
   const query = ctx.query;

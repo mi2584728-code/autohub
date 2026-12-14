@@ -51,6 +51,32 @@ function releaseExpiredHolds(db) {
   return expired.length;
 }
 
+/**
+ * 99: how long is left on a hold, in whole minutes. Zero means it has run out,
+ * which is the moment releaseExpiredHolds() frees the car.
+ */
+function holdRemaining(until, now = nowString()) {
+  const end = new Date(String(until).replace(' ', 'T'));
+  const start = new Date(String(now).replace(' ', 'T'));
+  if (Number.isNaN(end.getTime()) || Number.isNaN(start.getTime())) return 0;
+  return Math.max(0, Math.round((end - start) / 60000));
+}
+
+/**
+ * 99: the countdown as a sentence, in English. The Arabic page translates it
+ * through the dictionary and its own pattern, so the numbers and the plurals
+ * are the only thing the template has to get right.
+ */
+function holdLeftText(minutes) {
+  if (minutes <= 0) return 'the hold has run out';
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const part = (value, word) => `${value} ${word}${value === 1 ? '' : 's'}`;
+  if (!hours) return `${part(mins, 'minute')} left`;
+  if (!mins) return `${part(hours, 'hour')} left`;
+  return `${part(hours, 'hour')} and ${part(mins, 'minute')} left`;
+}
+
 /** Is this car held right now, and by whom? */
 function activeHold(db, carId) {
   const row = db.prepare('SELECT HoldUntil, HoldCustomerID FROM Car WHERE CarID = ?').get(carId);
@@ -142,6 +168,8 @@ module.exports = {
   nowString,
   releaseExpiredHolds,
   activeHold,
+  holdRemaining,
+  holdLeftText,
   reservedFor,
   holdUntilFromNow,
   HOLD_HOURS,

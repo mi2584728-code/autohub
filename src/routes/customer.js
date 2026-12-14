@@ -8,7 +8,7 @@ const ui = require('../ui');
 const { queueMessage } = require('./commerce');
 const { h, money, fmtDateTime, statusPill, carArt, icon, csrfField } = ui;
 const { requireCustomer } = require('../auth');
-const { refreshCarStatus, nowString } = require('../cars');
+const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLeftText } = require('../cars');
 const { logActivity } = require('../activity');
 const documents = require('../documents');
 const photos = require('../photos');
@@ -130,6 +130,20 @@ function driveActions(ctx, drive) {
 function accountPage(ctx) {
   const db = ctx.db;
   const userId = ctx.user.id;
+  // 99: the account is where a customer looks, so an expired hold is released
+  // here too - not only on the catalogue and the car page.
+  releaseExpiredHolds(db);
+
+  /* 99: the holds this customer is sitting on, with the time each one has left,
+     so a timer that ends by itself is visible before it ends. */
+  const holds = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Year, c.HoldUntil, b.Name AS BranchName
+       FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE c.HoldCustomerID = ? AND c.HoldUntil > ? AND c.DeletedAt IS NULL
+       ORDER BY c.HoldUntil`,
+    )
+    .all(userId, nowString());
 
   const purchases = db
     .prepare(
@@ -372,6 +386,27 @@ function accountPage(ctx) {
     ${savedSearchBlock}
   </section>
 
+  ${holds.length
+    ? `<section class="card" id="my-holds">
+    <h2>Cars held for you</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Car</th><th>Held until</th><th>Time left</th><th></th></tr></thead>
+        <tbody>${holds
+          .map(
+            (row) => `<tr>
+          <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">AH-${String(row.CarID).padStart(4, '0')} · ${h(row.BranchName)}</div></td>
+          <td>${h(fmtDateTime(row.HoldUntil))}</td>
+          <td>${h(holdLeftText(holdRemaining(row.HoldUntil)))}</td>
+          <td><a class="btn btn-ghost btn-sm" href="/cars/${row.CarID}">Open the car</a></td>
+        </tr>`,
+          )
+          .join('')}</tbody>
+      </table>
+    </div>
+  </section>`
+    : ''}
+
   <section class="card">
     <h2>My garage</h2>
     <div class="garage">${carRows}</div>
@@ -390,10 +425,10 @@ function accountPage(ctx) {
   </section>
 
   <section class="card">
-    <h2>المدفوعات والإيصالات</h2>
+    <h2>Payments and receipts</h2>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>العربية</th><th class="num">المدفوع</th><th>الحالة</th><th class="num">المتبقي</th><th></th></tr></thead>
+        <thead><tr><th>Car</th><th class="num">Paid</th><th>Status</th><th class="num">Remaining</th><th></th></tr></thead>
         <tbody>${paymentRows}</tbody>
       </table>
     </div>

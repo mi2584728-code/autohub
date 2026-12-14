@@ -202,6 +202,17 @@ const EXACT = {
   'Log in to book a test drive or to buy this car.': 'سجّل الدخول لحجز تجربة قيادة أو لشراء هذه السيارة.',
   'This car has been sold.': 'السيارة دي اتباعت.',
   'Reserved for': 'محجوزة لـ',
+  'Held for you until': 'محجوزة لك لحد',
+  'Held until': 'محجوزة لحد',
+  'Release my hold': 'إلغاء الحجز',
+  'This car is held by someone else right now. Try again in a little while.': 'العربية محجوزة لحد تاني دلوقتي. جرّب تاني بعد شوية.',
+  'This car is not available to hold right now.': 'العربية مش متاحة تتحجز دلوقتي.',
+  'You have no hold on this car.': 'مفيش حجز باسمك على العربية دي.',
+  'Your hold is cancelled.': 'تم إلغاء الحجز.',
+  'Cars held for you': 'عربيات محجوزة لك',
+  'Time left': 'الباقي',
+  'Open the car': 'افتح العربية',
+  'Payments and receipts': 'المدفوعات والإيصالات',
   'no hold or request on file': 'مفيش حجز أو طلب مسجّل',
   'on hold until': 'محجوزة لحد',
   'asked to buy it': 'طلب يشتريها',
@@ -1943,5 +1954,30 @@ PATTERNS.push([
     return `عندك تجربة قيادة ${status} يوم ${translateText(m[2])}.`;
   },
 ]);
+
+// 99: the countdown on a held car, and the two sentences around the hold form.
+// Arabic counts its hours and minutes in five shapes, not two: one, two, a few
+// (3-10) and many, so the count picks the word rather than adding an "s".
+const arCount = (n, one, two, few, many) => {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return few;
+  return many;
+};
+const arHours = (n) => arCount(n, 'ساعة', 'ساعتين', `${n} ساعات`, `${n} ساعة`);
+const arMinutes = (n) => arCount(n, 'دقيقة', 'دقيقتين', `${n} دقايق`, `${n} دقيقة`);
+
+PATTERNS.push(
+  [/^(\d+) hours? and (\d+) minutes? left$/, (m) => `باقي ${arHours(Number(m[1]))} و${arMinutes(Number(m[2]))}`],
+  [/^(\d+) hours? left$/, (m) => `باقي ${arHours(Number(m[1]))}`],
+  [/^(\d+) minutes? left$/, (m) => `باقي ${arMinutes(Number(m[1]))}`],
+  [/^the hold has run out$/, () => 'الحجز خلص'],
+  [
+    /^Hold this car for (\d+) hours in your name, and it stays yours until you book a test drive or buy it\.$/,
+    (m) => `احجزها لمدة ${m[1]} ساعة باسمك، وتفضل محجوزة لك لحد ما تحجز تست درايف أو تشتري.`,
+  ],
+  [/^Hold it for (\d+) hours$/, (m) => `احجزها ${m[1]} ساعة`],
+  [/^The car is held for you until (.+)\.$/, (m) => `العربية محجوزة لك لحد ${m[1]}.`],
+);
 
 module.exports = { LANGUAGES, translatePage, translateText };
