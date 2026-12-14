@@ -316,6 +316,15 @@ function seed(db) {
       insertSpec.run(carId, car.body, car.fuel, car.transmission, car.seats, car.engineCc, car.power, car.origin);
     }
 
+    // One model kept deliberately short: two cars in the whole group, so the
+    // owner's "running low" panel has something to say on a fresh install.
+    for (const [color, branchId] of [['Deep Ocean', 3], ['Jet Black', 4]]) {
+      const result = insertCar.run('VinFast', 'VF 8', 2025, color, 1750000, 'Available', branchId, arrivalFor(carIds.length + 1));
+      const carId = Number(result.lastInsertRowid);
+      carIds.push(carId);
+      insertSpec.run(carId, 'SUV', 'Electric', 'Automatic', 5, 0, 402, 'Vietnam');
+    }
+
     // One photo per car. The Corolla also gets a rear and an interior shot so the
     // gallery on the car page has more than one picture to switch between.
     carIds.forEach((carId, index) => {
@@ -348,6 +357,10 @@ function seed(db) {
     for (const [carId, customerId, dayOffset, hour, status] of TEST_DRIVES) {
       insertTestDrive.run(carId, customerId, at(dayOffset, hour), status);
     }
+
+    // A job the customer cancelled: the workshop screen offers that state, so the
+    // demo data has to contain it or the button has nothing to point at.
+    MAINTENANCE.push([carIds[12] || carIds[0], 4, -16, 9, 'Air conditioning service - the customer cancelled the appointment', 0, 'Cancelled']);
 
     for (const [carId, customerId, dayOffset, hour, description, cost, status] of MAINTENANCE) {
       const when = at(dayOffset, hour);
@@ -387,6 +400,7 @@ function seed(db) {
       [1, 1, -20, -5, 'Received', 'Two Corollas for the Alexandria showroom', [['Toyota Corolla 2024 - Pearl White', 2, 900000], ['Toyota Yaris 2024 - Silver', 1, 620000]]],
       [3, 2, -10, 3, 'Ordered', 'Tyre and oil stock for the Cairo workshop', [['Tyre set 205/55 R16', 20, 2400], ['Engine oil 5W-30, 4 litres', 24, 950]]],
       [2, 1, -3, 10, 'Ordered', 'Brake pads for the Alexandria workshop', [['Brake pads, front axle', 10, 1450]]],
+      [1, 2, -34, -12, 'Cancelled', 'Alloy wheels for the Giza showroom - the supplier ran out', [['Alloy wheel 17 inch', 4, 3200]]],
     ];
     for (const [supplierId, branchId, orderOffset, expectedOffset, status, notes, items] of ORDERS) {
       const total = items.reduce((sum, [, quantity, unitCost]) => sum + quantity * unitCost, 0);
@@ -518,28 +532,39 @@ function seed(db) {
     );
     insertStockAlert.run(2, 'منى خالد', '01001234567', 'Chery', 'Tiggo 9', 'SUV', 3, at(-6, 11), 'Waiting');
     insertStockAlert.run(null, 'حسن كمال', '01122334455', 'Toyota', 'Land Cruiser', 'SUV', 1, at(-3, 16), 'Waiting');
+    insertStockAlert.run(2, 'منى خالد', '01001234567', 'BYD', 'Seal', 'Sedan', 4, at(-14, 12), 'Notified');
+    insertStockAlert.run(null, 'Ali Fathy', '01099887766', 'Skoda', 'Kodiaq', 'SUV', 2, at(-26, 15), 'Closed');
 
     const insertPriceAlert = db.prepare(
       'INSERT INTO PriceAlert (CustomerID, CarID, Phone, TargetPrice, CreatedAt, Status) VALUES (?, ?, ?, ?, ?, ?)',
     );
     if (carIds[3]) insertPriceAlert.run(2, carIds[3], '01001234567', 1100000, at(-9, 13), 'Watching');
+    if (carIds[4]) insertPriceAlert.run(3, carIds[4], '01122334455', 950000, at(-16, 9), 'Notified');
+    if (carIds[5]) insertPriceAlert.run(null, carIds[5], '01233445566', 700000, at(-30, 18), 'Cancelled');
 
     const insertImport = db.prepare(
       'INSERT INTO ImportRequest (CustomerID, Name, Phone, Brand, Model, ModelYear, Budget, Notes, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
     insertImport.run(2, 'منى خالد', '01001234567', 'Volkswagen', 'Golf GTI', 2026, 2200000, 'Manual gearbox preferred, white or red.', 'New', at(-5, 10));
     insertImport.run(null, 'Sherif Nabil', '01233445566', 'Ford', 'F-150', 2025, 5000000, 'Import from the Gulf if possible.', 'Quoted', at(-11, 14));
+    insertImport.run(3, 'Youssef Adel', '01011223344', 'Cupra', 'Formentor', 2025, 1900000, 'Automatic, any dark colour.', 'Ordered', at(-38, 11));
+    insertImport.run(null, 'Hala Mostafa', '01288776655', 'Mazda', 'CX-60', 2024, 2400000, 'The customer bought locally instead.', 'Closed', at(-52, 13));
 
     const insertTradeIn = db.prepare(
       'INSERT INTO TradeIn (CustomerID, Name, Phone, Brand, Model, ModelYear, Mileage, Condition, OfferLow, OfferHigh, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
     insertTradeIn.run(2, 'منى خالد', '01001234567', 'Hyundai', 'Elantra', 2019, 96000, 'Good', 480000, 545000, 'Inspected', at(-8, 12));
     insertTradeIn.run(null, 'نور سالم', '01555667788', 'Kia', 'Cerato', 2017, 148000, 'Fair', 330000, 395000, 'Estimated', at(-2, 15));
+    insertTradeIn.run(3, 'Youssef Adel', '01011223344', 'Nissan', 'Sunny', 2020, 74000, 'Very good', 520000, 580000, 'Accepted', at(-20, 10));
+    insertTradeIn.run(null, 'Hala Mostafa', '01288776655', 'Fiat', 'Tipo', 2015, 210000, 'Poor', 180000, 230000, 'Declined', at(-33, 16));
 
     const insertFinance = db.prepare(
       'INSERT INTO FinanceApplication (CustomerID, CarID, Name, Phone, DownPayment, Months, MonthlyIncome, Employer, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
     insertFinance.run(2, carIds[4] || carIds[0], 'منى خالد', '01001234567', 300000, 48, 24000, 'Cairo University', 'Submitted', at(-4, 11));
+    insertFinance.run(3, carIds[6] || carIds[0], 'Youssef Adel', '01011223344', 400000, 60, 31000, 'Elsewedy Electric', 'In review', at(-9, 14));
+    insertFinance.run(4, carIds[7] || carIds[1], 'Sara Fouad', '01144556677', 250000, 36, 22000, 'Banque Misr', 'Approved', at(-18, 12));
+    insertFinance.run(5, carIds[8] || carIds[2], 'Hala Mostafa', '01288776655', 150000, 72, 9000, 'Self employed', 'Declined', at(-25, 17));
 
     // A deposit transfer waiting for the staff to check the receipt.
     const pendingRequest = insertRequest.run(
@@ -554,6 +579,16 @@ function seed(db) {
     db.prepare(
       'INSERT INTO Payment (PurchaseRequestID, CustomerID, Method, Amount, Reference, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
     ).run(Number(pendingRequest.lastInsertRowid), 3, 'InstaPay', 50000, 'IP-88214', 'Awaiting review', at(-2, 11));
+
+    // The other two states a deposit can end in, so the payments desk is not a
+    // list of one thing.
+    const insertPayment = db.prepare(
+      'INSERT INTO Payment (PurchaseRequestID, CustomerID, Method, Amount, Reference, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    );
+    const confirmedRequest = insertRequest.run(carIds[14] || carIds[1], 4, 2, 800000, 'Bank Transfer', at(-19, 12), 'Pending');
+    insertPayment.run(Number(confirmedRequest.lastInsertRowid), 4, 'Bank Transfer', 100000, 'BT-77120', 'Confirmed', at(-18, 15));
+    const rejectedRequest = insertRequest.run(carIds[15] || carIds[2], 5, 3, 650000, 'Bank Transfer', at(-27, 10), 'Pending');
+    insertPayment.run(Number(rejectedRequest.lastInsertRowid), 5, 'InstaPay', 30000, 'IP-66120', 'Rejected', at(-26, 13));
 
     // One chat the bot answered and one that was handed to a person.
     const insertThread = db.prepare(
@@ -572,6 +607,12 @@ function seed(db) {
     insertChat.run(threadOne, 'Bot', 'على 5 سنين بمقدم 20% القسط التقريبي حوالي 18,400 جنيه في الشهر. تحب أحوّلك لموظف يراجع الأرقام معاك؟', at(-1, 20));
     insertChat.run(threadOne, 'Customer', 'لأ شكراً، كفاية كده', at(-1, 21));
     insertChat.run(threadTwo, 'Customer', 'Is the Tiggo 8 available in Alexandria?', at(0, 9));
+
+    const threadThree = Number(
+      insertThread.run(3, null, 'Youssef Adel', '01011223344', 'Closed', at(-6, 12), at(-5, 10)).lastInsertRowid,
+    );
+    insertChat.run(threadThree, 'Customer', 'الفواتير بتوصل إيميل ولا ورق؟', at(-6, 12));
+    insertChat.run(threadThree, 'Staff', 'بتوصلك على الإيميل ونسخة ورقية مع العربية.', at(-5, 10));
 
     // A notice of the kind the desk raises on its own: a transfer waiting.
     db.prepare(
