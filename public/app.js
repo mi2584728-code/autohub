@@ -240,12 +240,12 @@ if ('serviceWorker' in navigator) {
   var AR = document.documentElement.lang === 'ar';
   var T = AR ? {
     filters: 'آخر بحث ليك', apply: 'طبّقه', clear: 'امسح الفلاتر', share: 'انسخ لينك نضيف',
-    copied: 'اتنسخ', count: 'عربية مطابقة', list: 'قائمة', grid: 'شبكة',
+    copied: 'اتنسخ', copyFailed: 'اللينك النضيف', count: 'عربية مطابقة', list: 'قائمة', grid: 'شبكة',
     compare: 'قارن', tray: 'المقارنة', remove: 'شيل', print: 'اطبع الورقة',
     newest: 'الأحدث أولاً', empty: 'مفيش عربيات بالفلاتر دي.'
   } : {
     filters: 'Your last search', apply: 'Apply', clear: 'Clear filters', share: 'Copy a clean link',
-    copied: 'Copied', count: 'cars match', list: 'List', grid: 'Grid',
+    copied: 'Copied', copyFailed: 'The clean link', count: 'cars match', list: 'List', grid: 'Grid',
     compare: 'Compare', tray: 'Compare', remove: 'Clear', print: 'Print sheet',
     newest: 'Newest first', empty: 'No cars match these filters.'
   };
@@ -383,12 +383,40 @@ if ('serviceWorker' in navigator) {
     bar.className = 'ah-row';
     bar.id = 'ah-bar';
 
+    /* 105: a link with no filter state on it. The address bar carries every
+       filter, so a shared URL is a search someone else did not ask for; this
+       copies the page without the query. A clipboard the browser refuses is
+       said out loud rather than answered with a cheerful "Copied". */
+    var copyText = function (text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+      }
+      return Promise.resolve(legacyCopy(text));
+    };
+    var legacyCopy = function (text) {
+      try {
+        var box = document.createElement('textarea');
+        box.value = text;
+        box.setAttribute('readonly', '');
+        box.style.position = 'fixed';
+        box.style.opacity = '0';
+        document.body.appendChild(box);
+        box.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(box);
+        return ok;
+      } catch (err) {
+        return false;
+      }
+    };
     var share = chip(T.share, 'ah-share');
     share.addEventListener('click', function () {
       var clean = location.origin + location.pathname;
-      if (navigator.clipboard) navigator.clipboard.writeText(clean);
-      share.textContent = T.copied + ' · ' + clean.replace(location.origin, '');
-      setTimeout(function () { share.textContent = T.share; }, 2600);
+      copyText(clean).then(function (ok) {
+        share.textContent = (ok ? T.copied : T.copyFailed) + ' · ' + clean.replace(location.origin, '');
+        share.setAttribute('data-copied', ok ? 'yes' : 'no');
+        setTimeout(function () { share.textContent = T.share; share.removeAttribute('data-copied'); }, 2600);
+      });
     });
 
     var count = document.createElement('span');
