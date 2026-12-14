@@ -657,13 +657,27 @@ if ('serviceWorker' in navigator) {
       links[k].focus();
       if (links[k].scrollIntoView) links[k].scrollIntoView({ block: 'center' });
     }
+    /* 110: the arrow keys have to follow the grid the reader is looking at.
+       The catalogue is two columns on a laptop, one in list mode and three or
+       four on a wide screen, so a fixed row length sent Down to the wrong car.
+       And on an Arabic page the next car is to the left, so Right is previous. */
+    function columnCount() {
+      var grid = document.querySelector('.car-grid');
+      if (!grid) return 1;
+      var template = getComputedStyle(grid).gridTemplateColumns || '';
+      var n = template.split(' ').filter(function (part) { return part && part !== 'none'; }).length;
+      return Math.max(1, n);
+    }
+    var rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+    var nextKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+    var prevKey = rtl ? 'ArrowRight' : 'ArrowLeft';
     document.addEventListener('keydown', function (e) {
       var t = e.target;
       if (!t || !t.hasAttribute || !t.hasAttribute('data-ah-card')) return;
       var i = Number(t.getAttribute('data-ah-card'));
-      var cols = 4;
-      if (e.key === 'ArrowRight') { focusAt(i + 1); e.preventDefault(); }
-      else if (e.key === 'ArrowLeft') { focusAt(i - 1); e.preventDefault(); }
+      var cols = columnCount();
+      if (e.key === nextKey) { focusAt(i + 1); e.preventDefault(); }
+      else if (e.key === prevKey) { focusAt(i - 1); e.preventDefault(); }
       else if (e.key === 'ArrowDown') { focusAt(i + cols); e.preventDefault(); }
       else if (e.key === 'ArrowUp') { focusAt(i - cols); e.preventDefault(); }
       else if (e.key === 'Home') { focusAt(0); e.preventDefault(); }
