@@ -108,3 +108,15 @@ test('the tray bar speaks the page language', async (t) => {
   assert.doesNotMatch(arabic, /Comparing 2 of 3/, 'with no English left behind');
   assert.match(arabic, /قارن بينهم/, 'and so is the button');
 });
+
+test('the compare page itself speaks Arabic, not just the tray', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const list = cars(app, 2);
+  const visitor = client(app.base);
+  const page = await (await visitor.request(`/compare-cars?ids=${list[0].CarID},${list[1].CarID}`)).text();
+  for (const english of ['Compare cars', 'Side by side, the facts that decide it.', 'Back to all cars', 'Estimated monthly, 5 years']) {
+    assert.ok(!page.includes(english), `no English left: ${english}`);
+  }
+  assert.match(page, /قارن بين السيارات/, 'the heading is Arabic');
+});
