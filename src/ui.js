@@ -190,6 +190,19 @@ function carGallery(car, photos) {
   </div>`;
 }
 
+/**
+ * How long a car has been on the floor, in whole days, or null when the record
+ * has no arrival date. Stock that sits is money that sits, so the card says so
+ * once a car passes sixty days.
+ */
+function daysInStock(car) {
+  const arrival = String(car.ArrivalDate || '').slice(0, 10);
+  if (!arrival) return null;
+  const arrived = Date.parse(`${arrival}T00:00:00`);
+  if (Number.isNaN(arrived)) return null;
+  return Math.floor((Date.now() - arrived) / 86400000);
+}
+
 function carCard(car, { eager = false } = {}) {
   // The first cards of a page are the ones a visitor waits for, so they load
   // straight away; the rest can wait until they are scrolled to.
@@ -198,6 +211,7 @@ function carCard(car, { eager = false } = {}) {
       <a class="car-card-media" href="/cars/${h(car.CarID)}">
         ${carArt(car, '', { loading: eager ? 'eager' : 'lazy' })}
         <span class="car-card-status">${statusPill(car.Status)}</span>
+        ${slowMover(car)}
       </a>
       <div class="car-card-body">
         <h3><a href="/cars/${h(car.CarID)}">${h(car.Brand)} ${h(car.Model)}</a></h3>
@@ -208,6 +222,14 @@ function carCard(car, { eager = false } = {}) {
         </div>
       </div>
     </article>`;
+}
+
+/** The badge a car earns after sixty days in stock, and nothing before that. */
+function slowMover(car) {
+  const days = daysInStock(car);
+  if (days === null || days <= 60) return '';
+  if (String(car.Status) !== 'Available') return '';
+  return `<span class="car-card-age" title="${h(`${days} days in stock`)}">60+ days in stock</span>`;
 }
 
 function flashBlock(flash) {

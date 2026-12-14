@@ -178,6 +178,7 @@ const EXACT = {
   'Price: high to low': 'السعر: من الأعلى للأقل',
   'Newest model year': 'أحدث موديل',
   'View details': 'عرض التفاصيل',
+  '60+ days in stock': 'أكثر من ٦٠ يومًا في المخزن',
   Previous: 'السابق',
   Next: 'التالي',
   'No cars match these filters': 'لا توجد سيارات مطابقة',

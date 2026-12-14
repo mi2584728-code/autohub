@@ -20,7 +20,7 @@ money or publish anything without the owner's yes.
 [x] 6. A similar cars strip at the foot of a car page
 [x] 7. A gallery that opens the photos full screen with a swipe
 [ ] 8. A 360 view built from a sequence of photos when they exist
-[ ] 9. A badge for cars that sat in stock longer than sixty days
+[x] 9. A badge for cars that sat in stock longer than sixty days
 [x] 10. A share button that copies a clean link with no filter state
 [x] 11. A printable spec sheet for one car
 [x] 12. An empty-state that offers to clear the filters in one tap
@@ -138,7 +138,7 @@ money or publish anything without the owner's yes.
 ## Cars, stock and pricing
 
 [ ] 91. A price history line on the car page when the price changed
-[ ] 92. A badge for cars that sat in stock longer than sixty days
+[x] 92. A badge for cars that sat in stock longer than sixty days
 [ ] 93. A stock ageing table with buckets of thirty, sixty and ninety days
 [ ] 94. A VIN field with a format check
 [ ] 95. A duplicate VIN warning before a car is saved
