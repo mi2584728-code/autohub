@@ -495,7 +495,7 @@ function carList(ctx) {
           { value: 'percent', label: 'Change by %' },
         ],
       })}
-      ${ui.textField({ label: 'Amount', name: 'priceValue', value: '', placeholder: '900000 or -10', attrs: 'inputmode="decimal" autocomplete="off" dir="ltr"' })}
+      ${ui.textField({ label: 'Amount', name: 'priceValue', value: '', placeholder: '900000', attrs: 'inputmode="decimal" autocomplete="off" dir="ltr"' })}
       ${ui.selectField({
         label: 'Branch',
         name: 'branchId',
@@ -503,6 +503,7 @@ function carList(ctx) {
         options: [{ value: '', label: 'Leave branches alone' }, ...branchChoices.map((branch) => ({ value: branch.BranchID, label: branch.Name }))],
       })}
     </div>
+    <p class="muted small">For a price, type the number. For a percentage, type it with a minus sign for a cut: -10 takes ten percent off.</p>
     <div class="form-actions">
       <button class="btn btn-primary" type="submit">Apply to the ticked cars</button>
     </div>

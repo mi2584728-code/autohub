@@ -219,9 +219,10 @@ const EXACT = {
   'Set to': 'خليها',
   'Change by %': 'غيّرها بنسبة %',
   'Amount': 'القيمة',
-  '900000 or -10': '900000 أو -10',
   'Leave branches alone': 'سيب الفروع زي ما هي',
   'Apply to the ticked cars': 'طبّق على العربيات المعلّمة',
+  'For a price, type the number. For a percentage, type it with a minus sign for a cut: -10 takes ten percent off.':
+    'لو عايز سعر، اكتب الرقم. ولو عايز نسبة، اكتبها بالسالب للخصم: ‎-10‎ معناها خصم عشرة في المية.',
   'New since your last visit': 'الجديد من آخر زيارة',
   'Nothing new since your last visit': 'مفيش جديد من آخر زيارة',
   'Nothing has arrived since you were last here. The whole showroom is one tap away.': 'مفيش عربيات وصلت من آخر مرة كنت هنا. المعرض كله على بعد ضغطة.',
