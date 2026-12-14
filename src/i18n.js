@@ -1290,6 +1290,26 @@ Object.assign(EXACT, {
     "أول إعادة ضبط على السيرفر ده بتقيس نفسها، والرقم بيظهر هنا بعدها.",
   "Resetting…": "بيتم الضبط…",
   "See what to click": "شوف تضغط إيه",
+  "Enter as a guest": "ادخل كضيف",
+  "Look around without an account: a read-only dashboard, nothing to change.":
+    "اتفرّج من غير حساب: لوحة للقراءة بس، مفيش حاجة تتغير.",
+  "The showroom at a glance": "المعرض في نظرة",
+  "Live numbers from the demo showroom, refreshed on every visit.":
+    "أرقام حقيقية من معرض الديمو، بتتحدث مع كل زيارة.",
+  "Guest mode": "وضع الضيف",
+  "Leave guest mode": "اخرج من وضع الضيف",
+  "Read-only view": "عرض للقراءة فقط",
+  "Cars on sale": "سيارات معروضة",
+  "Branches": "الفروع",
+  "Arrived this month": "وصلت الشهر ده",
+  "Average price": "متوسط السعر",
+  "Newest arrivals": "أحدث ما وصل",
+  "Where the cars are": "العربيات فين",
+  "Nothing on this page is a form that writes: the numbers come from the same tables the console reads.":
+    "مفيش في الصفحة دي أي فورم بيكتب: الأرقام جاية من نفس الجداول اللي الكونسول بيقرا منها.",
+  "You are browsing as a guest. Nothing here can be changed.":
+    "إنت بتتفرج كضيف. مفيش حاجة هنا بتتغير.",
+  "Guest mode is off.": "وضع الضيف اتقفل.",
   "Five-minute tour": "جولة الخمس دقايق",
   "Five minutes, five clicks": "خمس دقايق، خمس ضغطات",
   "Five minutes in Auto Hub": "خمس دقايق في أوتو هب",

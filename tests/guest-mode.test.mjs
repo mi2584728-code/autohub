@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startApp, client, login, ACCOUNTS } from './helpers.mjs';
+
+/**
+ * Idea 64: a guest login that lands on a read-only dashboard.
+ *
+ * Guest mode is a flag on the session, not an account: no role, no id. That is
+ * the point - every guarded route already turns a session without a role away,
+ * so a guest cannot reach a page that writes. The dashboard is checked for the
+ * one thing that would break that promise: a form that changes data.
+ */
+
+const csrfFrom = (html) => {
+  const found = /name="_csrf"\s+value="([^"]+)"/.exec(html);
+  if (!found) throw new Error('no CSRF token on the page');
+  return found[1];
+};
+
+test('one press on the sign-in page lands on the dashboard', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=en&next=%2Flogin');
+
+  const login = await (await browser.request('/login')).text();
+  assert.match(login, /action="\/guest\/enter"/, 'the sign-in page must offer the guest door');
+  assert.match(login, /Enter as a guest/);
+
+  const entered = await browser.request('/guest/enter', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: `_csrf=${encodeURIComponent(csrfFrom(login))}`,
+  });
+  assert.ok([302, 303].includes(entered.status), `entering answered ${entered.status}`);
+
+  const dashboard = await browser.request('/guest');
+  assert.equal(dashboard.status, 200);
+  const html = await dashboard.text();
+  assert.match(html, /<h1>The showroom at a glance<\/h1>/);
+  assert.match(html, /Guest mode/, 'the page must say the visitor is a guest');
+  assert.match(html, /read-only/i, 'and that nothing can be changed');
+  assert.match(html, /Leave guest mode/);
+});
+
+test('nothing on the guest dashboard writes', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=en&next=%2Fguest');
+
+  const html = await (await browser.request('/guest')).text();
+  const forms = [...html.matchAll(/<form[^>]*action="([^"]+)"/g)].map((m) => m[1]);
+  const writes = forms.filter((action) => !['/language', '/theme', '/branch', '/guest/leave'].includes(action));
+  assert.deepEqual(writes, [], `the guest page posts to ${writes.join(', ')}`);
+});
+
+test('a guest cannot reach a page that changes anything', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  const loginPage = await (await browser.request('/login')).text();
+  await browser.request('/guest/enter', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: `_csrf=${encodeURIComponent(csrfFrom(loginPage))}`,
+  });
+
+  for (const page of ['/staff', '/staff/cars', '/admin/demo', '/account', '/account/requests']) {
+    const response = await browser.request(page);
+    assert.ok([302, 303, 403].includes(response.status), `${page} let a guest in with ${response.status}`);
+  }
+});
+
+test('the dashboard is Arabic on the Arabic site', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=ar&next=%2Fguest');
+
+  const html = await (await browser.request('/guest')).text();
+  assert.match(html, /dir="rtl"/);
+  assert.match(html, /المعرض في نظرة/);
+  assert.match(html, /عرض للقراءة فقط/, 'the read-only note must be Arabic');
+  assert.ok(!html.includes('The showroom at a glance'), 'English heading left on the Arabic page');
+});
+
+test('leaving guest mode goes back to the shop', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=en&next=%2Fguest');
+  const loginPage = await (await browser.request('/login')).text();
+  const csrf = csrfFrom(loginPage);
+  await browser.request('/guest/enter', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: `_csrf=${encodeURIComponent(csrf)}`,
+  });
+  const left = await browser.request('/guest/leave', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: `_csrf=${encodeURIComponent(csrf)}`,
+  });
+  assert.ok([302, 303].includes(left.status));
+  const html = await (await browser.request('/guest')).text();
+  assert.ok(!html.includes('Leave guest mode'), 'guest mode is still on after leaving');
+  assert.match(html, /Read-only view/);
+});
+
+test('a real customer is not turned into a guest by the door', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  await session.request('/language?lang=en&next=%2Faccount');
+  const page = await (await session.request('/account')).text();
+  assert.match(page, /My account/i, 'the customer keeps their account');
+});

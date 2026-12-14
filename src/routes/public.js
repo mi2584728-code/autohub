@@ -957,6 +957,11 @@ function loginPage(ctx) {
  <h2>Log in with one click</h2>
  <p class="muted small">Press a role and the demo signs in for you. Every one of these is a demo account on demo data.</p>
  ${demoRoles(ctx)}
+ <form method="post" action="/guest/enter" style="display:flex;flex-direction:column;gap:2px;margin:12px 0 0">
+ ${csrfField(ctx)}
+ <button type="submit" class="btn btn-ghost" style="text-align:start">Enter as a guest</button>
+ <small style="opacity:.75">Look around without an account: a read-only dashboard, nothing to change.</small>
+ </form>
  </div>
 
  <form class="auth-form stack" method="post" action="/login">
@@ -1041,6 +1046,89 @@ function demoLogin(ctx) {
  });
  ctx.flash('success', `Welcome back, ${account.name}.`);
  return ctx.redirect(account.role === 'customer' ? '/account' : '/staff');
+}
+
+/**
+ * Idea 64: a guest door.
+ *
+ * A visitor who does not want an account should still be able to see what the
+ * showroom looks like from the inside. One press on the sign-in page puts them
+ * in guest mode and lands them on a dashboard built from read-only queries:
+ * no form on the page writes anything, and every route that could change data
+ * still needs a real account, so there is nothing to lock down here.
+ */
+function guestDashboard(ctx) {
+  const db = ctx.db;
+  const stats = db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM Car WHERE Status = 'Available') AS Cars,
+              (SELECT COUNT(*) FROM Branch) AS Branches,
+              (SELECT COUNT(*) FROM Car WHERE Status = 'Available' AND ArrivalDate >= date('now', '-30 days')) AS Fresh,
+              (SELECT CAST(AVG(Price) AS INTEGER) FROM Car WHERE Status = 'Available') AS Average`,
+    )
+    .get();
+  const newest = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName FROM Car c LEFT JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE c.Status = 'Available' ORDER BY c.ArrivalDate DESC, c.CarID DESC LIMIT 6`,
+    )
+    .all();
+  const branches = db
+    .prepare(
+      `SELECT b.Name AS Name, COUNT(c.CarID) AS Units
+       FROM Branch b LEFT JOIN Car c ON c.BranchID = b.BranchID AND c.Status = 'Available'
+       GROUP BY b.BranchID ORDER BY b.Name`,
+    )
+    .all();
+
+  const banner = ctx.session && ctx.session.guest
+    ? `<div class="guest-note" role="status">
+        <p><strong>Guest mode</strong> - everything on this page is read-only. Nothing you press here can change the showroom.</p>
+        <form method="post" action="/guest/leave" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Leave guest mode</button></form>
+      </div>`
+    : `<div class="guest-note" role="status">
+        <p><strong>Read-only view</strong> - this is the showroom at a glance. To buy a car, book a test drive or open the staff console, sign in.</p>
+        <a class="btn btn-primary btn-sm" href="/login">Sign in</a>
+      </div>`;
+
+  const body = `
+  <section class="guest">
+    <h1>The showroom at a glance</h1>
+    <p class="muted">Live numbers from the demo showroom, refreshed on every visit.</p>
+    ${banner}
+    <div class="stat-row">
+      <div class="stat"><p class="stat-label">Cars on sale</p><p class="stat-value">${h(stats.Cars.toLocaleString('en-US'))}</p></div>
+      <div class="stat"><p class="stat-label">Branches</p><p class="stat-value">${h(String(stats.Branches))}</p></div>
+      <div class="stat"><p class="stat-label">Arrived this month</p><p class="stat-value">${h(stats.Fresh.toLocaleString('en-US'))}</p></div>
+      <div class="stat"><p class="stat-label">Average price</p><p class="stat-value">${money(stats.Average)}</p></div>
+    </div>
+    <h2 class="guest-h2">Newest arrivals</h2>
+    <div class="car-grid">${newest.map((car) => carCard(car)).join('')}</div>
+    <h2 class="guest-h2">Where the cars are</h2>
+    <div class="table-wrap"><table class="table data">
+      <thead><tr><th>Branch</th><th class="num">Cars on sale</th></tr></thead>
+      <tbody>${branches.map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${h(row.Units.toLocaleString('en-US'))}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="muted small">Nothing on this page is a form that writes: the numbers come from the same tables the console reads.</p>
+  </section>`;
+
+  return ctx.html(ui.layout(ctx, { title: 'The showroom at a glance', body, active: '/guest' }));
+}
+
+function enterGuest(ctx) {
+  // Guest mode is a flag on the session, not an account: no role, no id, so
+  // every guarded route still turns a guest away by itself.
+  ctx.session.guest = true;
+  ctx.session.userId = null;
+  ctx.session.role = null;
+  ctx.flash('success', 'You are browsing as a guest. Nothing here can be changed.');
+  return ctx.redirect('/guest');
+}
+
+function leaveGuest(ctx) {
+  ctx.session.guest = false;
+  ctx.flash('success', 'Guest mode is off.');
+  return ctx.redirect('/');
 }
 
 function registerPage(ctx) {
@@ -1468,6 +1556,9 @@ module.exports = function registerPublic(app) {
 
  app.get('/login', loginPage);
  app.post('/login', loginSubmit);
+ app.get('/guest', guestDashboard);
+ app.post('/guest/enter', enterGuest);
+ app.post('/guest/leave', leaveGuest);
  app.post('/demo-login/:role', demoLogin);
  app.get('/register', registerPage);
  app.post('/register', registerSubmit);

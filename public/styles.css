@@ -578,6 +578,16 @@ textarea.input { resize: vertical; min-height: 76px; }
 .doc-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-top: 46px; }
 .sign-line { border-bottom: 1px solid var(--ink); height: 42px; margin-bottom: 6px; }
 
+/* ---------------------------------------------------------------- guest */
+.guest { max-width: 900px; margin: 0 auto; }
+.guest h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; }
+.guest-h2 { margin: 30px 0 12px; font-size: 19px; }
+.guest-note { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; background: var(--accent-soft); border: 1px solid #cddcff; border-radius: var(--radius-sm); padding: 12px 16px; margin: 18px 0 22px; }
+.guest-note p { margin: 0; color: var(--accent-dark); }
+.guest-note .btn { flex: 0 0 auto; }
+[data-theme="dark"] .guest-note { background: #12213f; border-color: #1f3560; }
+[data-theme="dark"] .guest-note p { color: #a9c4ff; }
+
 /* ---------------------------------------------------------------- tour */
 .tour { max-width: 720px; margin: 0 auto; }
 .tour-kicker { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; font-weight: 700; color: var(--accent); margin: 0 0 6px; }
