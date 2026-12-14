@@ -788,7 +788,7 @@ function carImportPage(ctx, { text = '', rows = [], error = '' } = {}) {
           <td class="num">${row.problems.length && !isFinite(row.price) ? h(row.price) : money(row.price)}</td>
           <td>${h(row.branch)}</td>
           <td dir="ltr">${h(row.vin || '-')}</td>
-          <td>${row.problems.length ? `<span class="pill pill-sold">${h(row.problems.join(', '))}</span>` : '<span class="pill pill-available">Ready</span>'}</td>
+          <td>${row.problems.length ? `<span class="pill pill-sold">${row.problems.map((problem) => `<span>${h(problem)}</span>`).join(' · ')}</span>` : '<span class="pill pill-available">Ready</span>'}</td>
         </tr>`,
           )
           .join('')}</tbody>

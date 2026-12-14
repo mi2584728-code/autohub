@@ -115,3 +115,15 @@ test('the import page is Arabic on the Arabic console', async (t) => {
     assert.ok(!html.includes(english), `no English left behind: ${english}`);
   }
 });
+
+test('the preview explains a bad row in Arabic too', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const token = csrfFrom(await (await session.request('/staff/cars/import')).text());
+  const csv = 'brand,model,year,color,price,branch,vin\nKia,Sportage,2025,Red,not-a-price,No Such Branch,';
+  const page = await (await post(session, [['_csrf', token], ['step', 'preview'], ['csv', csv]])).text();
+  assert.match(page, /السعر مش سعر/, 'the price reason is Arabic');
+  assert.match(page, /مفيش فرع اسمه No Such Branch/, 'and the branch reason carries the name');
+  assert.ok(!page.includes('price is not a price'), 'with no English left behind');
+});

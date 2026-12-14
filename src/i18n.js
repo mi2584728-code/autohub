@@ -224,6 +224,16 @@ const EXACT = {
   'Line': 'السطر',
   'Verdict': 'النتيجة',
   'Ready': 'جاهز',
+  'no brand': 'مفيش ماركة',
+  'no model': 'مفيش موديل',
+  'no colour': 'مفيش لون',
+  'year is not a year': 'السنة مش سنة',
+  'price is not a price': 'السعر مش سعر',
+  'VIN is not 17 letters and digits': 'الشاسيه مش 17 حرف ورقم',
+  'VIN is already on a car': 'الشاسيه ده موجود على عربية تانية',
+  'The file is empty.': 'الملف فاضي.',
+  'There is a header but no rows under it.': 'فيه سطر عناوين ومفيش صفوف تحته.',
+  'None of the rows can be added as they are.': 'مفيش صف ينفع يتضاف زي ما هو.',
   'Add the ready rows': 'ضيف الصفوف الجاهزة',
   'Start over': 'ابدأ من الأول',
   'Tick the cars above, then change their price, their branch, or both.': 'علّم على العربيات اللي فوق، وبعدها غيّر سعرها أو فرعها أو الاتنين.',
@@ -2011,6 +2021,9 @@ const arHours = (n) => arCount(n, 'ساعة', 'ساعتين', `${n} ساعات`,
 const arMinutes = (n) => arCount(n, 'دقيقة', 'دقيقتين', `${n} دقايق`, `${n} دقيقة`);
 
 PATTERNS.push(
+  // 112: the CSV preview's reasons, which carry a branch name or a column list.
+  [/^no branch called (.+)$/, (m) => `مفيش فرع اسمه ${m[1]}`],
+  [/^The first line has to name the columns\. Missing: (.+)\.$/, (m) => `أول سطر لازم يسمّي الأعمدة. الناقص: ${m[1]}.`],
   [/^(\d+) hours? and (\d+) minutes? left$/, (m) => `باقي ${arHours(Number(m[1]))} و${arMinutes(Number(m[2]))}`],
   [/^(\d+) hours? left$/, (m) => `باقي ${arHours(Number(m[1]))}`],
   [/^(\d+) minutes? left$/, (m) => `باقي ${arMinutes(Number(m[1]))}`],
