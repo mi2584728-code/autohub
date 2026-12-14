@@ -495,7 +495,7 @@ function layout(ctx, { title, body, active = '', meta = '' }) {
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="${theme}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${h(title)} &middot; Auto Hub</title>
 ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
@@ -626,7 +626,7 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="${theme}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${h(title)} &middot; Auto Hub</title>
 ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">

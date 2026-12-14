@@ -130,7 +130,7 @@ money or publish anything without the owner's yes.
 [x] 84. An install prompt that appears once and can be dismissed for good
 [x] 85. An offline page that explains what still works
 [x] 86. A cache-first strategy for the shell and network-first for the data
-[ ] 87. A safe-area inset under the bottom bar
+[x] 87. A safe-area inset under the bottom bar
 [ ] 88. A landscape layout for the dashboard tables
 [!] 89. Test the install on a real handset, not only in a resized window
 [x] 90. A check that the manifest icons exist at every declared size
