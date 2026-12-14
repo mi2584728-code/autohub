@@ -205,7 +205,7 @@ function carSpin(frames, alt) {
     <div class="car-spin-control">
       <span class="car-spin-label">Spin the car</span>
       <input type="range" min="0" max="${urls.length - 1}" value="0" step="1" data-spin-range aria-label="Spin the car">
-      <span class="car-spin-count" data-spin-count>1 / ${urls.length}</span>
+      <span class="car-spin-count" dir="ltr" data-spin-count>1 / ${urls.length}</span>
     </div>
   </div>`;
 }

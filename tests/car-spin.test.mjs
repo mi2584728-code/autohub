@@ -25,6 +25,9 @@ test('a sequence of four or more frames gets a spin', () => {
   assert.match(spin, /data-spin/);
   assert.match(spin, /type="range" min="0" max="5"/, 'the slider should cover every frame');
   assert.match(spin, /1 \/ 6/, 'and say where you are');
+  // "4 / 6" in a right-to-left page renders as "6 / 4" unless the counter is
+  // isolated, which reads as the wrong frame number.
+  assert.match(spin, /dir="ltr"[^>]*data-spin-count/, 'the counter must not be reordered by RTL');
 });
 
 test('three frames or fewer get nothing', () => {
