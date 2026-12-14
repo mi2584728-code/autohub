@@ -274,6 +274,8 @@ if ('serviceWorker' in navigator) {
     '#ah-lb-prev{inset-inline-start:16px;top:50%}' +
     '#ah-lb-next{inset-inline-end:16px;top:50%}' +
     '#ah-lb-close{inset-inline-end:16px;top:16px}' +
+    '#ah-lb-count{position:absolute;bottom:18px;inset-inline:0;text-align:center;color:#eaf2fb;font:13px system-ui;' +
+    'letter-spacing:.04em}' +
     '@media print{header,footer,nav,.ah-row,#ah-tray,#ah-lightbox{display:none!important}' +
     'body{background:#fff;color:#000}}';
   document.head.appendChild(css);
@@ -513,18 +515,32 @@ if ('serviceWorker' in navigator) {
       srcs.push({ src: t.getAttribute('data-gallery-src'), alt: t.getAttribute('data-gallery-alt') || '' });
     });
     if (gmain && srcs.length) {
+      // 102: the labels a screen reader reads come from the page language. The
+      // page translator only reaches the HTML the server sent, so these three
+      // are the one place the browser has to pick the words itself.
+      var lbLabels = AR
+        ? { prev: 'الصورة السابقة', next: 'الصورة اللي بعدها', close: 'اقفل', of: 'من' }
+        : { prev: 'Previous photo', next: 'Next photo', close: 'Close', of: 'of' };
       var lb = document.createElement('div');
       lb.id = 'ah-lightbox';
+      lb.setAttribute('role', 'dialog');
+      lb.setAttribute('aria-modal', 'true');
+      lb.setAttribute('aria-label', AR ? 'صور العربية بالحجم الكامل' : 'Car photos, full screen');
       lb.innerHTML = '<img id="ah-lb-img" alt="">' +
-        '<button type="button" id="ah-lb-prev" aria-label="prev">‹</button>' +
-        '<button type="button" id="ah-lb-next" aria-label="next">›</button>' +
-        '<button type="button" id="ah-lb-close" aria-label="close">×</button>';
+        '<button type="button" id="ah-lb-prev" aria-label="' + lbLabels.prev + '">‹</button>' +
+        '<button type="button" id="ah-lb-next" aria-label="' + lbLabels.next + '">›</button>' +
+        '<button type="button" id="ah-lb-close" aria-label="' + lbLabels.close + '">×</button>' +
+        '<div id="ah-lb-count" dir="ltr"></div>';
       document.body.appendChild(lb);
       var at = 0;
       var show = function (i) {
         at = (i + srcs.length) % srcs.length;
         var img = document.getElementById('ah-lb-img');
         img.src = srcs[at].src; img.alt = srcs[at].alt;
+        // A count in the reader's own words, and the number kept left to right
+        // so "3 / 11" never reads as "11 / 3" on an Arabic page.
+        var count = document.getElementById('ah-lb-count');
+        if (count) count.textContent = (at + 1) + ' / ' + srcs.length + ' ' + lbLabels.of;
       };
       gmain.addEventListener('click', function (e) {
         e.preventDefault();

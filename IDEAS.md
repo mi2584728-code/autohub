@@ -148,7 +148,7 @@ money or publish anything without the owner's yes.
 [x] 99. A hold timer that releases a car automatically
 [x] 100. A compare tray that holds three cars
 [x] 101. A 'similar cars' strip at the foot of a car page
-[ ] 102. A gallery that opens the photos full screen with a swipe
+[x] 102. A gallery that opens the photos full screen with a swipe
 [ ] 103. A 360 view built from a sequence of photos when they exist
 [ ] 104. A printable spec sheet for one car
 [ ] 105. A share button that copies a clean link with no filter state
