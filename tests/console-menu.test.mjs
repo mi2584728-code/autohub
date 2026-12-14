@@ -40,7 +40,8 @@ test('a wide screen still shows the menu without a tap', async (t) => {
   const html = await (await session.request('/staff')).text();
   // The disclosure container is only hidden inside the phone block.
   const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
-  const wide = /@media \(max-width: 1080px\) \{[\s\S]*?\n\}/.exec(css);
+  const wide = /@media \(min-width: 901px\) and \(max-width: 1080px\) \{[\s\S]*?\n\}/.exec(css);
+  assert.ok(wide, 'a tablet band must exist');
   assert.match(wide[0], /\.side-nav \{ display: contents/, 'on a tablet the links flow as before');
   assert.match(html, /id="side-nav"/);
 });
