@@ -256,6 +256,10 @@ if ('serviceWorker' in navigator) {
     '.ah-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfd8e3;background:#fff;color:#12202e;' +
     'border-radius:999px;padding:5px 12px;font:13px system-ui,sans-serif;cursor:pointer;margin:4px 6px 4px 0}' +
     '.ah-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}' +
+    /* 109: a list is one car per row. The catalogue is a two-column grid, so
+       restyling the card alone still left two cars side by side and read as a
+       tighter grid rather than a list. */
+    'body.ah-list .car-grid{grid-template-columns:1fr!important}' +
     'body.ah-list .car-card{display:grid;grid-template-columns:200px 1fr;gap:14px;margin-bottom:12px;align-items:start}' +
     'body.ah-list .car-card-media img{height:120px;object-fit:cover}' +
     '.ah-compare-box{display:flex;gap:6px;align-items:center;font:12px system-ui;color:#33475b;margin-top:6px}' +
