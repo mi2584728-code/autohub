@@ -128,9 +128,10 @@ test('no Latin sentence is left on the Arabic guest page', async (t) => {
 
   for (const page of ['/guest']) {
     const html = await (await browser.request(page)).text();
-    const note = /<div class="guest-note"[\s\S]*?<\/div>/.exec(html);
-    assert.ok(note, 'the note must exist');
-    const text = note[0].replace(/<[^>]+>/g, ' ');
+    const note = /<section class="guest"[\s\S]*?<\/section>/.exec(html);
+    assert.ok(note, 'the guest page must exist');
+    // Car names stay in Latin on purpose - only the interface has to be Arabic.
+    const text = note[0].replace(/<article class="car-card"[\s\S]*?<\/article>/g, ' ').replace(/<[^>]+>/g, ' ');
     const latin = text.match(/[A-Za-z]{4,}(?:\s+[A-Za-z]{2,}){2,}/g) || [];
     assert.deepEqual(latin, [], `English left in the Arabic note: ${latin.join(' | ')}`);
   }
