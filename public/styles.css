@@ -1357,7 +1357,7 @@ font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
    control is at least 40px tall at every width, not only on a phone: measured
    on /cars, 65 of 79 controls were 29-39px because this rule lived inside the
    phone media query. */
-.btn, .menu-btn, .pref-btn, .btn-link, .side-link, .ah-chip, .flash-action,
+.btn, .menu-btn, .pref-btn, .btn-link, .side-link, .ah-chip, .flash-action, .page-btn,
 select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea {
   min-height: 40px;
 }

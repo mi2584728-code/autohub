@@ -80,7 +80,7 @@ test('every control is at least 40px tall, at every width', async () => {
   // Measured on the live site: 65 of 79 controls on /cars were 29-39px tall,
   // because the 40px rule lived inside the phone media query.
   const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
-  const rule = /\.btn, \.menu-btn, \.pref-btn, \.btn-link, \.side-link, \.ah-chip, \.flash-action,[\s\S]{0,200}?min-height: 40px/;
+  const rule = /\.btn, \.menu-btn, \.pref-btn, \.btn-link, \.side-link, \.ah-chip, \.flash-action, \.page-btn,[\s\S]{0,200}?min-height: 40px/;
   const found = rule.exec(css);
   assert.ok(found, 'the 40px rule is in the stylesheet');
   const before = css.slice(0, found.index);
