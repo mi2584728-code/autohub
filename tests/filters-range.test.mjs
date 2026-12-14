@@ -50,7 +50,9 @@ test('a mileage filter keeps the cars that have a reading, and only those', asyn
   const browser = client(app.base);
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
 
-  // Record a reading on two cars: one under the line, one over it.
+  // Start from no readings at all, so the only cars the filter can find are the
+  // two this test records: one under the line, one over it.
+  app.db.prepare('UPDATE Car SET Mileage = NULL').run();
   const cars = app.db.prepare("SELECT CarID FROM Car WHERE Status = 'Available' AND DeletedAt IS NULL ORDER BY CarID ASC LIMIT 2").all();
   const [near, far] = cars.map((row) => row.CarID);
   app.db.prepare('UPDATE Car SET Mileage = 42000 WHERE CarID = ?').run(near);

@@ -221,7 +221,7 @@ function seed(db) {
   const insertStaffAccount = db.prepare('INSERT INTO StaffAccount (EmployeeID, Email, Password) VALUES (?, ?, ?)');
   const insertCustomer = db.prepare('INSERT INTO Customer (Name, Phone, Email, Password) VALUES (?, ?, ?, ?)');
   const insertCar = db.prepare(
-    'INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, Mileage) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   );
   const insertSpec = db.prepare(
     'INSERT INTO CarSpec (CarID, BodyType, Fuel, Transmission, Seats, EngineCC, Power, Origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -249,6 +249,18 @@ function seed(db) {
   const insertLog = db.prepare(
     'INSERT INTO ActivityLog (ActorType, ActorID, ActorName, Action, Details, CreatedAt) VALUES (?, ?, ?, ?, ?, ?)',
   );
+
+  /**
+   * 120: a car from an earlier model year has been driven; one from the current
+   * year or the next has not, so its reading is left empty rather than set to
+   * zero. The numbers are derived, not random, so a fresh install always seeds
+   * the same stock.
+   */
+  const mileageFor = (year, index) => {
+    const modelYear = Number(year);
+    if (!Number.isFinite(modelYear) || modelYear >= 2025) return null;
+    return Math.min(240000, (2025 - modelYear) * 16000 + ((index * 1300) % 15000));
+  };
 
   // A car cannot arrive after it was sold, and a car on the floor cannot have
   // arrived tomorrow. Every arrival date is counted back from the sale when
@@ -309,7 +321,7 @@ function seed(db) {
 
     const carIds = [];
     for (const [brand, model, year, color, price, branchId] of CARS) {
-      const result = insertCar.run(brand, model, year, color, price, 'Available', branchId, arrivalFor(carIds.length + 1));
+      const result = insertCar.run(brand, model, year, color, price, 'Available', branchId, arrivalFor(carIds.length + 1), mileageFor(year, carIds.length));
       const carId = Number(result.lastInsertRowid);
       carIds.push(carId);
       const spec = ORIGINAL_SPECS[carIds.length - 1];
@@ -319,7 +331,7 @@ function seed(db) {
     // The rest of the catalogue: every brand and model the showroom sells, one
     // or two physical cars each, spread over the five branches.
     for (const car of expandCatalog({ branches: BRANCHES.length })) {
-      const result = insertCar.run(car.brand, car.model, car.year, car.color, car.price, 'Available', car.branchId, arrivalFor(carIds.length + 1));
+      const result = insertCar.run(car.brand, car.model, car.year, car.color, car.price, 'Available', car.branchId, arrivalFor(carIds.length + 1), mileageFor(car.year, carIds.length));
       const carId = Number(result.lastInsertRowid);
       carIds.push(carId);
       insertSpec.run(carId, car.body, car.fuel, car.transmission, car.seats, car.engineCc, car.power, car.origin);
@@ -328,7 +340,7 @@ function seed(db) {
     // One model kept deliberately short: two cars in the whole group, so the
     // owner's "running low" panel has something to say on a fresh install.
     for (const [color, branchId] of [['Deep Ocean', 3], ['Jet Black', 4]]) {
-      const result = insertCar.run('VinFast', 'VF 8', 2025, color, 1750000, 'Available', branchId, arrivalFor(carIds.length + 1));
+      const result = insertCar.run('VinFast', 'VF 8', 2025, color, 1750000, 'Available', branchId, arrivalFor(carIds.length + 1), mileageFor(2025, carIds.length));
       const carId = Number(result.lastInsertRowid);
       carIds.push(carId);
       insertSpec.run(carId, 'SUV', 'Electric', 'Automatic', 5, 0, 402, 'Vietnam');
