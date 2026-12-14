@@ -43,5 +43,5 @@ test('the full-screen labels follow the page language, and the count stays left 
   assert.match(js, /الصورة السابقة/, 'the previous button is Arabic on the Arabic site');
   assert.match(js, /الصورة اللي بعدها/, 'and so is the next one');
   assert.match(js, /id="ah-lb-count" dir="ltr"/, 'the photo count is isolated so 3 / 11 never reads as 11 / 3');
-  assert.match(js, /lbLabels\.of/, 'the count carries a word in the reader\'s language');
+  assert.match(js, /textContent = \(at \+ 1\) \+ ' \/ ' \+ srcs\.length/, 'the count is the bare numbers, which read the same in both languages');
 });

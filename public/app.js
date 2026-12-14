@@ -519,8 +519,8 @@ if ('serviceWorker' in navigator) {
       // page translator only reaches the HTML the server sent, so these three
       // are the one place the browser has to pick the words itself.
       var lbLabels = AR
-        ? { prev: 'الصورة السابقة', next: 'الصورة اللي بعدها', close: 'اقفل', of: 'من' }
-        : { prev: 'Previous photo', next: 'Next photo', close: 'Close', of: 'of' };
+        ? { prev: 'الصورة السابقة', next: 'الصورة اللي بعدها', close: 'اقفل' }
+        : { prev: 'Previous photo', next: 'Next photo', close: 'Close' };
       var lb = document.createElement('div');
       lb.id = 'ah-lightbox';
       lb.setAttribute('role', 'dialog');
@@ -537,10 +537,10 @@ if ('serviceWorker' in navigator) {
         at = (i + srcs.length) % srcs.length;
         var img = document.getElementById('ah-lb-img');
         img.src = srcs[at].src; img.alt = srcs[at].alt;
-        // A count in the reader's own words, and the number kept left to right
-        // so "3 / 11" never reads as "11 / 3" on an Arabic page.
+        // A slash is the same word in both languages, and the count is kept
+        // left to right so "3 / 11" never reads as "11 / 3" on an Arabic page.
         var count = document.getElementById('ah-lb-count');
-        if (count) count.textContent = (at + 1) + ' / ' + srcs.length + ' ' + lbLabels.of;
+        if (count) count.textContent = (at + 1) + ' / ' + srcs.length;
       };
       gmain.addEventListener('click', function (e) {
         e.preventDefault();
