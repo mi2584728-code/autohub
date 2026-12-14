@@ -9,7 +9,8 @@
  *
  *   POST   /api/token              email + password -> { token }
  *   GET    /api                    the endpoint list
- *   GET    /api/cars               filters: status, brand, model, q, branch, limit, offset
+ *   GET    /api/cars               filters: status (Available, Reserved, Sold, In Maintenance or all),
+ *                                  brand, model, q, branch, limit, offset
  *   GET    /api/cars/:id           one car with its photos
  *   POST   /api/cars               create (admin)
  *   PUT    /api/cars/:id           update (admin)
@@ -21,6 +22,7 @@
  *   GET    /api/maintenance        service jobs
  *   GET    /api/reports/summary    the numbers behind the reports page
  */
+const { CAR_STATUSES, API_ANY_STATUS, isCarStatus } = require('../statuses');
 const crypto = require('node:crypto');
 const { verifyPassword } = require('../auth');
 const { refreshCarStatus, nowString } = require('../cars');
@@ -95,7 +97,7 @@ function index(ctx) {
     authentication: 'POST /api/token with { "email": "...", "password": "..." }, then send Authorization: Bearer <token>.',
     endpoints: [
       { method: 'POST', path: '/api/token', auth: 'none', description: 'Get a token' },
-      { method: 'GET', path: '/api/cars', auth: 'none', description: 'List cars (status, brand, model, q, branch, limit, offset)' },
+      { method: 'GET', path: '/api/cars', auth: 'none', description: `List cars (status: ${CAR_STATUSES.join(', ')} or ${API_ANY_STATUS}; brand, model, q, branch, limit, offset)` },
       { method: 'GET', path: '/api/cars/:id', auth: 'none', description: 'One car with its photos' },
       { method: 'POST', path: '/api/cars', auth: 'admin', description: 'Create a car' },
       { method: 'PUT', path: '/api/cars/:id', auth: 'admin', description: 'Update a car' },
@@ -151,7 +153,12 @@ function listCars(ctx) {
   const where = [];
   const params = [];
   const query = ctx.query;
-  if (query.status && query.status !== 'all') {
+  if (query.status && query.status !== API_ANY_STATUS) {
+    // The status list is the one the pages use. An unknown value is a mistake
+    // in the request, not an empty result set, so it comes back as a 400.
+    if (!isCarStatus(query.status)) {
+      return bad(ctx, `status must be one of: ${CAR_STATUSES.join(', ')}, or ${API_ANY_STATUS}`);
+    }
     where.push('c.Status = ?');
     params.push(String(query.status));
   }

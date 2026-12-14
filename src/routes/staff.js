@@ -21,7 +21,8 @@ const savedSearches = require('../saved-searches');
 const charts = require('../charts');
 
 const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
-const CAR_STATUSES = ['Available', 'Reserved', 'Sold', 'In Maintenance'];
+const { CAR_STATUSES } = require('../statuses');
+
 
 /** null = every branch (admin), otherwise the employee's branch. */
 function scopeBranch(ctx) {
