@@ -281,6 +281,59 @@ function clearFiltersAction(ctx, query) {
   return `<a class="btn btn-primary" href="/cars">Clear the filters</a>`;
 }
 
+/**
+ * 123: when nothing matches, which one filter is standing in the way?
+ *
+ * Each filter is dropped on its own and the list counted again; the filter whose
+ * removal brings back the most cars is the one worth naming, because it is the
+ * one the visitor is most likely to loosen. Ties go to the filter later in the
+ * list below, which is the more specific one (a colour before a price).
+ */
+const RELAX_ORDER = ['priceMax', 'mileageMax', 'yearMax', 'yearMin', 'color', 'body', 'fuel', 'gearbox', 'model', 'brand', 'q', 'branch'];
+
+const FILTER_NAMES = {
+  q: 'the search',
+  brand: 'the brand',
+  model: 'the model',
+  body: 'the body type',
+  fuel: 'the fuel',
+  gearbox: 'the gearbox',
+  color: 'the colour',
+  branch: 'the branch',
+  yearMin: 'the earliest year',
+  yearMax: 'the latest year',
+  mileageMax: 'the mileage limit',
+  priceMax: 'the price limit',
+  priceMin: 'the lowest price',
+};
+
+function nearestMatch(db, FROM, clauses, q) {
+  const candidates = clauses.filter((clause) => clause.key !== 'status' && clause.key !== 'since');
+  let best = null;
+  for (const clause of candidates) {
+    const rest = clauses.filter((other) => other !== clause);
+    const whereSql = rest.length ? `WHERE ${rest.map((other) => other.sql).join(' AND ')}` : '';
+    const count = db
+      .prepare(`SELECT COUNT(*) AS c ${FROM} ${whereSql}`)
+      .get(...rest.flatMap((other) => other.params)).c;
+    if (!count) continue;
+    if (!best || count > best.count) best = { key: clause.key, count };
+  }
+  if (!best) return null;
+  // The address without that one filter, so the offer is one click.
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries(q)) {
+    if (key === best.key || key === 'page' || !value) continue;
+    next.set(key, String(value));
+  }
+  return {
+    key: best.key,
+    name: FILTER_NAMES[best.key] || best.key,
+    count: best.count,
+    href: `/cars${next.toString() ? `?${next.toString()}` : ''}`,
+  };
+}
+
 function browse(ctx) {
  const db = ctx.db;
  carState.releaseExpiredHolds(db);
@@ -289,83 +342,71 @@ function browse(ctx) {
  // back to the default rather than listing what is already gone.
  const asked = typeof q.status === 'string' && q.status ? q.status : 'Available';
  const status = asked === ANY_STATUS || isPublicStatus(asked) ? asked : 'Available';
- const where = [];
- const params = [];
+ /* 123: each filter is kept with the name that made it, so when nothing
+    matches, the page can work out which one filter is standing in the way and
+    offer to drop just that one. */
+ const clauses = [];
+ const add = (key, sql, ...values) => clauses.push({ key, sql, params: values });
  const FROM = `FROM Car c
  JOIN Branch b ON b.BranchID = c.BranchID
  LEFT JOIN CarSpec sp ON sp.CarID = c.CarID`;
 
  if (status !== ANY_STATUS) {
- where.push('c.Status = ?');
- params.push(status);
+ add('status', 'c.Status = ?', status);
  } else {
  // "All" for a customer means every status on sale, never the sold shelf.
- where.push(`c.Status IN (${PUBLIC_STATUSES.map(() => '?').join(', ')})`);
- params.push(...PUBLIC_STATUSES);
+ add('status', `c.Status IN (${PUBLIC_STATUSES.map(() => '?').join(', ')})`, ...PUBLIC_STATUSES);
  }
  if (q.brand) {
- where.push('c.Brand = ?');
- params.push(String(q.brand));
+ add('brand', 'c.Brand = ?', String(q.brand));
  }
  if (q.model) {
- where.push('c.Model LIKE ?');
- params.push(`%${String(q.model).slice(0, 40)}%`);
+ add('model', 'c.Model LIKE ?', `%${String(q.model).slice(0, 40)}%`);
  }
  // 28: a branch picked in the top bar stays picked on the next page. A
  // ?branch= in the address still wins, so a shared link opens the same list.
  const rememberedBranch = !q.branch && ctx.session && ctx.session.branch ? Number(ctx.session.branch) : 0;
  const branchFilter = q.branch ? Number(q.branch) : rememberedBranch;
  if (branchFilter) {
- where.push('c.BranchID = ?');
- params.push(branchFilter);
+ add('branch', 'c.BranchID = ?', branchFilter);
  }
  if (q.body) {
- where.push('sp.BodyType = ?');
- params.push(String(q.body));
+ add('body', 'sp.BodyType = ?', String(q.body));
  }
  if (q.fuel) {
- where.push('sp.Fuel = ?');
- params.push(String(q.fuel));
+ add('fuel', 'sp.Fuel = ?', String(q.fuel));
  }
  if (q.gearbox) {
- where.push('sp.Transmission = ?');
- params.push(String(q.gearbox));
+ add('gearbox', 'sp.Transmission = ?', String(q.gearbox));
  }
  // 117: colour is the filter a buyer reaches for after price. The list is the
  // colours the stock actually has, so the menu never offers an empty result.
  if (q.color) {
- where.push('c.Color = ?');
- params.push(String(q.color));
+ add('color', 'c.Color = ?', String(q.color));
  }
  // The one search box covers what a customer actually types: a brand, a model,
  // a body type ("SUV"), a colour, a fuel, or the name of a branch.
  if (q.q) {
  const term = `%${String(q.q).slice(0, 60)}%`;
- where.push(`(c.Brand LIKE ? OR c.Model LIKE ? OR c.Color LIKE ? OR sp.BodyType LIKE ?
- OR sp.Fuel LIKE ? OR b.Name LIKE ?)`);
- params.push(term, term, term, term, term, term);
+ add('q', `(c.Brand LIKE ? OR c.Model LIKE ? OR c.Color LIKE ? OR sp.BodyType LIKE ?
+ OR sp.Fuel LIKE ? OR b.Name LIKE ?)`, term, term, term, term, term, term);
  }
  if (q.yearMin) {
- where.push('c.Year >= ?');
- params.push(Number(q.yearMin));
+ add('yearMin', 'c.Year >= ?', Number(q.yearMin));
  }
  if (q.yearMax) {
- where.push('c.Year <= ?');
- params.push(Number(q.yearMax));
+ add('yearMax', 'c.Year <= ?', Number(q.yearMax));
  }
  // 120: a car with no reading recorded is not a car with no kilometres, so a
  // mileage filter leaves it out instead of treating it as zero.
  if (q.mileageMax) {
- where.push('c.Mileage IS NOT NULL AND c.Mileage <= ?');
- params.push(Number(q.mileageMax));
+ add('mileageMax', 'c.Mileage IS NOT NULL AND c.Mileage <= ?', Number(q.mileageMax));
  }
  if (q.priceMin) {
- where.push('c.Price >= ?');
- params.push(Number(q.priceMin));
+ add('priceMin', 'c.Price >= ?', Number(q.priceMin));
  }
  if (q.priceMax) {
- where.push('c.Price <= ?');
- params.push(Number(q.priceMax));
+ add('priceMax', 'c.Price <= ?', Number(q.priceMax));
  }
 
  /* 110: a returning visitor wants the cars that arrived since they were last
@@ -374,11 +415,12 @@ function browse(ctx) {
     visit has nothing to compare against, so it shows the stock as it is. */
  const previousVisit = (ctx.session && ctx.session.catalogueSeenAt) || '';
  if (q.sort === 'since-visit' && previousVisit) {
- where.push('c.ArrivalDate > ?');
- params.push(previousVisit);
+ add('since', 'c.ArrivalDate > ?', previousVisit);
  }
  if (ctx.session) ctx.session.catalogueSeenAt = carState.nowString();
 
+ const where = clauses.map((clause) => clause.sql);
+ const params = clauses.flatMap((clause) => clause.params);
  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
  let orderSql = SORTS[q.sort] || SORTS.newest;
  const orderParams = [];
@@ -548,7 +590,17 @@ function browse(ctx) {
  : q.sort === 'since-visit' && previousVisit
  ? ui.emptyState('Nothing new since your last visit', 'Nothing has arrived since you were last here. The whole showroom is one tap away.', '<a class="btn btn-primary" href="/cars">See everything in stock</a>')
  : hasFilters(q)
- ? ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.', clearFiltersAction(ctx, q))
+ ? (() => {
+     const near = nearestMatch(db, FROM, clauses, q);
+     if (!near) {
+       return ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.', clearFiltersAction(ctx, q));
+     }
+     return ui.emptyState(
+       'No cars match these filters',
+       `Nothing matches all of these filters. Without ${near.name} there ${near.count === 1 ? 'is' : 'are'} ${near.count.toLocaleString('en-US')} ${near.count === 1 ? 'car' : 'cars'}.`,
+       `<a class="btn btn-primary" href="${h(near.href)}">Drop ${near.name}</a> ${clearFiltersAction(ctx, q)}`,
+     );
+   })()
  : ui.emptyState('Nothing in stock right now', 'No car is on sale in this branch today. Try another branch, or come back soon.')}
  ${ui.pagination(ctx, { page, pages, total })}
  </div>

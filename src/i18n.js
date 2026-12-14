@@ -947,6 +947,11 @@ const MESSAGES = [
   [/^(.+?) must be within (\d+) days from today\.$/, (m) => `${translateText(m[1])} لازم يكون خلال ${m[2]} يوم من النهارده.`],
   [/^Choose a valid (.+?)\.$/, (m) => `اختر ${translateText(m[1])} صحيح.`],
 
+  // 123: the note that offers to drop one filter, and the button that does it.
+  [/^Nothing matches all of these filters\. Without (.+?) there (?:is|are) ([\d,]+) cars?\.$/,
+    (m) => `مفيش عربية بتطابق كل الفلاتر دي. من غير ${translateText(m[1])} فيه ${m[2]} عربية.`],
+  [/^Drop (.+)$/, (m) => `شيل ${translateText(m[1])}`],
+
   // 121 and 122: the saved-search messages carry the name the customer chose.
   [/^Saved "(.+)"\. We will tell you in your account when a matching car drops in price\.$/, (m) => `اتحفظ "${m[1]}". هنقولك في حسابك لما عربية مطابقة ينزل سعرها.`],
   [/^A search someone shared: (.+)\.$/, (m) => `بحث حد شاركه: ${m[1]}.`],
@@ -1247,6 +1252,20 @@ Object.assign(EXACT, {
   Copy: 'نسخ',
   'See my searches': 'شوف بحوثي',
   'Set at least one filter first, then save the search.': 'اختار فلتر واحد على الأقل الأول، وبعدها احفظ البحث.',
+  // 123: the names a filter goes by when the page offers to drop it.
+  'the search': 'البحث',
+  'the brand': 'الماركة',
+  'the model': 'الموديل',
+  'the body type': 'نوع العربية',
+  'the fuel': 'الوقود',
+  'the gearbox': 'ناقل الحركة',
+  'the colour': 'اللون',
+  'the branch': 'الفرع',
+  'the earliest year': 'أقدم سنة',
+  'the latest year': 'أحدث سنة',
+  'the mileage limit': 'حد العداد',
+  'the price limit': 'حد السعر',
+  'the lowest price': 'أقل سعر',
   'The share link is ready below. Anyone who opens it sees the same search, without seeing your account.':
     'لينك المشاركة جاهز تحت. أي حد يفتحه هيشوف نفس البحث، من غير ما يشوف حسابك.',
   'That search is no longer watched.': 'البحث ده مبقالوش متابعة.',
