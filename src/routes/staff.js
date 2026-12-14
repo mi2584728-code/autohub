@@ -1708,9 +1708,33 @@ function reports(ctx) {
     byMonth.map((row) => `<tr><td>${h(fmtMonth(row.Month))}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
     'No sales yet.',
   );
+  // 43: the last two months side by side, so "are we up or down" is a glance.
+  const [thisMonth, lastMonth] = byMonth;
+  const change = (now, before) => {
+    if (!before) return '-';
+    const pct = Math.round(((Number(now) - Number(before)) / Number(before)) * 100);
+    return `${pct > 0 ? '+' : ''}${pct}%`;
+  };
+  const monthCompare = thisMonth
+    ? table(
+        ['', 'This month', 'Last month', 'Change'],
+        [
+          `<tr><td>Sales</td><td class="num">${thisMonth.Sales}</td><td class="num">${lastMonth ? lastMonth.Sales : '-'}</td><td class="num">${change(thisMonth.Sales, lastMonth && lastMonth.Sales)}</td></tr>`,
+          `<tr><td>Revenue</td><td class="num">${money(thisMonth.Revenue)}</td><td class="num">${lastMonth ? money(lastMonth.Revenue) : '-'}</td><td class="num">${change(thisMonth.Revenue, lastMonth && lastMonth.Revenue)}</td></tr>`,
+        ],
+        'No sales yet.',
+      )
+    : '<p class="muted">No sales yet.</p>';
+
+  // 44: the branch table carries each branch's share of the revenue.
+  const revenueTotal = byBranch.reduce((sum, row) => sum + Number(row.Revenue || 0), 0);
+  const share = (value) => (revenueTotal ? `${Math.round((Number(value) / revenueTotal) * 100)}%` : '-');
   const branchTable = table(
-    ['Branch', 'Sales', 'Revenue'],
-    byBranch.map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
+    ['Branch', 'Sales', 'Revenue', 'Share'],
+    byBranch.map(
+      (row) =>
+        `<tr><td>${h(row.Name)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td><td class="num">${share(row.Revenue)}</td></tr>`,
+    ),
     'No sales yet.',
   );
   const brandTable = table(
@@ -1798,6 +1822,7 @@ function reports(ctx) {
       </div>
       <p class="muted small">${topCustomer ? `Top customer: <strong>${h(topCustomer.Name)}</strong> - ${topCustomer.Purchases} purchase${topCustomer.Purchases === 1 ? '' : 's'}, ${money(topCustomer.Spent)} in total.` : 'No customer has bought a car yet.'}</p>
   </section>
+  <section class="card"><h2>This month against last month</h2>${monthCompare}</section>
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
   <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
   <section class="card"><h2>Employee performance</h2>${employeeTable}</section>

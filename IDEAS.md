@@ -66,9 +66,9 @@ money or publish anything without the owner's yes.
 [x] 40. An export of any report to CSV
 [x] 41. An export of any report to PDF, matching the existing PDF style
 [x] 42. A print stylesheet for every report
-[ ] 43. A comparison of two months side by side
-[ ] 44. A per-branch revenue split
-[ ] 45. A count of test drives that turned into a sale
+[x] 43. A comparison of two months side by side
+[x] 44. A per-branch revenue split
+[x] 45. A count of test drives that turned into a sale
 
 
 ## The interface

@@ -51,7 +51,9 @@ test('editing a car records what changed, not just that it changed', async (t) =
 
   const feed = await (await admin.request('/staff/activity')).text();
   const money = (n) => Number(n).toLocaleString('en-US');
-  const rows = [...feed.matchAll(/<td>(Car updated)<\/td>\s*<td>(.*?)<\/td>/g)].map((m) => m[2]);
+  // The action name is translated on an Arabic page, so the row is found by
+  // the audit text it carries, not by the English action label.
+  const rows = [...feed.matchAll(/<td>(.*?)<\/td>/g)].map((m) => m[1]).filter((cell) => /price /.test(cell));
   assert.ok(rows.length, 'the feed carries the edit');
   const line = rows[0].replace(/&#x27;/g, "'");
   assert.ok(line.includes(money(before)), `the audit line keeps the old price (${line})`);
