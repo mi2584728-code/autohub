@@ -297,8 +297,8 @@ function dashboard(ctx) {
     <div class="card-head"><h2>Sales funnel</h2></div>
     <ol class="funnel">
       <li class="funnel-step"><span class="funnel-count">${funnel.enquiries}</span><span class="funnel-label">Asked about a car</span></li>
-      <li class="funnel-step"><span class="funnel-count">${funnel.drives}</span><span class="funnel-label">Booked a test drive <em>${rate(funnel.drives, funnel.enquiries)} of enquiries</em></span></li>
-      <li class="funnel-step"><span class="funnel-count">${funnel.sales}</span><span class="funnel-label">Bought <em>${rate(funnel.sales, funnel.drives)} of drives</em></span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.drives}</span><span class="funnel-label">Booked a test drive <em><span dir="ltr">${rate(funnel.drives, funnel.enquiries)}</span> <span>of enquiries</span></em></span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.sales}</span><span class="funnel-label">Bought <em><span dir="ltr">${rate(funnel.sales, funnel.drives)}</span> <span>of drives</span></em></span></li>
     </ol>
   </section>
 
@@ -423,25 +423,9 @@ function reservedNote(db, car, cls = 'muted small') {
 function carList(ctx) {
   const db = ctx.db;
   releaseExpiredHolds(db);
-  const branchId = scopeBranch(ctx);
-  const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
-  const search = typeof ctx.query.q === 'string' ? ctx.query.q.slice(0, 60) : '';
-
-  let sql = `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.DeletedAt IS NULL`;
-  const params = [];
-  if (branchId) {
-    sql += ' AND c.BranchID = ?';
-    params.push(branchId);
-  }
-  if (status) {
-    sql += ' AND c.Status = ?';
-    params.push(status);
-  }
-  if (search) {
-    sql += ' AND (c.Brand LIKE ? OR c.Model LIKE ?)';
-    params.push(`%${search}%`, `%${search}%`);
-  }
-  sql += ' ORDER BY c.CarID DESC';
+  // 113: the same query answers the list and the CSV download, so the file can
+  // never disagree with the screen.
+  const { sql, params, status, search, branchId } = stockQuery(ctx);
   const cars = db.prepare(sql).all(...params);
   photos.attachPhotos(db, cars);
 
@@ -478,6 +462,13 @@ function carList(ctx) {
       ${CAR_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
     </select>
     <button class="btn btn-ghost" type="submit">Filter</button>
+    <a class="btn btn-ghost" href="/staff/cars/export.csv${(() => {
+      const query = new URLSearchParams();
+      if (search) query.set('q', search);
+      if (status) query.set('status', status);
+      const text = query.toString();
+      return text ? `?${text}` : '';
+    })()}">Download these cars (CSV)</a>
     <span class="muted small">${cars.length} cars</span>
   </form>
   <form method="post" action="/staff/cars/bulk" class="card bulk-card" id="bulk-form">
@@ -717,6 +708,79 @@ function csvCells(line) {
   }
   cells.push(value);
   return cells.map((cell) => cell.trim());
+}
+
+/** Wrap one value for a CSV cell: quote it when it carries a comma, a quote or a line break. */
+function csvCell(value) {
+  const text = value === null || value === undefined ? '' : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/**
+ * 113: the cars the list is showing, so a download is the same set of cars as
+ * the screen - the same branch scope, the same status, the same search.
+ */
+function stockQuery(ctx) {
+  const branchId = scopeBranch(ctx);
+  const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
+  const search = typeof ctx.query.q === 'string' ? ctx.query.q.slice(0, 60) : '';
+
+  let sql = `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.DeletedAt IS NULL`;
+  const params = [];
+  if (branchId) {
+    sql += ' AND c.BranchID = ?';
+    params.push(branchId);
+  }
+  if (status) {
+    sql += ' AND c.Status = ?';
+    params.push(status);
+  }
+  if (search) {
+    sql += ' AND (c.Brand LIKE ? OR c.Model LIKE ?)';
+    params.push(`%${search}%`, `%${search}%`);
+  }
+  sql += ' ORDER BY c.CarID DESC';
+  return { sql, params, status, search, branchId };
+}
+
+/**
+ * 113: the stock as a CSV the importer reads back. The first seven columns are
+ * exactly the ones the import asks for, so a manager can download the stock,
+ * change prices in a spreadsheet and bring the file back.
+ */
+function carListExport(ctx) {
+  const { sql, params, status, search } = stockQuery(ctx);
+  const cars = ctx.db.prepare(sql).all(...params);
+
+  const lines = [[...CSV_COLUMNS, 'status', 'stock number'].join(',')];
+  for (const car of cars) {
+    lines.push(
+      [
+        car.Brand,
+        car.Model,
+        car.Year,
+        car.Color,
+        car.Price,
+        car.BranchName,
+        car.VIN || '',
+        car.Status,
+        `AH-${String(car.CarID).padStart(4, '0')}`,
+      ]
+        .map(csvCell)
+        .join(','),
+    );
+  }
+  // The BOM makes Excel open the file as UTF-8, so Arabic names survive.
+  const body = Buffer.from('\uFEFF' + lines.join('\r\n') + '\r\n', 'utf8');
+  const what = [status || 'all statuses', search ? `search "${search}"` : ''].filter(Boolean).join(', ');
+  logUserActivity(ctx.db, ctx.user, 'Stock exported', `${cars.length} car(s), ${what}`);
+  return {
+    kind: 'binary',
+    status: 200,
+    body,
+    contentType: 'text/csv; charset=utf-8',
+    headers: { 'Content-Disposition': `attachment; filename="autohub-stock-${nowString().slice(0, 10)}.csv"` },
+  };
 }
 
 /**
@@ -2446,6 +2510,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/roles', requireStaff(roleMatrix));
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));
   app.get('/staff/cars', requireStaff(carList));
+  app.get('/staff/cars/export.csv', requireStaff(carListExport));
   app.get('/staff/cars/deleted', requireStaff(deletedCars));
   app.post('/staff/cars/:id/restore', requireStaff(carRestore));
   app.get('/staff/cars/new', requireStaff(carNew));

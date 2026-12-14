@@ -117,3 +117,28 @@ test('the catalogue scripts keep off the error page', async () => {
   assert.ok(line, 'the catalogue search input lookup must exist');
   assert.match(line[0], /querySelector\('\.error-page'\) \? null/, 'the catalogue scripts must skip an error page');
 });
+
+test('a page that throws answers 500 and leaves the server running', async (t) => {
+  // The catch in the request handler used to read a const declared inside the
+  // try, so the first exception in any page crashed the process instead of
+  // showing the error page: one broken report would take the showroom down.
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=en&next=%2F');
+
+  // A route that throws, added for this test only, exactly as a broken handler
+  // would.
+  app.instance.get('/this-page-throws', () => {
+    throw new Error('boom');
+  });
+
+  const response = await browser.request('/this-page-throws');
+  assert.equal(response.status, 500, 'the visitor gets the error page');
+  const html = await response.text();
+  assert.match(html, /<header class="topbar">/, 'the error page still wears the site');
+
+  // The next request is answered normally: the server did not go down.
+  const after = await browser.request('/cars');
+  assert.equal(after.status, 200, 'the server keeps serving');
+});

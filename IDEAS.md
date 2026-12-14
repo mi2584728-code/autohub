@@ -159,7 +159,7 @@ money or publish anything without the owner's yes.
 [x] 110. A sort by newest arrival for a returning visitor
 [x] 111. A bulk edit for price and branch
 [x] 112. A bulk upload of cars from a CSV, with a preview before it commits
-[ ] 113. A download of the current stock as CSV
+[x] 113. A download of the current stock as CSV
 [ ] 114. A 'featured' flag that a manager can set
 [ ] 115. An ordering for the featured cars
 [ ] 116. A colour swatch on the car card

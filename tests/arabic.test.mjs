@@ -179,3 +179,34 @@ test('no Latin letter is left in the text of a page that carries no car names', 
     assert.deepEqual(latin, [], `${path} shows no Latin word in its text (found ${latin.slice(0, 5).join(', ')})`);
   }
 });
+
+test('the dashboard ratios and the chart note read in Arabic, with the number still readable', async (t) => {
+  // The ratio under a funnel step used to come out as "Bought 110% of drives":
+  // the words either side of the number were their own text nodes, so the
+  // dictionary never saw them and the label stayed half English.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const html = await (await admin.request('/staff')).text();
+  assert.ok(html.includes('من الاستفسارات'), 'the test-drive step explains its ratio in Arabic');
+  assert.ok(html.includes('من تجارب القيادة'), 'the sales step explains its ratio in Arabic');
+  assert.ok(!/of (enquiries|drives)/.test(html), 'no English ratio wording is left');
+  // The number is wrapped so "110%" cannot come out as "%110" on an RTL page.
+  assert.match(html, /<span dir="ltr">\d+%<\/span>/, 'the percentage keeps its left-to-right order');
+  assert.ok(html.includes('نسبة العربيات اللي اتباعت، لكل موديل.'), 'the chart note is one Arabic sentence');
+});
+
+test('the bulk edit bar starts in Arabic before anything is ticked', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const html = await (await admin.request('/staff/cars')).text();
+  // Only the rendered counter counts: the same English words sit in the inline
+  // script as the string the browser swaps in, and that copy is the fallback
+  // for a page served in English.
+  const counter = /<strong id="bulk-count">([^<]*)<\/strong>/.exec(html);
+  assert.ok(counter, 'the bulk bar has its counter');
+  assert.equal(counter[1].trim(), 'مفيش عربيات مختارة', 'the counter starts in Arabic');
+});

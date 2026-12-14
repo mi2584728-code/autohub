@@ -56,6 +56,13 @@ const EXACT = {
   Open: 'مفتوح',
   'Sales funnel': 'مسار البيع',
   'Asked about a car': 'سأل عن عربية',
+  // The funnel shows a ratio under each step. The number is its own element so
+  // it stays a readable "110%"; these are the words beside it.
+  'of enquiries': 'من الاستفسارات',
+  'of drives': 'من تجارب القيادة',
+  'Nothing picked yet': 'مفيش عربيات مختارة',
+  'Download these cars (CSV)': 'نزّل العربيات دي (CSV)',
+  'Share of the cars sold, by model.': 'نسبة العربيات اللي اتباعت، لكل موديل.',
   'Booked a test drive': 'حجز تجربة قيادة',
   Bought: 'اشترى',
   Workspace: 'مساحة العمل',

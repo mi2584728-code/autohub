@@ -451,6 +451,11 @@ class App {
       /* keep the raw path if it is not valid percent-encoding */
     }
 
+    // Declared out here so the catch below can still render an error page when
+    // a handler throws: it used to be a const inside the try, so one failing
+    // page took the whole server down instead of answering with a 500.
+    let ctx = null;
+
     try {
       // /assets is the design system and the car photos; /docs holds the
       // generated submission documents (ER diagrams, schema notes, Postman
@@ -480,7 +485,7 @@ class App {
         this.sessions.touch(sid);
       }
 
-      const ctx = this.buildContext({
+      ctx = this.buildContext({
         req,
         res,
         session,
