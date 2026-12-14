@@ -1007,7 +1007,14 @@ td.num.down { color: var(--success); }
 .table-wrap { min-width: 0; }
 
 /* Customers and growth (favourites, comparison, calendar, templates) */
-.compare-table th:first-child, .compare-table td:first-child { width: 240px; }
+/* 100 follow-up: three cars side by side have to fit a 1280 laptop. The table
+   used to size its columns from the content, so a branch name pushed the third
+   car outside the card and the comparison scrolled sideways. Fixed layout gives
+   every car the same width and lets a long branch name wrap instead. */
+.compare-table { table-layout: fixed; width: 100%; }
+.compare-table th:first-child, .compare-table td:first-child { width: 168px; }
+.compare-table th, .compare-table td { padding: 8px 10px; font-size: 13px; overflow-wrap: anywhere; }
+.compare-table thead th { vertical-align: bottom; }
 .timeline { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); }
 .timeline-item { position: relative; padding: 0 0 18px 16px; }
 .timeline-dot { position: absolute; left: -25px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }

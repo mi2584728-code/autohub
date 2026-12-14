@@ -1991,6 +1991,8 @@ PATTERNS.push(
   [/^The car is held for you until (.+)\.$/, (m) => `العربية محجوزة لك لحد ${m[1]}.`],
   // 100: the compare tray bar and the two answers it can give.
   [/^Comparing (\d+) of (\d+)$/, (m) => `بمقارنة ${m[1]} من ${m[2]}`],
+  // 101: the "More Toyota" button over the similar-cars strip.
+  [/^More (.+)$/, (m) => `كل عربيات ${translateText(m[1])}`],
   [/^(.+?) is in the compare tray\.$/, (m) => `${translateText(m[1])} بقت في المقارنة.`],
   [
     /^The compare tray holds (\d+) cars\. Remove one before adding another\.$/,
