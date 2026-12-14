@@ -957,6 +957,9 @@ const MESSAGES = [
     (m) => `اختار وقت جوه مواعيد الفرع. التجربة بتاخد ساعة، فآخر ميعاد بيبدأ ${m[1]}.`],
   [/^On Friday it opens at (.+?)\.$/, (m) => `يوم الجمعة بيفتح ${m[1]}.`],
 
+  // 135: the day view of test drives.
+  [/^The next one is on (.+?),$/, (m) => `اللي بعده يوم ${translateText(m[1])}،`],
+
   // 131: the branch's own hours, which the booking form now enforces.
   [/^This branch takes test drives from (.+?) to (.+?)\. Choose a time inside those hours\.$/,
     (m) => `الفرع ده بيعمل تجارب قيادة من ${m[1]} لـ${m[2]}. اختار وقت جوه المواعيد دي.`],
@@ -1276,6 +1279,9 @@ Object.assign(EXACT, {
   'Choose an image file to upload.': 'اختار صورة ترفعها.',
   'JPG, PNG or WebP, up to 6 MB.': 'JPG أو PNG أو WebP، لحد 6 ميجا.',
   'Pick a time inside the branch hours.': 'اختار وقت جوه مواعيد الفرع.',
+  'The next one is tomorrow,': 'اللي بعده بكرة،',
+  'Show that day': 'اعرض اليوم ده',
+  'Nothing booked for this day.': 'مفيش حجوزات في اليوم ده.',
 
   'That upload is too large': 'الملف اللي بترفعه كبير أوي',
   'Photos can be up to 6 MB. Try a smaller picture.': 'الصور لحد 6 ميجا. جرب صورة أصغر.',

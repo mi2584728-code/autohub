@@ -182,10 +182,10 @@ money or publish anything without the owner's yes.
 ## Test drives and sales
 
 [x] 131. A test-drive booking that shows the branch's open hours
-[ ] 132. A reminder the day before a booked test drive
-[ ] 133. A cancel and reschedule path for the customer
+[x] 132. A reminder the day before a booked test drive
+[x] 133. A cancel and reschedule path for the customer
 [ ] 134. A no-show flag on a booking
-[ ] 135. A calendar view of the day's test drives
+[x] 135. A calendar view of the day's test drives
 [x] 136. A conflict check so two bookings cannot share a car at once
 [ ] 137. A test-drive note that the salesperson can add afterwards
 [ ] 138. A conversion count from test drive to sale

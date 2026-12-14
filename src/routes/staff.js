@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Form } = require('../validate');
 const ui = require('../ui');
-const { h, money, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField } = ui;
+const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField } = ui;
 const { requireStaff } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
 const { logUserActivity } = require('../activity');
@@ -1379,17 +1379,35 @@ const DRIVE_TRANSITIONS = {
   Cancelled: [],
 };
 
+/**
+ * 135: the day's test drives, in the order they happen.
+ *
+ * A flat list of every booking ever made answers "what has happened"; the
+ * question a branch asks in the morning is "who is coming in today, and when".
+ * The page shows one day at a time, earliest first, with the day before and the
+ * day after a click away.
+ */
+function dayString(offset = 0) {
+  const at = new Date();
+  at.setDate(at.getDate() + offset);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
 function testDriveList(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
   const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
+  const askedDay = typeof ctx.query.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ctx.query.day) ? ctx.query.day : '';
+  // No day in the address means today, so the page opens on the useful view.
+  const day = askedDay || dayString(0);
   let sql = `SELECT t.*, c.Brand, c.Model, c.Status AS CarStatus, cu.Name AS CustomerName, cu.Phone AS CustomerPhone, b.Name AS BranchName
              FROM TestDrive t
              JOIN Car c ON c.CarID = t.CarID
              JOIN Customer cu ON cu.CustomerID = t.CustomerID
              JOIN Branch b ON b.BranchID = c.BranchID
-             WHERE 1 = 1`;
-  const params = [];
+             WHERE substr(t.DriveDate, 1, 10) = ?`;
+  const params = [day];
   if (branchId) {
     sql += ' AND c.BranchID = ?';
     params.push(branchId);
@@ -1398,8 +1416,22 @@ function testDriveList(ctx) {
     sql += ' AND t.Status = ?';
     params.push(status);
   }
-  sql += ' ORDER BY t.DriveDate DESC';
+  sql += ' ORDER BY t.DriveDate ASC';
   const drives = db.prepare(sql).all(...params);
+  const prevDay = dayString(-1) === day ? day : (() => {
+    const at = new Date(`${day}T00:00:00`);
+    at.setDate(at.getDate() - 1);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  })();
+  const nextDay = (() => {
+    const at = new Date(`${day}T00:00:00`);
+    at.setDate(at.getDate() + 1);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  })();
+  const dayHref = (value) => `/staff/test-drives?day=${value}${status ? `&status=${encodeURIComponent(status)}` : ''}`;
+  const isToday = day === dayString(0);
 
   const rows = drives.length
     ? drives
@@ -1423,16 +1455,35 @@ function testDriveList(ctx) {
           </tr>`;
         })
         .join('')
-    : `<tr><td colspan="6" class="muted">No test drives.</td></tr>`;
+    : `<tr><td colspan="6" class="muted">Nothing booked for this day.${(() => {
+        // An empty today is normal; an empty today with nothing to say is not.
+        // Name the next day that has a drive, so the page always leads somewhere.
+        const next = db
+          .prepare(
+            `SELECT substr(t.DriveDate, 1, 10) AS d FROM TestDrive t JOIN Car c ON c.CarID = t.CarID
+             WHERE substr(t.DriveDate, 1, 10) > ? ${branchId ? 'AND c.BranchID = ?' : ''}
+             ORDER BY t.DriveDate ASC LIMIT 1`,
+          )
+          .get(day, ...(branchId ? [branchId] : []));
+        if (!next) return '';
+        // The sentence and the link are separate nodes: a sentence built around
+        // a link is a sentence the Arabic dictionary never sees whole.
+        const said = next.d === dayString(1) ? 'The next one is tomorrow,' : `The next one is on ${fmtDate(next.d)},`;
+        return ` <span>${h(said)}</span> <a href="${h(dayHref(next.d))}">Show that day</a>`;
+      })()}</td></tr>`;
 
   const body = `
   <form class="toolbar" method="get" action="/staff/test-drives">
+    <a class="btn btn-ghost" href="${h(dayHref(prevDay))}" aria-label="The day before">&lsaquo;</a>
+    <input class="input" type="date" name="day" value="${h(day)}" dir="ltr" aria-label="The day">
+    <a class="btn btn-ghost" href="${h(dayHref(nextDay))}" aria-label="The day after">&rsaquo;</a>
     <select class="input" name="status">
       <option value="">All statuses</option>
       ${['Pending', 'Confirmed', 'Completed', 'Cancelled'].map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
     </select>
-    <button class="btn btn-ghost" type="submit">Filter</button>
-    <span class="muted small">${drives.length} bookings</span>
+    <button class="btn btn-ghost" type="submit">Show this day</button>
+    ${isToday ? '<span class="pill pill-available">Today</span>' : `<a class="btn btn-ghost" href="${h(dayHref(dayString(0)))}">Today</a>`}
+    <span class="muted small">${drives.length} booking${drives.length === 1 ? '' : 's'} on ${h(fmtDate(day))}</span>
   </form>
   <div class="card">
     <div class="table-wrap">
@@ -1445,7 +1496,7 @@ function testDriveList(ctx) {
   <p class="muted small">Confirming a test drive reserves the car until the drive is completed or cancelled.</p>`;
 
   return ctx.html(
-    ui.staffLayout(ctx, { title: 'Test drives', subtitle: 'Confirm, complete or cancel bookings', body, active: '/staff/test-drives' }),
+    ui.staffLayout(ctx, { title: 'Test drives', subtitle: `The drives of ${fmtDate(day)}, earliest first`, body, active: '/staff/test-drives' }),
   );
 }
 
