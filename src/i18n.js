@@ -1206,7 +1206,9 @@ function translatePage(html) {
     .map((chunk, index) => {
       if (index % 2 === 1) return chunk;
       return chunk
-        .replace(/(title|placeholder|aria-label|alt)="([^"]*)"/g, (whole, attr, value) =>
+        // data-confirm carries the question a dialog will show, so it is text a
+        // person reads even though it never sits between two tags.
+        .replace(/(title|placeholder|aria-label|alt|data-confirm)="([^"]*)"/g, (whole, attr, value) =>
           `${attr}="${translateText(value)}"`)
         .replace(/>([^<>]+)</g, (whole, text) => `>${translateText(text)}<`);
     })

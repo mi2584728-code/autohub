@@ -426,7 +426,6 @@ function carList(ctx) {
             <td class="thumb-cell">${carArt(car, 'thumb')}</td>
             <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
             <td>${h(car.Year)}</td>
-            <td>${h(car.Color)}</td>
             <td class="num">${money(car.Price)}</td>
             <td>${statusPill(car.Status)}</td>
             <td>${h(car.BranchName)}</td>
@@ -439,7 +438,7 @@ function carList(ctx) {
           </tr>`,
         )
         .join('')
-    : `<tr><td colspan="8" class="muted">No cars match.</td></tr>`;
+    : `<tr><td colspan="7" class="muted">No cars match.</td></tr>`;
 
   const body = `
   <form class="toolbar" method="get" action="/staff/cars">
@@ -454,7 +453,7 @@ function carList(ctx) {
   <div class="card">
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th></th><th>Car</th><th>Year</th><th>Colour</th><th class="num">Price</th><th>Status</th><th>Branch</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Car</th><th>Year</th><th class="num">Price</th><th>Status</th><th>Branch</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
