@@ -59,8 +59,11 @@ the `autohub-data` volume and has a health check. `AUTOHUB_DB` and `PORT` are th
 settings; both have defaults.
 
 Two extras ship with the source: the Arabic run guide for someone who has never used a
-terminal (`docs/run-guide-ar.pdf`, also as `.md`), and a 65-second recording of the app
-being used role by role (`docs/walkthrough.mp4`).
+terminal ([`docs/run-guide-ar.pdf`](docs/run-guide-ar.pdf), also as
+[`.md`](docs/run-guide-ar.md)), and a **57-second recording** of the app being used role
+by role: [`docs/walkthrough.mp4`](docs/walkthrough.mp4) (1280x800, h264, silent). The
+notes behind the recording, and what each part of it shows, are in
+[`WALKTHROUGH.md`](WALKTHROUGH.md).
 
 ## 2. Demo accounts
 

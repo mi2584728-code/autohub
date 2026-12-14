@@ -33,6 +33,20 @@ test('it stays short enough to read', () => {
   assert.ok(changelog.split('\n').length < 160, `the changelog is ${changelog.split('\n').length} lines; a round should be a page, not a novel`);
 });
 
+test('the walkthrough video is linked, and the README does not invent its length', () => {
+  const readme = fs.readFileSync(nodePath.join(root, 'README.md'), 'utf8');
+  const video = nodePath.join(root, 'docs', 'walkthrough.mp4');
+  assert.ok(fs.existsSync(video), 'docs/walkthrough.mp4 is missing');
+  assert.ok(fs.statSync(video).size > 300000, 'the recording looks too small to be the walkthrough');
+  assert.match(readme, /\[`docs\/walkthrough\.mp4`\]\(docs\/walkthrough\.mp4\)/, 'the README should link the recording');
+
+  // Measured with ffprobe on 14 December 2026: 57.2 seconds. The README said 65,
+  // which is the kind of number a reader checks and then distrusts everything else.
+  const stated = /(\d+)-second recording/.exec(readme);
+  assert.ok(stated, 'the README should say how long the recording is');
+  assert.equal(Number(stated[1]), 57, 'the stated length no longer matches the file (it is 57 seconds)');
+});
+
 test('the newest round carries the state a reader can check', () => {
   assert.match(changelog, /127 tests/, 'the round should say what the gate was at the end');
   assert.match(changelog, /autohub-f1p8|live demo/, 'and that the demo is live');
