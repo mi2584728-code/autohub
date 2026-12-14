@@ -1002,6 +1002,10 @@ const PATTERNS = [
   // "0 results" under a list that has none.
   [/^([\d,]+)\s+results$/, (m) => `${m[1]} نتيجة`],
   [/^1 result$/, () => 'نتيجة واحدة'],
+  // "Reset the demo data (about 2 seconds)" - the button that says how long it takes.
+  [/^Reset the demo data \(about (\d+) seconds?\)$/, (m) => `إعادة ضبط بيانات الديمو (حوالي ${m[1]} ثانية)`],
+  [/^Reset the demo data \(takes a few seconds\)$/, () => 'إعادة ضبط بيانات الديمو (بتحتاج كام ثانية)'],
+  [/^The last reset on this server took ([\d.]+) seconds?\.$/, (m) => `آخر إعادة ضبط على السيرفر ده خدت ${m[1]} ثانية.`],
   [/^Page (\d+) of (\d+) · ([\d,]+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
   [/^(\d+) cars$/, (m) => `${m[1]} سيارة`],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
@@ -1280,6 +1284,9 @@ Object.assign(EXACT, {
   "Auto Hub - car showroom": "أوتو هب - معرض سيارات",
   "Demo build: every car, price and name here is sample data.":
     "نسخة تجريبية: كل عربية وسعر واسم هنا بيانات وهمية.",
+  "The first reset on this server times itself, and the figure appears here afterwards.":
+    "أول إعادة ضبط على السيرفر ده بتقيس نفسها، والرقم بيظهر هنا بعدها.",
+  "Resetting…": "بيتم الضبط…",
   "See what to click": "شوف تضغط إيه",
   "Five-minute tour": "جولة الخمس دقايق",
   "Five minutes, five clicks": "خمس دقايق، خمس ضغطات",

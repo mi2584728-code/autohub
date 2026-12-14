@@ -116,6 +116,19 @@ function demoPage(ctx) {
     )
     .get();
 
+  // Idea 60: the button says how long it takes. The figure is not a guess: the
+  // last reset on this machine timed itself and left the number here.
+  const measured = Number(
+    (ctx.db.prepare("SELECT Value FROM Setting WHERE Key = 'demo.resetMs'").get() || {}).Value || 0,
+  );
+  const seconds = measured > 0 ? Math.max(1, Math.round(measured / 1000)) : 0;
+  const resetLabel = seconds
+    ? `Reset the demo data (about ${seconds} second${seconds === 1 ? '' : 's'})`
+    : 'Reset the demo data (takes a few seconds)';
+  const resetNote = measured > 0
+    ? `The last reset on this server took ${(measured / 1000).toFixed(1)} seconds.`
+    : 'The first reset on this server times itself, and the figure appears here afterwards.';
+
   const body = `
   <div class="card">
     <h2>Demo data</h2>
@@ -131,10 +144,11 @@ function demoPage(ctx) {
   <div class="card">
     <h2>Put the demo data back</h2>
     <p>This deletes every record in the database and writes the demo data again, exactly as a fresh install has it. Anything typed in while demonstrating - a test drive, a purchase request, a new car - is removed. Use it right before a presentation so the site starts clean.</p>
-    <form method="post" action="/admin/reset-demo" data-confirm="Replace everything in the database with the demo data?">
+    <form method="post" action="/admin/reset-demo" data-confirm="Replace everything in the database with the demo data?" data-reset-form>
       ${csrfField(ctx)}
-      <button class="btn btn-danger" type="submit">Reset the demo data</button>
+      <button class="btn btn-danger" type="submit" data-reset-button>${h(resetLabel)}</button>
     </form>
+    <p class="muted small">${h(resetNote)}</p>
     <p class="muted small">The same thing from a terminal: <code>node server.js --reset</code></p>
   </div>`;
 
@@ -154,7 +168,9 @@ function resetDemo(ctx) {
   // session is pointed at the freshly seeded admin account afterwards and the
   // button does not log the person out in the middle of a demo.
   const adminEmail = ctx.user.email;
+  const startedAt = Date.now();
   reseedDatabase(db);
+  const tookMs = Date.now() - startedAt;
   const fresh = db
     .prepare(
       `SELECT e.EmployeeID AS id, sa.Email AS email FROM StaffAccount sa
@@ -166,6 +182,11 @@ function resetDemo(ctx) {
     startSession(ctx.session, { id: fresh.id, role: 'admin' });
     logUserActivity(db, { id: fresh.id, role: 'admin', name: 'Administrator' }, 'Demo data reset', 'The demo data was restored from the admin console');
   }
+  // Write the measurement after the reset, because the reset rewrites Setting.
+  db.prepare(
+    `INSERT INTO Setting (Key, Value, UpdatedAt) VALUES ('demo.resetMs', ?, ?)
+     ON CONFLICT (Key) DO UPDATE SET Value = excluded.Value, UpdatedAt = excluded.UpdatedAt`,
+  ).run(String(tookMs), new Date().toISOString());
   ctx.flash('success', 'Demo data restored. Every screen starts clean again.');
   return ctx.redirect('/admin/demo');
 }

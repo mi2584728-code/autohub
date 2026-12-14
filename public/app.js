@@ -920,6 +920,18 @@ if ('serviceWorker' in navigator) {
     if (mainEl) mainEl.insertBefore(crumbs, mainEl.firstChild);
   }
 
+  /* 60: the reset takes a moment, so the button says it is working */
+  document.querySelectorAll('[data-reset-form]').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      var btn = form.querySelector('[data-reset-button]');
+      if (!btn) return;
+      setTimeout(function () {
+        btn.disabled = true;
+        btn.textContent = document.documentElement.lang === 'ar' ? 'بيتم الضبط…' : 'Resetting…';
+      }, 0);
+    });
+  });
+
   /* 58: the one-page tour prints on demand, and the sheet is the page */
   document.querySelectorAll('[data-print]').forEach(function (btn) {
     btn.addEventListener('click', function () { window.print(); });
