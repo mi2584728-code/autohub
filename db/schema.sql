@@ -68,6 +68,15 @@ CREATE TABLE Customer (
   Password   VARCHAR(255) NOT NULL
 ) ENGINE = InnoDB;
 
+-- A person's own settings, so a choice follows them to another browser instead
+-- of living only in one session.
+CREATE TABLE UserPreference (
+  Kind  VARCHAR(12) NOT NULL,
+  UserID INT NOT NULL,
+  Theme VARCHAR(8) NOT NULL DEFAULT 'light',
+  PRIMARY KEY (Kind, UserID)
+) ENGINE = InnoDB;
+
 CREATE TABLE Car (
   CarID    INT AUTO_INCREMENT PRIMARY KEY,
   Brand    VARCHAR(60)  NOT NULL,

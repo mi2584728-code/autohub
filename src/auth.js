@@ -112,6 +112,26 @@ function startSession(session, user) {
   session.role = user.role;
 }
 
+/** The kind a preference row is keyed by, from the role on the session. */
+function preferenceKind(user) {
+  return user && user.role === ROLES.CUSTOMER ? 'customer' : 'employee';
+}
+
+/** Read a saved preference, or null when the person has never chosen one. */
+function readPreference(db, user) {
+  if (!user) return null;
+  return db.prepare('SELECT Theme FROM UserPreference WHERE Kind = ? AND UserID = ?').get(preferenceKind(user), user.id) || null;
+}
+
+/** Remember a preference on the server, so it follows the person. */
+function savePreference(db, user, theme) {
+  if (!user) return;
+  db.prepare(
+    `INSERT INTO UserPreference (Kind, UserID, Theme) VALUES (?, ?, ?)
+     ON CONFLICT (Kind, UserID) DO UPDATE SET Theme = excluded.Theme`,
+  ).run(preferenceKind(user), user.id, theme);
+}
+
 /** Wrap a handler so it only runs for the given roles. */
 function guard(...roles) {
   return (handler) => (ctx) => {
@@ -148,6 +168,8 @@ module.exports = {
   loadUser,
   findLoginAccount,
   startSession,
+  readPreference,
+  savePreference,
   guard,
   requireAnyUser,
   requireCustomer,

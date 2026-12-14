@@ -5,7 +5,7 @@
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, statusPill, carCard, carArt, carGallery, icon, csrfField } = ui;
-const { hashPassword, verifyPassword, startSession, findLoginAccount } = require('../auth');
+const { hashPassword, verifyPassword, startSession, findLoginAccount, readPreference, savePreference } = require('../auth');
 const { carArtSvg, carViewSvg } = require('../art');
 const { logActivity } = require('../activity');
 const carState = require('../cars');
@@ -975,6 +975,13 @@ function loginPage(ctx) {
  return ctx.html(ui.layout(ctx, { title: 'Log in', body }));
 }
 
+/** A signed-in person gets their saved theme back, in any browser. */
+function applySavedPreference(ctx) {
+  const saved = readPreference(ctx.db, ctx.user);
+  if (saved && saved.Theme) ctx.session.theme = saved.Theme;
+  return saved;
+}
+
 function loginSubmit(ctx) {
  const db = ctx.db;
  const form = new Form(ctx.body);
@@ -993,6 +1000,8 @@ function loginSubmit(ctx) {
  }
 
  startSession(ctx.session, { id: account.id, role: account.role });
+  ctx.user = { id: account.id, role: account.role };
+  applySavedPreference(ctx);
  logActivity(db, {
  actorType: account.role,
  actorId: account.id,
@@ -1021,6 +1030,8 @@ function demoLogin(ctx) {
  return ctx.redirect('/login');
  }
  startSession(ctx.session, { id: account.id, role: account.role });
+  ctx.user = { id: account.id, role: account.role };
+  applySavedPreference(ctx);
  logActivity(ctx.db, {
  actorType: account.role,
  actorId: account.id,
@@ -1300,9 +1311,10 @@ function languageSwitch(ctx) {
  return ctx.redirect(safeNext(ctx.query.next));
 }
 
-/** Light / dark switch. */
+/** Light / dark switch, remembered on the server when someone is signed in. */
 function themeSwitch(ctx) {
  ctx.session.theme = ctx.query.theme === 'dark' ? 'dark' : 'light';
+ if (ctx.user) savePreference(ctx.db, ctx.user, ctx.session.theme);
  return ctx.redirect(safeNext(ctx.query.next));
 }
 

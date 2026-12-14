@@ -44,6 +44,15 @@ CREATE TABLE Customer (
   Password   TEXT NOT NULL
 );
 
+-- A person's own settings, so a choice follows them to another browser instead
+-- of living only in one session.
+CREATE TABLE UserPreference (
+  Kind  TEXT NOT NULL, -- 'customer' or 'employee'
+  UserID INTEGER NOT NULL,
+  Theme TEXT NOT NULL DEFAULT 'light',
+  PRIMARY KEY (Kind, UserID)
+);
+
 CREATE TABLE Car (
   CarID    INTEGER PRIMARY KEY AUTOINCREMENT,
   Brand    TEXT NOT NULL,
