@@ -1535,10 +1535,10 @@ function specSheet(ctx) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(car.Brand)} ${h(car.Model)} &middot; Auto Hub</title>
-<link rel="stylesheet" href="${ui.asset('/assets/styles.css')}">
+<link rel="stylesheet" href="/assets/styles.css?v=${ui.assetVersion}">
 </head>
 <body class="sheet-page">${body}
-<script src="${ui.asset('/assets/app.js')}" defer></script>
+<script src="/assets/app.js?v=${ui.assetVersion}" defer></script>
 </body>
 </html>`);
 }

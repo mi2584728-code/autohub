@@ -32,6 +32,9 @@ test('the sheet carries the car\'s facts and nothing else', async (t) => {
   assert.doesNotMatch(html, /class="footer"/, 'no footer');
   assert.doesNotMatch(html, /data-gallery/, 'no gallery');
   assert.doesNotMatch(html, /Similar cars/, 'and no similar-cars strip');
+  // Without the build version in the address the edge cache hands back the
+  // previous stylesheet, and the sheet prints unstyled.
+  assert.match(html, /href="\/assets\/styles\.css\?v=[a-z0-9]+"/, 'the stylesheet carries the build version');
 });
 
 test('a missing car is a 404, not an empty sheet', async (t) => {
