@@ -743,6 +743,7 @@ function carDetail(ctx) {
  <div><dt>Engine</dt><dd>${car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'}</dd></div>
  <div><dt>Power</dt><dd>${car.Power ? `${h(String(car.Power))} hp` : '-'}</dd></div>
  <div><dt>Seats</dt><dd>${h(String(car.Seats || 5))}</dd></div>
+ ${car.VIN ? `<div><dt>VIN</dt><dd dir="ltr">${h(car.VIN)}</dd></div>` : ''}
  <div><dt>Origin</dt><dd>${h(car.Origin || '-')}</dd></div>
  <div><dt>Price</dt><dd>${money(car.Price)}</dd></div>
  <div><dt>Status</dt><dd>${statusPill(car.Status)}</dd></div>

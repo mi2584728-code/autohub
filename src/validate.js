@@ -59,6 +59,25 @@ class Form {
     return value;
   }
 
+  /**
+   * A vehicle identification number: 17 characters, letters and digits, and
+   * never I, O or Q, because a VIN reader confuses them with 1 and 0.
+   * Optional: most of the demo stock has no VIN recorded.
+   */
+  vin(field, label, { required = false } = {}) {
+    const raw = this.raw(field).trim().toUpperCase().replace(/\s+/g, '');
+    this.values[field] = raw;
+    if (!raw) {
+      if (required) this.fail(field, `${label} is required.`);
+      return null;
+    }
+    if (raw.length !== 17 || !/^[A-HJ-NPR-Z0-9]{17}$/.test(raw)) {
+      this.fail(field, `${label} must be 17 characters, letters and digits, without I, O or Q.`);
+      return null;
+    }
+    return raw;
+  }
+
   /** Money amount, two decimals at most. */
   money(field, label, { required = true, min = 0, max = 100000000 } = {}) {
     const raw = this.raw(field).trim().replace(/,/g, '');

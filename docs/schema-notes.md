@@ -62,6 +62,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Status` | ENUM('Available', 'Reserved', 'Sold', 'In Maintenance') | not null |
 | `BranchID` | INT | foreign key to Branch |
 | `ArrivalDate` | DATE |  |
+| `VIN` | CHAR(17) |  |
 | `HoldUntil` | DATETIME |  |
 | `HoldCustomerID` | INT |  |
 | `DeletedAt` | DATETIME |  |
