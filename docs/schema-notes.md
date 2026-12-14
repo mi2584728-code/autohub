@@ -137,6 +137,16 @@ visible as extra tables.
 | `UserID` | INT | not null |
 | `Theme` | VARCHAR(8) | not null |
 
+### TestDriveNote
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `NoteID` | INT | primary key |
+| `TestDriveID` | INT | foreign key to TestDrive |
+| `EmployeeID` | INT | foreign key to Employee |
+| `Note` | VARCHAR(400) | not null |
+| `CreatedAt` | DATETIME | not null |
+
 ### StaffAccount
 
 | Attribute | Type | Role |
@@ -558,6 +568,8 @@ visible as extra tables.
 
 | Parent | Child | Cardinality | Foreign key |
 | --- | --- | --- | --- |
+| TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
+| Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |
 | Customer | PurchaseRequest | one to many | `PurchaseRequest.CustomerID` |

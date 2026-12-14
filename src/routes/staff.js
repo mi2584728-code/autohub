@@ -1404,7 +1404,8 @@ function testDriveList(ctx) {
   const askedDay = typeof ctx.query.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ctx.query.day) ? ctx.query.day : '';
   // No day in the address means today, so the page opens on the useful view.
   const day = askedDay || dayString(0);
-  let sql = `SELECT t.*, c.Brand, c.Model, c.Status AS CarStatus, cu.Name AS CustomerName, cu.Phone AS CustomerPhone, b.Name AS BranchName
+  let sql = `SELECT t.*, c.Brand, c.Model, c.Status AS CarStatus, cu.Name AS CustomerName, cu.Phone AS CustomerPhone, b.Name AS BranchName,
+                    (SELECT COUNT(*) FROM TestDriveNote n WHERE n.TestDriveID = t.TestDriveID) AS NoteCount
              FROM TestDrive t
              JOIN Car c ON c.CarID = t.CarID
              JOIN Customer cu ON cu.CustomerID = t.CustomerID
@@ -1449,11 +1450,11 @@ function testDriveList(ctx) {
             )
             .join('');
           return `<tr>
-            <td>${h(fmtDateTime(drive.DriveDate))}</td>
+            <td><a href="/staff/test-drives/${drive.TestDriveID}">${h(fmtDateTime(drive.DriveDate))}</a></td>
             <td><strong>${h(drive.Brand)} ${h(drive.Model)}</strong><div class="muted small">${statusPill(drive.CarStatus)}</div></td>
             <td>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div></td>
             <td>${h(drive.BranchName)}</td>
-            <td>${statusPill(driveStatusLabel(drive.Status))}</td>
+            <td>${statusPill(driveStatusLabel(drive.Status))}${drive.NoteCount ? '<div class="muted small">Note</div>' : ''}</td>
             <td class="row-actions">${actions || '<span class="muted small">No action</span>'}</td>
           </tr>`;
         })
@@ -1526,6 +1527,113 @@ function testDriveStatus(ctx) {
   logUserActivity(db, ctx.user, `Test drive ${next.toLowerCase()}`, `Booking #${drive.TestDriveID} for car #${drive.CarID}`);
   ctx.flash('success', `Test drive marked as ${driveStatusLabel(next).toLowerCase()}.`);
   return ctx.redirect('/staff/test-drives');
+}
+
+/**
+ * 137: the drive on its own page, with what the salesperson wrote afterwards.
+ *
+ * The day's list answers "who is coming in, and when"; this page answers "what
+ * happened at that drive". The note is what the branch needs a week later, when
+ * the customer rings back and nobody remembers which car he liked.
+ */
+function testDrivePage(ctx) {
+  const db = ctx.db;
+  const drive = db
+    .prepare(
+      `SELECT t.*, c.Brand, c.Model, c.Year, c.Status AS CarStatus, cu.Name AS CustomerName,
+              cu.Phone AS CustomerPhone, cu.Email AS CustomerEmail, b.Name AS BranchName
+       FROM TestDrive t
+       JOIN Car c ON c.CarID = t.CarID
+       JOIN Customer cu ON cu.CustomerID = t.CustomerID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE t.TestDriveID = ?`,
+    )
+    .get(Number(ctx.params.id));
+  if (!drive) return ctx.notFound();
+  if (!findCarInScope(ctx, drive.CarID)) return ctx.forbidden();
+
+  const notes = db
+    .prepare(
+      `SELECT n.*, e.Name AS EmployeeName FROM TestDriveNote n
+       LEFT JOIN Employee e ON e.EmployeeID = n.EmployeeID
+       WHERE n.TestDriveID = ? ORDER BY n.CreatedAt DESC, n.NoteID DESC`,
+    )
+    .all(drive.TestDriveID);
+
+  const noteRows = notes
+    .map(
+      (note) => `<li>
+        <div class="muted small"><span>${h(fmtDateTime(note.CreatedAt))}</span>${note.EmployeeName ? ` <span>${h(note.EmployeeName)}</span>` : ''}</div>
+        <div>${h(note.Note)}</div>
+      </li>`,
+    )
+    .join('');
+
+  const actions = (DRIVE_TRANSITIONS[drive.Status] || [])
+    .map(
+      (next) => `<form method="post" action="/staff/test-drives/${drive.TestDriveID}/status" class="inline">
+        ${csrfField(ctx)}
+        <input type="hidden" name="status" value="${h(next)}">
+        <button class="btn ${next === 'Cancelled' ? 'btn-danger' : 'btn-ghost'} btn-sm" type="submit">${h(driveStatusLabel(next))}</button>
+      </form>`,
+    )
+    .join('');
+
+  const body = `
+  <section class="card">
+    <dl class="detail-list">
+      <div><dt>Car</dt><dd><a href="/cars/${h(String(drive.CarID))}">${h(drive.Brand)} ${h(drive.Model)} ${h(String(drive.Year))}</a> ${statusPill(drive.CarStatus)}</dd></div>
+      <div><dt>Customer</dt><dd>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div><div class="muted small">${h(drive.CustomerEmail)}</div></dd></div>
+      <div><dt>Branch</dt><dd>${h(drive.BranchName)}</dd></div>
+      <div><dt>When</dt><dd>${h(fmtDateTime(drive.DriveDate))}</dd></div>
+      <div><dt>Status</dt><dd>${statusPill(driveStatusLabel(drive.Status))}</dd></div>
+    </dl>
+    <div class="row-actions">${actions}</div>
+  </section>
+  <section class="card">
+    <h2>What the salesperson wrote</h2>
+    ${notes.length ? `<ul class="timeline">${noteRows}</ul>` : '<p class="muted">No notes yet.</p>'}
+    <form method="post" action="/staff/test-drives/${drive.TestDriveID}/note" class="stack">
+      ${csrfField(ctx)}
+      ${ui.textArea({ label: 'Add a note', name: 'note', value: '', rows: 3 })}
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save note</button></div>
+    </form>
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Test drive',
+      subtitle: `${drive.Brand} ${drive.Model} - ${drive.CustomerName}`,
+      body,
+      active: '/staff/test-drives',
+      actions: `<a class="btn btn-ghost" href="/staff/test-drives?day=${h(String(drive.DriveDate).slice(0, 10))}">Back to the day</a>`,
+    }),
+  );
+}
+
+/** 137: the note itself. Empty notes are refused, and a drive outside the
+ * employee's branch is not theirs to write on. */
+function addDriveNote(ctx) {
+  const db = ctx.db;
+  const drive = db.prepare('SELECT * FROM TestDrive WHERE TestDriveID = ?').get(Number(ctx.params.id));
+  if (!drive) return ctx.notFound();
+  if (!findCarInScope(ctx, drive.CarID)) return ctx.forbidden();
+
+  const form = new Form(ctx.body);
+  const note = form.text('note', 'Note', { max: 400 });
+  if (!form.valid()) {
+    ctx.flash('error', Object.values(form.errors).join(' '));
+    return ctx.redirect(`/staff/test-drives/${drive.TestDriveID}`);
+  }
+  db.prepare('INSERT INTO TestDriveNote (TestDriveID, EmployeeID, Note, CreatedAt) VALUES (?, ?, ?, ?)').run(
+    drive.TestDriveID,
+    ctx.user.employeeId || null,
+    note,
+    nowString(),
+  );
+  logUserActivity(db, ctx.user, 'Test drive note', `Booking #${drive.TestDriveID}: ${note.slice(0, 120)}`);
+  ctx.flash('success', 'Note saved.');
+  return ctx.redirect(`/staff/test-drives/${drive.TestDriveID}`);
 }
 
 /* ---------------------------------------------------------------------------
@@ -2768,7 +2876,9 @@ module.exports = function registerStaff(app) {
   app.post('/staff/cars/:id/photos/:photoId/primary', requireStaff(carPhotoPrimary));
   app.post('/staff/cars/:id/photos/:photoId/delete', requireStaff(carPhotoDelete));
   app.get('/staff/test-drives', requireStaff(testDriveList));
+  app.get('/staff/test-drives/:id', requireStaff(testDrivePage));
   app.post('/staff/test-drives/:id/status', requireStaff(testDriveStatus));
+  app.post('/staff/test-drives/:id/note', requireStaff(addDriveNote));
   app.get('/staff/sales', requireStaff(saleList));
   app.get('/staff/sales/new', requireStaff(saleNew));
   app.post('/staff/sales', requireStaff(saleCreate));

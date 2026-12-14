@@ -363,6 +363,10 @@ const EXACT = {
   // 135: the day view of the test drives.
   'Show this day': 'اعرض اليوم ده',
   Today: 'النهاردة',
+  // 137: the note the salesperson leaves after a drive.
+  Note: 'ملاحظة',
+  'What the salesperson wrote': 'اللي كتبه موظف المبيعات',
+  'Back to the day': 'رجوع لليوم',
   Filter: 'فلتر',
   Edit: 'تعديل',
   Delete: 'حذف',

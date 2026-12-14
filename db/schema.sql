@@ -122,6 +122,20 @@ CREATE TABLE TestDrive (
   CONSTRAINT fk_testdrive_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;
 
+-- 137: what the salesperson wrote after the drive. A note belongs to the
+-- booking, not to the customer, so it lives beside TestDrive instead of adding
+-- an attribute to the entity the assignment draws.
+CREATE TABLE TestDriveNote (
+  NoteID      INT AUTO_INCREMENT PRIMARY KEY,
+  TestDriveID INT NOT NULL,
+  EmployeeID  INT NULL,
+  Note        VARCHAR(400) NOT NULL,
+  CreatedAt   DATETIME NOT NULL,
+  INDEX idx_testdrivenote_drive (TestDriveID),
+  CONSTRAINT fk_drivenote_drive FOREIGN KEY (TestDriveID) REFERENCES TestDrive (TestDriveID) ON DELETE CASCADE,
+  CONSTRAINT fk_drivenote_emp   FOREIGN KEY (EmployeeID)  REFERENCES Employee (EmployeeID)
+) ENGINE = InnoDB;
+
 CREATE TABLE Maintenance (
   MaintenanceID INT AUTO_INCREMENT PRIMARY KEY,
   CarID         INT NOT NULL,

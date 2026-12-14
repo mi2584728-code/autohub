@@ -12,6 +12,7 @@ DROP TABLE IF EXISTS ServiceStatus;
 DROP TABLE IF EXISTS PurchaseRequest;
 DROP TABLE IF EXISTS StaffAccount;
 DROP TABLE IF EXISTS Maintenance;
+DROP TABLE IF EXISTS TestDriveNote;
 DROP TABLE IF EXISTS TestDrive;
 DROP TABLE IF EXISTS Sale;
 DROP TABLE IF EXISTS Car;
@@ -90,6 +91,17 @@ CREATE TABLE TestDrive (
   DriveDate   TEXT NOT NULL,
   Status      TEXT NOT NULL DEFAULT 'Pending'
               CHECK (Status IN ('Pending', 'Confirmed', 'Completed', 'NoShow', 'Cancelled'))
+);
+
+-- 137: what the salesperson wrote after the drive. A note belongs to the
+-- booking, not to the customer, so it lives beside TestDrive instead of adding
+-- an attribute to the entity the assignment draws.
+CREATE TABLE TestDriveNote (
+  NoteID      INTEGER PRIMARY KEY AUTOINCREMENT,
+  TestDriveID INTEGER NOT NULL REFERENCES TestDrive (TestDriveID) ON DELETE CASCADE,
+  EmployeeID  INTEGER NULL REFERENCES Employee (EmployeeID),
+  Note        TEXT NOT NULL,
+  CreatedAt   TEXT NOT NULL
 );
 
 CREATE TABLE Maintenance (
@@ -272,6 +284,7 @@ CREATE INDEX idx_testdrive_date  ON TestDrive (DriveDate);
 CREATE INDEX idx_sale_customer   ON Sale (CustomerID);
 CREATE INDEX idx_sale_employee   ON Sale (EmployeeID);
 CREATE INDEX idx_testdrive_car   ON TestDrive (CarID);
+CREATE INDEX idx_testdrivenote_drive ON TestDriveNote (TestDriveID);
 CREATE INDEX idx_maintenance_car ON Maintenance (CarID);
 
 -- ------------------------- tables added for the 25 additions --------------

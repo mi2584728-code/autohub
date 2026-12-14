@@ -382,6 +382,20 @@ function seed(db) {
       insertTestDrive.run(carId, customerId, at(dayOffset, hour), status);
     }
 
+    // 137: a note left after a drive, so the page that shows one is not empty on
+    // a fresh install and the desk can see what a finished note looks like.
+    const driven = db
+      .prepare("SELECT TestDriveID FROM TestDrive WHERE Status = 'Completed' ORDER BY TestDriveID LIMIT 1")
+      .get();
+    if (driven) {
+      db.prepare('INSERT INTO TestDriveNote (TestDriveID, EmployeeID, Note, CreatedAt) VALUES (?, ?, ?, ?)').run(
+        driven.TestDriveID,
+        1,
+        'Liked the ride and asked about the automatic. Coming back with his wife on Saturday.',
+        at(-25, 12),
+      );
+    }
+
     // A job the customer cancelled: the workshop screen offers that state, so the
     // demo data has to contain it or the button has nothing to point at.
     MAINTENANCE.push([carIds[12] || carIds[0], 4, -16, 9, 'Air conditioning service - the customer cancelled the appointment', 0, 'Cancelled']);

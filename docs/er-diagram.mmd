@@ -59,6 +59,13 @@ erDiagram
     datetime DriveDate
     enum Status
   }
+  TestDriveNote {
+    int NoteID PK
+    int TestDriveID FK
+    int EmployeeID FK
+    varchar400 Note
+    datetime CreatedAt
+  }
   Maintenance {
     int MaintenanceID PK
     int CarID FK
@@ -389,6 +396,8 @@ erDiagram
   Employee ||--o{ Sale : "EmployeeID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"
+  TestDrive ||--o{ TestDriveNote : "TestDriveID"
+  Employee ||--o{ TestDriveNote : "EmployeeID"
   Car ||--o{ Maintenance : "CarID"
   Customer ||--o{ Maintenance : "CustomerID"
   Employee ||--o{ StaffAccount : "EmployeeID"
