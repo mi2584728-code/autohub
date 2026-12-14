@@ -330,6 +330,12 @@ function browse(ctx) {
  where.push('sp.Transmission = ?');
  params.push(String(q.gearbox));
  }
+ // 117: colour is the filter a buyer reaches for after price. The list is the
+ // colours the stock actually has, so the menu never offers an empty result.
+ if (q.color) {
+ where.push('c.Color = ?');
+ params.push(String(q.color));
+ }
  // The one search box covers what a customer actually types: a brand, a model,
  // a body type ("SUV"), a colour, a fuel, or the name of a branch.
  if (q.q) {
@@ -423,6 +429,9 @@ function browse(ctx) {
  const gearboxOptions = [{ value: '', label: 'Any gearbox' }].concat(
  distinct('Transmission', 'CarSpec').map((v) => ({ value: v, label: v })),
  );
+ const colourOptions = [{ value: '', label: 'Any colour' }].concat(
+ distinct('Color', 'Car').map((v) => ({ value: v, label: v })),
+ );
 
  // A chip per active filter; each chip is a link that drops that one filter.
  const branchLabels = branchOptions(db);
@@ -433,6 +442,7 @@ function browse(ctx) {
  ['body', 'Body', (v) => v],
  ['fuel', 'Fuel', (v) => v],
  ['gearbox', 'Gearbox', (v) => v],
+ ['color', 'Colour', (v) => v],
  ['branch', 'Branch', (v) => (branchLabels.find((o) => String(o.value) === String(v)) || {}).label || v],
  ['yearMin', 'From', (v) => v],
  ['yearMax', 'To', (v) => v],
@@ -465,6 +475,7 @@ function browse(ctx) {
  ${ui.selectField({ label: 'Body type', name: 'body', value: q.body || '', options: withCurrent(bodyOptions, q.body) })}
  ${ui.selectField({ label: 'Fuel', name: 'fuel', value: q.fuel || '', options: withCurrent(fuelOptions, q.fuel) })}
  ${ui.selectField({ label: 'Gearbox', name: 'gearbox', value: q.gearbox || '', options: withCurrent(gearboxOptions, q.gearbox) })}
+ ${ui.selectField({ label: 'Colour', name: 'color', value: q.color || '', options: withCurrent(colourOptions, q.color) })}
  ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || (rememberedBranch ? String(rememberedBranch) : ''), options: withCurrent(branchOptions(db), q.branch) })}
  ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: withCurrent(yearOptions, q.yearMin) })}
  ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: withCurrent(yearOptions, q.yearMax) })}
@@ -1538,7 +1549,7 @@ function specSheet(ctx) {
  ['Model', h(car.Model)],
  ['Body type', h(car.BodyType || '-')],
  ['Year', h(String(car.Year))],
- ['Colour', h(car.Color || '-')],
+ ['Colour', `${ui.colourSwatch(car.Color)}${h(car.Color || '-')}`],
  ['Fuel', h(car.Fuel || '-')],
  ['Gearbox', h(car.Transmission || '-')],
  ['Engine', car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'],

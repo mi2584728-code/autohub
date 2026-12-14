@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startApp, client } from './helpers.mjs';
+
+const require = createRequire(import.meta.url);
+const ui = require('../src/ui.js');
+
+/**
+ * 116 and 117: the colour of a car, as a dot on its card, and as a filter.
+ *
+ * The dot is matched on the word the colour contains, because the stock mixes
+ * plain words ("Silver") with maker names ("Rosso Corsa", "Nero Noctis"). A
+ * colour nobody recognises gets a neutral dot rather than a wrong colour, and
+ * the colour is always written out beside it.
+ */
+
+test('the swatch reads the colour it knows and stays neutral on the rest', () => {
+  assert.match(ui.colourSwatch('Silver'), /--swatch: #c8ccd1/);
+  assert.match(ui.colourSwatch('Jet Black'), /--swatch: #1c1f24/);
+  assert.match(ui.colourSwatch('Rosso Corsa'), /--swatch: #b3261e/, 'a maker name reads as its colour');
+  assert.match(ui.colourSwatch('Nero Noctis'), /--swatch: #1c1f24/);
+  assert.match(ui.colourSwatch('Deep Ocean'), /--swatch: #1f5fa8/);
+  assert.match(ui.colourSwatch('Chartreuse Surprise'), /--swatch: #c9ced6/, 'an unknown colour is neutral');
+  assert.equal(ui.colourSwatch(''), '', 'a car without a colour gets no dot');
+  assert.match(ui.colourSwatch('Silver'), /title="Silver"/, 'the colour is named, not only drawn');
+});
+
+test('every card says the colour, and the filter menu offers the colours in stock', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+
+  const html = await (await browser.request('/cars')).text();
+  assert.match(html, /<span class="swatch" style="--swatch: #[0-9a-f]{6}"/, 'a card carries the dot');
+  assert.match(html, /· [A-Z][A-Za-z ]* · /, 'the colour is in the card text, between the year and the branch');
+
+  const menu = /<select[^>]*name="color"[\s\S]*?<\/select>/.exec(html);
+  assert.ok(menu, 'the filters offer a colour');
+  assert.ok(menu[0].includes('>أي لون<'), 'the empty choice reads in Arabic');
+  assert.ok(menu[0].includes('>أحمر<'), 'a colour in stock is on the menu, in Arabic');
+  assert.ok(menu[0].includes('value="Red"'), 'the value stays the colour the database holds');
+});
+
+test('picking a colour narrows the list, and the chip drops it again', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+
+  const ids = (page) => [...new Set([...page.matchAll(/href="\/cars\/(\d+)"/g)].map((m) => Number(m[1])))];
+  const colourOf = (carId) => app.db.prepare('SELECT Color FROM Car WHERE CarID = ?').get(carId).Color;
+
+  const all = ids(await (await browser.request('/cars')).text());
+  const red = await (await browser.request('/cars?color=Red')).text();
+  const redIds = ids(red);
+
+  assert.ok(redIds.length > 0, 'there are red cars');
+  for (const carId of redIds) assert.equal(colourOf(carId), 'Red', 'every card on the page is a red car');
+  assert.ok(redIds.some((carId) => !all.includes(carId)), 'the filter reaches cars the unfiltered first page does not show');
+  const redTotal = app.db.prepare("SELECT COUNT(*) AS n FROM Car WHERE Color = 'Red' AND Status = 'Available' AND DeletedAt IS NULL").get().n;
+  const allTotal = app.db.prepare("SELECT COUNT(*) AS n FROM Car WHERE Status = 'Available' AND DeletedAt IS NULL").get().n;
+  assert.ok(redTotal < allTotal, 'red is a part of the stock, not all of it');
+
+  // The active filter is a chip whose link drops it and keeps the rest.
+  const chip = /<a class="chip" href="([^"]*)">اللون: أحمر/.exec(red);
+  assert.ok(chip, 'the colour shows as a chip, in Arabic');
+  assert.ok(!chip[1].includes('color='), 'the chip link drops the colour');
+  assert.ok(red.includes('أي لون'), 'the menu still offers every colour');
+});

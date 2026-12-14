@@ -209,6 +209,7 @@ const EXACT = {
   Specifications: 'المواصفات',
   Year: 'السنة',
   Colour: 'اللون',
+  'Any colour': 'أي لون',
   Price: 'السعر',
   Branch: 'الفرع',
   'Stock number': 'رقم المخزون',

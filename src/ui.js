@@ -235,13 +235,44 @@ function carCard(car, { eager = false } = {}) {
       </a>
       <div class="car-card-body">
         <h3><a href="/cars/${h(car.CarID)}">${h(car.Brand)} ${h(car.Model)}</a></h3>
-        <p class="muted">${h(car.BodyType ? `${car.BodyType} · ` : '')}${h(car.Year)} &middot; ${h(car.BranchName || '')}</p>
+        <p class="muted">${colourSwatch(car.Color)}${h(car.BodyType ? `${car.BodyType} · ` : '')}${h(car.Year)} &middot; ${h(car.Color ? `${car.Color} · ` : '')}${h(car.BranchName || '')}</p>
         <div class="car-card-foot">
           <strong>${money(car.Price)}</strong>
           <a class="btn btn-ghost btn-sm" href="/cars/${h(car.CarID)}">View details</a>
         </div>
       </div>
     </article>`;
+}
+
+/**
+ * 116: a car's colour as a dot beside its name.
+ *
+ * The colours in the stock are mostly plain words with a few maker names mixed
+ * in ("Rosso Corsa", "Nero Noctis", "Deep Ocean"), so the dot is matched on the
+ * word it contains and anything unrecognised gets a neutral dot rather than a
+ * wrong colour. The colour is written out beside it, so the dot never carries
+ * the meaning alone.
+ */
+const COLOUR_SWATCHES = [
+  [/white/i, '#f2f2ef'],
+  [/silver/i, '#c8ccd1'],
+  [/gr[ae]y/i, '#8b9199'],
+  [/black|noctis|obsidian/i, '#1c1f24'],
+  [/blue|ocean|navarra/i, '#1f5fa8'],
+  [/red|rosso/i, '#b3261e'],
+  [/green/i, '#2e6b3e'],
+  [/beige|champagne|sand/i, '#d8c9a8'],
+  [/bronze|brown/i, '#9a6a3a'],
+  [/yellow|gold/i, '#e0b23c'],
+  [/orange/i, '#d97706'],
+  [/purple|violet/i, '#6b3fa0'],
+];
+
+function colourSwatch(colour) {
+  const name = String(colour || '').trim();
+  if (!name) return '';
+  const found = COLOUR_SWATCHES.find(([pattern]) => pattern.test(name));
+  return `<span class="swatch" style="--swatch: ${found ? found[1] : '#c9ced6'}" title="${h(name)}" aria-hidden="true"></span>`;
 }
 
 /** The badge a car earns after sixty days in stock, and nothing before that. */
@@ -823,7 +854,8 @@ function forbiddenPage(ctx) {
   });
 }
 
-module.exports = { compareTray, COMPARE_LIMIT, carSpin, asset: versioned, assetVersion: ASSET_VERSION,
+module.exports = {
+  colourSwatch, compareTray, COMPARE_LIMIT, carSpin, asset: versioned, assetVersion: ASSET_VERSION,
   h,
   siteOrigin,
   socialMeta,

@@ -162,8 +162,8 @@ money or publish anything without the owner's yes.
 [x] 113. A download of the current stock as CSV
 [x] 114. A 'featured' flag that a manager can set
 [x] 115. An ordering for the featured cars
-[ ] 116. A colour swatch on the car card
-[ ] 117. A filter by colour
+[x] 116. A colour swatch on the car card
+[x] 117. A filter by colour
 [ ] 118. A filter by body type
 [ ] 119. A filter by year range
 [ ] 120. A filter by mileage range
