@@ -46,7 +46,11 @@ const tables = [];
 const re = /CREATE TABLE (\w+)\s*\(([\s\S]*?)\n\)\s*ENGINE/g;
 let match;
 while ((match = re.exec(sql))) {
-  const [, name, body] = match;
+  // Strip -- comments before splitting on commas: a comment can carry a comma
+  // ("removed, cleared on restore"), and splitting first turned its tail into a
+  // column row called "cleared / on" in the published notes.
+  const [, name, rawBody] = match;
+  const body = rawBody.replace(/--[^\n]*/g, ' ');
   const table = { name, columns: [], fks: [] };
   for (const raw of splitTopLevel(body)) {
     const line = raw.replace(/\s+/g, ' ').trim();

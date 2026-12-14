@@ -36,11 +36,12 @@ function schemaTables() {
   return tables;
 }
 
-test('regenerating the diagram changes nothing', () => {
-  const files = ['docs/er-diagram.svg', 'docs/er-supporting.svg', 'docs/er-diagram.mmd'];
+test('regenerating the diagram and the notes changes nothing', () => {
+  const files = ['docs/er-diagram.svg', 'docs/er-supporting.svg', 'docs/er-diagram.mmd', 'docs/schema-notes.md'];
   const before = new Map(files.map((file) => [file, read(file)]));
 
   execFileSync('node', [nodePath.join(root, 'scripts', 'er-diagram.mjs')], { cwd: root });
+  execFileSync('node', [nodePath.join(root, 'scripts', 'schema-notes.mjs')], { cwd: root });
 
   for (const file of files) {
     const after = read(file);
@@ -72,6 +73,29 @@ test('the diagram draws no column the schema does not have', () => {
     if (!columns.has(column[2])) invented.push(`${current}.${column[2]}`);
   }
   assert.deepEqual(invented, [], 'the diagram names columns the schema does not have');
+});
+
+test('the schema notes list every column, and invent none', () => {
+  // The notes are generated too, and they had the same comma-in-a-comment defect
+  // plus two columns that were added to the app and never to the notes.
+  const notes = read('docs/schema-notes.md');
+  const sections = new Map();
+  for (const chunk of notes.split(/^### /m).slice(1)) {
+    const [heading, ...rest] = chunk.split('\n');
+    sections.set(heading.trim(), rest.join('\n'));
+  }
+
+  for (const [table, columns] of schemaTables()) {
+    const section = sections.get(table);
+    assert.ok(section, `the notes have no section for ${table}`);
+    const documented = new Set([...section.matchAll(/^\| `(\w+)` \|/gm)].map((match) => match[1]));
+    for (const column of columns) {
+      assert.ok(documented.has(column), `the notes do not document ${table}.${column}`);
+    }
+    for (const column of documented) {
+      assert.ok(columns.has(column), `the notes document ${table}.${column}, which the schema does not have`);
+    }
+  }
 });
 
 test('the two schema files describe the same tables', () => {
