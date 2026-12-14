@@ -108,3 +108,12 @@ test('the breadcrumb script leaves an error page alone', async () => {
   assert.match(block, /var label = PAGES\[p\]/, 'a known page must use its own name');
   assert.doesNotMatch(block, /PAGES\[p\] \|\| p/, 'the slug must not win over the page name');
 });
+
+test('the catalogue scripts keep off the error page', async () => {
+  // The error page has a search box named "q" like the catalogue, so the filter
+  // row and the "newest first" chip were being built on top of it.
+  const script = (await import('node:fs')).readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const line = /var qInput = [^\n]*/.exec(script);
+  assert.ok(line, 'the catalogue search input lookup must exist');
+  assert.match(line[0], /querySelector\('\.error-page'\) \? null/, 'the catalogue scripts must skip an error page');
+});

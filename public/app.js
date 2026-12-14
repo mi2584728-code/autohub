@@ -298,7 +298,9 @@ if ('serviceWorker' in navigator) {
      2 / 5 - the last filter set, and newest-first for a returning visitor
      --------------------------------------------------------------------- */
   var filterRoot = document.querySelector('.filters');
-  var qInput = document.querySelector('[name="q"]');
+  // The error page carries a search box into the catalogue, but it is not the
+  // catalogue: the filter row and the sort chip have no business there.
+  var qInput = document.querySelector('.error-page') ? null : document.querySelector('[name="q"]');
   if (!filterRoot && qInput) filterRoot = qInput.closest('div, section') || qInput.parentNode.parentNode;
   if (filterRoot && qInput) {
     // Every field the form actually has, so a remembered filter restores the
