@@ -1278,6 +1278,33 @@ Object.assign(EXACT, {
   "Auto Hub - buy, test drive and service cars across our branches.":
     "أوتو هب - اشتري وجرّب وصيّن عربيتك في فروعنا.",
   "Auto Hub - car showroom": "أوتو هب - معرض سيارات",
+  "Five-minute tour": "جولة الخمس دقايق",
+  "Five minutes, five clicks": "خمس دقايق، خمس ضغطات",
+  "Five minutes in Auto Hub": "خمس دقايق في أوتو هب",
+  "Nothing to install and nothing to sign up for. These five clicks show what the demo does, in the order a buyer would meet it.":
+    "مفيش حاجة تتنزّل ومفيش تسجيل. الخمس ضغطات دول بيورّوك الديمو بيعمل إيه، بالترتيب اللي المشتري بيقابله بيه.",
+  "Browse the catalogue": "اتفرّج على الكتالوج",
+  "Filter by brand, body type and price. The count and the order change as you go.":
+    "فلتر بالماركة ونوع العربية والسعر. العدد والترتيب بيتغيروا وإنت بتفلتر.",
+  "Open the catalogue": "افتح الكتالوج",
+  "Open one car": "افتح عربية واحدة",
+  "Photos, the full specification, a monthly instalment and a test-drive form on one page.":
+    "صور، والمواصفات كاملة، والقسط الشهري، وفورم تجربة القيادة في صفحة واحدة.",
+  "Open a car": "افتح عربية",
+  "Save it and compare": "احفظها وقارن",
+  "Signed in as the demo customer, the heart keeps a car and three saved cars compare side by side.":
+    "وإنت داخل بحساب العميل التجريبي، القلب بيحفظ العربية، وتلات عربيات محفوظة بتتقارن جنب بعض.",
+  "Sign in as the customer": "ادخل بحساب العميل",
+  "Buy it and take the papers": "اشتريها وخد الورق",
+  "A purchase produces a contract and an invoice, in Arabic when the page is in Arabic.":
+    "الشراء بيطلّع عقد وفاتورة، بالعربي لما الصفحة تكون بالعربي.",
+  "Look from the staff side": "شوفها من ناحية الموظفين",
+  "Stock ageing, sales, payments and the audit log, all behind one sign-in.":
+    "أعمار المخزون، والمبيعات، والمدفوعات، وسجل التدقيق، كلهم ورا تسجيل دخول واحد.",
+  "Sign in as a sales employee": "ادخل بحساب موظف مبيعات",
+  "Sample data, published passwords": "بيانات تجريبية وكلمات سر منشورة",
+  "Every car, price and name on this site is sample data. The demo accounts are printed here on purpose:":
+    "كل عربية وسعر واسم على الموقع ده بيانات تجريبية. وحسابات الديمو مكتوبة هنا بالقصد:",
   "Something went wrong": "حصلت مشكلة",
   "The page did not finish loading. The error was written to the server log, so nothing you did is lost.":
     "الصفحة مكمّلتش تحميل. الخطأ اتكتب في سجل السيرفر، فمفيش حاجة عملتها ضاعت.",

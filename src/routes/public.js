@@ -1387,6 +1387,85 @@ module.exports = function registerPublic(app) {
  
  `),
  );
+ /**
+ * Idea 58: one page that answers "what do I click?" in five minutes.
+ *
+ * A visitor who lands on a demo does not read a README: they need five clicks,
+ * in order, with what each one shows. Every step links to a page that really
+ * exists, and the whole sheet prints on one side of A4.
+ */
+ app.get('/tour', (ctx) => {
+ const newest = ctx.db.prepare("SELECT CarID FROM Car WHERE Status = 'Available' ORDER BY CarID DESC LIMIT 1").get();
+ const carHref = newest ? `/cars/${newest.CarID}` : '/cars';
+ const steps = [
+ {
+ n: '1',
+ title: 'Browse the catalogue',
+ what: 'Filter by brand, body type and price. The count and the order change as you go.',
+ href: '/cars',
+ link: 'Open the catalogue',
+ },
+ {
+ n: '2',
+ title: 'Open one car',
+ what: 'Photos, the full specification, a monthly instalment and a test-drive form on one page.',
+ href: carHref,
+ link: 'Open a car',
+ },
+ {
+ n: '3',
+ title: 'Save it and compare',
+ what: 'Signed in as the demo customer, the heart keeps a car and three saved cars compare side by side.',
+ href: '/login',
+ link: 'Sign in as the customer',
+ },
+ {
+ n: '4',
+ title: 'Buy it and take the papers',
+ what: 'A purchase produces a contract and an invoice, in Arabic when the page is in Arabic.',
+ href: '/account',
+ link: 'Open my account',
+ },
+ {
+ n: '5',
+ title: 'Look from the staff side',
+ what: 'Stock ageing, sales, payments and the audit log, all behind one sign-in.',
+ href: '/login',
+ link: 'Sign in as a sales employee',
+ },
+ ];
+ const list = steps
+ .map(
+ (step) => `<li>
+ <p class="tour-n">${h(step.n)}</p>
+ <div>
+ <h2>${h(step.title)}</h2>
+ <p class="muted">${h(step.what)}</p>
+ <a class="tour-go" href="${h(step.href)}">${h(step.link)}</a>
+ </div>
+ </li>`,
+ )
+ .join('');
+ const body = `
+ <section class="tour">
+ <p class="tour-kicker">Five minutes, five clicks</p>
+ <h1>Five minutes in Auto Hub</h1>
+ <p class="tour-lead">Nothing to install and nothing to sign up for. These five clicks show what the demo does, in the order a buyer would meet it.</p>
+ <ol class="tour-steps">${list}</ol>
+ <p class="tour-print"><button class="btn btn-ghost" type="button" data-print>Print this page</button></p>
+ <div class="tour-note">
+ <h2>Sample data, published passwords</h2>
+ <p class="muted">Every car, price and name on this site is sample data. The demo accounts are printed here on purpose:</p>
+ <ul class="tour-accounts">
+ <li><strong>Customer</strong> customer@autohub.eg &middot; Customer@123</li>
+ <li><strong>Sales employee</strong> karim@autohub.eg &middot; Sales@123</li>
+ <li><strong>Administrator</strong> admin@autohub.eg &middot; Admin@123</li>
+ </ul>
+ </div>
+ </section>`;
+ return ctx.html(ui.layout(ctx, { title: 'Five minutes in Auto Hub', body, active: '/tour' }));
+ });
+
  app.get('/login', loginPage);
  app.post('/login', loginSubmit);
  app.post('/demo-login/:role', demoLogin);

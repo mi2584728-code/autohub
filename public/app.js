@@ -929,6 +929,11 @@ if ('serviceWorker' in navigator) {
     if (mainEl) mainEl.insertBefore(crumbs, mainEl.firstChild);
   }
 
+  /* 58: the one-page tour prints on demand, and the sheet is the page */
+  document.querySelectorAll('[data-print]').forEach(function (btn) {
+    btn.addEventListener('click', function () { window.print(); });
+  });
+
   /* 309: the audit also says which lists are empty, so a broken page is loud */
   if (/[?&]audit=1/.test(location.search) && window.ahAudit) {
     var empties = [];

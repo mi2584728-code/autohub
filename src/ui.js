@@ -303,6 +303,7 @@ function navFor(user, path, csrf) {
          <a href="/sessions"${is('/sessions')}>Devices</a>`
       : '';
   const links = [
+    `<a href="/tour"${is('/tour')}>Five-minute tour</a>`,
     `<a href="/cars"${is('/cars')}>Browse cars</a>`,
     `<a href="/#services">Services</a>`,
     `<a href="/#branches">Branches</a>`,
