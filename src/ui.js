@@ -824,36 +824,57 @@ function serverErrorPage(ctx) {
 function forbiddenPage(ctx) {
   const path = (ctx && ctx.path) || '';
   const needsAdmin = path.startsWith('/admin');
-  const roleName = needsAdmin ? 'administrator' : 'staff';
   const demo = needsAdmin
     ? { who: 'the administrator', email: 'admin@autohub.eg', password: 'Admin@123' }
     : { who: 'a sales employee', email: 'karim@autohub.eg', password: 'Sales@123' };
-  const signedInAs = ctx && ctx.user ? `<p class="muted small">You are signed in as <strong>${h(ctx.user.name)}</strong> (${h(ctx.user.role === 'admin' ? 'administrator' : ctx.user.role === 'employee' ? 'sales employee' : 'customer')}).</p>` : '';
+  /*
+   * Every line here is a whole sentence with no value inside it, so the Arabic
+   * dictionary can hold it: a sentence built around a path or a name is a
+   * sentence the dictionary never sees whole. The path, the name and the demo
+   * credentials sit in their own elements.
+   */
+  const heading = needsAdmin ? 'This page is for the administrator' : 'This page is for staff';
+  const reason = needsAdmin
+    ? 'This part of the console needs the administrator account.'
+    : 'This part of the console needs a sales employee account.';
+  const signedInAs =
+    ctx && ctx.user
+      ? `<p class="muted small"><span>You are signed in as</span> <strong>${h(ctx.user.name)}</strong></p>`
+      : '';
+  // A customer who followed a staff link is not lost: they are told where their
+  // own things are.
+  const customerNote =
+    ctx && ctx.user && ctx.user.role === 'customer'
+      ? `<p class="muted">This is a staff page, and your account is a customer account.</p>
+      <p><a class="btn btn-ghost" href="/account">Go to your account page</a></p>`
+      : '';
   const csrf = ctx ? csrfField(ctx) : '';
   const body = `
   <div class="auth">
     <div class="auth-copy">
       <p class="error-code">403</p>
-      <h1>This page is for ${h(roleName)}</h1>
-      <p class="muted"><code>${h(path)}</code> is part of the staff console, so it needs ${h(demo.who)} account. Nothing is broken: the page is doing its job.</p>
+      <h1>${h(heading)}</h1>
+      <p class="muted"><code>${h(path)}</code></p>
+      <p class="muted"><span>${h(reason)}</span> <span>Nothing is broken: the page is doing its job.</span></p>
       ${signedInAs}
+      ${customerNote}
       <div class="demo-card">
         <p class="demo-title">Demo account for this page</p>
-        <p><strong>${h(demo.who === 'the administrator' ? 'Admin' : 'Sales employee')}</strong> ${h(demo.email)} &middot; ${h(demo.password)}</p>
+        <p><strong>${h(needsAdmin ? 'Admin' : 'Sales employee')}</strong> <bdi>${h(demo.email)}</bdi> &middot; <bdi>${h(demo.password)}</bdi></p>
       </div>
       <p class="muted small">The whole console is a demo, so the passwords above are published on purpose.</p>
     </div>
     <div class="card auth-form">
-      <h2>Continue as ${h(roleName)}</h2>
-      <p class="muted small">Signs you in with the demo ${h(roleName)} account and opens the page you asked for.</p>
+      <h2>${h(needsAdmin ? 'Continue as the administrator' : 'Continue as staff')}</h2>
+      <p class="muted small">${h(needsAdmin ? 'Signs you in with the demo administrator account and opens the page you asked for.' : 'Signs you in with the demo sales employee account and opens the page you asked for.')}</p>
       <form method="post" action="/login">
         ${csrf}
         <input type="hidden" name="email" value="${h(demo.email)}">
         <input type="hidden" name="password" value="${h(demo.password)}">
         <input type="hidden" name="next" value="${h(path)}">
-        <button class="btn btn-primary btn-block" type="submit">Sign in as ${h(roleName)} and continue</button>
+        <button class="btn btn-primary btn-block" type="submit">${h(needsAdmin ? 'Sign in as the administrator and continue' : 'Sign in as staff and continue')}</button>
       </form>
-      <p class="muted small">Or <a href="/login?next=${encodeURIComponent(path)}">use the login form</a> with your own account.</p>
+      <p class="muted small"><span>Or</span> <a href="/login?next=${encodeURIComponent(path)}">use the login form</a> <span>with your own account.</span></p>
       <p class="muted small"><a href="/cars">Back to the showroom</a></p>
     </div>
   </div>`;
