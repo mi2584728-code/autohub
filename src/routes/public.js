@@ -29,6 +29,19 @@ function offsetDate(days) {
  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * The filter selects are built from the data, but the address bar can carry a
+ * value that is not in the list (an old link, a hand-typed price). The results
+ * are filtered either way, so the control has to say so instead of quietly
+ * showing "Any" over a filtered list.
+ */
+function withCurrent(options, value, label) {
+  if (value === undefined || value === null || value === '') return options;
+  const wanted = String(value);
+  if (options.some((option) => String(typeof option === 'object' ? option.value : option) === wanted)) return options;
+  return [options[0], { value, label: label || wanted }, ...options.slice(1)];
+}
+
 function brandOptions(db, selected) {
  const brands = db.prepare('SELECT DISTINCT Brand FROM Car ORDER BY Brand').all();
  return [{ value: '', label: 'Any brand' }].concat(brands.map((row) => ({ value: row.Brand, label: row.Brand })));
@@ -400,15 +413,15 @@ function browse(ctx) {
  <h2 class="filters-title">Filters</h2>
  <div class="form-grid">
  ${ui.textField({ label: 'Search', name: 'q', value: q.q || '', placeholder: 'Chery, Tiggo, SUV, Alexandria' })}
- ${ui.selectField({ label: 'Brand', name: 'brand', value: q.brand || '', options: brandOptions(db) })}
+ ${ui.selectField({ label: 'Brand', name: 'brand', value: q.brand || '', options: withCurrent(brandOptions(db), q.brand) })}
  ${ui.textField({ label: 'Model', name: 'model', value: q.model || '', placeholder: 'e.g. Corolla' })}
- ${ui.selectField({ label: 'Body type', name: 'body', value: q.body || '', options: bodyOptions })}
- ${ui.selectField({ label: 'Fuel', name: 'fuel', value: q.fuel || '', options: fuelOptions })}
- ${ui.selectField({ label: 'Gearbox', name: 'gearbox', value: q.gearbox || '', options: gearboxOptions })}
- ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || (rememberedBranch ? String(rememberedBranch) : ''), options: branchOptions(db) })}
- ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: yearOptions })}
- ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: yearOptions })}
- ${ui.selectField({ label: 'Maximum price', name: 'priceMax', value: q.priceMax || '', options: priceOptions })}
+ ${ui.selectField({ label: 'Body type', name: 'body', value: q.body || '', options: withCurrent(bodyOptions, q.body) })}
+ ${ui.selectField({ label: 'Fuel', name: 'fuel', value: q.fuel || '', options: withCurrent(fuelOptions, q.fuel) })}
+ ${ui.selectField({ label: 'Gearbox', name: 'gearbox', value: q.gearbox || '', options: withCurrent(gearboxOptions, q.gearbox) })}
+ ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || (rememberedBranch ? String(rememberedBranch) : ''), options: withCurrent(branchOptions(db), q.branch) })}
+ ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: withCurrent(yearOptions, q.yearMin) })}
+ ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: withCurrent(yearOptions, q.yearMax) })}
+ ${ui.selectField({ label: 'Maximum price', name: 'priceMax', value: q.priceMax || '', options: withCurrent(priceOptions, q.priceMax, q.priceMax ? `Up to ${money(Number(q.priceMax))}` : '') })}
  ${ui.selectField({ label: 'Status', name: 'status', value: status, options: ['Available', 'Reserved', 'Sold', 'In Maintenance', 'All'] })}
  ${ui.selectField({ label: 'Sort by', name: 'sort', value: q.sort || 'newest', options: [
  { value: 'newest', label: 'Newest arrivals' },
