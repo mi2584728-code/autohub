@@ -51,6 +51,19 @@ test('a first visit has nothing to compare with, so it still shows the stock', a
   assert.match(page, /[0-9,]+ cars? in stock/, 'with the whole stock counted');
 });
 
+test('a visit with nothing new says so, instead of blaming the filters', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await useEnglish(client(app.base));
+  await session.request('/cars');
+  // Everything in stock arrived before that visit, so nothing is new.
+  app.db.prepare("UPDATE Car SET ArrivalDate = '2020-01-01'").run();
+  const page = await (await session.request('/cars?sort=since-visit')).text();
+  assert.match(page, /Nothing new since your last visit/, 'the message is about the visit, not the filters');
+  assert.match(page, /See everything in stock/, 'and offers the whole showroom');
+  assert.ok(!page.includes('No cars match these filters'), 'not the filter message');
+});
+
 test('the option is offered, in the page language', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

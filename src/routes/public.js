@@ -489,6 +489,8 @@ function browse(ctx) {
  ${chipRow}
  ${cars.length
  ? `<div class="car-grid" data-total="${total}">${cars.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>`
+ : q.sort === 'since-visit' && previousVisit
+ ? ui.emptyState('Nothing new since your last visit', 'Nothing has arrived since you were last here. The whole showroom is one tap away.', '<a class="btn btn-primary" href="/cars">See everything in stock</a>')
  : hasFilters(q)
  ? ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.', clearFiltersAction(ctx, q))
  : ui.emptyState('Nothing in stock right now', 'No car is on sale in this branch today. Try another branch, or come back soon.')}
