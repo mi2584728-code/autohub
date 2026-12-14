@@ -65,3 +65,31 @@ test('the enhancement is wired, and the Arabic page says it in Arabic', async (t
   assert.match(body, /لِفّ حول العربية/);
   assert.doesNotMatch(body, /Spin the car/, 'no English left on the Arabic page');
 });
+
+test('real photographs become the sequence when a car has four or more', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+
+  // A car whose only pictures are the renders, then five real photographs.
+  const car = app.db.prepare('SELECT CarID FROM Car WHERE Status = ? LIMIT 1').get('Available');
+  const stamp = '2026-12-01 10:00';
+  // The demo gives every car one photograph; the sequence under test is exactly
+  // the five below, so the car starts from none.
+  app.db.prepare('DELETE FROM CarPhoto WHERE CarID = ?').run(car.CarID);
+  for (let i = 0; i < 5; i += 1) {
+    app.db
+      .prepare('INSERT INTO CarPhoto (CarID, Url, FileName, Caption, IsPrimary, SortOrder, UploadedAt) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(car.CarID, `/assets/photos/cars/spin-${i}.jpg`, `spin-${i}.jpg`, `angle ${i}`, i === 0 ? 1 : 0, i, stamp);
+  }
+
+  const browser = client(app.base);
+  await browser.request('/language?lang=en&next=/cars');
+  const body = await (await browser.request(`/cars/${car.CarID}`)).text();
+
+  const spin = /data-spin data-frames="([^"]+)"/.exec(body);
+  assert.ok(spin, 'the car page has a spin');
+  const urls = JSON.parse(spin[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  assert.equal(urls.length, 5, 'the five photographs are the sequence');
+  assert.ok(urls.every((url) => /spin-\d\.jpg/.test(url)), 'and not the rendered views');
+  assert.match(body, /1 \/ 5/, 'the counter starts on the first of the five');
+});
