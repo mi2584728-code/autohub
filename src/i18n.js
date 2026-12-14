@@ -428,6 +428,11 @@ const EXACT = {
   Pending: 'معلق',
   Confirmed: 'مؤكد',
   Cancelled: 'ملغي',
+  // 134: a booking nobody turned up for. The pill reads «لم يحضر»; the report
+  // counts the same thing as a heading, which needs its own phrase.
+  'No-show': 'لم يحضر',
+  'No-shows': 'عدم الحضور',
+  'did not turn up': 'محضروش',
   Scheduled: 'مجدول',
   'In Progress': 'قيد التنفيذ',
   Completed: 'مكتمل',

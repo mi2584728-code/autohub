@@ -35,4 +35,29 @@ function isCarStatus(value) {
   return CAR_STATUSES.includes(String(value));
 }
 
-module.exports = { CAR_STATUSES, PUBLIC_STATUSES, ANY_STATUS, API_ANY_STATUS, isCarStatus, isPublicStatus };
+/**
+ * 134: how a test drive can end, written once.
+ *
+ * A no-show is an outcome of its own. The customer did not turn up, which is
+ * neither a drive that happened nor a cancellation the customer asked for, and
+ * counting the three together hides the thing a branch wants to see. So 'NoShow'
+ * is a state, and the word it shows is 'No-show' rather than a database value.
+ */
+const DRIVE_STATUSES = ['Pending', 'Confirmed', 'Completed', 'NoShow', 'Cancelled'];
+
+const DRIVE_STATUS_LABELS = { NoShow: 'No-show' };
+
+function driveStatusLabel(value) {
+  return DRIVE_STATUS_LABELS[String(value)] || String(value);
+}
+
+module.exports = {
+  CAR_STATUSES,
+  PUBLIC_STATUSES,
+  ANY_STATUS,
+  API_ANY_STATUS,
+  isCarStatus,
+  isPublicStatus,
+  DRIVE_STATUSES,
+  driveStatusLabel,
+};

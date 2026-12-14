@@ -184,11 +184,11 @@ money or publish anything without the owner's yes.
 [x] 131. A test-drive booking that shows the branch's open hours
 [x] 132. A reminder the day before a booked test drive
 [x] 133. A cancel and reschedule path for the customer
-[ ] 134. A no-show flag on a booking
+[x] 134. A no-show flag on a booking
 [x] 135. A calendar view of the day's test drives
 [x] 136. A conflict check so two bookings cannot share a car at once
 [ ] 137. A test-drive note that the salesperson can add afterwards
-[ ] 138. A conversion count from test drive to sale
+[x] 138. A conversion count from test drive to sale
 [ ] 139. A deposit step that records the amount and the balance
 [ ] 140. A receipt for a part payment
 [ ] 141. An instalment plan with the schedule written out

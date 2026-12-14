@@ -184,6 +184,9 @@ const TEST_DRIVES = [
   [17, 1, 8, 11, 'Pending'],
   [24, 3, -33, 14, 'Completed'],
   [26, 4, 10, 10, 'Pending'],
+  // 134: somebody who booked and did not come. The day view offers the state, so
+  // the demo data has to contain it, or the pill and the report count never show.
+  [13, 5, -6, 15, 'NoShow'],
 ];
 
 const MAINTENANCE = [

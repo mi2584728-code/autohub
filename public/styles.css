@@ -351,6 +351,7 @@ ul { margin: 0; padding: 0; }
 .pill-confirmed { background: var(--accent-soft); color: var(--accent-dark); }
 .pill-completed { background: var(--success-soft); color: var(--success); }
 .pill-cancelled { background: #eef2f8; color: #6b7a90; }
+.pill-no-show { background: #fdecec; color: #b42318; }
 .pill-scheduled { background: var(--accent-soft); color: var(--accent-dark); }
 .pill-in-progress { background: var(--purple-soft); color: var(--purple); }
 
@@ -899,6 +900,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 
 [data-theme="dark"] .pill-sold,
 [data-theme="dark"] .pill-cancelled { background: #1b2536; color: #b9c6da; }
+[data-theme="dark"] .pill-no-show { background: #3a1d1d; color: #ff9c9c; }
 
 [data-theme="dark"] .car-card-media { background: #0e1727; }
 [data-theme="dark"] .divider { background: var(--line); }

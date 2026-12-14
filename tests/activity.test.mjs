@@ -89,9 +89,16 @@ test('stock ageing counts from the day the car arrived, and never from a car tha
   const html = await page.text();
   assert.ok(html.includes('0-30 days') || html.includes('0-30'), 'the age bands are there');
 
+  // The day is the local calendar day, the one the seed and the age bands use.
+  // SQLite's date('now') is UTC, and between midnight and 2am in Cairo that is
+  // still yesterday: every car that arrived "today" then looks like a car that
+  // has not arrived yet.
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const todayString = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const rows = await app.db
-    .prepare("SELECT COUNT(*) AS c FROM Car WHERE ArrivalDate IS NULL OR ArrivalDate > date('now')")
-    .get();
+    .prepare('SELECT COUNT(*) AS c FROM Car WHERE ArrivalDate IS NULL OR ArrivalDate > ?')
+    .get(todayString);
   assert.equal(rows.c, 0, 'every car has an arrival date, and none is in the future');
 
   const sold = await app.db

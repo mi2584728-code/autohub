@@ -14,6 +14,7 @@
  */
 const { PdfDoc } = require('./pdf');
 const { buildWorkbook } = require('./xlsx');
+const { driveStatusLabel } = require('./statuses');
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -74,7 +75,7 @@ const REPORTS = {
            ORDER BY t.DriveDate DESC`,
         )
         .all()
-        .map((row) => [row.TestDriveID, row.DriveDate, row.Car, row.Customer, row.Branch, row.Status]),
+        .map((row) => [row.TestDriveID, row.DriveDate, row.Car, row.Customer, row.Branch, driveStatusLabel(row.Status)]),
   },
   profit: {
     title: 'Profit per car',

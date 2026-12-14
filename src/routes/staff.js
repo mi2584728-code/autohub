@@ -21,7 +21,7 @@ const savedSearches = require('../saved-searches');
 const charts = require('../charts');
 
 const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
-const { CAR_STATUSES } = require('../statuses');
+const { CAR_STATUSES, DRIVE_STATUSES, driveStatusLabel } = require('../statuses');
 
 
 /** null = every branch (admin), otherwise the employee's branch. */
@@ -932,11 +932,11 @@ function carImport(ctx) {
   if (!ready.length) return carImportPage(ctx, { text, rows, error: 'None of the rows can be added as they are.' });
 
   const insert = db.prepare(
-    "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN) VALUES (?, ?, ?, ?, ?, 'Available', ?, date('now'), ?)",
+    "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN) VALUES (?, ?, ?, ?, ?, 'Available', ?, ?, ?)",
   );
   let added = 0;
   for (const row of ready) {
-    const result = insert.run(row.brand, row.model, row.year, row.color, row.price, row.branchId, row.vin || null);
+    const result = insert.run(row.brand, row.model, row.year, row.color, row.price, row.branchId, nowString().slice(0, 10), row.vin || null);
     refreshCarStatus(db, Number(result.lastInsertRowid));
     added += 1;
   }
@@ -1091,9 +1091,9 @@ function carCreate(ctx) {
 
   const result = db
     .prepare(
-      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN, Mileage) VALUES (?, ?, ?, ?, ?, 'Available', ?, date('now'), ?, ?)",
+      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN, Mileage) VALUES (?, ?, ?, ?, ?, 'Available', ?, ?, ?, ?)",
     )
-    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, values.vin, values.mileage);
+    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, nowString().slice(0, 10), values.vin, values.mileage);
   const carId = Number(result.lastInsertRowid);
   refreshCarStatus(db, carId);
   logUserActivity(db, ctx.user, 'Car added', `${values.brand} ${values.model} ${values.year} at branch #${values.branchId}`);
@@ -1373,9 +1373,12 @@ function carRestore(ctx) {
  * ------------------------------------------------------------------------- */
 
 const DRIVE_TRANSITIONS = {
-  Pending: ['Confirmed', 'Cancelled'],
-  Confirmed: ['Completed', 'Cancelled'],
+  // A customer who never turns up is a no-show whether the desk had confirmed
+  // the booking or not, so both open states lead to it.
+  Pending: ['Confirmed', 'NoShow', 'Cancelled'],
+  Confirmed: ['Completed', 'NoShow', 'Cancelled'],
   Completed: [],
+  NoShow: [],
   Cancelled: [],
 };
 
@@ -1397,7 +1400,7 @@ function dayString(offset = 0) {
 function testDriveList(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
-  const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
+  const status = typeof ctx.query.status === 'string' && DRIVE_STATUSES.includes(ctx.query.status) ? ctx.query.status : '';
   const askedDay = typeof ctx.query.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ctx.query.day) ? ctx.query.day : '';
   // No day in the address means today, so the page opens on the useful view.
   const day = askedDay || dayString(0);
@@ -1441,7 +1444,7 @@ function testDriveList(ctx) {
               (next) => `<form method="post" action="/staff/test-drives/${drive.TestDriveID}/status" class="inline">
                 ${csrfField(ctx)}
                 <input type="hidden" name="status" value="${h(next)}">
-                <button class="btn ${next === 'Cancelled' ? 'btn-danger' : 'btn-ghost'} btn-sm" type="submit">${h(next)}</button>
+                <button class="btn ${next === 'Cancelled' ? 'btn-danger' : 'btn-ghost'} btn-sm" type="submit">${h(driveStatusLabel(next))}</button>
               </form>`,
             )
             .join('');
@@ -1450,7 +1453,7 @@ function testDriveList(ctx) {
             <td><strong>${h(drive.Brand)} ${h(drive.Model)}</strong><div class="muted small">${statusPill(drive.CarStatus)}</div></td>
             <td>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div></td>
             <td>${h(drive.BranchName)}</td>
-            <td>${statusPill(drive.Status)}</td>
+            <td>${statusPill(driveStatusLabel(drive.Status))}</td>
             <td class="row-actions">${actions || '<span class="muted small">No action</span>'}</td>
           </tr>`;
         })
@@ -1479,7 +1482,7 @@ function testDriveList(ctx) {
     <a class="btn btn-ghost" href="${h(dayHref(nextDay))}" aria-label="The day after">&rsaquo;</a>
     <select class="input" name="status">
       <option value="">All statuses</option>
-      ${['Pending', 'Confirmed', 'Completed', 'Cancelled'].map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
+      ${DRIVE_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(driveStatusLabel(value))}</option>`).join('')}
     </select>
     <button class="btn btn-ghost" type="submit">Show this day</button>
     ${isToday ? '<span class="pill pill-available">Today</span>' : `<a class="btn btn-ghost" href="${h(dayHref(dayString(0)))}">Today</a>`}
@@ -1510,7 +1513,7 @@ function testDriveStatus(ctx) {
   const next = String(ctx.body.status || '');
   const allowed = DRIVE_TRANSITIONS[drive.Status] || [];
   if (!allowed.includes(next)) {
-    ctx.flash('error', `A ${drive.Status.toLowerCase()} test drive cannot be changed to ${next.toLowerCase()}.`);
+    ctx.flash('error', `A ${driveStatusLabel(drive.Status).toLowerCase()} test drive cannot be changed to ${driveStatusLabel(next).toLowerCase()}.`);
     return ctx.redirect('/staff/test-drives');
   }
   if (next === 'Confirmed' && car.Status !== 'Available' && car.Status !== 'Reserved') {
@@ -1521,7 +1524,7 @@ function testDriveStatus(ctx) {
   db.prepare('UPDATE TestDrive SET Status = ? WHERE TestDriveID = ?').run(next, drive.TestDriveID);
   refreshCarStatus(db, drive.CarID);
   logUserActivity(db, ctx.user, `Test drive ${next.toLowerCase()}`, `Booking #${drive.TestDriveID} for car #${drive.CarID}`);
-  ctx.flash('success', `Test drive marked as ${next.toLowerCase()}.`);
+  ctx.flash('success', `Test drive marked as ${driveStatusLabel(next).toLowerCase()}.`);
   return ctx.redirect('/staff/test-drives');
 }
 
@@ -2297,6 +2300,7 @@ function reports(ctx) {
     .prepare(
       `SELECT COUNT(*) AS Total,
               SUM(CASE WHEN t.Status = 'Completed' THEN 1 ELSE 0 END) AS Completed,
+              SUM(CASE WHEN t.Status = 'NoShow' THEN 1 ELSE 0 END) AS NoShows,
               SUM(CASE WHEN t.Status = 'Completed' AND EXISTS (
                      SELECT 1 FROM Sale s WHERE s.CustomerID = t.CustomerID AND s.SaleDate >= t.DriveDate
                    ) THEN 1 ELSE 0 END) AS Converted
@@ -2460,9 +2464,10 @@ function reports(ctx) {
   <section class="card">
       <h2>How leads convert</h2>
       <div class="stat-row">
-        <div class="stat"><span class="stat-label">Test drives</span><strong>${driveStats.Total}</strong><span class="muted small">${driveStats.Completed} completed</span></div>
+        <div class="stat"><span class="stat-label">Test drives</span><strong>${driveStats.Total}</strong><span class="muted small">${driveStats.Completed || 0} completed</span></div>
+        <div class="stat"><span class="stat-label">No-shows</span><strong>${driveStats.NoShows || 0}</strong><span class="muted small">did not turn up</span></div>
         <div class="stat"><span class="stat-label">Sales</span><strong>${totals.Sales}</strong></div>
-        <div class="stat"><span class="stat-label">Conversion</span><strong>${conversion}%</strong><span class="muted small">${driveStats.Converted} of ${driveStats.Completed} ended in a sale</span></div>
+        <div class="stat"><span class="stat-label">Conversion</span><strong>${conversion}%</strong><span class="muted small">${driveStats.Converted || 0} of ${driveStats.Completed || 0} ended in a sale</span></div>
       </div>
       <p class="muted small">${topCustomer ? `Top customer: <strong>${h(topCustomer.Name)}</strong> - ${topCustomer.Purchases} purchase${topCustomer.Purchases === 1 ? '' : 's'}, ${money(topCustomer.Spent)} in total.` : 'No customer has bought a car yet.'}</p>
   </section>

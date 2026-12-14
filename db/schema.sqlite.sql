@@ -89,7 +89,7 @@ CREATE TABLE TestDrive (
   CustomerID  INTEGER NOT NULL REFERENCES Customer (CustomerID),
   DriveDate   TEXT NOT NULL,
   Status      TEXT NOT NULL DEFAULT 'Pending'
-              CHECK (Status IN ('Pending', 'Confirmed', 'Completed', 'Cancelled'))
+              CHECK (Status IN ('Pending', 'Confirmed', 'Completed', 'NoShow', 'Cancelled'))
 );
 
 CREATE TABLE Maintenance (

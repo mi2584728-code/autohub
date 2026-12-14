@@ -117,7 +117,7 @@ CREATE TABLE TestDrive (
   CarID       INT NOT NULL,
   CustomerID  INT NOT NULL,
   DriveDate   DATETIME NOT NULL,
-  Status      ENUM('Pending', 'Confirmed', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Pending',
+  Status      ENUM('Pending', 'Confirmed', 'Completed', 'NoShow', 'Cancelled') NOT NULL DEFAULT 'Pending',
   CONSTRAINT fk_testdrive_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_testdrive_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;

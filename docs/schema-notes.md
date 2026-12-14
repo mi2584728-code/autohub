@@ -90,7 +90,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `CarID` | INT | foreign key to Car |
 | `CustomerID` | INT | foreign key to Customer |
 | `DriveDate` | DATETIME | not null |
-| `Status` | ENUM('Pending', 'Confirmed', 'Completed', 'Cancelled') | not null |
+| `Status` | ENUM('Pending', 'Confirmed', 'Completed', 'NoShow', 'Cancelled') | not null |
 
 ### Maintenance
 

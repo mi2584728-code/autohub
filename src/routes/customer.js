@@ -9,6 +9,7 @@ const { queueMessage } = require('./commerce');
 const { h, money, fmtDateTime, statusPill, carArt, icon, csrfField } = ui;
 const { requireCustomer } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLeftText, driveConflict } = require('../cars');
+const { driveStatusLabel } = require('../statuses');
 const { logActivity } = require('../activity');
 const documents = require('../documents');
 const photos = require('../photos');
@@ -346,7 +347,7 @@ function accountPage(ctx) {
       <tr>
         <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${h(row.BranchName)}</div></td>
         <td>${h(fmtDateTime(row.DriveDate))}</td>
-        <td>${statusPill(row.Status)}</td>
+        <td>${statusPill(driveStatusLabel(row.Status))}</td>
         <td class="drive-actions">${driveActions(ctx, row)}</td>
       </tr>`,
         )
