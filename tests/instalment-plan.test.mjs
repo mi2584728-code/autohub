@@ -52,6 +52,7 @@ test('the plan reads in Arabic and the term can be changed', async (t) => {
   assert.ok(html.includes('الجدول شهر بشهر'), 'and so is the table heading');
   assert.ok(html.includes('المقدم'), 'the down payment label is Arabic');
   assert.ok(html.includes('36 قسط.'), 'three years is thirty-six instalments, in Arabic');
+  assert.ok(html.includes('القسط</th>'), 'the column heading is Arabic');
   assert.ok(!html.includes('Instalment plan'), 'no English title left');
   assert.ok(!html.includes('month by month</h2>'), 'no English heading left');
 

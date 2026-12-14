@@ -406,6 +406,7 @@ const EXACT = {
   'Every month': 'كل شهر',
   'The plan, month by month': 'الجدول شهر بشهر',
   Due: 'الاستحقاق',
+  Instalment: 'القسط',
   'Of which interest': 'منها فايدة',
   'Left after it': 'الباقي بعده',
   'over the cash price': 'فوق سعر الكاش',
