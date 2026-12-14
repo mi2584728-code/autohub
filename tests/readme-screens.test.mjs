@@ -51,6 +51,24 @@ test('the table covers every screen the app has an audience for', () => {
   }
 });
 
+test('the screenshot the README shows is in the repository and came from the live demo', () => {
+  const readme = fs.readFileSync(nodePath.join(root, 'README.md'), 'utf8');
+  const images = [...readme.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)]
+    .map((match) => match[1])
+    .filter((image) => !/^https?:/.test(image)); // a hosted picture is not a repository file
+  assert.ok(images.length > 0, 'the README shows no picture at all');
+
+  for (const image of images) {
+    const file = nodePath.join(root, image);
+    assert.ok(fs.existsSync(file), `the README shows ${image}, which is not in the repository`);
+    assert.ok(fs.statSync(file).size > 20000, `${image} is too small to be a real capture`);
+  }
+
+  const live = readme.slice(readme.indexOf('## 13. Screenshots'));
+  assert.match(live.slice(0, 1200), /autohub-f1p8\.onrender\.com/, 'the README should name the live demo the picture came from');
+  assert.match(live.slice(0, 1200), /\d{1,2} \w+ 2026|\d{4}-\d{2}-\d{2}/, 'and say when it was taken');
+});
+
 test('every address in the table is a real route', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

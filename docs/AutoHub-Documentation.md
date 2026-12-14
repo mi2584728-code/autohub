@@ -203,7 +203,7 @@ autohub/
     manifest.webmanifest, sw.js, icons/
   tests/                    three test files, fifteen tests, node --test
   scripts/                  generators for the ER diagram, schema notes, Postman
-  screenshots/              seventy-seven captures of the running app
+  screenshots/              the live-demo capture used in the README
 ```
 
 ---

@@ -215,7 +215,7 @@ autohub/
 │   ├── styles.css         the whole design system
 │   ├── app.js             small progressive enhancements
 │   └── favicon.svg
-└── screenshots/           every major screen, captured from the running app
+└── screenshots/           the live-demo capture used in the README
 ```
 
 Photos of the cars live in `public/photos/cars/` (the demo set) and
@@ -401,30 +401,18 @@ terminates TLS.
 
 ## 13. Screenshots
 
-`screenshots/` holds 77 captures from the running application:
+The capture below is from the live demo, not from a local copy: the demo banner,
+the Arabic interface and the counters are what a visitor sees at
+<https://autohub-f1p8.onrender.com>, taken on 14 December 2026.
 
-`01-landing` · `02-browse-cars` · `03-car-detail` · `04-register` · `05-login` ·
-`06-customer-account` · `07-car-booking` · `08-contract` · `09-invoice` ·
-`10-service-history` · `11-staff-dashboard` · `12-staff-cars` · `13-staff-car-form` ·
-`14-staff-test-drives` · `15-staff-sales` · `16-staff-new-sale` · `17-staff-maintenance` ·
-`18-staff-inventory` · `19-staff-reports` · `20-admin-users` · `21-admin-branches` ·
-`22-admin-activity` · `23-admin-reports` · `24-mobile-cars` · `25-mobile-landing` ·
-`26-home-photos` · `27-car-gallery` · `28-staff-photo-manager` · `29-staff-cars-list` ·
-`30-arabic-home` · `31-arabic-cars` · `32-arabic-car-page` · `33-dark-home` ·
-`34-dark-browse` · `35-arabic-dark-staff` · `36-staff-dashboard-charts` ·
-`37-dark-staff-dashboard` · `38-arabic-dark-staff` · `39-arabic-staff-light` ·
-`40-car-instalments` · `41-invoice-pdf-button` · `42-tax-invoice` ·
-`43-invoice-with-links` · `44-service-history-page` · `45-tax-invoice-pdf` ·
-`46-service-history-pdf` · `47-car-page-qr` · `48-qr-card-close` ·
-`49-car-page-mobile` · `50-invoice-pdf` · `51-contract-pdf` · `60-suppliers` ·
-`61-purchase-orders` · `62-purchase-order-detail` · `63-inventory-import-export` ·
-`64-insurance-licences` · `65-insurance-edit` · `66-cancellations` ·
-`67-price-history` · `68-backups` · `70-dashboard-notifications` · `71-customers-crm` ·
-`72-customer-file` · `73-calendar` · `74-message-templates` · `75-car-page-save` ·
-`76-saved-cars` · `77-compare-cars` · `78-service-rating` · `79-car-search` ·
-`80-reports-analytics` · `81-users-roles` · `81b-user-edit` · `82-landing` ·
-`83-schema-diagram` · `84-api-reference` · `85-offline-page`
+![The live demo home page](screenshots/live-demo-home.png)
 
+During development the project was captured screen by screen - the catalogue, a
+car page, the customer account, the staff console, the reports, the dark theme,
+the Arabic interface on a phone - and those captures are the ones used in the
+written documentation and the presentation. They are not all kept in this
+repository; the folder here holds the live-demo picture so the README shows the
+running site rather than a drawing of it.
 
 ## 14. Analytics, saved searches and the demo reset
 
