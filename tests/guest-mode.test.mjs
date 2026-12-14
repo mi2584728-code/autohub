@@ -136,3 +136,18 @@ test('no Latin sentence is left on the Arabic guest page', async (t) => {
     assert.deepEqual(latin, [], `English left in the Arabic note: ${latin.join(' | ')}`);
   }
 });
+
+test('the car page\'s service block has no English button on the Arabic site', async (t) => {
+  // Seen at 390 as a sales employee: the block offered a button labelled
+  // "Your account" in the middle of an Arabic page.
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  await session.request('/language?lang=ar&next=%2Fcars%2F1');
+
+  const html = await (await session.request('/cars/1')).text();
+  const block = /الصيانة والخدمة[\s\S]{0,700}?<\/div>/.exec(html);
+  assert.ok(block, 'the service block must exist');
+  assert.match(block[0], /حسابك/, 'the button must be Arabic');
+  assert.ok(!block[0].includes('>Your account<'), 'an English button is left in the Arabic block');
+});
