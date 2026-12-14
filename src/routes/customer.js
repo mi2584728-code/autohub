@@ -27,6 +27,31 @@ function hourOf(time) {
   return Number(String(time).slice(0, 2));
 }
 
+/**
+ * 131: the hours this branch keeps on this day.
+ *
+ * The booking form prints them and limits the time field to them, but a form is
+ * a suggestion: the same hours are checked here, from the branch's own row, and
+ * Friday has its own opening time. A drive takes an hour, so the last start is
+ * an hour before closing.
+ */
+function branchHoursFor(car, dateText) {
+  const opens = String(car.OpensAt || '09:00');
+  const closes = String(car.ClosesAt || '21:00');
+  const fridayOpens = String(car.FridayOpensAt || opens);
+  const day = (() => {
+    const at = new Date(`${String(dateText).slice(0, 10)}T00:00:00`);
+    return Number.isNaN(at.getTime()) ? null : at.getDay();
+  })();
+  return { opens: day === 5 ? fridayOpens : opens, closes };
+}
+
+/** The minutes in a 'HH:MM' string, or null. */
+function minutesOf(value) {
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(value || '').trim());
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
 function firstErrors(errors) {
   return Object.values(errors).join(' ');
 }
@@ -477,15 +502,27 @@ function bookTestDrive(ctx) {
   const carId = form.int('carId', 'Car', { min: 1 });
   const when = form.dateTime('date', 'time', 'Test drive', { minDays: 0, maxDays: 60 });
   const car = carId
-    ? db.prepare('SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ?').get(carId)
+    ? db.prepare(
+        `SELECT c.*, b.Name AS BranchName,
+                COALESCE(bd.OpensAt, '09:00') AS OpensAt, COALESCE(bd.ClosesAt, '21:00') AS ClosesAt,
+                COALESCE(bd.FridayOpensAt, '14:00') AS FridayOpensAt
+         FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+         LEFT JOIN BranchDetail bd ON bd.BranchID = b.BranchID
+         WHERE c.CarID = ?`,
+      ).get(carId)
     : null;
 
   if (!car) {
     ctx.flash('error', 'That car does not exist.');
     return ctx.redirect('/cars');
   }
-  if (hourOf(ctx.body.time) < 9) form.fail('time', 'Test drives start at 9:00 AM or later.');
-  if (hourOf(ctx.body.time) >= 19) form.fail('time', 'The last test drive starts at 6:00 PM.');
+  const hours = branchHoursFor(car, ctx.body.date);
+  const starts = minutesOf(ctx.body.time);
+  const opensAt = minutesOf(hours.opens);
+  const closesAt = minutesOf(hours.closes);
+  if (starts !== null && opensAt !== null && closesAt !== null && (starts < opensAt || starts > closesAt - 60)) {
+    form.fail('time', `This branch takes test drives from ${hours.opens} to ${hours.closes}. Choose a time inside those hours.`);
+  }
 
   const duplicate = db
     .prepare("SELECT TestDriveID FROM TestDrive WHERE CarID = ? AND CustomerID = ? AND Status IN ('Pending', 'Confirmed')")
@@ -696,8 +733,19 @@ function customerDriveReschedule(ctx) {
   }
   const form = new Form(ctx.body);
   const when = form.dateTime('date', 'time', 'Test drive', { minDays: 0, maxDays: 60 });
-  if (hourOf(ctx.body.time) < 9) form.fail('time', 'Test drives start at 9:00 AM or later.');
-  if (hourOf(ctx.body.time) >= 19) form.fail('time', 'The last test drive starts at 6:00 PM.');
+  const hoursCar = db
+    .prepare(
+      `SELECT COALESCE(bd.OpensAt, '09:00') AS OpensAt, COALESCE(bd.ClosesAt, '21:00') AS ClosesAt,
+              COALESCE(bd.FridayOpensAt, '14:00') AS FridayOpensAt
+       FROM Car c LEFT JOIN BranchDetail bd ON bd.BranchID = c.BranchID WHERE c.CarID = ?`,
+    )
+    .get(drive.CarID) || {};
+  const hours = branchHoursFor(hoursCar, ctx.body.date);
+  const starts = minutesOf(ctx.body.time);
+  if (starts !== null && minutesOf(hours.opens) !== null && minutesOf(hours.closes) !== null
+      && (starts < minutesOf(hours.opens) || starts > minutesOf(hours.closes) - 60)) {
+    form.fail('time', `This branch takes test drives from ${hours.opens} to ${hours.closes}. Choose a time inside those hours.`);
+  }
   // 136: the new slot has to be free too, and this booking is not its own clash.
   const clash = form.valid() ? driveConflict(db, { carId: drive.CarID, customerId: ctx.user.id, when, ignoreDriveId: drive.TestDriveID }) : null;
   if (clash && clash.kind === 'car') {

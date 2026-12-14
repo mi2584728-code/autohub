@@ -181,7 +181,7 @@ money or publish anything without the owner's yes.
 
 ## Test drives and sales
 
-[ ] 131. A test-drive booking that shows the branch's open hours
+[x] 131. A test-drive booking that shows the branch's open hours
 [ ] 132. A reminder the day before a booked test drive
 [ ] 133. A cancel and reschedule path for the customer
 [ ] 134. A no-show flag on a booking

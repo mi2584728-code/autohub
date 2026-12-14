@@ -952,6 +952,10 @@ const MESSAGES = [
     (m) => `مفيش عربية بتطابق كل الفلاتر دي. من غير ${translateText(m[1])} فيه ${m[2]} عربية.`],
   [/^Drop (.+)$/, (m) => `شيل ${translateText(m[1])}`],
 
+  // 131: the branch's own hours, which the booking form now enforces.
+  [/^This branch takes test drives from (.+?) to (.+?)\. Choose a time inside those hours\.$/,
+    (m) => `الفرع ده بيعمل تجارب قيادة من ${m[1]} لـ${m[2]}. اختار وقت جوه المواعيد دي.`],
+
   // 136: a test drive that would put a car, or a person, in two places at once.
   [/^This car is already booked for a test drive at (.+?)\. Choose another time\.$/, (m) => `العربية دي محجوزة لتجربة قيادة في ${translateText(m[1])}. اختار وقت تاني.`],
   [/^You already have a test drive at (.+?)\. Choose another time\.$/, (m) => `عندك تجربة قيادة في ${translateText(m[1])} بالفعل. اختار وقت تاني.`],
@@ -1266,6 +1270,7 @@ Object.assign(EXACT, {
   'Only JPG, PNG and WebP images are accepted.': 'بنقبل صور JPG أو PNG أو WebP بس.',
   'Choose an image file to upload.': 'اختار صورة ترفعها.',
   'JPG, PNG or WebP, up to 6 MB.': 'JPG أو PNG أو WebP، لحد 6 ميجا.',
+  'Pick a time inside the branch hours.': 'اختار وقت جوه مواعيد الفرع.',
   'That upload is too large': 'الملف اللي بترفعه كبير أوي',
   'Photos can be up to 6 MB. Try a smaller picture.': 'الصور لحد 6 ميجا. جرب صورة أصغر.',
   'New share link': 'لينك مشاركة جديد',

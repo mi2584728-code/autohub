@@ -824,10 +824,17 @@ function carDetail(ctx) {
  // field refuses a slot outside them before the form is sent.
  const opens = car.OpensAt || '09:00';
  const closes = car.ClosesAt || '21:00';
+ // A drive takes an hour, so the last one that fits starts an hour before the
+ // branch closes; the field refuses a later time before the form is even sent.
+ const lastStart = (() => {
+   const [h, m] = String(closes).split(':').map(Number);
+   const at = h * 60 + m - 60;
+   return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
+ })();
  return `<p class="hours-note"><span class="hours-label">Open</span> <strong>${h(opens)}–${h(closes)}</strong>
- <span class="muted small">Pick a time inside the branch hours.</span></p>
+ <span class="muted small">Pick a time inside the branch hours. A drive takes an hour, so the last one starts at ${h(lastStart)}.</span></p>
  ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(2), attrs: `min="${minDate}" max="${maxDate}"` })}
- ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(closes)}"` })}`;
+ ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(lastStart)}"` })}`;
  })()}
  <button class="btn btn-primary" type="submit">Request test drive</button>
  <p class="muted small">The branch confirms your slot. We will show it in your account.</p>
