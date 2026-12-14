@@ -119,7 +119,7 @@ money or publish anything without the owner's yes.
 [x] 77. A screenshot in the README taken from the live demo
 [x] 78. A short changelog per round
 [x] 79. The walkthrough video linked from the README
-[ ] 80. An English and an Arabic run guide kept in step
+[x] 80. An English and an Arabic run guide kept in step
 [ ] 81. A CONTRIBUTING note naming the team roles
 [!] 82. The team's names and the course wording, which need the owner's approval
 [!] 83. A public description of the project written in the owner's voice
