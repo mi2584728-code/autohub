@@ -213,6 +213,7 @@ autohub/
 ├── tests/                 automated tests (node --test), one file per area
 ├── docs/                  ER diagrams, schema notes, API reference, index review
 ├── CHANGELOG.md           one entry per round: what it was for, what changed
+├── CONTRIBUTING.md        how to run, change and review the project
 ├── postman/               the Postman collection
 ├── Dockerfile             one-command run, node:22-alpine
 ├── docker-compose.yml     the same with a named volume for the database
