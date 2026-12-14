@@ -380,7 +380,9 @@ function browse(ctx) {
  }
  // 114: a featured car comes first, whichever order the visitor asked for,
  // so it heads the whole showroom and every filtered view it belongs to.
- orderSql = `c.Featured DESC, ${orderSql}`;
+ // 115: among them, a manager's number decides; a featured car left without
+ // one still comes before the rest of the stock, in the visitor's own order.
+ orderSql = `c.Featured DESC, COALESCE(c.FeaturedRank, 1000000) ASC, ${orderSql}`;
 
  const total = db.prepare(`SELECT COUNT(*) AS c ${FROM} ${whereSql}`).get(...params).c;
  const pages = Math.max(1, Math.ceil(total / PER_PAGE));

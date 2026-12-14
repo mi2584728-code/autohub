@@ -64,6 +64,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `ArrivalDate` | DATE |  |
 | `VIN` | CHAR(17) |  |
 | `Featured` | TINYINT(1) | not null |
+| `FeaturedRank` | INT |  |
 | `HoldUntil` | DATETIME |  |
 | `HoldCustomerID` | INT |  |
 | `DeletedAt` | DATETIME |  |

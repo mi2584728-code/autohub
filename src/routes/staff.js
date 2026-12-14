@@ -472,6 +472,7 @@ function carList(ctx) {
       const text = query.toString();
       return text ? `?${text}` : '';
     })()}">Download these cars (CSV)</a>
+    <a class="btn btn-ghost" href="/staff/cars/featured">Order the featured cars</a>
     <span class="muted small">${cars.length} cars</span>
   </form>
   <form method="post" action="/staff/cars/bulk" class="card bulk-card" id="bulk-form">
@@ -940,7 +941,8 @@ function carFeature(ctx) {
   if (!car) return ctx.notFound();
 
   const featured = car.Featured ? 0 : 1;
-  db.prepare('UPDATE Car SET Featured = ? WHERE CarID = ?').run(featured, car.CarID);
+  // A car that is no longer featured has no place in the featured order.
+  db.prepare('UPDATE Car SET Featured = ?, FeaturedRank = ? WHERE CarID = ?').run(featured, featured ? car.FeaturedRank : null, car.CarID);
   logUserActivity(
     db,
     ctx.user,
@@ -949,6 +951,115 @@ function carFeature(ctx) {
   );
   ctx.flash('success', featured ? `${car.Brand} ${car.Model} is now featured at the top of the catalogue.` : `${car.Brand} ${car.Model} is no longer featured.`);
   return ctx.redirect('/staff/cars');
+}
+
+/**
+ * 115: the order of the featured cars, in one place.
+ *
+ * The flag itself is showroom-wide, so an admin sees and orders every featured
+ * car. An employee sees their own branch's, because that is all they may touch.
+ * A blank number means "still featured, but after the numbered ones": a manager
+ * who pins three cars should not have to number the other forty.
+ */
+function featuredCarsPage(ctx, { errors = {} } = {}) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  let sql = 'SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.Featured = 1 AND c.DeletedAt IS NULL';
+  const params = [];
+  if (branchId) {
+    sql += ' AND c.BranchID = ?';
+    params.push(branchId);
+  }
+  sql += ' ORDER BY COALESCE(c.FeaturedRank, 1000000) ASC, c.CarID DESC';
+  const cars = db.prepare(sql).all(...params);
+
+  const rows = cars.length
+    ? cars
+        .map(
+          (car, index) => `<tr>
+            <td class="num">${index + 1}</td>
+            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
+            <td>${h(car.Year)}</td>
+            <td>${h(car.BranchName)}</td>
+            <td>
+              <input class="input input-rank" type="number" min="1" max="9999" step="1" dir="ltr"
+                     name="pos_${car.CarID}" value="${car.FeaturedRank === null || car.FeaturedRank === undefined ? '' : h(car.FeaturedRank)}"
+                     aria-label="Position of ${h(car.Brand)} ${h(car.Model)}">
+            </td>
+          </tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="5" class="muted">No featured cars yet.</td></tr>`;
+
+  const body = `
+  <form method="post" action="/staff/cars/featured" class="card">
+    ${csrfField(ctx)}
+    <h2 class="form-title">The order of the featured cars</h2>
+    <p class="muted small">A lower number comes first. Leave a car blank to keep it featured but after the numbered ones.</p>
+    ${errors.order ? `<p class="field-error">${h(errors.order)}</p>` : ''}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th class="num">#</th><th>Car</th><th>Year</th><th>Branch</th><th>Position</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save the order</button></div>
+  </form>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Featured cars',
+      subtitle: 'The cars that head the catalogue',
+      body,
+      active: '/staff/cars',
+      actions: '<a class="btn btn-ghost" href="/staff/cars">Back to the cars</a>',
+    }),
+  );
+}
+
+function featuredCarsSave(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  let sql = 'SELECT CarID FROM Car WHERE Featured = 1 AND DeletedAt IS NULL';
+  const params = [];
+  if (branchId) {
+    sql += ' AND BranchID = ?';
+    params.push(branchId);
+  }
+  const cars = db.prepare(sql).all(...params);
+
+  const wanted = [];
+  for (const car of cars) {
+    const raw = ctx.body[`pos_${car.CarID}`];
+    const text = raw === undefined || raw === null ? '' : String(raw).trim();
+    if (!text) {
+      wanted.push({ carId: car.CarID, rank: null });
+      continue;
+    }
+    const rank = Number(text);
+    if (!Number.isInteger(rank) || rank < 1 || rank > 9999) {
+      return featuredCarsPage(ctx, { errors: { order: 'A position has to be a whole number from 1 to 9999, or blank.' } });
+    }
+    wanted.push({ carId: car.CarID, rank });
+  }
+
+  // Two cars cannot hold the same place, or the catalogue would fall back to
+  // the car's number and the order the manager set would not be the order shown.
+  const taken = new Map();
+  for (const row of wanted) {
+    if (row.rank === null) continue;
+    if (taken.has(row.rank)) {
+      return featuredCarsPage(ctx, { errors: { order: `Two cars cannot both be number ${row.rank}.` } });
+    }
+    taken.set(row.rank, row.carId);
+  }
+
+  const update = db.prepare('UPDATE Car SET FeaturedRank = ? WHERE CarID = ?');
+  for (const row of wanted) update.run(row.rank, row.carId);
+  const numbered = wanted.filter((row) => row.rank !== null).length;
+  logUserActivity(db, ctx.user, 'Featured order saved', `${numbered} car(s) numbered of ${wanted.length} featured`);
+  ctx.flash('success', `Saved. ${numbered} car${numbered === 1 ? '' : 's'} numbered, ${wanted.length - numbered} left after them.`);
+  return ctx.redirect('/staff/cars/featured');
 }
 
 function carNew(ctx) {
@@ -2536,6 +2647,8 @@ module.exports = function registerStaff(app) {
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));
   app.get('/staff/cars', requireStaff(carList));
   app.get('/staff/cars/export.csv', requireStaff(carListExport));
+  app.get('/staff/cars/featured', requireStaff(featuredCarsPage));
+  app.post('/staff/cars/featured', requireStaff(featuredCarsSave));
   app.get('/staff/cars/deleted', requireStaff(deletedCars));
   app.post('/staff/cars/:id/restore', requireStaff(carRestore));
   app.get('/staff/cars/new', requireStaff(carNew));
