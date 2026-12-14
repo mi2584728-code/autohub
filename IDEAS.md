@@ -152,7 +152,7 @@ money or publish anything without the owner's yes.
 [x] 103. A 360 view built from a sequence of photos when they exist
 [x] 104. A printable spec sheet for one car
 [x] 105. A share button that copies a clean link with no filter state
-[ ] 106. A count of matching cars next to the filters button
+[x] 106. A count of matching cars next to the filters button
 [ ] 107. An empty state that offers to clear the filters in one tap
 [ ] 108. Sticky filters on wide screens
 [ ] 109. A grid and list switch that survives a reload

@@ -436,17 +436,13 @@ if ('serviceWorker' in navigator) {
     bar.appendChild(share); bar.appendChild(count); bar.appendChild(listBtn); bar.appendChild(gridBtn);
     firstCard.parentNode.insertBefore(bar, firstCard);
 
-    var lastCount = -1;
-    function paintCount() {
-      var n = main.querySelectorAll('.car-card').length;
-      if (n === lastCount) return;          /* never write when nothing changed */
-      lastCount = n;
-      count.textContent = n + ' ' + T.count;
-    }
-    paintCount();
-    /* a light poll instead of an observer: writing inside the observed subtree
-       would feed the observer its own change and spin */
-    setInterval(paintCount, 1200);
+    /* 106: the count of cars that match, not the count of cards on this page.
+       The page prints twenty-four cards but the search may have found three
+       thousand, so the total comes from the server's own number on the grid. */
+    var grid = main.querySelector('[data-total]');
+    var total = grid ? Number(grid.getAttribute('data-total')) : NaN;
+    if (!isFinite(total)) total = main.querySelectorAll('.car-card').length;
+    count.textContent = total.toLocaleString('en-US') + ' ' + T.count;
     applyMode(ls('ah-mode') === 'list' ? 'list' : 'grid');
 
 

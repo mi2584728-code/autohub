@@ -453,7 +453,7 @@ function browse(ctx) {
  </div>
  </div>
  ${chipRow}
- ${cars.length ? `<div class="car-grid">${cars.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
+ ${cars.length ? `<div class="car-grid" data-total="${total}">${cars.map((car, index) => carCard(car, { eager: index < 1 })).join('')}</div>` : ui.emptyState('No cars match these filters', 'Try a different brand, body type or branch, or clear the filters to see the whole showroom.')}
  ${ui.pagination(ctx, { page, pages, total })}
  </div>
  </section>
