@@ -27,6 +27,17 @@ const ASSET_VERSION = (() => {
   }
 })();
 
+/**
+ * A photograph is served with a month of immutable caching, which is right for a
+ * file that never changes - but the catalogue was re-cut for phones, so the
+ * address has to change with the build or every returning visitor keeps the old
+ * heavy picture. Anything under /assets/photos/ carries the build version.
+ */
+function versioned(url) {
+  if (!url || !String(url).startsWith('/assets/photos/')) return url;
+  return `${url}${String(url).includes('?') ? '&' : '?'}v=${ASSET_VERSION}`;
+}
+
 /* ---------------------------------------------------------------------------
  * Formatting
  * ------------------------------------------------------------------------- */
@@ -149,7 +160,7 @@ function carArt(car, className = '', { loading = 'lazy' } = {}) {
   const alt = `${car.Brand || ''} ${car.Model || ''}`.trim() || 'Car';
   const drawn = Number.isFinite(Number(car.CarID)) ? `/car-art/${h(car.CarID)}.svg` : null;
   const photo = car.PhotoUrl || carPhotos.photoFor(car);
-  const src = photo || drawn;
+  const src = versioned(photo) || drawn;
   if (!src) return '';
   const extra = photo ? ' car-photo' : '';
   const fallback = photo && drawn ? ` onerror="this.onerror=null;this.src='${drawn}'"` : '';
@@ -165,8 +176,8 @@ function carGallery(car, photos) {
     photos.length > 1
       ? `<div class="gallery-thumbs">${photos
           .map(
-            (photo, index) => `<button type="button" class="gallery-thumb${index === 0 ? ' is-active' : ''}" data-gallery-src="${h(photo.Url)}" data-gallery-alt="${h(photo.Caption || alt)}" aria-label="Show photo ${index + 1}">
-              <img src="${h(photo.Url)}" alt="" width="800" height="600" loading="lazy" decoding="async">
+            (photo, index) => `<button type="button" class="gallery-thumb${index === 0 ? ' is-active' : ''}" data-gallery-src="${h(versioned(photo.Url))}" data-gallery-alt="${h(photo.Caption || alt)}" aria-label="Show photo ${index + 1}">
+              <img src="${h(versioned(photo.Url))}" alt="" width="800" height="600" loading="lazy" decoding="async">
             </button>`,
           )
           .join('')}</div>`

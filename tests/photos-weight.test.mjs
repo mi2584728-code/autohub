@@ -68,3 +68,22 @@ test('the photo behind a card is really 800x600', async (t) => {
   const width = bytes.readUInt16BE(start + 7);
   assert.ok(width <= 800 && height <= 600, `the file is ${width}x${height}, not the 800x600 the page declares`);
 });
+
+test('a re-cut photo gets a new address, or nobody sees it', async (t) => {
+  // Photographs are served with a month of immutable caching. Re-cutting them
+  // for phones was invisible to anyone who had already visited until the URL
+  // started carrying the build version.
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+
+  const html = await (await browser.request('/cars')).text();
+  const src = /class="car-art car-photo[^"]*" src="([^"]+)"/.exec(html);
+  assert.ok(src, 'no photo on the grid');
+  assert.match(src[1], /\?v=[a-z0-9]+$/, `the photo address carries no version: ${src[1]}`);
+
+  const carPage = await (await browser.request('/cars/1')).text();
+  for (const thumb of [...carPage.matchAll(/<img src="(\/assets\/photos\/[^"]+)"/g)].map((m) => m[1])) {
+    assert.match(thumb, /\?v=/, `a gallery photo carries no version: ${thumb}`);
+  }
+});
