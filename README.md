@@ -102,8 +102,72 @@ customer password. Customers can also register their own account from the home p
     branch-by-branch comparison month by month.
 11. **Switch the interface** — العربية / English and Dark / Light in the header, or at
     the bottom of the staff sidebar.
+## 4. Which screen answers which requirement
 
-## 4. Project structure
+The brief is a management system for a showroom, built on seven entities, with a
+working application behind it. This table takes each screen and names the
+requirement it answers, so a reviewer can go from the brief to the page that
+proves it instead of reading the code to find out.
+
+**Anyone, without signing in**
+
+| Screen | Address | The requirement it answers |
+| --- | --- | --- |
+| The showroom home | `/` | The public face of the business: what is in stock now, which branches, and the way in to everything else |
+| The catalogue | `/cars` | Customers find a car: filter by brand, model, year, price, branch and status, and the filters live in the address so a reload or a back button keeps them |
+| One car | `/cars/<id>` | The detail a buyer asks for: photos, specification, service history, price history, and the booking or hold action |
+| Compare | `/compare-cars` | Three cars side by side, because the choice is between cars, not one car at a time |
+| Branches | `/branches` | The Branch entity, as a visitor sees it: where the showroom is and what each branch holds |
+| Book a test drive | `/cars/<id>`, the booking form on the car page | The TestDrive entity from the customer's side; the form posts to `/test-drives` |
+| Finance estimate | `/finance` | The instalment side of a sale, which is how most cars in Egypt are bought |
+| Register and sign in | `/register`, `/login` | The Customer entity: an account that keeps favourites, requests and bookings |
+| Guest door | `/guest` | A visitor who wants to see the numbers without an account, in a read-only dashboard |
+
+**A signed-in customer**
+
+| Screen | Address | The requirement it answers |
+| --- | --- | --- |
+| My account | `/account` | The Customer entity from their own side: their details, their cars, their documents |
+| Favourites | `/account/favourites` | The shortlist a buyer keeps while deciding |
+| My requests | `/account/requests` | What they asked for: a trade-in, an import, finance, a hold |
+| My account, with the cars I bought | `/account` | The Sale entity from the buyer's side, with the invoice, the contract and the tax invoice |
+
+**Staff**
+
+| Screen | Address | The requirement it answers |
+| --- | --- | --- |
+| Console home | `/staff` | The day's work: what is booked, what is waiting, what needs attention |
+| Stock | `/staff/cars`, `/staff/cars/new` | The Car entity: create, read, update, delete, with soft delete and restore |
+| Sales | `/staff/sales`, `/staff/sales/new` | The Sale entity, including the branch scoping a sales employee is held to |
+| Test drives | `/staff/test-drives` | The TestDrive entity from the showroom's side: confirm, complete, cancel |
+| Workshop | `/staff/maintenance` | The Maintenance entity: service jobs and their status |
+| Customers | `/staff/customers` | The Customer entity as a record staff maintain |
+| Suppliers and orders | `/staff/suppliers`, `/staff/purchase-orders` | Where the stock comes from, and what has been ordered |
+| Reports | `/staff/reports` | The reports the owner asks for: sales, inventory, test drives, profit, turnover, dead stock, requests |
+| Calendar | `/staff/calendar` | Everything dated in one place: drives, services, deliveries |
+
+**The owner and the admin**
+
+| Screen | Address | The requirement it answers |
+| --- | --- | --- |
+| Owner dashboard | `/staff/owner` | The numbers a decision needs: revenue, stock value, margin, what is not moving |
+| Analytics | `/staff/analytics` | Which cars are looked at, searched for and compared |
+| Staff and roles | `/staff/roles`, `/admin/users` | The Employee entity and the role-based access control behind every staff page |
+| Branches | `/admin/branches` | The Branch entity as the admin maintains it |
+| Activity log | `/admin/activity` | The record of who changed what, which is one of the brief's six security measures |
+| Backups | `/admin/backups` | The automated backup measure, and a download of any copy |
+| Database schema | `/staff/schema` | The design itself: the seven entities, the tables around them, and the index review |
+
+**Cross-cutting**
+
+| Screen or file | Address | The requirement it answers |
+| --- | --- | --- |
+| The JSON API | `/api`, `/staff/api` | A client that is not a browser: the same data and rules, documented in `docs/api.md` |
+| Health check | `/health` | Whether the service is serving, including whether the database can be read |
+| Security headers and CSRF | every page | The brief's security measures; section 12 says which are met and which are not |
+| Arabic and dark mode | `/language`, `/theme` | A showroom in Egypt works in Arabic; the interface switches and remembers |
+
+## 5. Project structure
 
 ```
 autohub/
@@ -161,7 +225,7 @@ The three tiers of the architecture are visible in the folders: `public/` and `u
 are the presentation layer, `routes/` and the modules in `src/` are the application
 layer, and `db/` plus `src/db.js` are the data layer.
 
-## 5. Database
+## 6. Database
 
 The seven tables of the assignment diagram are implemented exactly as drawn:
 `Branch`, `Employee`, `Customer`, `Car`, `Sale`, `TestDrive`, `Maintenance`, with the
@@ -209,7 +273,7 @@ disagree with them:
 
 Every action that touches a car re-derives its status (`src/cars.js`).
 
-## 6. Car photos
+## 7. Car photos
 
 Every demo car comes with a photo. A sales employee or the admin can add more from
 **Staff → Cars → Edit → Photos**: choose a JPG, PNG or WebP up to 6 MB, add a caption
@@ -228,7 +292,7 @@ the demo photos are in `public/photos/cars/`. The file type is checked against a
 whitelist, the size against a limit, and the name on disk is random, so a visitor
 cannot choose a path on the server.
 
-## 7. Arabic interface and dark mode
+## 8. Arabic interface and dark mode
 
 The header carries two switches: **العربية / English** and **Dark / Light**. Both are
 remembered in the session, so they follow you from page to page.
@@ -250,7 +314,7 @@ Dark mode is a second set of CSS custom properties plus a few component override
 The printed contract and invoice stay white on purpose, so they print the same way in
 either theme.
 
-## 8. PDF documents and the instalment estimate
+## 9. PDF documents and the instalment estimate
 
 The contract and the invoice open as printable pages and can also be downloaded as
 PDF: the **Download PDF** button on either document calls the same data and writes a
@@ -282,7 +346,7 @@ The car page carries an **instalment calculator**: move the down payment and the
 and it shows the estimated monthly payment for a 21.5% annual rate. It is labelled as
 an estimate, because the real rate depends on the bank.
 
-## 9. The REST API
+## 10. The REST API
 
 Every part of the showroom is also available as JSON, for a mobile client or an
 integration: cars, branches, sales, test drives, service jobs and the report numbers.
@@ -305,7 +369,7 @@ curl -H "Authorization: Bearer <token>" http://localhost:3000/api/cars
 * A sales employee's token only sees their own branch; a customer's token can book a
   test drive and nothing else.
 
-## 10. Install it on a phone (PWA)
+## 11. Install it on a phone (PWA)
 
 The app is a Progressive Web App: open it on a phone and "Add to home screen" installs
 it with its own icon, a splash colour and no browser bar. `public/manifest.webmanifest`
@@ -313,7 +377,7 @@ holds the name, icons and shortcuts; `public/sw.js` is the service worker, which
 the design system and serves a friendly **/offline** page when the phone has no
 connection. Pages are network-first, so a signed-in screen is never a stale copy.
 
-## 11. Security
+## 12. Security
 
 * **Password hashing** — scrypt with a random salt per password (Node's `crypto`), never
   stored in clear text. The document mentions `crypt`; scrypt is the modern replacement
@@ -335,7 +399,7 @@ connection. Pages are network-first, so a signed-in screen is never a stale copy
 HTTPS is a deployment concern: put the app behind a reverse proxy (nginx, Caddy) that
 terminates TLS.
 
-## 12. Screenshots
+## 13. Screenshots
 
 `screenshots/` holds 77 captures from the running application:
 
@@ -362,7 +426,7 @@ terminates TLS.
 `83-schema-diagram` · `84-api-reference` · `85-offline-page`
 
 
-## 13. Analytics, saved searches and the demo reset
+## 14. Analytics, saved searches and the demo reset
 
 **Analytics** (`/staff/analytics`, staff console). Every time a customer opens a car page
 the server writes one row to `CarView` (car, model, time). The page reads it three ways:
@@ -384,7 +448,7 @@ exactly as a fresh install has it, without restarting the app: `reseedDatabase()
 `src/db.js` re-runs the schema file (which drops and recreates every table) and the seed.
 The admin who presses it stays signed in. Use it right before a presentation.
 
-## 14. Backup and restore
+## 15. Backup and restore
 
 `node scripts/backup.mjs` writes a consistent snapshot of the SQLite file into
 `data/backups` with `VACUUM INTO` (safe while the app is running). `--list` shows the
@@ -393,7 +457,7 @@ aside so a restore can itself be undone. The same folder feeds the admin console
 `/admin/backups`, so a backup taken from the terminal appears there and the other way
 round. Restore with the app stopped: a running app keeps the old file open.
 
-## 15. Offline copy, social preview and accessibility
+## 16. Offline copy, social preview and accessibility
 
 **Offline copy.** `README-OFFLINE.md` (Arabic first, then English) explains the two-step
 install for a laptop: install Node.js once, then double-click the start file for the

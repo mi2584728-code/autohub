@@ -115,7 +115,7 @@ money or publish anything without the owner's yes.
 
 ## Documents and the repository
 
-[ ] 76. A README section that maps each screen to the requirement it answers
+[x] 76. A README section that maps each screen to the requirement it answers
 [ ] 77. A screenshot in the README taken from the live demo
 [ ] 78. A short changelog per round
 [ ] 79. The walkthrough video linked from the README
