@@ -227,3 +227,26 @@ test('an empty showroom reports zero, not "null"', async (t) => {
   assert.ok(conversion, 'the stat is still there');
   assert.equal(conversion[1], '0', 'and it reads zero');
 });
+
+/**
+ * 135, in Arabic: the day view's own lines carried live values (the date, the
+ * count), so they escaped the dictionary and the toolbar read half in English.
+ * Every line a staff member sees on that page is Arabic now.
+ */
+test('the day view reads in Arabic, down to the count and the date', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  app.db.prepare('DELETE FROM TestDrive').run();
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  seedDrive(app, { date: dayString(0), time: '11:00' });
+
+  const today = await (await admin.request('/staff/test-drives')).text();
+  assert.ok(today.includes('النهاردة'), 'the today pill is Arabic');
+  assert.ok(today.includes('اعرض اليوم ده'), 'the button under the day field is Arabic');
+  assert.match(today, /1 حجز يوم /, 'the count line is Arabic, with the number in front');
+  assert.match(today, /تجارب القيادة يوم .+، بالترتيب/, 'and so is the subtitle');
+  assert.ok(!today.includes('The drives of'), 'no English subtitle left');
+  assert.ok(!today.includes('booking on'), 'no English count line left');
+  assert.ok(!today.includes('>Today<'), 'no English today pill left');
+  assert.ok(!today.includes('Show this day'), 'no English button left');
+});

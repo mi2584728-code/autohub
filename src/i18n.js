@@ -360,6 +360,9 @@ const EXACT = {
   'Add a car': 'إضافة سيارة',
   'Search brand or model': 'ابحث بالماركة أو الموديل',
   'All statuses': 'كل الحالات',
+  // 135: the day view of the test drives.
+  'Show this day': 'اعرض اليوم ده',
+  Today: 'النهاردة',
   Filter: 'فلتر',
   Edit: 'تعديل',
   Delete: 'حذف',
@@ -1137,6 +1140,11 @@ const PATTERNS = [
   // "0 results" under a list that has none.
   [/^([\d,]+)\s+results$/, (m) => `${m[1]} نتيجة`],
   [/^1 result$/, () => 'نتيجة واحدة'],
+  // 135: the two lines of the test-drive day view. Both carry a live value (the
+  // date, the count), so the whole line gets a pattern: the count and the date
+  // stay inside one string so the Arabic keeps them where they belong.
+  [/^The drives of (.+?), earliest first$/, (m) => `تجارب القيادة يوم ${translateText(m[1])}، بالترتيب`],
+  [/^(\d+) bookings? on (.+)$/, (m) => `${m[1]} حجز يوم ${translateText(m[2])}`],
   // "Reset the demo data (about 2 seconds)" - the button that says how long it takes.
   [/^Reset the demo data \(about (\d+) seconds?\)$/, (m) => `إعادة ضبط بيانات الديمو (حوالي ${m[1]} ثانية)`],
   [/^Reset the demo data \(takes a few seconds\)$/, () => 'إعادة ضبط بيانات الديمو (بتحتاج كام ثانية)'],
