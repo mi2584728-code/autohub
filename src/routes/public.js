@@ -507,7 +507,9 @@ function carGalleryBlock(ctx, car, carPhotos) {
  const share = `<div class="card buy-card">
  <div class="form-actions">
  <a class="btn btn-ghost btn-sm" href="https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener">Ask on WhatsApp</a>
- <a class="btn btn-ghost btn-sm" href="/compare-cars?add=${car.CarID}">Compare this car</a>
+ ${ctx.session && (ctx.session.compare || []).map(Number).includes(Number(car.CarID))
+ ? `<form method="post" action="/compare/remove/${car.CarID}" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Remove from compare</button></form>`
+ : `<form method="post" action="/compare/add/${car.CarID}" class="inline">${csrfField(ctx)}<input type="hidden" name="next" value="/cars/${car.CarID}"><button class="btn btn-ghost btn-sm" type="submit">Add to compare</button></form>`}
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/qr.svg" download="autohub-${car.CarID}.svg">QR code</a>
  </div>
  </div>`;

@@ -7,7 +7,7 @@
  */
 const { Form } = require('../validate');
 const ui = require('../ui');
-const { h, money, fmtDate, fmtDateTime, csrfField, statusPill } = ui;
+const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, COMPARE_LIMIT } = ui;
 const { requireCustomer, requireStaff } = require('../auth');
 const { logUserActivity } = require('../activity');
 
@@ -77,13 +77,58 @@ function favouritesPage(ctx) {
   return ctx.html(ui.layout(ctx, { title: 'Saved cars', body }));
 }
 
+/** 100: the tray lives in the session, three cars at most, first one wins. */
+function trayIds(ctx) {
+  const list = (ctx.session && ctx.session.compare) || [];
+  return list.map(Number).filter((value) => Number.isInteger(value) && value > 0).slice(0, COMPARE_LIMIT);
+}
+
+function trayAdd(ctx) {
+  const id = Number(ctx.params.id);
+  const car = ctx.db.prepare('SELECT CarID, Brand, Model FROM Car WHERE CarID = ? AND DeletedAt IS NULL').get(id);
+  if (!car) return ctx.notFound();
+  const ids = trayIds(ctx);
+  if (ids.includes(id)) {
+    ctx.flash('success', 'That car is already in the compare tray.');
+  } else if (ids.length >= COMPARE_LIMIT) {
+    // A tray that quietly drops the first car loses a choice the person made.
+    ctx.flash('error', `The compare tray holds ${COMPARE_LIMIT} cars. Remove one before adding another.`);
+  } else {
+    ids.push(id);
+    ctx.session.compare = ids;
+    ctx.flash('success', `${car.Brand} ${car.Model} is in the compare tray.`);
+  }
+  return ctx.redirect(safeBack(ctx, `/cars/${id}`));
+}
+
+function trayRemove(ctx) {
+  const id = Number(ctx.params.id);
+  ctx.session.compare = trayIds(ctx).filter((value) => value !== id);
+  return ctx.redirect(safeBack(ctx, '/cars'));
+}
+
+function trayClear(ctx) {
+  ctx.session.compare = [];
+  ctx.flash('success', 'The compare tray is empty.');
+  return ctx.redirect(safeBack(ctx, '/cars'));
+}
+
+/** Only send the browser back into this site. */
+function safeBack(ctx, fallback) {
+  const next = ctx.body && ctx.body.next;
+  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : fallback;
+}
+
 function comparePage(ctx) {
   const db = ctx.db;
-  const ids = String(ctx.query.ids || '')
+  const asked = String(ctx.query.ids || '')
     .split(',')
     .map((value) => Number(value))
-    .filter((value) => Number.isInteger(value) && value > 0)
-    .slice(0, 3);
+    .filter((value) => Number.isInteger(value) && value > 0);
+  // 100: a link that names its cars fills the tray, so the bar matches the table
+  // the reader is looking at. Without ids, the tray is what gets compared.
+  const ids = (asked.length ? asked : trayIds(ctx)).slice(0, COMPARE_LIMIT);
+  if (asked.length) ctx.session.compare = ids;
   if (ids.length < 2) {
     ctx.flash('error', 'Choose at least two cars to compare.');
     return ctx.redirect('/cars');
@@ -563,6 +608,9 @@ module.exports = function registerGrowth(app) {
   app.post('/account/favourites/:id', requireCustomer(favouriteToggle));
   app.get('/account/favourites', requireCustomer(favouritesPage));
   app.get('/compare-cars', comparePage);
+  app.post('/compare/add/:id', trayAdd);
+  app.post('/compare/remove/:id', trayRemove);
+  app.post('/compare/clear', trayClear);
   app.post('/account/service/:id/rating', requireCustomer(rateService));
 
   app.get('/staff/customers', requireStaff(customersPage));

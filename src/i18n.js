@@ -210,6 +210,13 @@ const EXACT = {
   'You have no hold on this car.': 'مفيش حجز باسمك على العربية دي.',
   'Your hold is cancelled.': 'تم إلغاء الحجز.',
   'Cars held for you': 'عربيات محجوزة لك',
+  'Add to compare': 'ضيفها للمقارنة',
+  'Remove from compare': 'شيلها من المقارنة',
+  'Compare them': 'قارن بينهم',
+  'Clear': 'امسح',
+  'Add one more to compare': 'ضيف عربية تانية للمقارنة',
+  'That car is already in the compare tray.': 'العربية دي موجودة في المقارنة خلاص.',
+  'The compare tray is empty.': 'المقارنة فاضية.',
   'Time left': 'الباقي',
   'Open the car': 'افتح العربية',
   'Payments and receipts': 'المدفوعات والإيصالات',
@@ -1978,6 +1985,13 @@ PATTERNS.push(
   ],
   [/^Hold it for (\d+) hours$/, (m) => `احجزها ${m[1]} ساعة`],
   [/^The car is held for you until (.+)\.$/, (m) => `العربية محجوزة لك لحد ${m[1]}.`],
+  // 100: the compare tray bar and the two answers it can give.
+  [/^Comparing (\d+) of (\d+)$/, (m) => `بمقارنة ${m[1]} من ${m[2]}`],
+  [/^(.+?) is in the compare tray\.$/, (m) => `${translateText(m[1])} بقت في المقارنة.`],
+  [
+    /^The compare tray holds (\d+) cars\. Remove one before adding another\.$/,
+    (m) => `المقارنة بتاخد ${m[1]} عربيات. شيل واحدة قبل ما تضيف غيرها.`,
+  ],
 );
 
 module.exports = { LANGUAGES, translatePage, translateText };

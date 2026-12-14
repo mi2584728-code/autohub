@@ -146,7 +146,7 @@ money or publish anything without the owner's yes.
 [x] 97. A 'sold' car that stays visible to staff but hides from customers
 [x] 98. A reserved state with the customer's name on it
 [x] 99. A hold timer that releases a car automatically
-[ ] 100. A compare tray that holds three cars
+[x] 100. A compare tray that holds three cars
 [ ] 101. A 'similar cars' strip at the foot of a car page
 [ ] 102. A gallery that opens the photos full screen with a swipe
 [ ] 103. A 360 view built from a sequence of photos when they exist

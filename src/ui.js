@@ -486,6 +486,42 @@ function installPrompt() {
 </div>`;
 }
 
+/**
+ * 100: the compare tray. Three cars at most, kept in the session, shown on every
+ * page as a bar so the choice survives a walk through the catalogue. It is drawn
+ * from the database, not from the session, so a car that was deleted or sold
+ * simply drops out instead of leaving a dead name in the bar.
+ */
+const COMPARE_LIMIT = 3;
+
+function compareTray(ctx) {
+  const ids = ((ctx.session && ctx.session.compare) || []).slice(0, COMPARE_LIMIT);
+  if (!ids.length || !ctx.db) return '';
+  const rows = ctx.db
+    .prepare(`SELECT CarID, Brand, Model FROM Car WHERE CarID IN (${ids.map(() => '?').join(',')}) AND DeletedAt IS NULL`)
+    .all(...ids);
+  if (!rows.length) return '';
+  const byId = new Map(rows.map((row) => [Number(row.CarID), row]));
+  const items = ids
+    .map((id) => byId.get(Number(id)))
+    .filter(Boolean)
+    .map(
+      (row) => `<li class="compare-tray-item"><a href="/cars/${row.CarID}">${h(row.Brand)} ${h(row.Model)}</a>
+        <form method="post" action="/compare/remove/${row.CarID}" class="inline">${csrfField(ctx)}<button class="compare-tray-x" type="submit" aria-label="Remove from the compare tray">&times;</button></form></li>`,
+    )
+    .join('');
+  return `<div class="compare-tray" role="region" aria-label="Compare tray">
+    <div class="wrap compare-tray-inner">
+      <span class="compare-tray-label">Comparing ${rows.length} of ${COMPARE_LIMIT}</span>
+      <ul class="compare-tray-list">${items}</ul>
+      <span class="compare-tray-actions">
+        ${rows.length >= 2 ? '<a class="btn btn-primary btn-sm" href="/compare-cars">Compare them</a>' : '<span class="muted small">Add one more to compare</span>'}
+        <form method="post" action="/compare/clear" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Clear</button></form>
+      </span>
+    </div>
+  </div>`;
+}
+
 function layout(ctx, { title, body, active = '', meta = '' }) {
   const user = ctx.user;
   const { links, actions } = navFor(user, ctx.path, ctx.csrf);
@@ -524,6 +560,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
 </header>
 <main class="wrap page" id="main" tabindex="-1">
   ${flashBlock(ctx.takeFlash())}
+  ${compareTray(ctx)}
   ${body}
 </main>
 <footer class="footer">
@@ -786,7 +823,7 @@ function forbiddenPage(ctx) {
   });
 }
 
-module.exports = { carSpin,
+module.exports = { compareTray, COMPARE_LIMIT, carSpin,
   h,
   siteOrigin,
   socialMeta,
