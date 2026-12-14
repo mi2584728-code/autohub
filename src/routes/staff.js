@@ -555,7 +555,7 @@ function carList(ctx) {
       subtitle: 'Stock of your showroom',
       body,
       active: '/staff/cars',
-      actions: `<a class="btn btn-ghost" href="/staff/cars/deleted">Deleted cars</a><a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add a car</a>`,
+      actions: `<a class="btn btn-ghost" href="/staff/cars/import">Import a CSV</a><a class="btn btn-ghost" href="/staff/cars/deleted">Deleted cars</a><a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add a car</a>`,
     }),
   );
 }
@@ -687,6 +687,178 @@ function validateCar(ctx, { carId = null } = {}) {
     form.fail('branchId', 'Choose an existing branch.');
   }
   return { form, values: { brand, model, year, color, price, branchId: chosenBranch, vin } };
+}
+
+/**
+ * 112: a bulk upload of cars from a CSV, with a preview before it commits.
+ *
+ * The preview is the point. A file of fifty rows with one bad price is a
+ * decision, not a surprise, and the person at the desk should see which rows
+ * will be created and which will not before anything is written. Nothing is
+ * saved until the preview is confirmed, and the confirm sends the same text back,
+ * so what was previewed is what lands.
+ */
+const CSV_COLUMNS = ['brand', 'model', 'year', 'color', 'price', 'branch', 'vin'];
+
+/** Split one CSV line, honouring quoted values with commas inside them. */
+function csvCells(line) {
+  const cells = [];
+  let value = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') { value += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else value += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { cells.push(value); value = ''; }
+    else value += ch;
+  }
+  cells.push(value);
+  return cells.map((cell) => cell.trim());
+}
+
+/**
+ * Read the CSV into rows with a verdict each. No database writes happen here.
+ */
+function readCarCsv(db, text) {
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '');
+  if (!lines.length) return { rows: [], error: 'The file is empty.' };
+
+  const header = csvCells(lines[0]).map((cell) => cell.toLowerCase());
+  const missing = ['brand', 'model', 'year', 'color', 'price', 'branch'].filter((name) => !header.includes(name));
+  if (missing.length) {
+    return { rows: [], error: `The first line has to name the columns. Missing: ${missing.join(', ')}.` };
+  }
+
+  const rows = [];
+  for (let i = 1; i < lines.length; i += 1) {
+    const cells = csvCells(lines[i]);
+    const get = (name) => {
+      const at = header.indexOf(name);
+      return at === -1 ? '' : String(cells[at] || '').trim();
+    };
+    const row = {
+      line: i + 1,
+      brand: get('brand').slice(0, 60),
+      model: get('model').slice(0, 80),
+      year: get('year'),
+      color: get('color').slice(0, 40),
+      price: get('price').replace(/[^0-9.]/g, ''),
+      branch: get('branch'),
+      vin: get('vin').toUpperCase(),
+      problems: [],
+    };
+    if (!row.brand) row.problems.push('no brand');
+    if (!row.model) row.problems.push('no model');
+    if (!row.color) row.problems.push('no colour');
+    const year = Number(row.year);
+    if (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear() + 1) row.problems.push('year is not a year');
+    const price = Number(row.price);
+    if (!isFinite(price) || price <= 0 || price > 100000000) row.problems.push('price is not a price');
+    const branch = db.prepare('SELECT BranchID FROM Branch WHERE Name = ? COLLATE NOCASE').get(row.branch);
+    if (!branch) row.problems.push(`no branch called ${row.branch || '(blank)'}`);
+    else row.branchId = Number(branch.BranchID);
+    if (row.vin) {
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(row.vin)) row.problems.push('VIN is not 17 letters and digits');
+      else if (db.prepare('SELECT CarID FROM Car WHERE VIN = ?').get(row.vin)) row.problems.push('VIN is already on a car');
+    }
+    row.year = year;
+    row.price = price;
+    rows.push(row);
+  }
+  return { rows, error: '' };
+}
+
+function carImportPage(ctx, { text = '', rows = [], error = '' } = {}) {
+  const preview = rows.length
+    ? `<div class="card">
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Line</th><th>Car</th><th>Year</th><th class="num">Price</th><th>Branch</th><th>VIN</th><th>Verdict</th></tr></thead>
+        <tbody>${rows
+          .map(
+            (row) => `<tr>
+          <td>${row.line}</td>
+          <td>${h(row.brand)} ${h(row.model)}<div class="muted small">${h(row.color)}</div></td>
+          <td>${h(String(row.year))}</td>
+          <td class="num">${row.problems.length && !isFinite(row.price) ? h(row.price) : money(row.price)}</td>
+          <td>${h(row.branch)}</td>
+          <td dir="ltr">${h(row.vin || '-')}</td>
+          <td>${row.problems.length ? `<span class="pill pill-sold">${h(row.problems.join(', '))}</span>` : '<span class="pill pill-available">Ready</span>'}</td>
+        </tr>`,
+          )
+          .join('')}</tbody>
+      </table>
+    </div>
+    <p class="muted small">${rows.filter((row) => !row.problems.length).length} of ${rows.length} rows are ready. Nothing is saved until you confirm.</p>
+    <form method="post" action="/staff/cars/import" class="form-actions">
+      ${csrfField(ctx)}
+      <input type="hidden" name="step" value="commit">
+      <input type="hidden" name="csv" value="${h(text)}">
+      <button class="btn btn-primary" type="submit">Add the ready rows</button>
+      <a class="btn btn-ghost" href="/staff/cars/import">Start over</a>
+    </form>
+  </div>`
+    : '';
+
+  const body = `
+  <form method="post" action="/staff/cars/import" class="card form-card" enctype="multipart/form-data">
+    ${csrfField(ctx)}
+    <input type="hidden" name="step" value="preview">
+    <p class="muted">One car per line, with a header line naming the columns: <code>brand,model,year,color,price,branch,vin</code>. The branch is the branch's name, and the VIN can be left empty.</p>
+    ${error ? `<p class="form-error">${h(error)}</p>` : ''}
+    <label class="field"><span class="field-label">The file</span><input class="input" type="file" name="csvfile" accept=".csv,text/csv"></label>
+    <label class="field"><span class="field-label">or paste it here</span><textarea class="input" name="csv" rows="10" spellcheck="false" dir="ltr">${h(text)}</textarea></label>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Preview the rows</button></div>
+  </form>
+  ${preview}`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Import cars from a CSV',
+      subtitle: 'Preview first, then commit',
+      body,
+      active: '/staff/cars',
+      actions: '<a class="btn btn-ghost" href="/staff/cars">Back to the cars</a>',
+    }),
+  );
+}
+
+function carImport(ctx) {
+  const db = ctx.db;
+  const step = String((ctx.body && ctx.body.step) || 'preview');
+  const file = (ctx.files || []).find((entry) => entry.field === 'csvfile');
+  let text = typeof ctx.body.csv === 'string' ? ctx.body.csv : '';
+  if (file && file.data && file.data.length) text = file.data.toString('utf8');
+
+  const { rows, error } = readCarCsv(db, text);
+  if (error) return carImportPage(ctx, { text, error });
+  if (!rows.length) return carImportPage(ctx, { text, error: 'There is a header but no rows under it.' });
+
+  if (step !== 'commit') return carImportPage(ctx, { text, rows });
+
+  const ready = rows.filter((row) => !row.problems.length);
+  if (!ready.length) return carImportPage(ctx, { text, rows, error: 'None of the rows can be added as they are.' });
+
+  const insert = db.prepare(
+    "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN) VALUES (?, ?, ?, ?, ?, 'Available', ?, date('now'), ?)",
+  );
+  let added = 0;
+  for (const row of ready) {
+    const result = insert.run(row.brand, row.model, row.year, row.color, row.price, row.branchId, row.vin || null);
+    refreshCarStatus(db, Number(result.lastInsertRowid));
+    added += 1;
+  }
+  logUserActivity(db, ctx.user, 'Cars imported', `${added} car(s) from a CSV, ${rows.length - added} row(s) skipped`);
+  ctx.flash(
+    'success',
+    `Added ${added} car${added === 1 ? '' : 's'}${rows.length - added ? `, and left ${rows.length - added} row${rows.length - added === 1 ? '' : 's'} out because of the problems the preview showed` : ''}.`,
+  );
+  return ctx.redirect('/staff/cars');
 }
 
 function carNew(ctx) {
@@ -2278,6 +2450,8 @@ module.exports = function registerStaff(app) {
   app.get('/staff/cars/new', requireStaff(carNew));
   app.post('/staff/cars', requireStaff(carCreate));
   app.post('/staff/cars/bulk', requireStaff(carBulkUpdate));
+  app.get('/staff/cars/import', requireStaff((ctx) => carImportPage(ctx)));
+  app.post('/staff/cars/import', requireStaff(carImport));
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));
   app.post('/staff/cars/:id', requireStaff(carUpdate));
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
