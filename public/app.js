@@ -1177,3 +1177,41 @@ if ('serviceWorker' in navigator) {
     });
   }, true);
 })();
+
+/* A spin through a car's frames: the slider moves the picture, and dragging the
+   picture moves the slider. Nothing else on the page depends on it. */
+document.querySelectorAll('[data-spin]').forEach((viewer) => {
+  const frames = JSON.parse(viewer.getAttribute('data-frames') || '[]');
+  const image = viewer.querySelector('[data-spin-frame]');
+  const range = viewer.querySelector('[data-spin-range]');
+  const counter = viewer.querySelector('[data-spin-count]');
+  if (!image || !range || frames.length < 2) return;
+
+  const show = (index) => {
+    const at = Math.max(0, Math.min(frames.length - 1, Number(index) || 0));
+    image.src = frames[at];
+    range.value = String(at);
+    if (counter) counter.textContent = `${at + 1} / ${frames.length}`;
+  };
+
+  range.addEventListener('input', () => show(range.value));
+
+  let dragging = false;
+  let startedAt = 0;
+  let startedIndex = 0;
+  viewer.addEventListener('pointerdown', (event) => {
+    if (event.target === range) return;
+    dragging = true;
+    startedAt = event.clientX;
+    startedIndex = Number(range.value) || 0;
+    viewer.setPointerCapture(event.pointerId);
+  });
+  viewer.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    const steps = Math.round((event.clientX - startedAt) / 24);
+    show(startedIndex - steps);
+  });
+  const stop = () => { dragging = false; };
+  viewer.addEventListener('pointerup', stop);
+  viewer.addEventListener('pointercancel', stop);
+});

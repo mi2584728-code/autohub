@@ -19,7 +19,7 @@ money or publish anything without the owner's yes.
 [x] 5. Sort by newest arrival as the default for a returning visitor
 [x] 6. A similar cars strip at the foot of a car page
 [x] 7. A gallery that opens the photos full screen with a swipe
-[ ] 8. A 360 view built from a sequence of photos when they exist
+[x] 8. A 360 view built from a sequence of photos when they exist
 [x] 9. A badge for cars that sat in stock longer than sixty days
 [x] 10. A share button that copies a clean link with no filter state
 [x] 11. A printable spec sheet for one car

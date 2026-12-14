@@ -191,6 +191,26 @@ function carGallery(car, photos) {
 }
 
 /**
+ * A spin through a car's frames: drag the slider (or the picture) and the next
+ * frame shows, so a sequence of photographs reads as the car turning. Built
+ * from whatever frames the page has - uploaded photographs at angles when they
+ * exist, the rendered views otherwise - and only when there are enough of them
+ * to be worth a control.
+ */
+function carSpin(frames, alt) {
+  const urls = frames.map((frame) => frame.Url).filter(Boolean);
+  if (urls.length < 4) return '';
+  return `<div class="car-spin" data-spin data-frames="${h(JSON.stringify(urls))}">
+    <img class="car-art car-photo" src="${h(urls[0])}" alt="${h(alt || '')}" width="1200" height="750" data-spin-frame>
+    <div class="car-spin-control">
+      <span class="car-spin-label">Spin the car</span>
+      <input type="range" min="0" max="${urls.length - 1}" value="0" step="1" data-spin-range aria-label="Spin the car">
+      <span class="car-spin-count" data-spin-count>1 / ${urls.length}</span>
+    </div>
+  </div>`;
+}
+
+/**
  * How long a car has been on the floor, in whole days, or null when the record
  * has no arrival date. Stock that sits is money that sits, so the card says so
  * once a car passes sixty days.
@@ -742,7 +762,7 @@ function forbiddenPage(ctx) {
   });
 }
 
-module.exports = {
+module.exports = { carSpin,
   h,
   siteOrigin,
   socialMeta,

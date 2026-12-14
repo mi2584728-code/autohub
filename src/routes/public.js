@@ -476,7 +476,11 @@ function carGalleryBlock(ctx, car, carPhotos) {
  Caption: `${car.Brand} ${car.Model} - ${view.label.toLowerCase()}`,
  }));
  const photos = carPhotos && carPhotos.length ? carPhotos : [];
- const gallery = ui.carGallery(car, photos.length ? photos : views);
+ // The spin wants a sequence: a car with four or more photographs turns through
+ // those, and one with fewer falls back to the six rendered views, so every car
+ // has something to turn.
+ const frames = photos.length >= 4 ? photos : views;
+ const gallery = ui.carGallery(car, frames);
  const videos = (() => {
  try {
  const rows = ctx.db.prepare('SELECT Title, Url FROM CarVideo WHERE CarID = ? ORDER BY VideoID').all(car.CarID);
@@ -500,7 +504,7 @@ function carGalleryBlock(ctx, car, carPhotos) {
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/qr.svg" download="autohub-${car.CarID}.svg">QR code</a>
  </div>
  </div>`;
- return `${gallery}${videos}${share}`;
+ return `${gallery}${ui.carSpin(frames, `${car.Brand} ${car.Model}`)}${videos}${share}`;
 }
 
 function carDetail(ctx) {
