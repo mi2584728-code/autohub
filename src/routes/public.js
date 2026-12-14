@@ -511,6 +511,7 @@ function carGalleryBlock(ctx, car, carPhotos) {
  ? `<form method="post" action="/compare/remove/${car.CarID}" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Remove from compare</button></form>`
  : `<form method="post" action="/compare/add/${car.CarID}" class="inline">${csrfField(ctx)}<input type="hidden" name="next" value="/cars/${car.CarID}"><button class="btn btn-ghost btn-sm" type="submit">Add to compare</button></form>`}
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/qr.svg" download="autohub-${car.CarID}.svg">QR code</a>
+ <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/spec-sheet">Printable spec sheet</a>
  </div>
  </div>`;
  return `${gallery}${ui.carSpin(frames, `${car.Brand} ${car.Model}`)}${videos}${share}`;
@@ -1457,10 +1458,91 @@ module.exports = function registerPublic(app) {
  app.get('/', landing);
  app.get('/cars', browse);
  app.get('/cars/:id', carDetail);
+ app.get('/cars/:id/spec-sheet', specSheet);
  app.get('/cars/:id/history', carHistory);
  app.get('/cars/:id/history.pdf', documents.historyPdf);
 
  // QR code for one car (approved extra): an SVG pointing at the car's page.
+/**
+ * 104: a printable spec sheet for one car.
+ *
+ * The car page is a page: photographs, a buy box, similar cars. What a customer
+ * carries to the desk, or a branch pins to the windscreen, is one sheet of A4
+ * with the car's own facts on it. This is that sheet, and it is the only page on
+ * the site with no navigation and no footer, because everything on it has to
+ * survive being printed.
+ */
+function specSheet(ctx) {
+ const db = ctx.db;
+ const car = db
+ .prepare(
+ `SELECT c.*, b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
+ sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.EngineCC, sp.Power, sp.Origin
+ FROM Car c
+ JOIN Branch b ON b.BranchID = c.BranchID
+ LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+ WHERE c.CarID = ? AND c.DeletedAt IS NULL`,
+ )
+ .get(Number(ctx.params.id));
+ if (!car) return ctx.notFound();
+
+ const photo = photos.photosForCar(db, car.CarID)[0];
+ const rows = [
+ ['Brand', h(car.Brand)],
+ ['Model', h(car.Model)],
+ ['Body type', h(car.BodyType || '-')],
+ ['Year', h(String(car.Year))],
+ ['Colour', h(car.Color || '-')],
+ ['Fuel', h(car.Fuel || '-')],
+ ['Gearbox', h(car.Transmission || '-')],
+ ['Engine', car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'],
+ ['Power', car.Power ? `${h(String(car.Power))} hp` : '-'],
+ ['Seats', h(String(car.Seats || 5))],
+ ['Origin', h(car.Origin || '-')],
+ ['VIN', car.VIN ? `<span dir="ltr">${h(car.VIN)}</span>` : '-'],
+ ['Status', statusPill(car.Status)],
+ ['Branch', h(car.BranchName)],
+ ['Stock number', `AH-${String(car.CarID).padStart(4, '0')}`],
+ ]
+ .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
+ .join('');
+
+ const body = `
+ <div class="sheet">
+ <header class="sheet-head">
+ <div>
+ <p class="sheet-brand">Auto Hub</p>
+ <p class="muted small">${h(car.BranchName)} &middot; ${h(car.BranchPhone)}</p>
+ </div>
+ <div class="sheet-stock"><span>Stock</span> <strong dir="ltr">AH-${String(car.CarID).padStart(4, '0')}</strong></div>
+ </header>
+ <h1 class="sheet-title">${h(car.Brand)} ${h(car.Model)} ${h(String(car.Year))}</h1>
+ <p class="sheet-price">${money(car.Price)}</p>
+ <div class="sheet-body">
+ ${photo ? `<img class="sheet-photo" src="${h(ui.asset(photo.Url))}" alt="${h(car.Brand)} ${h(car.Model)}" width="640" height="400">` : `<div class="sheet-photo sheet-photo-art">${carArt(car)}</div>`}
+ <dl class="sheet-grid">${rows}</dl>
+ </div>
+ <footer class="sheet-foot">
+ <p>${h(car.BranchLocation)}</p>
+ <p class="muted small"><span>Printed on</span> ${h(fmtDate(new Date()))} &middot; <span>Sample data: this sheet is a demo.</span></p>
+ </footer>
+ <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this sheet</button></p>
+ </div>`;
+
+ return ctx.html(`<!doctype html>
+<html lang="${ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en'}" dir="${ctx.session && ctx.session.lang === 'ar' ? 'rtl' : 'ltr'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${h(car.Brand)} ${h(car.Model)} &middot; Auto Hub</title>
+<link rel="stylesheet" href="${ui.asset('/assets/styles.css')}">
+</head>
+<body class="sheet-page">${body}
+<script src="${ui.asset('/assets/app.js')}" defer></script>
+</body>
+</html>`);
+}
+
  app.get('/cars/:id/qr.svg', (ctx) => {
  const car = ctx.db.prepare('SELECT CarID, Brand, Model FROM Car WHERE CarID = ?').get(Number(ctx.params.id));
  if (!car) return ctx.notFound();

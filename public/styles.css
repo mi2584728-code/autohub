@@ -1563,3 +1563,35 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   .compare-tray-inner { gap: 8px; }
   .compare-tray-actions { margin-inline-start: 0; width: 100%; }
 }
+
+/* 104: the printable spec sheet. One car, one side of A4: no navigation, no
+   footer, no buy box - everything on the page has to survive the printer. */
+.sheet-page { background: #eef2f7; margin: 0; padding: 24px 16px; font: 14px/1.5 system-ui, "Segoe UI", sans-serif; color: #0f172a; }
+.sheet { background: #fff; max-width: 210mm; margin: 0 auto; padding: 14mm; border-radius: 10px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; }
+.sheet-brand { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.sheet-stock { font-size: 12px; text-align: end; color: #475569; }
+.sheet-stock strong { display: block; font-size: 15px; color: #0f172a; }
+.sheet-title { margin: 14px 0 2px; font-size: 26px; letter-spacing: -0.02em; }
+.sheet-price { margin: 0 0 12px; font-size: 20px; font-weight: 700; color: #1d4ed8; }
+.sheet-body { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+.sheet-photo { width: 100%; height: auto; border-radius: 8px; display: block; }
+.sheet-photo-art { display: grid; place-items: center; }
+.sheet-grid { display: grid; grid-template-columns: 1fr; gap: 4px 10px; margin: 0; }
+.sheet-grid > div { display: grid; grid-template-columns: 42% 58%; gap: 8px; border-bottom: 1px solid #e2e8f0; padding: 3px 0; }
+.sheet-grid dt { color: #475569; font-size: 12px; }
+.sheet-grid dd { margin: 0; font-weight: 600; font-size: 13px; }
+.sheet-foot { margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 12px; color: #475569; }
+.sheet-actions { margin: 18px 0 0; }
+
+@page { size: A4; margin: 12mm; }
+@media print {
+  .sheet-page { background: #fff; padding: 0; }
+  .sheet { box-shadow: none; border-radius: 0; max-width: none; padding: 0; }
+  .sheet-actions { display: none !important; }
+  .sheet-body { break-inside: avoid; }
+  .sheet-title { font-size: 22px; }
+}
+@media (max-width: 720px) {
+  .sheet-body { grid-template-columns: 1fr; }
+}

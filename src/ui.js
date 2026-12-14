@@ -823,7 +823,7 @@ function forbiddenPage(ctx) {
   });
 }
 
-module.exports = { compareTray, COMPARE_LIMIT, carSpin,
+module.exports = { compareTray, COMPARE_LIMIT, carSpin, asset: versioned,
   h,
   siteOrigin,
   socialMeta,
