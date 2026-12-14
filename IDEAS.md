@@ -186,7 +186,7 @@ money or publish anything without the owner's yes.
 [ ] 133. A cancel and reschedule path for the customer
 [ ] 134. A no-show flag on a booking
 [ ] 135. A calendar view of the day's test drives
-[ ] 136. A conflict check so two bookings cannot share a car at once
+[x] 136. A conflict check so two bookings cannot share a car at once
 [ ] 137. A test-drive note that the salesperson can add afterwards
 [ ] 138. A conversion count from test drive to sale
 [ ] 139. A deposit step that records the amount and the balance

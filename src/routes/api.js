@@ -26,7 +26,7 @@ const { CAR_STATUSES, API_ANY_STATUS, isCarStatus } = require('../statuses');
 const { API_VERSION } = require('../api-version');
 const crypto = require('node:crypto');
 const { verifyPassword } = require('../auth');
-const { refreshCarStatus, nowString, releaseExpiredHolds } = require('../cars');
+const { refreshCarStatus, nowString, releaseExpiredHolds, driveConflict } = require('../cars');
 const { logActivity } = require('../activity');
 
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
@@ -373,6 +373,14 @@ function bookTestDrive(ctx) {
     return send(ctx, { error: 'conflict', message: `That car is ${car.Status} and cannot be booked.` }, 409);
   }
   const when = date.length === 10 ? `${date} 10:00` : date.replace('T', ' ');
+  // 136: the same rule as the site: one car, one drive at a time.
+  const clash = driveConflict(ctx.db, { carId, customerId: user.id, when });
+  if (clash) {
+    const message = clash.kind === 'car'
+      ? `That car is already booked for a test drive at ${clash.when}.`
+      : `You already have a test drive at ${clash.when}.`;
+    return send(ctx, { error: 'conflict', message }, 409);
+  }
   const info = ctx.db
     .prepare('INSERT INTO TestDrive (CarID, CustomerID, DriveDate, Status) VALUES (?, ?, ?, ?)')
     .run(carId, user.id, when, 'Pending');

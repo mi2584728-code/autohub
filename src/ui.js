@@ -220,7 +220,16 @@ function daysInStock(car) {
   if (!arrival) return null;
   const arrived = Date.parse(`${arrival}T00:00:00`);
   if (Number.isNaN(arrived)) return null;
-  return Math.floor((Date.now() - arrived) / 86400000);
+  // Calendar days, not elapsed milliseconds. Counting hours made the age depend
+  // on the time of day and on the clocks: a car that arrived sixty days ago read
+  // as sixty-one at eleven at night, because the hour the clocks went back was
+  // counted and then rounded up. Rounding the midnight-to-midnight gap is right
+  // in both directions.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(arrived);
+  start.setHours(0, 0, 0, 0);
+  return Math.round((today.getTime() - start.getTime()) / 86400000);
 }
 
 function carCard(car, { eager = false } = {}) {

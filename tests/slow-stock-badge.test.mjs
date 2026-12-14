@@ -15,7 +15,17 @@ const ui = require('../src/ui');
  */
 
 const day = 86400000;
-const daysAgo = (days) => new Date(Date.now() - days * day).toISOString().slice(0, 10);
+// The date has to be worked out the same way the badge reads it: the arrival is
+// parsed as local midnight, so a UTC-derived date string is a day out whenever
+// the clock is on the other side of midnight from UTC, and the test flips
+// between 60 and 61 days depending on the hour it is run.
+const daysAgo = (days) => {
+  const at = new Date();
+  at.setHours(0, 0, 0, 0);
+  at.setDate(at.getDate() - days);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+};
 const car = (overrides = {}) => ({
   CarID: 7, Brand: 'Fiat', Model: '500', Year: 2021, Price: 400000, Status: 'Available',
   BranchName: 'Auto Hub Alexandria', ArrivalDate: daysAgo(70), ...overrides,

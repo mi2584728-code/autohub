@@ -161,7 +161,42 @@ function refreshAllCarStatuses(db) {
   for (const row of ids) refreshCarStatus(db, row.CarID);
 }
 
+/**
+ * 136: can this car, or this customer, take a test drive at that time?
+ *
+ * A test drive is an hour on the car and an hour of the customer's day, so two
+ * bookings that overlap are a car in two places at once or a person in two
+ * places at once. Both are refused here rather than discovered at the branch.
+ * Cancelled and completed drives do not count.
+ */
+const DRIVE_MINUTES = 60;
+
+function driveStart(value) {
+  const text = String(value || '').trim().replace('T', ' ').slice(0, 16);
+  const at = new Date(`${text.replace(' ', 'T')}:00`);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+function driveConflict(db, { carId, customerId = null, when, ignoreDriveId = 0 }) {
+  const start = driveStart(when);
+  if (!start) return null;
+  const end = new Date(start.getTime() + DRIVE_MINUTES * 60000);
+  const rows = db
+    .prepare("SELECT TestDriveID, CarID, CustomerID, DriveDate FROM TestDrive WHERE Status IN ('Pending', 'Confirmed') AND TestDriveID != ?")
+    .all(Number(ignoreDriveId) || 0);
+  for (const row of rows) {
+    const other = driveStart(row.DriveDate);
+    if (!other) continue;
+    const otherEnd = new Date(other.getTime() + DRIVE_MINUTES * 60000);
+    if (!(start < otherEnd && other < end)) continue;
+    if (Number(row.CarID) === Number(carId)) return { kind: 'car', when: row.DriveDate, row };
+    if (customerId && Number(row.CustomerID) === Number(customerId)) return { kind: 'customer', when: row.DriveDate, row };
+  }
+  return null;
+}
+
 module.exports = {
+  driveConflict,
   deriveCarStatus,
   refreshCarStatus,
   refreshAllCarStatuses,

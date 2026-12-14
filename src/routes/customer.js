@@ -8,7 +8,7 @@ const ui = require('../ui');
 const { queueMessage } = require('./commerce');
 const { h, money, fmtDateTime, statusPill, carArt, icon, csrfField } = ui;
 const { requireCustomer } = require('../auth');
-const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLeftText } = require('../cars');
+const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLeftText, driveConflict } = require('../cars');
 const { logActivity } = require('../activity');
 const documents = require('../documents');
 const photos = require('../photos');
@@ -491,6 +491,14 @@ function bookTestDrive(ctx) {
     .prepare("SELECT TestDriveID FROM TestDrive WHERE CarID = ? AND CustomerID = ? AND Status IN ('Pending', 'Confirmed')")
     .get(carId, ctx.user.id);
   if (duplicate) form.fail('carId', 'You already have a test drive booked for this car.');
+  // 136: a car is one car. Two drives at the same time are a car in two places,
+  // and a customer in two places is just as impossible.
+  const clash = form.valid() ? driveConflict(db, { carId, customerId: ctx.user.id, when }) : null;
+  if (clash && clash.kind === 'car') {
+    form.fail('time', `This car is already booked for a test drive at ${fmtDateTime(clash.when)}. Choose another time.`);
+  } else if (clash) {
+    form.fail('time', `You already have a test drive at ${fmtDateTime(clash.when)}. Choose another time.`);
+  }
   if (car.Status !== 'Available') form.fail('carId', `This car is ${car.Status.toLowerCase()} and cannot be booked right now.`);
 
   if (!form.valid()) {
@@ -690,6 +698,13 @@ function customerDriveReschedule(ctx) {
   const when = form.dateTime('date', 'time', 'Test drive', { minDays: 0, maxDays: 60 });
   if (hourOf(ctx.body.time) < 9) form.fail('time', 'Test drives start at 9:00 AM or later.');
   if (hourOf(ctx.body.time) >= 19) form.fail('time', 'The last test drive starts at 6:00 PM.');
+  // 136: the new slot has to be free too, and this booking is not its own clash.
+  const clash = form.valid() ? driveConflict(db, { carId: drive.CarID, customerId: ctx.user.id, when, ignoreDriveId: drive.TestDriveID }) : null;
+  if (clash && clash.kind === 'car') {
+    form.fail('time', `This car is already booked for a test drive at ${fmtDateTime(clash.when)}. Choose another time.`);
+  } else if (clash) {
+    form.fail('time', `You already have a test drive at ${fmtDateTime(clash.when)}. Choose another time.`);
+  }
   if (!form.valid()) {
     ctx.flash('error', firstErrors(form.errors));
     return ctx.redirect('/account');

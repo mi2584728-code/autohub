@@ -952,6 +952,10 @@ const MESSAGES = [
     (m) => `مفيش عربية بتطابق كل الفلاتر دي. من غير ${translateText(m[1])} فيه ${m[2]} عربية.`],
   [/^Drop (.+)$/, (m) => `شيل ${translateText(m[1])}`],
 
+  // 136: a test drive that would put a car, or a person, in two places at once.
+  [/^This car is already booked for a test drive at (.+?)\. Choose another time\.$/, (m) => `العربية دي محجوزة لتجربة قيادة في ${translateText(m[1])}. اختار وقت تاني.`],
+  [/^You already have a test drive at (.+?)\. Choose another time\.$/, (m) => `عندك تجربة قيادة في ${translateText(m[1])} بالفعل. اختار وقت تاني.`],
+
   // 121 and 122: the saved-search messages carry the name the customer chose.
   [/^Saved "(.+)"\. We will tell you in your account when a matching car drops in price\.$/, (m) => `اتحفظ "${m[1]}". هنقولك في حسابك لما عربية مطابقة ينزل سعرها.`],
   [/^A search someone shared: (.+)\.$/, (m) => `بحث حد شاركه: ${m[1]}.`],
