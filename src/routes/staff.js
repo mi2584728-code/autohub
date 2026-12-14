@@ -12,7 +12,7 @@ const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField } = ui;
 const { requireStaff } = require('../auth');
-const { refreshCarStatus, nowString, releaseExpiredHolds } = require('../cars');
+const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
 const { logUserActivity } = require('../activity');
 const documents = require('../documents');
 const growth = require('./growth');
@@ -395,6 +395,25 @@ function dashboard(ctx) {
  * Cars
  * ------------------------------------------------------------------------- */
 
+/**
+ * 98: "Reserved" alone does not tell the desk who for, and a car can be held by
+ * three different records. The name and the reason come from reservedFor(), so
+ * the console shows the person the car is actually held for. The public car page
+ * still says only that the car is held.
+ */
+function reservedNote(db, car, cls = 'muted small') {
+  if (!car || car.Status !== 'Reserved') return '';
+  const who = reservedFor(db, car.CarID);
+  if (!who) return '';
+  const detail =
+    who.kind === 'hold'
+      ? `<span>on hold until</span> <strong>${h(fmtDateTime(who.until))}</strong>`
+      : who.kind === 'request'
+        ? '<span>asked to buy it</span>'
+        : `<span>test drive on</span> <strong>${h(fmtDateTime(who.until))}</strong>`;
+  return `<div class="${cls}"><span>Reserved for</span> <strong>${h(who.name)}</strong> ${detail}</div>`;
+}
+
 function carList(ctx) {
   const db = ctx.db;
   releaseExpiredHolds(db);
@@ -428,7 +447,7 @@ function carList(ctx) {
             <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
             <td>${h(car.Year)}</td>
             <td class="num">${money(car.Price)}</td>
-            <td>${statusPill(car.Status)}</td>
+            <td>${statusPill(car.Status)}${reservedNote(db, car)}</td>
             <td>${h(car.BranchName)}</td>
             <td class="row-actions">
               <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/edit">Edit</a>
@@ -555,6 +574,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
       })}
     </div>
     <p class="field-hint">Status is not edited by hand: it follows the car's sales, test drives and service jobs.</p>
+    ${reservedNote(db, car, 'field-hint reserved-note')}
     <div class="form-actions">
       <button class="btn btn-primary" type="submit">${car ? 'Save changes' : 'Add car'}</button>
       <a class="btn btn-ghost" href="/staff/cars">Cancel</a>

@@ -78,6 +78,8 @@ compare it before trusting a shape: a field that moves shows up here first.
 | `POST` | `/api/token` | anyone | Get a token |
 | `GET` | `/api/cars` | anyone | List cars: `status`, `brand`, `model`, `q`, `branch`, `limit`, `offset` |
 | `GET` | `/api/cars/:id` | anyone | One car with its photos and service history |
+
+`GET /api/cars` is a public read surface, so `?status=Sold` still lists sold cars here: the web catalogue is what hides them from customers, not the API.
 | `POST` | `/api/cars` | admin | Create a car |
 | `PUT` | `/api/cars/:id` | admin | Update a car |
 | `DELETE` | `/api/cars/:id` | admin | Delete a car (409 if it has a sale) |

@@ -88,6 +88,42 @@ function deriveCarStatus(db, carId) {
   return 'Available';
 }
 
+/**
+ * 98: a reserved car with the name of the person it is reserved for.
+ *
+ * "Reserved" on its own tells the desk nothing: three different records can hold
+ * a car - a customer's own 24-hour hold, a pending purchase request, or a
+ * confirmed test drive - and each one belongs to somebody. This returns the name
+ * and what is holding it, in the same order deriveCarStatus() checks them, so the
+ * console never names one person for a car another person is holding. It is for
+ * staff screens: the public car page says a car is held, never by whom.
+ */
+function reservedFor(db, carId) {
+  const hold = activeHold(db, carId);
+  if (hold && hold.customerId) {
+    const who = db.prepare('SELECT Name FROM Customer WHERE CustomerID = ?').get(hold.customerId);
+    return { name: who ? who.Name : '', kind: 'hold', until: hold.until };
+  }
+  const request = db
+    .prepare(
+      `SELECT cu.Name FROM PurchaseRequest r JOIN Customer cu ON cu.CustomerID = r.CustomerID
+       WHERE r.CarID = ? AND r.Status = 'Pending' ORDER BY r.PurchaseRequestID LIMIT 1`,
+    )
+    .get(carId);
+  if (request) return { name: request.Name, kind: 'request', until: '' };
+
+  const drive = db
+    .prepare(
+      `SELECT cu.Name, d.DriveDate FROM TestDrive d JOIN Customer cu ON cu.CustomerID = d.CustomerID
+       WHERE d.CarID = ? AND d.Status = 'Confirmed' AND d.DriveDate >= ?
+       ORDER BY d.DriveDate LIMIT 1`,
+    )
+    .get(carId, nowString());
+  if (drive) return { name: drive.Name, kind: 'test drive', until: drive.DriveDate };
+
+  return null;
+}
+
 function refreshCarStatus(db, carId) {
   const status = deriveCarStatus(db, carId);
   db.prepare('UPDATE Car SET Status = ? WHERE CarID = ?').run(status, carId);
@@ -106,6 +142,7 @@ module.exports = {
   nowString,
   releaseExpiredHolds,
   activeHold,
+  reservedFor,
   holdUntilFromNow,
   HOLD_HOURS,
 };
