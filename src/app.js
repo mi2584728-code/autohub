@@ -401,8 +401,8 @@ class App {
       user: null,
       csrf: session.csrf,
       ...respond,
-      flash(type, message) {
-        session.flash = { type, message };
+      flash(type, message, action) {
+        session.flash = { type, message, action };
       },
       takeFlash() {
         const flash = session.flash;

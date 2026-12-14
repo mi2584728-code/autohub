@@ -1347,3 +1347,8 @@ html, body { overflow-x: clip; }
   .filters.js.open .filters-title::after { transform: rotate(180deg); }
   .filters.js:not(.open) > *:not(.filters-title) { display: none; }
 }
+
+/* The one action a message can carry: "Undo" next to what was just done. */
+.flash-action{background:none;border:0;padding:0;margin-inline-start:6px;font:inherit;
+font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
+.flash-action:hover{text-decoration:none}

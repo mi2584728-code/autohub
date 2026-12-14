@@ -424,6 +424,7 @@ const EXTRA = {
   'How long the stock has been standing': 'المخزون قاعد من امتى',
   'Counted from the day each car arrived at the showroom, for the cars on sale today. A reserved car is not counted here, so the total matches the catalogue.': 'محسوب من يوم وصول كل عربية للمعرض، للعربيات المعروضة للبيع النهاردة. العربية المحجوزة مش محسوبة هنا، فالرقم بيطابق الكاتالوج.',
   Age: 'العمر',
+  Undo: 'تراجع',
   'Are you sure?': 'متأكد؟',
   'Yes, continue': 'آه، كمّل',
   'No, take me back': 'لأ، رجّعني',
@@ -894,6 +895,8 @@ const MESSAGES = [
 
   // Staff actions.
   [/^(.+) was added to the stock\.$/, (m) => `تم إضافة ${m[1]} إلى المخزون.`],
+  // "Toyota Yaris moved to deleted cars." - the list itself has a name too.
+  [/^(.+) moved to deleted cars\.$/, (m) => `${m[1]} اتنقلت للعربيات المحذوفة.`],
   [/^(.+) moved to (.+)\.$/, (m) => `تم نقل ${m[1]} إلى ${translateText(m[2])}.`],
   [/^A (.+) test drive cannot be changed to (.+)\.$/, (m) => `ما ينفعش تحوّل تجربة قيادة حالتها «${statusWord(m[1])}» إلى «${statusWord(m[2])}».`],
   [/^This car is (.+) and cannot be reserved for a test drive\.$/, (m) => `حالة السيارة «${statusWord(m[1])}»، فما ينفعش تتحجز لتجربة قيادة.`],

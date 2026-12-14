@@ -79,7 +79,7 @@ money or publish anything without the owner's yes.
 [x] 49. Keyboard navigation through the car grid
 [x] 50. A skip link to the main content
 [x] 51. A loading skeleton for the car grid instead of a spinner
-[ ] 52. A toast that names what was saved, with an undo where it is safe
+[x] 52. A toast that names what was saved, with an undo where it is safe
 [x] 53. A confirmation dialog written in the app's own style, not the browser's
 [x] 54. Right-to-left fixes in the tables and the invoice
 [ ] 55. A font that renders Arabic numerals consistently across systems

@@ -202,7 +202,16 @@ function carCard(car, { eager = false } = {}) {
 function flashBlock(flash) {
   if (!flash) return '';
   const type = flash.type === 'error' ? 'error' : flash.type === 'info' ? 'info' : 'success';
-  return `<div class="flash flash-${type}" role="status">${h(flash.message)}</div>`;
+  // One optional action, for the cases where the change can be taken back: a
+  // deleted car can be restored, so the message says so and links to it.
+  // A restore is a POST, so the action is a tiny form that looks like a link.
+  const action = flash.action && flash.action.href
+    ? ` <form method="post" action="${h(flash.action.href)}" class="inline">
+        <input type="hidden" name="_csrf" value="${h(flash.action.csrf || '')}">
+        <button class="flash-action" type="submit">${h(flash.action.label)}</button>
+      </form>`
+    : '';
+  return `<div class="flash flash-${type}" role="status">${h(flash.message)}${action}</div>`;
 }
 
 function emptyState(title, text = '', action = '') {

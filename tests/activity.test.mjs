@@ -125,3 +125,40 @@ test('a destructive form asks in the app, not with the browser box', async (t) =
   assert.ok(script.includes('ah-modal'), 'the dialog is built by the page itself');
   assert.ok(script.includes("dataset.ahConfirmed"), 'a confirmed form submits once');
 });
+
+test('deleting a car leaves an undo in the message, and the undo works', async (t) => {
+  // "Saved" is not enough: the message has to say what was saved and, where the
+  // change can be taken back, offer the way back.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const free = await app.db
+    .prepare(
+      `SELECT CarID FROM Car WHERE CarID NOT IN (SELECT CarID FROM Sale)
+       AND CarID NOT IN (SELECT CarID FROM TestDrive)
+       AND CarID NOT IN (SELECT CarID FROM Maintenance)
+       AND CarID NOT IN (SELECT CarID FROM PurchaseRequest) LIMIT 1`,
+    )
+    .get();
+  assert.ok(free, 'a car with no history exists');
+
+  const list = await (await admin.request('/staff/cars')).text();
+  const token = csrfFrom(list);
+  const deleted = await admin.request(`/staff/cars/${free.CarID}/delete`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: token }),
+  });
+  assert.equal(deleted.status, 303);
+  const after = await (await admin.request('/staff/cars')).text();
+  assert.ok(after.includes(`/staff/cars/${free.CarID}/restore`), 'the message carries the way back');
+  assert.ok(/flash-action/.test(after), 'the undo is a button in the message');
+
+  const undo = await admin.request(`/staff/cars/${free.CarID}/restore`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfFrom(after) }),
+  });
+  assert.equal(undo.status, 303);
+  const restored = await app.db.prepare('SELECT DeletedAt FROM Car WHERE CarID = ?').get(free.CarID);
+  assert.equal(restored.DeletedAt, null, 'the car is back on the floor');
+});

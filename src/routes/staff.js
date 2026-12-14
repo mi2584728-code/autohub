@@ -699,7 +699,11 @@ function carDelete(ctx) {
   // the inventory by mistake comes back with its photos and its number intact.
   db.prepare("UPDATE Car SET DeletedAt = datetime('now') WHERE CarID = ?").run(car.CarID);
   logUserActivity(db, ctx.user, 'Car deleted', `Car #${car.CarID}: ${car.Brand} ${car.Model}`);
-  ctx.flash('success', `${car.Brand} ${car.Model} moved to deleted cars. You can restore it from there.`);
+  ctx.flash('success', `${car.Brand} ${car.Model} moved to deleted cars.`, {
+    href: `/staff/cars/${car.CarID}/restore`,
+    label: 'Undo',
+    csrf: ctx.csrf,
+  });
   return ctx.redirect('/staff/cars');
 }
 
