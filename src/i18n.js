@@ -213,6 +213,7 @@ const EXACT = {
   'Add to compare': 'ضيفها للمقارنة',
   'Compare cars': 'قارن بين السيارات',
   'Clear the filters': 'امسح الفلاتر',
+  'New since your last visit': 'الجديد من آخر زيارة',
   'Printable spec sheet': 'ورقة مواصفات للطباعة',
   'Print this sheet': 'اطبع الورقة دي',
   'Printed on': 'اطبعت في',

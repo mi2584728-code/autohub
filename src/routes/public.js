@@ -355,6 +355,17 @@ function browse(ctx) {
  params.push(Number(q.priceMax));
  }
 
+ /* 110: a returning visitor wants the cars that arrived since they were last
+    here, not the whole showroom again. The session remembers the last time the
+    catalogue was opened; the sort asks for everything newer than that. A first
+    visit has nothing to compare against, so it shows the stock as it is. */
+ const previousVisit = (ctx.session && ctx.session.catalogueSeenAt) || '';
+ if (q.sort === 'since-visit' && previousVisit) {
+ where.push('c.ArrivalDate > ?');
+ params.push(previousVisit);
+ }
+ if (ctx.session) ctx.session.catalogueSeenAt = carState.nowString();
+
  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
  let orderSql = SORTS[q.sort] || SORTS.newest;
  const orderParams = [];
@@ -455,6 +466,7 @@ function browse(ctx) {
  ${ui.selectField({ label: 'Status', name: 'status', value: status, options: [...PUBLIC_STATUSES, ANY_STATUS] })}
  ${ui.selectField({ label: 'Sort by', name: 'sort', value: q.sort || 'newest', options: [
  { value: 'newest', label: 'Newest arrivals' },
+ { value: 'since-visit', label: 'New since your last visit' },
  { value: 'price-asc', label: 'Price: low to high' },
  { value: 'price-desc', label: 'Price: high to low' },
  { value: 'year-desc', label: 'Newest model year' },
