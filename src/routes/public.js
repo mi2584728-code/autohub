@@ -672,6 +672,7 @@ function carDetail(ctx) {
  .prepare(
  `SELECT c.*, b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
  COALESCE(bd.OpensAt, '09:00') AS OpensAt, COALESCE(bd.ClosesAt, '21:00') AS ClosesAt,
+ COALESCE(bd.FridayOpensAt, '14:00') AS FridayOpensAt,
  sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.EngineCC, sp.Power, sp.Origin
  FROM Car c
  JOIN Branch b ON b.BranchID = c.BranchID
@@ -831,8 +832,13 @@ function carDetail(ctx) {
    const at = h * 60 + m - 60;
    return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
  })();
+ const fridayOpens = car.FridayOpensAt || opens;
+ const fridayNote = String(fridayOpens) === String(opens)
+   ? ''
+   : `<span class="muted small">On Friday it opens at ${h(fridayOpens)}.</span>`;
  return `<p class="hours-note"><span class="hours-label">Open</span> <strong>${h(opens)}–${h(closes)}</strong>
- <span class="muted small">Pick a time inside the branch hours. A drive takes an hour, so the last one starts at ${h(lastStart)}.</span></p>
+ <span class="muted small">Pick a time inside the branch hours. A drive takes an hour, so the last one starts at ${h(lastStart)}.</span>
+ ${fridayNote}</p>
  ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(2), attrs: `min="${minDate}" max="${maxDate}"` })}
  ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(lastStart)}"` })}`;
  })()}

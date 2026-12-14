@@ -90,5 +90,22 @@ test('the form says the last start is an hour before closing', async (t) => {
     .get();
   const page = await (await customer.request(`/cars/${car.CarID}`)).text();
   assert.ok(page.includes('max="19:00"'), 'the time field stops at the last start that fits');
-  assert.ok(page.includes('ميعاد آخر تجربة') || page.includes('last one starts at 19:00'), 'and the note says so');
+  assert.ok(page.includes('فآخر ميعاد بيبدأ 19:00'), 'and the note says so, in Arabic');
+});
+
+test('the hours note reads in Arabic, including the Friday line', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  app.db.prepare('DELETE FROM TestDrive').run();
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const car = app.db
+    .prepare(
+      `SELECT c.CarID FROM Car c JOIN BranchDetail bd ON bd.BranchID = c.BranchID
+       WHERE c.Status = 'Available' AND bd.FridayOpensAt <> bd.OpensAt LIMIT 1`,
+    )
+    .get();
+  const page = await (await customer.request(`/cars/${car.CarID}`)).text();
+  assert.ok(page.includes('اختار وقت جوه مواعيد الفرع'), 'the note is Arabic');
+  assert.ok(page.includes('يوم الجمعة بيفتح'), 'and so is the Friday line');
+  assert.ok(!/Pick a time inside|On Friday it opens/.test(page), 'nothing is left in English');
 });
