@@ -32,7 +32,7 @@ test('five wrong passwords lock the email, and the right one waits too', async (
       assert.ok(page.includes('البريد الإلكتروني أو كلمة السر غلط') || page.includes('not correct'), `attempt ${attempt} is refused`);
     } else {
       assert.ok(page.includes('غلطت في كلمة السر كتير'), 'the fifth try says the email is locked');
-      assert.ok(page.includes('بعد 15 دقيقة'), 'and says how long the wait is');
+      assert.ok(page.includes('بعد ١٥ دقيقة'), 'and says how long the wait is, in Arabic digits');
       assert.ok(!page.includes('Too many wrong passwords'), 'in Arabic, not English');
     }
   }

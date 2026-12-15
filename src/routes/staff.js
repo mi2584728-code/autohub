@@ -3453,7 +3453,7 @@ function profilePage(ctx) {
       ${row('Phone', `<span class="num-ltr" dir="ltr">${h(person.Phone)}</span>`)}
       ${row('Salary', money(person.Salary))}
       ${row('Sold this month', `${sold.n} <span class="muted small">${money(sold.total)} in total</span>`)}
-      ${waiting ? row('Discounts waiting for a manager', String(waiting)) : ''}
+      ${waiting ? row('Discounts waiting for a manager', `${waiting} waiting`) : ''}
     </dl>
   </section>
   ${

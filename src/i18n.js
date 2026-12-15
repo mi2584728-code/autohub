@@ -2345,6 +2345,11 @@ PATTERNS.push([
 // 99: the countdown on a held car, and the two sentences around the hold form.
 // Arabic counts its hours and minutes in five shapes, not two: one, two, a few
 // (3-10) and many, so the count picks the word rather than adding an "s".
+/* Arabic writes its numbers with its own digits. Anything a reader sees inside an
+   Arabic sentence goes through this, so a count never sits there in Latin. */
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const arNum = (value) => String(value).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+
 const arCount = (n, one, two, few, many) => {
   if (n === 1) return one;
   if (n === 2) return two;
@@ -2450,7 +2455,11 @@ PATTERNS.push(
 // 179: the lockout sentence, with the wait inside it.
 PATTERNS.push([
   /^Too many wrong passwords\. Try again in (\d+) minutes?\.$/,
-  (m) => `غلطت في كلمة السر كتير. جرّب تاني بعد ${arMinutes(Number(m[1]))}.`,
+  (m) => {
+    const n = Number(m[1]);
+    const word = arCount(n, 'دقيقة واحدة', 'دقيقتين', `${arNum(n)} دقايق`, `${arNum(n)} دقيقة`);
+    return `غلطت في كلمة السر كتير. جرّب تاني بعد ${word}.`;
+  },
 ]);
 
 // 180: the staff profile page.
@@ -2547,8 +2556,19 @@ Object.assign(EXACT, {
   'Day': 'اليوم',
 });
 
-PATTERNS.push([/^(\d+) still open$/, (m) => `فاضل ${m[1]} مفتوحين`]);
+// The count above the handover list: Arabic agrees with the number, so 1 is
+// "مفتوح", 2 to 10 are "مفتوحين" and 11 and up go back to "مفتوح".
+PATTERNS.push([
+  /^(\d+) still open$/,
+  (m) => `فاضل ${arNum(m[1])} ${arCount(Number(m[1]), 'مفتوح', 'مفتوحين', 'مفتوحين', 'مفتوح')}`,
+]);
 PATTERNS.push([/^Added to the handover list\.$/, () => 'اتضافت لقائمة التسليم.']);
 PATTERNS.push([/^Ticked off\.$/, () => 'اتعلّم عليها خلصت.']);
+
+// The count beside "Discounts waiting for a manager" on the profile page.
+PATTERNS.push([
+  /^(\d+) waiting$/,
+  (m) => `${arNum(m[1])} ${arCount(Number(m[1]), 'مستنية', 'مستنيين', 'مستنية', 'مستنية')}`,
+]);
 
 module.exports = { LANGUAGES, translatePage, translateText };

@@ -32,7 +32,7 @@ test('an item goes on the list, stays there, and leaves when ticked off', async 
   assert.equal(added.status, 303, 'adding sends the reader back');
   const withItem = await (await sales.request('/staff/shift-note')).text();
   assert.ok(withItem.includes('كلّم العميل بخصوص قطعة الغيار'), 'the item is on the list');
-  assert.ok(withItem.includes('فاضل 1 مفتوحين'), 'the count is in Arabic');
+  assert.ok(withItem.includes('فاضل ١ مفتوح'), 'the count agrees with the number and uses Arabic digits');
 
   const id = app.db.prepare('SELECT ItemID FROM ShiftHandover').get().ItemID;
   const done = await sales.request(`/staff/handover/${id}/done`, {
@@ -64,4 +64,13 @@ test('an empty item is refused', async (t) => {
   const before = app.db.prepare('SELECT COUNT(*) AS n FROM ShiftHandover').get().n;
   await sales.request('/staff/handover', { method: 'POST', body: new URLSearchParams({ _csrf: csrfOf(page), text: '   ' }) });
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM ShiftHandover').get().n, before, 'nothing was added');
+});
+
+test('the count agrees with the number: two, five and eleven read differently', async (t) => {
+  const { translateText } = await import('../src/i18n.js');
+  assert.equal(translateText('1 still open'), 'فاضل ١ مفتوح');
+  assert.equal(translateText('2 still open'), 'فاضل ٢ مفتوحين');
+  assert.equal(translateText('5 still open'), 'فاضل ٥ مفتوحين');
+  assert.equal(translateText('11 still open'), 'فاضل ١١ مفتوح');
+  assert.ok(!translateText('5 still open').match(/[0-9]/), 'no Latin digit left');
 });
