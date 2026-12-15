@@ -1209,6 +1209,8 @@ const PATTERNS = [
   // 147: an option in the cancel-a-sale list. An <option> holds one string, so
   // the money inside it needs a whole-line pattern, not a node of its own.
   [/^(.+?) - (.+?) - EGP ([\d,]+)$/, (m) => `${m[1]} - ${m[2]} - ${m[3]} ج.م`],
+  // The car list on the sale form: "Abarth 500e 2023 - EGP 1,280,000 (Auto Hub New Cairo)".
+  [/^(.+?) - EGP ([\d,]+) \((.+)\)$/, (m) => `${m[1]} - ${m[2]} ج.م (${translateText(m[3])})`],
 
   // A car's spec line on a card: "Sedan · 2025 · Silver · Auto Hub Cairo".
   [/^(.+?) \u00b7 (\d{4}) \u00b7 (.+?) \u00b7 (.+)$/,

@@ -44,6 +44,7 @@ test('a sale records the car the customer handed in', async (t) => {
   const form = await (await admin.request('/staff/sales/new')).text();
   assert.ok(form.includes('استبدال (اختياري)'), 'the form has a trade-in section, in Arabic');
   assert.ok(form.includes('ماركة عربية الاستبدال'), 'with a field for the brand');
+  assert.ok(!form.includes(' - EGP '), 'and the car list does not print EGP in an Arabic form');
 
   await sell(admin, app, car, {
     tradeBrand: 'Toyota',
