@@ -35,6 +35,8 @@ test('the reports page shows what came in today, by method and by branch', async
   assert.ok(page.includes('ج.م 5,140,000'), 'and totals both sales');
   assert.ok(page.includes('بطاقة'), 'with the card takings');
   assert.ok(page.includes('نقدًا'), 'and the cash');
+  assert.ok(page.includes('المحصّل'), 'the column says what was collected');
+  assert.ok(!page.includes('Every report as a file'), 'and the export card below it is Arabic too');
   assert.ok(!page.includes('EGP'), 'no money left in English');
 });
 

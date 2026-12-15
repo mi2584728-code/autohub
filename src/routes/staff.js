@@ -2812,13 +2812,13 @@ function reports(ctx) {
     <div class="grid-2">
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>How it was paid</th><th class="num">Sales</th><th class="num">Taken</th></tr></thead>
+          <thead><tr><th>How it was paid</th><th class="num">Sales</th><th class="num">Collected</th></tr></thead>
           <tbody>${methodRows}</tbody>
         </table>
       </div>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>Branch</th><th class="num">Sales</th><th class="num">Taken</th></tr></thead>
+          <thead><tr><th>Branch</th><th class="num">Sales</th><th class="num">Collected</th></tr></thead>
           <tbody>${branchTodayRows}</tbody>
         </table>
       </div>
