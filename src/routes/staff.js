@@ -2679,6 +2679,11 @@ function jobCard(ctx) {
 }
 
 /** The parts a job used, as a table on the card, with the line totals and the sum. */
+/** Whether a job can still have parts fitted: only one that is not finished. */
+function canStillBeWorkedOn(status) {
+  return !status || status === 'Scheduled' || status === 'In Progress';
+}
+
 function partsTable(ctx, jobId, status) {
   const db = ctx.db;
   const parts = db.prepare('SELECT * FROM JobPart WHERE MaintenanceID = ? ORDER BY PartID').all(jobId);
@@ -2705,9 +2710,10 @@ function partsTable(ctx, jobId, status) {
       <tbody>${rows}</tbody>
       <tfoot><tr><td colspan="3">Parts total (within the cost)</td><td class="num">${money(total)}</td><td class="no-print"></td></tr></tfoot>
     </table>`
-        // «لسه» means "not yet", which is true of a job that will still be worked on
-        // and false of one that was cancelled: that job will never have parts fitted.
-        : `<p class="muted small">${status === 'Cancelled' ? 'No parts on this job.' : 'No parts on this job yet.'}</p>`
+        // «لسه» means "not yet", which promises parts will be fitted. That is true of a
+        // job still open and false of one that is finished either way - a completed job
+        // and a cancelled one will never have parts fitted.
+        : `<p class="muted small">${canStillBeWorkedOn(status) ? 'No parts on this job yet.' : 'No parts on this job.'}</p>`
     }
   </div>`;
 }

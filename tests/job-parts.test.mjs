@@ -13,13 +13,13 @@ import { startApp, client, login, ACCOUNTS, toNumber } from './helpers.mjs';
 const csrfOf = (html) => /name="_csrf" value="([^"]+)"/.exec(html)[1];
 
 async function aJob(app) {
-  // A job that is still being worked on: the empty-parts line differs for a
-  // cancelled one, and that case has its own test below.
+  // A job that is still open: the empty-parts line differs for a finished one,
+  // and that case has its own test below.
   return app.db
     .prepare(
       `SELECT m.MaintenanceID, m.Cost FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
        LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
-       WHERE c.DeletedAt IS NULL AND COALESCE(s.Status, 'Scheduled') <> 'Cancelled'
+       WHERE c.DeletedAt IS NULL AND COALESCE(s.Status, 'Scheduled') IN ('Scheduled', 'In Progress')
        ORDER BY m.MaintenanceID DESC LIMIT 1`,
     )
     .get();
@@ -132,23 +132,27 @@ test('the parts total is labelled as part of the cost, not a second charge', asy
   assert.doesNotMatch(html, />Parts total</, 'and not as a bare second figure');
 });
 
-test('a cancelled job says it has no parts, without the "yet"', async (t) => {
+test('a finished job says it has no parts, without the "yet"', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   // «لسه» is "not yet", which promises parts will be fitted. A cancelled job will
   // never have any, so the same line has to say what is true of it.
-  const cancelled = app.db
-    .prepare(
-      `SELECT m.MaintenanceID FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
-       WHERE s.Status = 'Cancelled' LIMIT 1`,
-    )
-    .get();
-  assert.ok(cancelled, 'the seed has a cancelled job');
-  app.db.prepare('DELETE FROM JobPart WHERE MaintenanceID = ?').run(cancelled.MaintenanceID);
-  const page = await (await admin.request(`/staff/maintenance/${cancelled.MaintenanceID}/card`)).text();
-  assert.match(page, /مفيش قطع على أمر الشغل ده\./, 'it says there are no parts on this job');
-  assert.doesNotMatch(page, /مفيش قطع على أمر الشغل ده لسه/, 'and does not promise parts later');
+  // The rule is not about which status it is, but whether the job can still have
+  // parts fitted: a completed job and a cancelled one cannot, an open one can.
+  for (const finished of ['Cancelled', 'Completed']) {
+    const job = app.db
+      .prepare(
+        `SELECT m.MaintenanceID FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+         WHERE s.Status = ? LIMIT 1`,
+      )
+      .get(finished);
+    assert.ok(job, `the seed has a ${finished.toLowerCase()} job`);
+    app.db.prepare('DELETE FROM JobPart WHERE MaintenanceID = ?').run(job.MaintenanceID);
+    const page = await (await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`)).text();
+    assert.match(page, /مفيش قطع على أمر الشغل ده\./, `${finished}: it says there are no parts on this job`);
+    assert.doesNotMatch(page, /مفيش قطع على أمر الشغل ده لسه/, `${finished}: it does not promise parts later`);
+  }
 
   const open = await aJob(app);
   const openPage = await (await admin.request(`/staff/maintenance/${open.MaintenanceID}/card`)).text();
