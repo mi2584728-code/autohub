@@ -1858,3 +1858,13 @@ input.tick-box:checked::after { content: "✓"; color: #fff; font-size: 12px; li
 /* A part of a card's spec line that must not break in half: a paint name or a
    branch name split across two lines reads as two different values. */
 .car-card-spec .nowrap { white-space: nowrap; }
+
+/* 203: the printed job card. The description gets its own block, because it is
+   the one thing on the sheet a technician reads before touching the car. */
+.sheet-when { margin: 0 0 12px; font-size: 13px; color: #475569; }
+.sheet-job { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin: 0 0 14px; }
+.sheet-job-title { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #475569; }
+.sheet-job-text { margin: 0; font-size: 15px; font-weight: 600; }
+.sheet-sign { display: flex; gap: 24px; margin-top: 22px; }
+.sheet-sign > div { flex: 1; border-top: 1px solid #0f172a; padding-top: 5px; font-size: 12px; color: #475569; }
+@media print { .sheet-job, .sheet-sign { break-inside: avoid; } }

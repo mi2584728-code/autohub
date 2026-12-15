@@ -2549,7 +2549,7 @@ function maintenanceList(ctx) {
             <td>${h(job.BranchName)}</td>
             <td>${statusPill(job.ServiceStatus)}</td>
             <td class="num">${money(job.Cost)}</td>
-            <td class="row-actions">${actions || '<span class="muted small">No action</span>'}</td>
+            <td class="row-actions"><a class="btn btn-ghost btn-sm" href="/staff/maintenance/${job.MaintenanceID}/card">Job card</a>${actions || '<span class="muted small">No action</span>'}</td>
           </tr>`;
         })
         .join('')
@@ -2577,6 +2577,94 @@ function maintenanceList(ctx) {
   return ctx.html(
     ui.staffLayout(ctx, { title: 'Maintenance', subtitle: 'Workshop jobs and service history', body, active: '/staff/maintenance' }),
   );
+}
+
+/**
+ * 203: the job card a technician carries to the car.
+ *
+ * The maintenance list is a screen. A workshop runs on paper clipped to a
+ * clipboard: which car, whose it is, what was asked for, what it will cost and
+ * two lines to sign when the work is done. It prints on one side of A4 with no
+ * navigation, like the car's spec sheet.
+ */
+function jobCard(ctx) {
+  const db = ctx.db;
+  const job = db
+    .prepare(
+      `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus,
+              c.Brand, c.Model, c.Year, c.VIN, c.BranchID,
+              cu.Name AS CustomerName, cu.Phone AS CustomerPhone,
+              b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone
+       FROM Maintenance m
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       JOIN Customer cu ON cu.CustomerID = m.CustomerID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE m.MaintenanceID = ?`,
+    )
+    .get(Number(ctx.params.id));
+  if (!job) return ctx.notFound();
+  // A manager's branch scope applies here too: a job card is the branch's own
+  // paperwork, and a manager of another branch has no business reading it.
+  const branchId = scopeBranch(ctx);
+  if (branchId && Number(branchId) !== Number(job.BranchID)) return ctx.notFound();
+
+  const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+  const number = `JOB-${String(job.MaintenanceID).padStart(5, '0')}`;
+  const rows = [
+    ['Stock number', `AH-${String(job.CarID).padStart(4, '0')}`],
+    ['Job number', number],
+    ['Customer', h(job.CustomerName)],
+    ['Phone', `<span dir="ltr">${h(job.CustomerPhone || '-')}</span>`],
+    ['Odometer', job.Mileage === null || job.Mileage === undefined ? null : `${h(Number(job.Mileage).toLocaleString('en-US'))} km`],
+    ['Status', statusPill(job.ServiceStatus)],
+    ['Branch', h(job.BranchName)],
+    ['Cost', money(job.Cost)],
+  ]
+    .filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
+    .join('');
+
+  const body = `
+  <div class="sheet">
+    <header class="sheet-head">
+      <div>
+        <p class="sheet-brand">Auto Hub</p>
+        <p class="muted small"><span>${h(job.BranchName)}</span> &middot; <span dir="ltr">${h(job.BranchPhone)}</span></p>
+      </div>
+      <div class="sheet-stock"><span>Job number</span> <strong dir="ltr">${h(number)}</strong></div>
+    </header>
+    <h1 class="sheet-title">${h(job.Brand)} ${h(job.Model)}</h1>
+    <p class="sheet-when">${h(fmtWallDateTime(job.ServiceDate))}</p>
+    <div class="sheet-job">
+      <h2 class="sheet-job-title">Work to be done</h2>
+      <p class="sheet-job-text">${h(job.Description)}</p>
+    </div>
+    <dl class="sheet-grid">${rows}</dl>
+    <div class="sheet-sign">
+      <div>Technician</div>
+      <div>Customer signature</div>
+    </div>
+    <footer class="sheet-foot">
+      <p>${h(job.BranchLocation)}</p>
+      <p class="muted small"><span>Printed on</span> <span class="sheet-date">${h(fmtDate(new Date()))}</span></p>
+    </footer>
+    <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
+  </div>`;
+
+  return ctx.html(`<!doctype html>
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${h(number)} &middot; Auto Hub</title>
+<link rel="stylesheet" href="/assets/styles.css?v=${ui.assetVersion}">
+</head>
+<body class="sheet-page">${body}
+<script src="/assets/app.js?v=${ui.assetVersion}" defer></script>
+</body>
+</html>`);
 }
 
 function maintenanceStatus(ctx) {
@@ -4228,6 +4316,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/sales/:id/tax-invoice', requireStaff(documents.taxInvoice));
   app.get('/staff/sales/:id/tax-invoice.pdf', requireStaff(documents.taxInvoicePdf));
   app.get('/staff/maintenance', requireStaff(maintenanceList));
+  app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/status', requireStaff(maintenanceStatus));
   app.get('/staff/inventory', requireStaff(inventory));
   app.post('/staff/inventory/transfer', requireStaff(inventoryTransfer));

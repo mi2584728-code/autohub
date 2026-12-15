@@ -2931,4 +2931,15 @@ Object.assign(EXACT, {
   'Rosso Corsa': 'أحمر روسو كورسا',
 });
 
+/* ---- 203: the job card a technician carries to the car ---- */
+Object.assign(EXACT, {
+  'Job card': 'أمر شغل',
+  'Job number': 'رقم أمر الشغل',
+  'Work to be done': 'الشغل المطلوب',
+  Odometer: 'العداد',
+  Technician: 'الفني',
+  'Customer signature': 'توقيع العميل',
+  'Print this job card': 'اطبع أمر الشغل',
+});
+
 module.exports = { LANGUAGES, translatePage, translateText };
