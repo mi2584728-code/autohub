@@ -3030,7 +3030,7 @@ function inventoryCountView(ctx) {
     <a class="btn btn-ghost" href="/staff/inventory">Back to the inventory</a>
   </div>
   <section class="card">
-    <div class="card-head"><h2>Stock count</h2><span class="muted small">${h(fmtWallDateTime(count.CountedAt))}</span></div>
+    <div class="card-head"><h1>Stock count</h1><span class="muted small">${h(fmtWallDateTime(count.CountedAt))}</span></div>
     <p class="muted">${h(count.BranchName)} &middot; ${h(count.ByName || '—')}</p>
     <p class="muted small">${count.SeenCount} of ${count.CarsCount} seen</p>
     ${count.Note ? `<p class="muted small">${h(count.Note)}</p>` : ''}

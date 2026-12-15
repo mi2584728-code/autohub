@@ -923,10 +923,10 @@ if ('serviceWorker' in navigator) {
   var PAGES = AR
     ? { cars: 'السيارات', login: 'تسجيل الدخول', register: 'حساب جديد', account: 'حسابي',
         password: 'كلمة السر', sessions: 'الأجهزة المسجّلة', branch: 'الفرع', offline: 'بدون إنترنت',
-        staff: 'لوحة الموظفين' }
+        staff: 'لوحة الموظفين', inventory: 'المخزون', count: 'الجرد' }
     : { cars: 'Cars', login: 'Log in', register: 'Create account', account: 'My account',
         password: 'Password', sessions: 'Signed-in devices', branch: 'Branch', offline: 'Offline',
-        staff: 'Staff' };
+        staff: 'Staff', inventory: 'Inventory', count: 'Stock count' };
   var T = AR ? { home: 'الرئيسية', cars: 'السيارات', here: 'أنت هنا', emptyList: 'قائمة فاضية' }
              : { home: 'Home', cars: 'Cars', here: 'You are here', emptyList: 'empty list' };
 

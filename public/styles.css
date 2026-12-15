@@ -1742,6 +1742,8 @@ input.tick-box { appearance: none; -webkit-appearance: none; background: #fff; c
 input.tick-box:checked { background: #1f4ea8; border-color: #1f4ea8; }
 input.tick-box:checked::after { content: "✓"; color: #fff; font-size: 12px; line-height: 14px; display: block; text-align: center; }
 .count-history { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+/* A page whose first heading is the page's own name: the breadcrumb reads it. */
+.card-head h1 { margin: 0; font-size: 18px; }
 .print-sign { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 20px; font-size: 12px; color: #33465c; }
 .print-sign p { margin: 0; }
 @media print { .tick-box { border-color: #000; } }
