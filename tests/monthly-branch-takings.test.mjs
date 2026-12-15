@@ -31,6 +31,12 @@ test('each branch gets a month-by-month money grid with a total', async (t) => {
 
   assert.ok(page.includes('التحصيل لكل فرع، شهر بشهر'), 'the grid reads in Arabic');
   assert.ok(page.includes('أوتو هب القاهرة'), 'with the branches named in Arabic');
+  // A branch that sold nothing still gets a row, or the grid hides it.
+  // Two of the five branches have not sold anything in six months. They still
+  // get a row, with zeros, so the grid does not read as if they were closed.
+  const branches = app.db.prepare('SELECT COUNT(*) AS n FROM Branch').get().n;
+  const grid = page.slice(page.indexOf('التحصيل لكل فرع'), page.indexOf('</section>', page.indexOf('التحصيل لكل فرع')));
+  assert.equal((grid.match(/<td>أوتو هب/g) || []).length, branches, `the money grid lists all ${branches} branches`);
   assert.ok(!page.includes('EGP'), 'and no money left in English');
 });
 

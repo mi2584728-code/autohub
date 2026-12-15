@@ -2670,7 +2670,12 @@ function reports(ctx) {
     )
     .all(`${monthsAgo(5)}-01 00:00`, ...params);
   const monthKeys = [...new Set(branchMonths.map((row) => row.Month))].sort();
-  const branchNames = [...new Set(branchMonths.map((row) => row.Name))].sort();
+  // Every branch gets a row, including the ones that sold nothing: a grid that
+  // hides two of five branches reads as if they had no takings to report.
+  const branchNames = db
+    .prepare(`SELECT Name FROM Branch ${branchId ? 'WHERE BranchID = ?' : ''} ORDER BY BranchID`)
+    .all(...params)
+    .map((row) => row.Name);
   const cellsOf = (branch, month) => {
     const found = branchMonths.find((row) => row.Name === branch && row.Month === month);
     return found ? found.Sales : 0;
