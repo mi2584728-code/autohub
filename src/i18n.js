@@ -2587,6 +2587,12 @@ Object.assign(EXACT, {
   Sent: 'وقت الإرسال',
   Arrived: 'وصلت',
   'That car is already on its way to another branch.': 'العربية دي أصلها في الطريق لفرع تاني.',
+  'Why it is coming back': 'ليه راجعة',
+  'Call it back': 'رجّعها',
+  'Only the branch that sent the car can call it back.': 'الفرع اللي بعت العربية بس هو اللي يقدر يرجّعها.',
+  'Write why it is coming back.': 'اكتب ليه العربية راجعة.',
+  'The transfer is cancelled. The car stays where it is.': 'التحويل اتلغى. العربية فضلت مكانها.',
+  Ended: 'انتهت',
 });
 
 PATTERNS.push([

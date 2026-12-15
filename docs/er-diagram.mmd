@@ -118,6 +118,9 @@ erDiagram
     varchar20 Status
     datetime ArrivedAt
     int ReceivedBy FK
+    datetime CancelledAt
+    int CancelledBy FK
+    varchar200 CancelReason
   }
   ExportLog {
     int ExportID PK
@@ -495,6 +498,7 @@ erDiagram
   Branch ||--o{ CarTransfer : "ToBranchID"
   Employee ||--o{ CarTransfer : "ByStaffID"
   Employee ||--o{ CarTransfer : "ReceivedBy"
+  Employee ||--o{ CarTransfer : "CancelledBy"
   Employee ||--o{ ExportLog : "StaffID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"

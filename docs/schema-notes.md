@@ -221,6 +221,9 @@ visible as extra tables.
 | `Status` | VARCHAR(20) | not null |
 | `ArrivedAt` | DATETIME |  |
 | `ReceivedBy` | INT | foreign key to Employee |
+| `CancelledAt` | DATETIME |  |
+| `CancelledBy` | INT | foreign key to Employee |
+| `CancelReason` | VARCHAR(200) |  |
 
 ### ExportLog
 
@@ -693,6 +696,7 @@ visible as extra tables.
 | Branch | CarTransfer | one to many | `CarTransfer.ToBranchID` |
 | Employee | CarTransfer | one to many | `CarTransfer.ByStaffID` |
 | Employee | CarTransfer | one to many | `CarTransfer.ReceivedBy` |
+| Employee | CarTransfer | one to many | `CarTransfer.CancelledBy` |
 | Employee | ExportLog | one to many | `ExportLog.StaffID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |

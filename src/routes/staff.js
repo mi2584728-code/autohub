@@ -2636,8 +2636,8 @@ function inventory(ctx) {
          LEFT JOIN Branch f ON f.BranchID = t.FromBranchID
          JOIN Branch t2 ON t2.BranchID = t.ToBranchID
          LEFT JOIN Employee e ON e.EmployeeID = t.ByStaffID
-        WHERE t.Status = 'Arrived'
-        ORDER BY t.ArrivedAt DESC, t.TransferID DESC LIMIT 10`,
+        WHERE t.Status IN ('Arrived', 'Cancelled')
+        ORDER BY COALESCE(t.ArrivedAt, t.CancelledAt) DESC, t.TransferID DESC LIMIT 10`,
     )
     .all();
   /* 192: the cars on the road right now, and the branch that has to sign for
@@ -2663,7 +2663,18 @@ function inventory(ctx) {
         <td>${h(row.ToName)}</td>
         <td class="muted small">${h(row.ByName || '')}</td>
         <td class="muted small">${h(fmtDateTime(row.At))}</td>
-        <td class="num"><form method="post" action="/staff/inventory/transfer/${row.TransferID}/arrive" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Arrived</button></form></td>
+        <td class="num">
+          <form method="post" action="/staff/inventory/transfer/${row.TransferID}/arrive" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Arrived</button></form>
+          ${
+            ctx.user.role === 'admin' || Number(ctx.user.branchId) === Number(row.FromBranchID)
+              ? `<form method="post" action="/staff/inventory/transfer/${row.TransferID}/cancel" class="inline" style="margin-top:6px">
+            ${csrfField(ctx)}
+            <input class="input input-sm" name="reason" maxlength="200" required aria-label="Why it is coming back" placeholder="Why it is coming back">
+            <button class="btn btn-ghost btn-sm" type="submit">Call it back</button>
+          </form>`
+              : ''
+          }
+        </td>
       </tr>`,
     )
     .join('');
@@ -2675,6 +2686,9 @@ function inventory(ctx) {
         <td>${h(row.ToName)}</td>
         <td class="muted small">${h(row.ByName || '')}</td>
         <td class="muted small">${h(fmtDateTime(row.At))}</td>
+        <td>${row.Status === 'Cancelled' ? '<span class="pill pill-cancelled">Cancelled</span>' : '<span class="pill">Received</span>'}${
+          row.Status === 'Cancelled' && row.CancelReason ? `<div class="muted small">${h(row.CancelReason)}</div>` : ''
+        }</td>
       </tr>`,
     )
     .join('');
@@ -2730,7 +2744,7 @@ function inventory(ctx) {
     ${
       moves.length
         ? `<div class="table-wrap"><table class="data">
-      <thead><tr><th>The car</th><th>From</th><th>To</th><th>Who</th><th>When</th></tr></thead>
+      <thead><tr><th>The car</th><th>From</th><th>To</th><th>Who</th><th>When</th><th>Ended</th></tr></thead>
       <tbody>${moveRows}</tbody>
     </table></div>`
         : '<p class="muted">No car has been moved between branches yet.</p>'
@@ -2814,6 +2828,37 @@ function inventoryArrive(ctx) {
   refreshCarStatus(db, car.CarID);
   logUserActivity(db, ctx.user, 'Car arrived', `${car.Brand} ${car.Model} arrived at ${target.Name}`);
   ctx.flash('success', `${car.Brand} ${car.Model} arrived at ${target.Name}.`);
+  return ctx.redirect('/staff/inventory');
+}
+
+/* 192: the sender calls the car back before it is signed for. Only the branch
+   that sent it, or the owner, may do this: the branch expecting the car has no
+   say in whether it comes. The car never left the sender's books, so nothing
+   moves; the journey is closed with a reason, because "why did this car come
+   back" is the question somebody asks a month later. */
+function inventoryCancelTransfer(ctx) {
+  const db = ctx.db;
+  const transfer = db
+    .prepare("SELECT * FROM CarTransfer WHERE TransferID = ? AND Status = 'In transit'")
+    .get(Number(ctx.params.id));
+  if (!transfer) return ctx.notFound();
+  const mine = ctx.user.role === 'admin' || Number(ctx.user.branchId) === Number(transfer.FromBranchID);
+  if (!mine) {
+    ctx.flash('error', 'Only the branch that sent the car can call it back.');
+    return ctx.redirect('/staff/inventory');
+  }
+  const form = new Form(ctx.body);
+  const reason = form.text('reason', 'Why it is coming back', { max: 200 });
+  if (!form.valid() || !reason) {
+    ctx.flash('error', firstErrors(form.errors) || 'Write why it is coming back.');
+    return ctx.redirect('/staff/inventory');
+  }
+  db.prepare(
+    "UPDATE CarTransfer SET Status = 'Cancelled', CancelledAt = ?, CancelledBy = ?, CancelReason = ? WHERE TransferID = ?",
+  ).run(nowString(), ctx.user.id, reason, transfer.TransferID);
+  const car = db.prepare('SELECT * FROM Car WHERE CarID = ?').get(transfer.CarID);
+  logUserActivity(db, ctx.user, 'Car transfer cancelled', `${car ? `${car.Brand} ${car.Model}` : `Car #${transfer.CarID}`}: ${reason}`);
+  ctx.flash('success', 'The transfer is cancelled. The car stays where it is.');
   return ctx.redirect('/staff/inventory');
 }
 
@@ -3895,6 +3940,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/inventory', requireStaff(inventory));
   app.post('/staff/inventory/transfer', requireStaff(inventoryTransfer));
   app.post('/staff/inventory/transfer/:id/arrive', requireStaff(inventoryArrive));
+  app.post('/staff/inventory/transfer/:id/cancel', requireStaff(inventoryCancelTransfer));
   app.get('/staff/reports', requireStaff(reports));
   app.get('/staff/schema', requireStaff(schema));
   app.get('/staff/api', requireStaff(apiDocs));

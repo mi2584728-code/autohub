@@ -110,3 +110,86 @@ test('a second move of the same car is refused while it is on the road', async (
   await move(admin, car.CarID, other.BranchID);
   assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").get(car.CarID).n, 1, 'only the first move stands');
 });
+
+/* --- 192: calling a car back ------------------------------------------------ */
+
+async function cancel(admin, transferId, reason) {
+  const page = await (await admin.request('/staff/inventory')).text();
+  return admin.request(`/staff/inventory/transfer/${transferId}/cancel`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), reason: reason || '' }),
+  });
+}
+
+test('the sending branch can call the car back, with a reason on the record', async (t) => {
+  const { app, admin, car, target } = await ready(t);
+  await move(admin, car.CarID, target.BranchID);
+  const transfer = app.db.prepare("SELECT * FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").get(car.CarID);
+
+  const response = await cancel(admin, transfer.TransferID, 'العميل غيّر رأيه في الفرع');
+  assert.equal(response.status, 303, 'the cancel is accepted');
+  const row = app.db.prepare('SELECT * FROM CarTransfer WHERE TransferID = ?').get(transfer.TransferID);
+  assert.equal(row.Status, 'Cancelled', 'the journey is closed as cancelled');
+  assert.ok(row.CancelledAt, 'with a time');
+  assert.ok(row.CancelledBy, 'and who cancelled it');
+  assert.equal(row.CancelReason, 'العميل غيّر رأيه في الفرع', 'and the reason, in full');
+  assert.equal(app.db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(car.CarID).BranchID, car.BranchID, 'the car never left');
+
+  const page = await (await admin.request('/staff/inventory')).text();
+  assert.ok(page.includes('ملغي'), 'the history labels it cancelled');
+  assert.ok(page.includes('مفيش حاجة في الطريق'), 'and it is out of the transit card');
+});
+
+test('a cancel with no reason is refused', async (t) => {
+  const { app, admin, car, target } = await ready(t);
+  await move(admin, car.CarID, target.BranchID);
+  const transfer = app.db.prepare("SELECT * FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").get(car.CarID);
+  await cancel(admin, transfer.TransferID, '');
+  assert.equal(
+    app.db.prepare('SELECT Status FROM CarTransfer WHERE TransferID = ?').get(transfer.TransferID).Status,
+    'In transit',
+    'without a reason the car stays on the road',
+  );
+});
+
+test('the receiving branch cannot call the car back', async (t) => {
+  const { app, admin, car, target } = await ready(t);
+  await move(admin, car.CarID, target.BranchID);
+  const transfer = app.db.prepare("SELECT * FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").get(car.CarID);
+
+  /* A salesperson at the branch the car is going to. */
+  const receiver = app.db
+    .prepare("SELECT sa.Email FROM StaffAccount sa JOIN Employee e ON e.EmployeeID = sa.EmployeeID WHERE e.BranchID = ? AND e.Role = 'Sales Employee'")
+    .get(target.BranchID);
+  assert.ok(receiver, 'the target branch has a salesperson');
+  const session = await login(app.base, receiver.Email, 'Sales@123');
+  const page = await (await session.request('/staff/inventory')).text();
+  const response = await session.request(`/staff/inventory/transfer/${transfer.TransferID}/cancel`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), reason: 'مش عايزينها' }),
+  });
+  assert.equal(response.status, 303, 'the request is turned away');
+  assert.equal(
+    app.db.prepare('SELECT Status FROM CarTransfer WHERE TransferID = ?').get(transfer.TransferID).Status,
+    'In transit',
+    'and the car is still on its way',
+  );
+});
+
+test('a cancelled car can be sent again', async (t) => {
+  const { app, admin, car, target } = await ready(t);
+  await move(admin, car.CarID, target.BranchID);
+  const first = app.db.prepare("SELECT * FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").get(car.CarID);
+  await cancel(admin, first.TransferID, 'المخزن امتلا');
+  const before = app.db.prepare('SELECT COUNT(*) AS n FROM CarTransfer WHERE CarID = ?').get(car.CarID).n;
+
+  const again = await move(admin, car.CarID, target.BranchID);
+  assert.equal(again.status, 303, 'the car can be sent again');
+  const open = app.db.prepare("SELECT * FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").all(car.CarID);
+  assert.equal(open.length, 1, 'with one open journey');
+  assert.equal(
+    app.db.prepare('SELECT COUNT(*) AS n FROM CarTransfer WHERE CarID = ?').get(car.CarID).n,
+    before + 1,
+    'and the new journey is a new row, the cancelled one still there',
+  );
+});
