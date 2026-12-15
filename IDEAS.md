@@ -245,7 +245,7 @@ money or publish anything without the owner's yes.
 [x] 188. A permission for exports, separate from viewing (a reports.exportRoles setting the owner edits; src/exports.js reads it at request time; the three file routes refuse a role that is not listed, the report page hides the buttons, and the demo tour never exports)
 [x] 189. A log of every export, with who took it (ExportLog table, a row written by each file route and by the print/PDF view, and /admin/exports listing who, what, format, rows and the Cairo time)
 [x] 190. A branch that can be closed without deleting its data (Branch.ClosedAt, a Close/Reopen button on the branches page, closed branches off the public page and out of the new-account picker, still in the console picker marked, and cars, staff and sales untouched)
-[ ] 191. A move of a car between branches, with a record
+[x] 191. A move of a car between branches, with a record (CarTransfer table, a row written before the car changes hands, and a Recent moves list on /staff/inventory with from, to, who and the Cairo time)
 [ ] 192. A transfer list showing cars in transit
 [ ] 193. A stock count sheet that staff can print and tick
 [ ] 194. A stock count that compares to the system and lists the differences

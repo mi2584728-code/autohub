@@ -208,6 +208,17 @@ visible as extra tables.
 | `StartedAt` | DATETIME | not null |
 | `EndedAt` | DATETIME |  |
 
+### CarTransfer
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `TransferID` | INT | primary key |
+| `CarID` | INT | foreign key to Car |
+| `FromBranchID` | INT | foreign key to Branch |
+| `ToBranchID` | INT | foreign key to Branch |
+| `ByStaffID` | INT | foreign key to Employee |
+| `At` | DATETIME | not null |
+
 ### ExportLog
 
 | Attribute | Type | Role |
@@ -674,6 +685,10 @@ visible as extra tables.
 | Employee | ShiftNote | one to many | `ShiftNote.AuthorID` |
 | Employee | ShiftDuty | one to many | `ShiftDuty.StaffID` |
 | Branch | ShiftDuty | one to many | `ShiftDuty.BranchID` |
+| Car | CarTransfer | one to many | `CarTransfer.CarID` |
+| Branch | CarTransfer | one to many | `CarTransfer.FromBranchID` |
+| Branch | CarTransfer | one to many | `CarTransfer.ToBranchID` |
+| Employee | CarTransfer | one to many | `CarTransfer.ByStaffID` |
 | Employee | ExportLog | one to many | `ExportLog.StaffID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |

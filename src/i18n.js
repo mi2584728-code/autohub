@@ -2576,6 +2576,18 @@ Object.assign(EXACT, {
   'Every branch has its own stock and its own page.': 'كل فرع ليه مخزونه وصفحته.',
 });
 
+// 191: a car moving between branches leaves a record.
+Object.assign(EXACT, {
+  'Recent moves': 'آخر التحويلات',
+  'Nothing moved yet': 'مفيش تحويلات لسه',
+  'Where each car came from, where it went, who moved it and when. Times are Cairo time.':
+    'كل عربية جت منين، وراحت فين، ومين حوّلها، وامتى. الأوقات بتوقيت القاهرة.',
+  'No car has been moved between branches yet.': 'مفيش عربية اتحولت بين الفروع لسه.',
+  From: 'من',
+  To: 'إلى',
+  'The car': 'العربية',
+});
+
 // 190: a branch that closes instead of being deleted.
 Object.assign(EXACT, {
   'Close this branch? Its cars, sales and staff stay on the books.': 'تقفل الفرع ده؟ عربياته ومبيعاته وموظفيه هيفضلوا في السجلات.',

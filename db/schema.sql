@@ -197,6 +197,20 @@ CREATE TABLE ShiftDuty (
   CONSTRAINT fk_duty_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID)
 ) ENGINE = InnoDB;
 
+-- 191: a car moving between branches leaves a record of where it came from.
+CREATE TABLE CarTransfer (
+  TransferID   INT AUTO_INCREMENT PRIMARY KEY,
+  CarID        INT NOT NULL,
+  FromBranchID INT NULL,
+  ToBranchID   INT NOT NULL,
+  ByStaffID    INT NULL,
+  At           DATETIME NOT NULL,
+  CONSTRAINT fk_transfer_car FOREIGN KEY (CarID) REFERENCES Car (CarID) ON DELETE CASCADE,
+  CONSTRAINT fk_transfer_from FOREIGN KEY (FromBranchID) REFERENCES Branch (BranchID),
+  CONSTRAINT fk_transfer_to FOREIGN KEY (ToBranchID) REFERENCES Branch (BranchID),
+  CONSTRAINT fk_transfer_staff FOREIGN KEY (ByStaffID) REFERENCES Employee (EmployeeID)
+) ENGINE = InnoDB;
+
 -- 189: every file that leaves the shop, with who took it.
 CREATE TABLE ExportLog (
   ExportID   INT AUTO_INCREMENT PRIMARY KEY,

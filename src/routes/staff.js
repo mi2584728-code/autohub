@@ -2623,6 +2623,32 @@ function inventory(ctx) {
   const movable = db.prepare(carSql).all(...carParams);
   const targets = branches(db).filter((branch) => !branchId || branch.BranchID !== branchId);
 
+  /* 191: the last few moves, so a transfer is a visible event and not a silent
+     change of a column. */
+  const moves = db
+    .prepare(
+      `SELECT t.*, c.Brand, c.Model, c.Year,
+              f.Name AS FromName, t2.Name AS ToName, e.Name AS ByName
+         FROM CarTransfer t
+         JOIN Car c ON c.CarID = t.CarID
+         LEFT JOIN Branch f ON f.BranchID = t.FromBranchID
+         JOIN Branch t2 ON t2.BranchID = t.ToBranchID
+         LEFT JOIN Employee e ON e.EmployeeID = t.ByStaffID
+        ORDER BY t.At DESC, t.TransferID DESC LIMIT 10`,
+    )
+    .all();
+  const moveRows = moves
+    .map(
+      (row) => `<tr>
+        <td>${h(`${row.Brand} ${row.Model} ${row.Year}`)}</td>
+        <td>${h(row.FromName || '—')}</td>
+        <td>${h(row.ToName)}</td>
+        <td class="muted small">${h(row.ByName || '')}</td>
+        <td class="muted small">${h(fmtDateTime(row.At))}</td>
+      </tr>`,
+    )
+    .join('');
+
   const body = `
   <div class="card">
     <h2>Stock by branch</h2>
@@ -2655,6 +2681,18 @@ function inventory(ctx) {
       </div>
     </form>
     <p class="field-hint">Only cars that are available can be moved between branches.</p>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Recent moves</h2><span class="muted small">${moves.length ? `${moves.length} of the last moves` : 'Nothing moved yet'}</span></div>
+    <p class="muted small">Where each car came from, where it went, who moved it and when. Times are Cairo time.</p>
+    ${
+      moves.length
+        ? `<div class="table-wrap"><table class="data">
+      <thead><tr><th>The car</th><th>From</th><th>To</th><th>Who</th><th>When</th></tr></thead>
+      <tbody>${moveRows}</tbody>
+    </table></div>`
+        : '<p class="muted">No car has been moved between branches yet.</p>'
+    }
   </section>`;
 
   const extra = `
@@ -2698,6 +2736,15 @@ function inventoryTransfer(ctx) {
     return ctx.redirect('/staff/inventory');
   }
 
+  /* 191: the move is recorded before the car changes hands, so the row can
+     still say where it came from. */
+  db.prepare('INSERT INTO CarTransfer (CarID, FromBranchID, ToBranchID, ByStaffID, At) VALUES (?, ?, ?, ?, ?)').run(
+    car.CarID,
+    car.BranchID,
+    target.BranchID,
+    ctx.user.id,
+    nowString(),
+  );
   db.prepare('UPDATE Car SET BranchID = ? WHERE CarID = ?').run(target.BranchID, car.CarID);
   refreshCarStatus(db, car.CarID);
   logUserActivity(db, ctx.user, 'Car transferred', `Car #${car.CarID} moved to ${target.Name}`);

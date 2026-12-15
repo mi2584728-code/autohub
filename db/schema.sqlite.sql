@@ -566,6 +566,20 @@ CREATE TABLE ShiftDuty (
 
 CREATE INDEX idx_duty_open ON ShiftDuty (BranchID, EndedAt);
 
+DROP TABLE IF EXISTS CarTransfer;
+
+CREATE TABLE CarTransfer (
+  TransferID   INTEGER PRIMARY KEY AUTOINCREMENT,
+  CarID        INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  FromBranchID INTEGER NULL REFERENCES Branch (BranchID),
+  ToBranchID   INTEGER NOT NULL REFERENCES Branch (BranchID),
+  ByStaffID    INTEGER NULL REFERENCES Employee (EmployeeID),
+  At           TEXT NOT NULL
+);
+
+CREATE INDEX idx_transfer_car ON CarTransfer (CarID);
+CREATE INDEX idx_transfer_at ON CarTransfer (At);
+
 DROP TABLE IF EXISTS ExportLog;
 
 CREATE TABLE ExportLog (

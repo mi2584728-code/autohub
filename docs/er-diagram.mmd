@@ -108,6 +108,14 @@ erDiagram
     datetime StartedAt
     datetime EndedAt
   }
+  CarTransfer {
+    int TransferID PK
+    int CarID FK
+    int FromBranchID FK
+    int ToBranchID FK
+    int ByStaffID FK
+    datetime At
+  }
   ExportLog {
     int ExportID PK
     int StaffID FK
@@ -479,6 +487,10 @@ erDiagram
   Employee ||--o{ ShiftNote : "AuthorID"
   Employee ||--o{ ShiftDuty : "StaffID"
   Branch ||--o{ ShiftDuty : "BranchID"
+  Car ||--o{ CarTransfer : "CarID"
+  Branch ||--o{ CarTransfer : "FromBranchID"
+  Branch ||--o{ CarTransfer : "ToBranchID"
+  Employee ||--o{ CarTransfer : "ByStaffID"
   Employee ||--o{ ExportLog : "StaffID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"
