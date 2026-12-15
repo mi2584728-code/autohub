@@ -1640,11 +1640,19 @@ function addDriveNote(ctx) {
  * Sales and purchase requests
  * ------------------------------------------------------------------------- */
 
+/* 164: how far under the asking price a sale went. The price on the car is what
+ * the shop asked; the amount on the sale is what the customer paid, so the gap
+ * between them is the discount the shop gave, and it is the number a manager
+ * wants to see next to the money. */
+function belowAsking(sale) {
+  return Number(sale.AskingPrice || 0) - Number(sale.Amount || 0);
+}
+
 function saleList(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
 
-  let salesSql = `SELECT s.*, c.Brand, c.Model, c.Year, cu.Name AS CustomerName, e.Name AS EmployeeName, b.Name AS BranchName,
+  let salesSql = `SELECT s.*, c.Brand, c.Model, c.Year, c.Price AS AskingPrice, cu.Name AS CustomerName, e.Name AS EmployeeName, b.Name AS BranchName,
                          t.Brand AS TradeBrand, t.Model AS TradeModel, t.ModelYear AS TradeYear, t.Value AS TradeValue
                   FROM Sale s
                   JOIN Car c ON c.CarID = s.CarID
@@ -1717,7 +1725,11 @@ function saleList(ctx) {
             <td>${h(sale.CustomerName)}${sale.TradeBrand ? `<div class="muted small">Trade-in: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}</div>` : ''}</td>
             <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
             <td>${h(sale.PaymentMethod)}</td>
-            <td class="num">${money(sale.Amount)}</td>
+            <td class="num">${money(sale.Amount)}${
+              !sale.VoidedAt && belowAsking(sale) > 0.5
+                ? `<div class="muted small">Below asking price by ${money(belowAsking(sale))}</div>`
+                : ''
+            }</td>
             ${
               commissionColumn
                 ? `<td class="num commission">${showsCommission(sale) ? money(growth.commissionFor(sale.Amount)) : '<span class="muted">-</span>'}</td>`
@@ -1785,7 +1797,7 @@ function salePage(ctx) {
   const db = ctx.db;
   const sale = db
     .prepare(
-      `SELECT s.*, c.Brand, c.Model, c.Year, c.Color, c.VIN, b.Name AS BranchName,
+      `SELECT s.*, c.Brand, c.Model, c.Year, c.Color, c.VIN, c.Price AS AskingPrice, b.Name AS BranchName,
               cu.Name AS CustomerName, cu.Phone AS CustomerPhone, cu.Email AS CustomerEmail,
               e.Name AS EmployeeName, t.Brand AS TradeBrand, t.Model AS TradeModel,
               t.ModelYear AS TradeYear, t.Value AS TradeValue, t.Plate AS TradePlate,
@@ -1882,8 +1894,23 @@ function salePage(ctx) {
       </div>`
     : '';
 
+  /* 164: a sale under the asking price says so, with the difference in money
+     and as a share, so a discount is visible on the sale itself and not only
+     in someone's memory of the negotiation. */
+  const asking = Number(sale.AskingPrice || 0);
+  const gap = belowAsking(sale);
+  const belowNotice =
+    !sale.VoidedAt && asking > 0 && gap > 0.5
+      ? `<div class="card below-asking">
+        <div class="card-head"><h2>Sold below the asking price</h2><span class="pill pill-reserved">${h(`${Math.round((gap / asking) * 100)}% off`)}</span></div>
+        <p>Sold ${money(gap)} below the asking price of ${money(asking)}</p>
+        <p class="muted small">That is ${Math.round((gap / asking) * 100)}% off the asking price</p>
+      </div>`
+      : '';
+
   const body = `
   ${voidNotice}
+  ${belowNotice}
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Amount</span><strong>${money(sale.Amount)}</strong></div>
     <div class="stat"><span class="stat-label">Sold by</span><strong>${h(sale.EmployeeName)}</strong></div>

@@ -1327,6 +1327,13 @@ const PATTERNS = [
   [/^\u2014 of enquiries$/, () => '\u2014 من الاستفسارات'],
   [/^\u2014 of drives$/, () => '\u2014 من تجارب القيادة'],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
+  // 164: the gap between what the shop asked and what the customer paid, in
+  // money and as a share. Both numbers are live, so each line is one pattern.
+  [/^Sold EGP ([\d,]+) below the asking price of EGP ([\d,]+)$/,
+    (m) => `اتبيع أقل من سعر الطلب بـ ${m[1]} ج.م (سعر الطلب ${m[2]} ج.م)`],
+  [/^That is (\d+)% off the asking price$/, (m) => `يعني خصم ${m[1]}% من سعر الطلب`],
+  [/^(\d+)% off$/, (m) => `خصم ${m[1]}%`],
+  [/^Below asking price by EGP ([\d,]+)$/, (m) => `أقل من سعر الطلب بـ ${m[1]} ج.م`],
   // "Reports · Auto Hub" and other page titles (the entity form is what the
   // templates emit, the character form is what a browser hands back).
   [/^(.*?)\s*(?:·|&middot;)\s*Auto Hub$/, (m) => `${translateText(m[1])} · أوتو هب`],
@@ -2220,6 +2227,9 @@ Object.assign(EXACT, SERVICE_WORK, {
   Detail: 'التفاصيل',
   'Profit per car': 'الربح لكل عربية',
   'Inventory turnover': 'دوران المخزون',
+
+  // 164: a sale under the asking price.
+  'Sold below the asking price': 'اتبيع أقل من سعر الطلب',
 });
 
 /* These run after every other pattern: each one only answers when it can say
