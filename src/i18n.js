@@ -357,6 +357,7 @@ const EXACT = {
   Voided: 'ملغاة',
   "Today's takings": 'إجمالي اليوم',
   'Every report as a file': 'كل تقرير كملف',
+  'Takings by branch, month by month': 'التحصيل لكل فرع، شهر بشهر',
   'Each report leaves as Excel, CSV or a print view you can save as PDF.':
     'كل تقرير بينزل Excel أو CSV أو صفحة طباعة تحفظها PDF.',
   Report: 'التقرير',

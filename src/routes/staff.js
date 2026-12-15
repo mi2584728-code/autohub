@@ -2663,7 +2663,7 @@ function reports(ctx) {
   };
   const branchMonths = db
     .prepare(
-      `SELECT b.Name, substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales
+      `SELECT b.Name, substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Taken
        FROM LiveSale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
        WHERE s.SaleDate >= ?${scope}
        GROUP BY b.Name, Month ORDER BY Month`,
@@ -2674,6 +2674,11 @@ function reports(ctx) {
   const cellsOf = (branch, month) => {
     const found = branchMonths.find((row) => row.Name === branch && row.Month === month);
     return found ? found.Sales : 0;
+  };
+  // 159: the money beside the count - two cars is not two cars' worth.
+  const takenOf = (branch, month) => {
+    const found = branchMonths.find((row) => row.Name === branch && row.Month === month);
+    return found ? Number(found.Taken || 0) : 0;
   };
 
   const table = (headers, rows, emptyText) => `
@@ -2747,6 +2752,14 @@ function reports(ctx) {
     branchNames.map(
       (branch) =>
         `<tr><td>${h(branch)}</td>${monthKeys.map((month) => `<td class="num">${cellsOf(branch, month)}</td>`).join('')}<td class="num"><strong>${monthKeys.reduce((sum, month) => sum + cellsOf(branch, month), 0)}</strong></td></tr>`,
+    ),
+    'No sales yet.',
+  );
+  const monthBranchMoneyTable = table(
+    ['Branch', ...monthKeys.map((month) => `${fmtMonth(month).split(' ')[0]} ${month.slice(2, 4)}`), 'Total'],
+    branchNames.map(
+      (branch) =>
+        `<tr><td>${h(branch)}</td>${monthKeys.map((month) => `<td class="num">${money(takenOf(branch, month))}</td>`).join('')}<td class="num"><strong>${money(monthKeys.reduce((sum, month) => sum + takenOf(branch, month), 0))}</strong></td></tr>`,
     ),
     'No sales yet.',
   );
@@ -2848,6 +2861,7 @@ function reports(ctx) {
   </section>
   <section class="card"><h2>This month against last month</h2>${monthCompare}</section>
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
+  <section class="card"><h2>Takings by branch, month by month</h2>${monthBranchMoneyTable}</section>
   <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
   <section class="card"><h2>Employee performance</h2>${employeeTable}</section>
   <div class="grid-2">
