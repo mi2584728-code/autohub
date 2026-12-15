@@ -297,6 +297,20 @@ if ('serviceWorker' in navigator) {
     } catch (e) { return null; }
   }
   var main = document.querySelector('main.page') || document.querySelector('main') || document.body;
+  /* 504: an SVG scales its own text with the drawing. Record the scale the card
+     applies so the chart's value labels can divide by it and stay at the size
+     the stylesheet promises. */
+  function fitChartText() {
+    document.querySelectorAll('.chart svg').forEach(function (svg) {
+      var box = svg.viewBox && svg.viewBox.baseVal;
+      if (!box || !box.width) return;
+      var scale = svg.getBoundingClientRect().width / box.width;
+      if (scale > 0) svg.style.setProperty('--chart-scale', String(scale));
+    });
+  }
+  fitChartText();
+  window.addEventListener('resize', fitChartText);
+
   var cards = main.querySelectorAll('.car-card');
   var firstCard = cards[0] || null;
 

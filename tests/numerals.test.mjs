@@ -111,11 +111,11 @@ test('no figure a person reads is set below 14px', () => {
  * drawing now keeps its own width and the card scrolls, which keeps every value
  * at the size the stylesheet promises.
  */
-test('the chart keeps its own width on a phone instead of shrinking its figures', () => {
+test('the chart divides its label size by the scale the card applies', () => {
   const css = fs.readFileSync(path.join(root, 'public', 'styles.css'), 'utf8');
-  const media = /@media \(max-width: 620px\) \{([\s\S]*?)\n\}/.exec(css);
-  assert.ok(media, 'the narrow-screen chart rule exists');
-  assert.match(media[1], /\.chart \{[^}]*overflow-x: auto/, 'the card scrolls sideways');
-  assert.match(media[1], /\.chart svg \{[^}]*width: 520px/, 'and the drawing is not scaled down');
+  const js = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(css, /\.chart-value \{[^}]*font-size: calc\(14px \/ var\(--chart-scale, 1\)\)/, 'the value label divides by the scale');
+  assert.match(css, /\.chart-label \{[^}]*calc\(12px \/ var\(--chart-scale, 1\)\)/, 'and so does the category label');
+  assert.match(js, /--chart-scale/, 'the page records the scale on the drawing');
   assert.match(css, /\.car-card-foot \{[^}]*flex-wrap: wrap/, 'a card footer wraps rather than pushing a button out of the card');
 });

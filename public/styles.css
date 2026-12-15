@@ -1019,14 +1019,13 @@ figure.chart-card { margin: 0 0 20px; }
 .chart svg { width: 100%; height: auto; display: block; }
 .chart-value { font-size: 14px; font-weight: 700; fill: var(--ink); }
 .chart-label { font-size: 12px; fill: var(--muted); }
-/* 504: the drawing is 520 units wide and the card scaled it down to 308 on a
-   phone, so a 14px value rendered at about 8px. Below this width the chart
-   keeps its own size and the card scrolls sideways instead of shrinking the
-   numbers. */
-@media (max-width: 620px) {
-  .chart { overflow-x: auto; }
-  .chart svg { width: 520px; height: auto; }
-}
+/* 504: an SVG scales its own text with the drawing, so a 14px value label
+   rendered at about 8px once the card had shrunk the chart to 308. app.js
+   records the scale on the drawing and the labels divide by it, which keeps
+   them at the size the stylesheet promises while the chart still fits the
+   card. */
+.chart-value { font-size: calc(14px / var(--chart-scale, 1)); }
+.chart-label { font-size: calc(12px / var(--chart-scale, 1)); }
 .chart-axis { stroke: var(--line); stroke-width: 1; }
 
 .donut { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
