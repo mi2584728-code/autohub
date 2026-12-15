@@ -1681,3 +1681,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 @media (max-width: 640px) {
   .profile-row { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* 180: a phone number on an Arabic page. Without isolation the leading + jumps
+   to the wrong end and the digits read backwards. */
+.num-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }

@@ -3431,7 +3431,7 @@ function profilePage(ctx) {
       ${row('Role', h(person.Role === 'Admin' ? 'Administrator' : 'Sales employee'))}
       ${row('Branch', `<a href="/b/${h(String(person.BranchName).toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">${h(person.BranchName)}</a> <span class="muted small">${h(person.BranchLocation)}</span>`)}
       ${row('Email', h(person.Email))}
-      ${row('Phone', h(person.Phone))}
+      ${row('Phone', `<span class="num-ltr" dir="ltr">${h(person.Phone)}</span>`)}
       ${row('Salary', money(person.Salary))}
       ${row('Sold this month', `${sold.n} <span class="muted small">${money(sold.total)} in total</span>`)}
       ${waiting ? row('Discounts waiting for a manager', String(waiting)) : ''}

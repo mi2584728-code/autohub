@@ -32,6 +32,9 @@ test('a sales employee sees their own branch and role, in Arabic', async (t) => 
   assert.ok(page.includes(translateText(branch)), 'and the branch by name, as the site writes it');
   assert.ok(page.includes('الدور'), 'the role label is Arabic');
   assert.ok(page.includes('الفرع'), 'and so is the branch label');
+  // A phone number on an Arabic page needs its own direction, or the leading +
+  // jumps to the far end and the digits read backwards.
+  assert.ok(page.includes('class="num-ltr" dir="ltr"'), 'the phone number is isolated from the Arabic around it');
   for (const english of ['My profile', 'The branch and the role', 'in total', 'Sales employee']) {
     assert.ok(!page.includes(english), `no English left: ${english}`);
   }
