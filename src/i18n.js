@@ -2395,6 +2395,10 @@ const arabicDigits = (text) => {
   // narrow on purpose: a plate, a phone number and an id are longer and carry
   // letters or a plus, and they stay Latin.
   if (/^[0-9]{4}-[0-9]{2}$/.test(trimmed)) return arNum(value);
+  // A grouped number is never a phone number or an id - those carry no commas -
+  // so it takes Arabic digits however many groups it has. Without this a chart
+  // value above a million stayed Latin while the one beside it did not.
+  if (/^[+\-−]?[0-9]{1,3}(,[0-9]{3})+$/.test(trimmed)) return arNum(value);
   if (/^[+\-−]?[0-9][0-9,.:%\s]*$/.test(trimmed) && (trimmed.match(/[0-9]/g) || []).length <= 6) {
     return arNum(value);
   }

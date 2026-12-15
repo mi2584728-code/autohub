@@ -457,7 +457,7 @@ function dashboard(ctx) {
     ${charts.chartCard('Top models', charts.donutChart(topModels), { note: 'Share of the cars sold, by model.' })}
     ${charts.chartCard(
       chartThree.title,
-      charts.barChart(chartThree.rows, { format: (value) => (value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)) }),
+      charts.barChart(chartThree.rows, { format: charts.fullNumber }),
     )}
   </div>
 
@@ -3361,7 +3361,7 @@ function reports(ctx) {
   // of revenue should not have to add up a column in their head.
   const revenueChart = charts.barChart(
     [...byMonth].reverse().map((row) => ({ label: fmtMonth(row.Month), value: Number(row.Revenue) || 0 })),
-    { format: (value) => (value >= 1000000 ? `${(value / 1000000).toFixed(1)}M` : value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)) },
+    { format: charts.fullNumber },
   );
 
   const monthTable = table(

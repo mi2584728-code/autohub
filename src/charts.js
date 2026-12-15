@@ -19,14 +19,28 @@ function short(label, max = 14) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+/**
+ * The value above a bar is the number itself, grouped - never an abbreviation.
+ * «13k» put a Latin letter in the middle of an Arabic chart, and «١٣ ألف» needs
+ * the number-agreement rule Arabic counts follow (٢ ألفان, ٣ آلاف, ١٣ ألف), which
+ * a drawing that has to fit above a bar cannot get right for every value. The
+ * digit mapping turns 13,000 into ١٣,٠٠٠ when the page is Arabic.
+ */
+function fullNumber(value) {
+  return Number(value).toLocaleString('en-US');
+}
+
 /** Vertical bars with the value above each bar and the label under it. */
-function barChart(rows, { format = (value) => String(value), height = 190 } = {}) {
+function barChart(rows, { format = (value) => String(value), height = 206 } = {}) {
   if (!rows.length) return '<p class="muted small">No data yet.</p>';
   const width = 520;
   /* 504: the value label divides by the scale the card applies, so on a phone it
      is drawn at about 24 units. The top band has to be tall enough to hold it,
      and the label is kept inside the drawing rather than above the bar top. */
-  const pad = { top: 34, right: 6, bottom: 36, left: 6 };
+  /* The month under a bar carries its own descender and the Arabic-Indic zero
+     sits low, so the axis needs room of its own: the label used to sit flush on
+     the card's lower edge and its bottom was clipped by the rounded border. */
+  const pad = { top: 34, right: 6, bottom: 52, left: 6 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
   const max = Math.max(1, ...rows.map((row) => row.value));
@@ -42,7 +56,7 @@ function barChart(rows, { format = (value) => String(value), height = 190 } = {}
       return `<g>
         <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="5" fill="var(--accent)" opacity="${opacity.toFixed(2)}"></rect>
         <text class="chart-value" x="${(x + barWidth / 2).toFixed(1)}" y="${Math.max(y - 7, pad.top - 8).toFixed(1)}" text-anchor="middle">${escape(format(row.value))}</text>
-        <text class="chart-label" x="${(x + barWidth / 2).toFixed(1)}" y="${height - 12}" text-anchor="middle">${escape(short(row.label))}</text>
+        <text class="chart-label" x="${(x + barWidth / 2).toFixed(1)}" y="${height - 26}" text-anchor="middle">${escape(short(row.label))}</text>
       </g>`;
     })
     .join('');
@@ -104,4 +118,4 @@ function chartCard(title, chart, { note = '' } = {}) {
   </figure>`;
 }
 
-module.exports = { barChart, donutChart, chartCard, PALETTE };
+module.exports = { barChart, donutChart, chartCard, fullNumber, PALETTE };

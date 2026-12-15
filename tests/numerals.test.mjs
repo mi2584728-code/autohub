@@ -72,6 +72,34 @@ test('the font is served with a font content type and cached offline', async (t)
  * are held at 14px or more here. The list is the point: a new small rule that
  * carries a number is meant to be added to it.
  */
+test('the value above a bar is the whole number, in Arabic digits, with no abbreviation', async (t) => {
+  // The maintenance chart put «13k» above a bar in the middle of an Arabic page.
+  // An abbreviation carries a letter, and the digit rule leaves any string with a
+  // letter alone, so the label stayed Latin. The full number fits above a bar at
+  // 390 (measured 32px in a 51px slot), so it is the number itself, grouped.
+  const app = await startApp();
+  t.after(() => app.close());
+  const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const html = await (await manager.request('/staff')).text();
+  const values = [...html.matchAll(/<text class="chart-value"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.ok(values.length > 0, 'the dashboard draws value labels');
+  const latin = values.filter((value) => /[A-Za-z]/.test(value));
+  assert.deepEqual(latin, [], `a value label is abbreviated: ${latin.join(', ')}`);
+  assert.ok(values.some((value) => /^[٠-٩]{1,3}(,[٠-٩]{3})+$/.test(value)), 'a four-figure value reads ١٣,٤٠٠');
+});
+
+test('a chart gives its axis room below the drawing', () => {
+  // The month labels sat flush on the card's lower edge and the bottom of their
+  // glyphs was cut by the rounded border. The plot reserves a band for them.
+  const source = fs.readFileSync(path.join(root, 'src', 'charts.js'), 'utf8');
+  const pad = /const pad = \{ top: \d+, right: \d+, bottom: (\d+), left: \d+ \}/.exec(source);
+  assert.ok(pad, 'the chart has padding');
+  assert.ok(Number(pad[1]) >= 50, `the axis band is ${pad[1]} units, too shallow for a descender`);
+  const baseline = /class="chart-label"[^>]*y="\$\{height - (\d+)\}"/.exec(source);
+  assert.ok(baseline, 'the label has a baseline');
+  assert.ok(Number(baseline[1]) >= 24, `the label sits ${baseline[1]} units above the bottom edge, too close`);
+});
+
 test('a month under a chart axis is written in the same digits as the value above it', async (t) => {
   // «١» sat above «2026-07» on the sales chart: the value label took Arabic
   // digits and the month under it kept Latin, on the same drawing.
