@@ -1187,6 +1187,9 @@ const PATTERNS = [
 
   // 141: the plan's own count line, "60 instalments." The number is the live one.
   [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
+  // 147: an option in the cancel-a-sale list. An <option> holds one string, so
+  // the money inside it needs a whole-line pattern, not a node of its own.
+  [/^(.+?) - (.+?) - EGP ([\d,]+)$/, (m) => `${m[1]} - ${m[2]} - ${m[3]} ج.م`],
 
   // A car's spec line on a card: "Sedan · 2025 · Silver · Auto Hub Cairo".
   [/^(.+?) \u00b7 (\d{4}) \u00b7 (.+?) \u00b7 (.+)$/,
