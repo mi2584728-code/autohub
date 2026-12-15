@@ -754,7 +754,8 @@ function carDetail(ctx) {
  <p>Every car we sell is serviced at our workshop, and the service record stays with the car.</p>
  <p>This car is yours. Keep the service record up to date.</p>
  <h3>Service history</h3>
- <p><a class="btn btn-ghost" href="/cars/${car.CarID}/service">Service history</a></p>
+ ${serviceTimeline(db, car.CarID)}
+ <p><a class="btn btn-ghost" href="/cars/${car.CarID}/service">The full service record</a></p>
  <h3>Book a service</h3>
  <form method="post" action="/maintenance" class="stack">
  ${csrfField(ctx)}
@@ -1017,6 +1018,36 @@ function carDetail(ctx) {
  `;
 
  return ctx.html(ui.layout(ctx, { title: `${car.Brand} ${car.Model}`, body }));
+}
+
+/**
+ * 201: the last few visits, as a timeline on the car page.
+ *
+ * The record was one link away, which is the right place for the whole file but
+ * the wrong place for the question a person actually asks - when was this car
+ * last in, and what was done. The timeline answers that without leaving the page.
+ */
+function serviceTimeline(db, carId) {
+  const visits = db
+    .prepare(
+      `SELECT m.ServiceDate, m.Description, m.Cost, COALESCE(st.Status, 'Scheduled') AS ServiceStatus
+       FROM Maintenance m LEFT JOIN ServiceStatus st ON st.MaintenanceID = m.MaintenanceID
+       WHERE m.CarID = ? ORDER BY m.ServiceDate DESC LIMIT 5`,
+    )
+    .all(carId);
+  if (!visits.length) return '<p class="muted small">No service visits yet.</p>';
+  const items = visits
+    .map((visit) => {
+      const open = visit.ServiceStatus !== 'Completed';
+      return `<li class="timeline-item${open ? ' is-open' : ''}">
+        <span class="timeline-dot"></span>
+        <span class="timeline-when">${h(fmtWallDate(visit.ServiceDate))}</span>
+        <span class="timeline-what">${h(visit.Description)}</span>
+        <span class="timeline-meta">${statusPill(visit.ServiceStatus)} <span class="timeline-cost">${money(visit.Cost)}</span></span>
+      </li>`;
+    })
+    .join('');
+  return `<ol class="timeline">${items}</ol>`;
 }
 
 /* ---------------------------------------------------------------------------

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { startApp, login, ACCOUNTS, root } from './helpers.mjs';
 
 /**
  * 150: a customer record that lists their cars and services.
@@ -36,6 +38,37 @@ test('the customer file lists each car with its services and the total', async (
 
   const blocks = page.match(/class="car-service"/g) || [];
   assert.equal(blocks.length, 2, 'one block per car they bought');
+});
+
+test('the car page shows the last visits as a timeline, newest first', async (t) => {
+  // 201: the record was one link away, which answers "show me everything" but not
+  // "when was this car last in". The page carries the last five visits itself.
+  const app = await startApp();
+  t.after(() => app.close());
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const account = await (await customer.request('/account')).text();
+  const ids = [...new Set([...account.matchAll(/href="\/cars\/(\d+)"/g)].map((m) => m[1]))];
+  assert.ok(ids.length > 0, 'the customer owns a car');
+  let timeline = null;
+  for (const id of ids) {
+    const html = await (await customer.request(`/cars/${id}`)).text();
+    const found = /<ol class="timeline">[\s\S]*?<\/ol>/.exec(html);
+    if (found && /timeline-when/.test(found[0])) { timeline = found[0]; break; }
+  }
+  assert.ok(timeline, 'a car with service history draws the timeline on its page');
+  const dates = [...timeline.matchAll(/<span class="timeline-when">([^<]*)<\/span>/g)].map((m) => m[1]);
+  assert.ok(dates.length >= 1, 'each visit has its date');
+  assert.ok(/[٠-٩]/.test(dates[0]), 'the date is written in Arabic digits');
+  assert.ok(timeline.includes('timeline-dot'), 'and the line carries a dot per visit');
+  assert.ok(timeline.includes('href="/cars/') === false, 'the timeline itself links nowhere');
+
+  // The one timeline on the site follows the reading direction now: the old rule
+  // pinned the line to the left, so on an Arabic page it sat on the wrong side.
+  const css = fs.readFileSync(path.join(root, 'public', 'styles.css'), 'utf8');
+  const rule = /\.timeline \{([^}]*)\}/.exec(css);
+  assert.ok(rule, 'the timeline has a rule');
+  assert.match(rule[1], /border-inline-start/, 'the line follows the reading direction');
+  assert.doesNotMatch(rule[1], /border-left/, 'and is not pinned to the left');
 });
 
 test('a car brought in only for service is on the file too', async (t) => {

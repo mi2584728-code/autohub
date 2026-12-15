@@ -1105,9 +1105,19 @@ td.num.down { color: var(--success); }
 .compare-table th:first-child, .compare-table td:first-child { width: 168px; }
 .compare-table th, .compare-table td { padding: 8px 10px; font-size: 13px; overflow-wrap: anywhere; }
 .compare-table thead th { vertical-align: bottom; }
-.timeline { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); }
-.timeline-item { position: relative; padding: 0 0 18px 16px; }
-.timeline-dot { position: absolute; left: -25px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+/* One timeline for the whole site: the customer's interaction notes and, since
+   201, the service visits on a car page. The line and the dots follow the reading
+   direction - the old rule hard-coded left, so on an Arabic page the line sat on
+   the wrong side and the dots fell outside the card. */
+.timeline { list-style: none; margin: 0; padding-block: 0; padding-inline: 18px 0; border-inline-start: 2px solid var(--line); }
+.timeline-item { position: relative; padding-block: 0 18px; padding-inline: 16px 0; display: grid; gap: 2px; }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-dot { position: absolute; inset-inline-start: -25px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+.timeline-item.is-open .timeline-dot { background: var(--surface); border-color: var(--accent); }
+.timeline-when { font-size: 14px; font-weight: 700; color: var(--ink); }
+.timeline-what { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.timeline-meta { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.timeline-cost { font-variant-numeric: tabular-nums; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .template-card h3 { margin: 0 0 8px; font-size: 15px; }
 .template-text { width: 100%; resize: vertical; font-size: 13px; line-height: 1.5; }
