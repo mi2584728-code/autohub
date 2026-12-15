@@ -355,7 +355,7 @@ const EXACT = {
   'Cars and services': 'العربيات والخدمات',
   'Search by phone number': 'ابحث برقم التليفون',
   'Show everyone': 'اعرض الكل',
-  'Matching customers': 'العملاء المطابقين',
+  'Matching customers': 'العملاء المطابقون',
   'No customer has that number.': 'مفيش عميل بالرقم ده.',
   'Every car this customer has, what we sold it for, and the work we have done on it.':
     'كل عربية عند العميل، بعناها بكام، والشغل اللي اتعمل فيها.',
