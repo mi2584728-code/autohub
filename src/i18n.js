@@ -2389,6 +2389,12 @@ const arabicDigits = (text) => {
   // A change carries a sign: "+200%", "-5%". It is still a quantity - unless it
   // is long enough to be a phone number, which is a value to copy, not to read.
   const trimmed = value.trim();
+  // A month bucket is written 2026-07 and drawn under a chart axis, directly
+  // below value labels that are already in Arabic digits. A date a reader reads
+  // is a quantity like any other, so it takes the same digits. The shape is
+  // narrow on purpose: a plate, a phone number and an id are longer and carry
+  // letters or a plus, and they stay Latin.
+  if (/^[0-9]{4}-[0-9]{2}$/.test(trimmed)) return arNum(value);
   if (/^[+\-−]?[0-9][0-9,.:%\s]*$/.test(trimmed) && (trimmed.match(/[0-9]/g) || []).length <= 6) {
     return arNum(value);
   }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startApp, client, root } from './helpers.mjs';
+import { startApp, client, login, ACCOUNTS, root } from './helpers.mjs';
 
 /**
  * Idea 55: a number must look the same on every machine.
@@ -72,6 +72,20 @@ test('the font is served with a font content type and cached offline', async (t)
  * are held at 14px or more here. The list is the point: a new small rule that
  * carries a number is meant to be added to it.
  */
+test('a month under a chart axis is written in the same digits as the value above it', async (t) => {
+  // «١» sat above «2026-07» on the sales chart: the value label took Arabic
+  // digits and the month under it kept Latin, on the same drawing.
+  const app = await startApp();
+  t.after(() => app.close());
+  const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const html = await (await manager.request('/staff')).text();
+  const labels = [...html.matchAll(/<text class="chart-label"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.ok(labels.length > 0, 'the dashboard draws labelled bars');
+  const latin = labels.filter((label) => /[0-9]/.test(label) && /[A-Za-z]/.test(label) === false && /[٠-٩]/.test(label) === false);
+  assert.deepEqual(latin, [], `axis labels still in Latin digits: ${latin.join(', ')}`);
+  assert.ok(labels.some((label) => /[٠-٩]{4}-[٠-٩]{2}/.test(label)), 'a month reads ٢٠٢٦-٠٧');
+});
+
 test('the catalogue count chip writes its digits the way the line above it does', () => {
   // «٣,٠٢٨ سيارة في المخزون» sat directly above «3,028 عربية مطابقة»: the server
   // writes Arabic digits and the chip is built in the browser, so it kept Latin.
