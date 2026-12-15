@@ -234,11 +234,28 @@ function daysInStock(car) {
  */
 function specParts(car) {
   return [
-    car.BodyType ? `<span class="nowrap">${h(car.BodyType)}</span>` : '',
-    `<span class="nowrap">${h(car.Year)}</span>`,
-    car.Color ? `<span class="nowrap">${colourSwatch(car.Color)}${h(car.Color)}</span>` : '',
-    car.BranchName ? `<span class="nowrap">${h(car.BranchName)}</span>` : '',
+    car.BodyType ? h(car.BodyType) : '',
+    h(car.Year),
+    car.Color ? `${colourSwatch(car.Color)}${h(car.Color)}` : '',
+    car.BranchName ? h(car.BranchName) : '',
   ].filter(Boolean);
+}
+
+/**
+ * The spec line itself.
+ *
+ * The separator leads the part that follows it rather than trailing the one
+ * before, because the line breaks between parts: with a trailing dot every line
+ * ended on a lone «·» in a right-to-left column, which is what it looked like on
+ * every card at 390.
+ */
+function specLine(car) {
+  return specParts(car)
+    // The dot sits in its own element: a name glued to a separator is a text node
+    // the dictionary never matches, which is how "Auto Hub Cairo ·" stayed English
+    // on the printed sheet.
+    .map((part, index) => `<span class="nowrap">${index === 0 ? '' : '<span class="sep">&middot;</span> '}${part}</span>`)
+    .join(' ');
 }
 
 function carCard(car, { eager = false } = {}) {
@@ -263,7 +280,7 @@ function carCard(car, { eager = false } = {}) {
       <div class="car-card-body">
         <h3><a href="/cars/${h(car.CarID)}">${h(car.Brand)} ${h(car.Model)}</a></h3>
         ${notes.length ? `<p class="car-card-notes">${notes.join('')}</p>` : ''}
-        <p class="muted car-card-spec">${specParts(car).join(' &middot; ')}</p>
+        <p class="muted car-card-spec">${specLine(car)}</p>
         <div class="car-card-foot">
           <strong>${money(car.Price)}</strong>
           <a class="btn btn-ghost btn-sm" href="/cars/${h(car.CarID)}">View details</a>

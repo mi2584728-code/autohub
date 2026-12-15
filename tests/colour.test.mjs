@@ -90,3 +90,18 @@ test('the spec line breaks between its parts, never inside one', async (t) => {
   const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
   assert.match(css, /\.car-card-spec \.nowrap \{ white-space: nowrap; \}/, 'and the rule that holds them together is there');
 });
+
+test('the separator leads the part after it, so no line ends on a lone dot', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const html = await (await client(app.base).request('/cars')).text();
+  const spec = /<p class="muted car-card-spec">([\s\S]*?)<\/p>/.exec(html)[1];
+
+  // In a right-to-left column a trailing dot lands at the end of the line with
+  // nothing after it, which is what every card looked like at 390.
+  assert.doesNotMatch(spec, /&middot;<\/span>\s*<\/span>/, 'no part ends with the separator');
+  assert.match(spec, /<span class="nowrap"><span class="sep">&middot;<\/span> /, 'the separator opens the part that follows it');
+  // And it is not glued to the value: a name in the same text node as a separator
+  // is a name the translator never matches.
+  assert.match(spec, /<span class="sep">&middot;<\/span> <span class="swatch"/, 'the separator is its own element');
+});
