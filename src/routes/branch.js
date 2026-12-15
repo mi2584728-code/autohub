@@ -58,7 +58,7 @@ function branchesPage(ctx) {
   <section class="page-head">
     <div>
       <h1>Our branches</h1>
-      <p class="muted">Five showrooms across Cairo, Giza and Alexandria. Every branch has its own stock and its own page.</p>
+      <p class="muted">Every branch has its own stock and its own page.</p>
     </div>
   </section>
   <div class="grid grid-2">${branches.map(branchCard).join('')}</div>`;

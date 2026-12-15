@@ -71,6 +71,9 @@ test('a closed branch takes no new work and is off the public page', async (t) =
 
   const publicBranches = await (await client(app.base).request('/branches')).text();
   assert.ok(!publicBranches.includes(branch.Name), 'the public branch page no longer names it');
+  /* And the footer stops linking it, on every page. */
+  const home = await (await client(app.base).request('/')).text();
+  assert.ok(!home.includes(branch.Name), 'the footer of the home page no longer names it either');
 
   /* The console still reaches it, marked, so its history can be read. */
   const console_ = await (await admin.request('/staff')).text();

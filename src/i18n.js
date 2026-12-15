@@ -2571,6 +2571,11 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 190: the branches page intro no longer names a fixed list of cities.
+Object.assign(EXACT, {
+  'Every branch has its own stock and its own page.': 'كل فرع ليه مخزونه وصفحته.',
+});
+
 // 190: a branch that closes instead of being deleted.
 Object.assign(EXACT, {
   'Close this branch? Its cars, sales and staff stay on the books.': 'تقفل الفرع ده؟ عربياته ومبيعاته وموظفيه هيفضلوا في السجلات.',

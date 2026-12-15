@@ -642,9 +642,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
       <div>
         <p class="footer-title">Branches</p>
         <a href="/branches">All branches</a>
-        <a href="/b/alexandria">Alexandria</a>
-        <a href="/b/cairo">Cairo</a>
-        <a href="/b/giza">Giza</a>
+        ${footerBranchLinks(ctx)}
       </div>
       <div>
         <p class="footer-title">Talk to us</p>
@@ -809,6 +807,27 @@ ${installPrompt()}
  * page: a visitor who hits a dead link should be able to search the showroom or
  * step back into the site, not stare at a box on an empty screen.
  */
+/* 190: the footer links the branches that are open. A closed branch keeps its
+   page (its cars and history are still there) but is not advertised here. */
+function footerBranchLinks(ctx) {
+  const db = ctx && ctx.db;
+  if (!db) return '';
+  let rows = [];
+  try {
+    rows = db
+      .prepare(
+        `SELECT b.BranchID, b.Name, d.Slug FROM Branch b
+           LEFT JOIN BranchDetail d ON d.BranchID = b.BranchID
+          WHERE b.ClosedAt IS NULL AND d.Slug IS NOT NULL
+          ORDER BY b.BranchID LIMIT 5`,
+      )
+      .all();
+  } catch (err) {
+    return '';
+  }
+  return rows.map((row) => `<a href="/b/${h(row.Slug)}">${h(row.Name)}</a>`).join('');
+}
+
 function errorPage(ctx, status, title, message, options = {}) {
   const page = ctx || { user: null, path: '', csrf: '', session: {}, takeFlash: () => null };
   const path = page.path || '';
