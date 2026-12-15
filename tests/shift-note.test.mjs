@@ -69,3 +69,13 @@ test('each branch has its own note', async (t) => {
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM ShiftNote WHERE BranchID = ?').get(salesBranch).n, 1);
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM ShiftNote WHERE BranchID = ?').get(otherBranch).n, 0, 'the other branch is untouched');
 });
+
+test('the empty note card on the dashboard reads in Arabic too', async (t) => {
+  const { app, sales } = await ready(t);
+  const dash = await (await sales.request('/staff')).text();
+  const at = dash.indexOf('ملاحظة شيفت النهاردة');
+  assert.ok(at > 0, 'the card is on the dashboard');
+  const card = dash.slice(at, at + 900);
+  const words = card.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.ok(!/[A-Za-z]{3,}/.test(words), `no English is left in the card: ${words.slice(0, 240)}`);
+});

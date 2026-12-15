@@ -594,3 +594,5 @@ money or publish anything without the owner's yes.
 [ ] 498. A status page that lists the app health
 [ ] 499. A changelog page
 [ ] 500. A handover note that lists what is unfinished
+
+[ ] 501. Every time in the console reads in Cairo time, not the server UTC (found on the duty line: a shift that started at 1:34 pm showed as 11:34 am)

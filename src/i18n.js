@@ -2550,6 +2550,10 @@ Object.assign(EXACT, {
   'Left for you': 'مسيبة لك',
   "Edit today's note": 'عدّل ملاحظة النهاردة',
   'Nothing written yet': 'مفيش حاجة مكتوبة',
+  // The empty dashboard card splits the sentence around a link, so each half
+  // needs its own line or the card reads half in English.
+  'Nothing for today.': 'مفيش حاجة النهاردة.',
+  'Write the note the next shift should see': 'اكتب الملاحظة اللي الشيفت اللي بعده يشوفها',
 });
 
 PATTERNS.push([
