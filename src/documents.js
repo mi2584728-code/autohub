@@ -368,12 +368,12 @@ function arHeader(doc, sale, title, number) {
   doc.line(48, 128, 547, 128, 1.2);
 }
 
-function arParties(doc, sale, y) {
-  doc.right('فاتورة إلى', 547, y, { size: 11, bold: true });
+function arParties(doc, sale, y, { buyer = 'فاتورة إلى', seller = 'البيع بواسطة' } = {}) {
+  doc.right(buyer, 547, y, { size: 11, bold: true });
   doc.right(ar(sale.CustomerName), 547, y + 16);
   doc.right(sale.CustomerEmail || '', 547, y + 30, { size: 10 });
   doc.right(sale.CustomerPhone || '', 547, y + 44, { size: 10 });
-  doc.text('البيع بواسطة', 48, y, { size: 11, bold: true });
+  doc.text(seller, 48, y, { size: 11, bold: true });
   doc.text(ar(sale.EmployeeName), 48, y + 16);
   doc.text(sale.EmployeeEmail || '', 48, y + 30, { size: 10 });
   doc.text(ar(sale.BranchName), 48, y + 44, { size: 10 });
@@ -460,10 +460,60 @@ function buildContractPdf(sale) {
   return doc.build();
 }
 
+/**
+ * 144: the contract as paper, in the reader's language.
+ *
+ * The page read Arabic and the PDF did not: a customer who printed the contract
+ * from an Arabic session got five English terms and Latin signature lines. This
+ * is the same document as buildContractPdf, laid out right to left with the
+ * Arabic terms the page already shows, and a box for the branch stamp.
+ */
+function buildContractPdfArabic(sale) {
+  const doc = new PdfDoc(arabicFace());
+  arHeader(doc, sale, 'عقد بيع', documentNumber('C', sale));
+  arParties(doc, sale, 160, { buyer: 'المشتري', seller: 'البائع' });
+  let y = arLineItem(doc, sale, 236) + 30;
+
+  doc.right('الشروط', 547, y, { size: 11, bold: true });
+  y += 18;
+  const terms = [
+    '١. يبيع البائع السيارة الموصوفة أعلاه إلى المشتري، ويشتريها المشتري، بالسعر المتفق عليه.',
+    '٢. يقر المشتري أنه عاين السيارة وقبلها، بما في ذلك اللون وسنة الموديل ورقم المخزون.',
+    '٣. السعر وطريقة السداد أعلاه نهائيان، وأي مبلغ متبقٍّ يستحق كما يتفق عليه مع الفرع.',
+    '٤. ضمان السيارة وجدول صيانتها هما ضمان وجدول المصنع، ويُحترمان في أي فرع من أوتو هوب.',
+    '٥. يخضع هذا العقد لأحكام قوانين جمهورية مصر العربية.',
+  ];
+  for (const term of terms) {
+    doc.right(term, 547, y, { size: 9.5 });
+    y += 22;
+  }
+
+  y += 24;
+  doc.line(48, y, 240, y);
+  doc.line(320, y, 512, y);
+  doc.text('البائع', 48, y + 14, { size: 10, bold: true });
+  doc.right('المشتري', 512, y + 14, { size: 10, bold: true });
+  doc.text(ar(sale.EmployeeName), 48, y + 30, { size: 9 });
+  doc.right(ar(sale.CustomerName), 512, y + 30, { size: 9 });
+
+  const stampY = y + 50;
+  doc.rect(48, stampY, 220, 84);
+  doc.right('ختم الفرع', 258, stampY + 18, { size: 9 });
+  doc.right(ar(sale.BranchName), 258, stampY + 44, { size: 11, bold: true });
+  doc.right('أوتو هوب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
+  return doc.build();
+}
+
 function sendPdf(ctx, sale, kind) {
   const isContract = kind === 'contract';
   const arabic = ctx.session && ctx.session.lang === 'ar';
-  const body = isContract ? buildContractPdf(sale) : arabic ? buildInvoicePdfArabic(sale) : buildInvoicePdf(sale);
+  const body = isContract
+    ? arabic
+      ? buildContractPdfArabic(sale)
+      : buildContractPdf(sale)
+    : arabic
+      ? buildInvoicePdfArabic(sale)
+      : buildInvoicePdf(sale);
   const name = `${isContract ? 'contract' : 'invoice'}-${documentNumber(isContract ? 'C' : 'I', sale)}.pdf`;
   return {
     kind: 'binary',

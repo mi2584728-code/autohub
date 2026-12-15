@@ -193,8 +193,8 @@ money or publish anything without the owner's yes.
 [x] 140. A receipt for a part payment
 [x] 141. An instalment plan with the schedule written out
 [x] 142. An instalment calculator that shows the total paid over the term
-[ ] 143. A printable invoice with the branch stamp area
-[ ] 144. A printable contract page
+[x] 143. A printable invoice with the branch stamp area
+[x] 144. A printable contract page
 [ ] 145. A queue so two staff cannot sell the same car at once
 [ ] 146. A sale that cannot complete without the car being available
 [ ] 147. A refund path with a reason

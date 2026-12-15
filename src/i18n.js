@@ -413,6 +413,9 @@ const EXACT = {
   'Show the month-by-month plan': 'اعرض الجدول شهر بشهر',
   'The deposit is paid on the day, the first instalment a month later.': 'المقدم بيتدفع في نفس اليوم، وأول قسط بعد شهر.',
   'An estimate: the finance desk confirms the rate and the term in writing.': 'ده تقدير: قسم التمويل بيأكد الفايدة والمدة في ورقة.',
+  // 143: the stamp area at the foot of a printed invoice.
+  'Branch stamp': 'ختم الفرع',
+  'Received by': 'استلم بواسطة',
   'Demo account for this page': 'حساب تجريبي للصفحة دي',
   'The whole console is a demo, so the passwords above are published on purpose.': 'اللوحة كلها ديمو، فالباسوردات اللي فوق منشورة بقصد.',
   'Continue as staff': 'كمّل كموظف',
