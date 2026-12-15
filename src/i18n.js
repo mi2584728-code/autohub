@@ -1334,7 +1334,11 @@ const PATTERNS = [
     (m) => `اتبيع أقل من سعر الطلب بـ ${m[1]} ج.م (سعر الطلب ${m[2]} ج.م)`],
   [/^That is (\d+)% off the asking price$/, (m) => `يعني خصم ${m[1]}% من سعر الطلب`],
   [/^(\d+)% off$/, (m) => `خصم ${m[1]}%`],
-  [/^Below asking price by EGP ([\d,]+)$/, (m) => `أقل من سعر الطلب بـ ${m[1]} ج.م`],
+  /* 503: the gap under a price is a figure someone reads, and on a phone it
+     was breaking after the comma - ٣٠, then ٠٠٠ then ج.م. The spaces hold the
+     amount to its unit and a word joiner keeps the thousands in one piece, so
+     the line wraps between words and never inside the number. */
+  [/^Below asking price by EGP ([\d,]+)$/, (m) => `أقل من سعر الطلب بـ\u00A0${m[1].replace(/,/g, ',\u2060')}\u00A0ج.م`],
   // 171: the line a write leaves when the handler had nothing to say about it.
   [/^Edited (\/.*)$/, (m) => `عدّل ${m[1]}`],
   // "Reports · Auto Hub" and other page titles (the entity form is what the

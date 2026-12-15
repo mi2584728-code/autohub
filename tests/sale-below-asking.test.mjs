@@ -60,4 +60,12 @@ test('the sales list marks the row that went under the price', async (t) => {
   const list = await (await admin.request('/staff/sales')).text();
   assert.ok(list.includes('أقل من سعر الطلب بـ'), 'the amount carries the gap underneath it');
   assert.ok(!list.includes('Below asking price by EGP'), 'and it reads in Arabic');
+
+  /* 503: on a phone the note sits in a column about a hundred pixels wide and
+     broke after the comma - ٣٠, then ٠٠٠ then ج.م. The amount is held to its
+     unit by a non-breaking space and the thousands by a word joiner, so the
+     line can only break between words. */
+  const note = /أقل من سعر الطلب بـ[^<]*/.exec(list);
+  assert.ok(note, 'the note is on the page');
+  assert.match(note[0], /\u00A0[٠-٩]+(,\u2060[٠-٩]{3})+\u00A0ج\.م/, 'the amount cannot be split across lines');
 });
