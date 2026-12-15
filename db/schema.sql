@@ -248,6 +248,7 @@ CREATE TABLE StaffAccount (
   Email         VARCHAR(150) NOT NULL UNIQUE,
   Password      VARCHAR(255) NOT NULL,
   DeactivatedAt DATETIME NULL,
+  ReadOnly      TINYINT(1) NOT NULL DEFAULT 0, -- 186: a demo login that may look, not change
   CONSTRAINT fk_staff_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 

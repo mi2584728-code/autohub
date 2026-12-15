@@ -2571,6 +2571,17 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 186: the read-only demo account.
+Object.assign(EXACT, {
+  'Read-only tour': 'جولة للقراءة بس',
+  'Every page is open and nothing can be changed: the forms are refused by the server, so the demo stays as the next visitor finds it.':
+    'كل الصفحات مفتوحة ومفيش حاجة بتتغير: الفورمات بيترفضها السيرفر، فالنسخة التجريبية تفضل زي ما الزائر اللي بعدك يلاقيها.',
+  'This is the read-only demo account: nothing here can be changed.':
+    'دي نسخة العرض للقراءة بس: مفيش حاجة هنا بتتغير.',
+  'The whole staff console, every page open, nothing changeable.': 'لوحة الموظفين كلها، كل صفحة مفتوحة، ومفيش حاجة بتتغير.',
+  'Log in as Read-only tour': 'ادخل في جولة للقراءة بس',
+});
+
 // 185: who is on duty.
 Object.assign(EXACT, {
   'On duty now': 'مين في الخدمة دلوقتي',

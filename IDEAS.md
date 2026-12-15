@@ -240,7 +240,7 @@ money or publish anything without the owner's yes.
 [x] 183. A shift note field per day
 [x] 184. A handover list between shifts
 [x] 185. A 'who is on duty' line on the dashboard
-[ ] 186. A demo account that cannot change data
+[x] 186. A demo account that cannot change data (StaffAccount.ReadOnly, one seeded login demo@autohub.eg, a guard before every route refuses any non-GET, the login page offers it as a read-only tour, and the console says so)
 [ ] 187. A read-only manager view for reports
 [ ] 188. A permission for exports, separate from viewing
 [ ] 189. A log of every export, with who took it

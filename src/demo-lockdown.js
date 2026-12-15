@@ -34,9 +34,11 @@ const SCRUB = [
   [/admin@autohub\.eg/gi, 'admin@example.com'],
   [/karim@autohub\.eg/gi, 'sales@example.com'],
   [/customer@autohub\.eg/gi, 'customer@example.com'],
+  [/demo@autohub\.eg/gi, 'viewer@example.com'],
   [/Admin@123/g, '••••••••'],
   [/Sales@123/g, '••••••••'],
   [/Customer@123/g, '••••••••'],
+  [/Demo@123/g, '••••••••'],
 ];
 
 function scrub(html) {

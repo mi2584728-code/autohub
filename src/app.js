@@ -567,6 +567,15 @@ class App {
 
       ctx.params = match.params;
       carPhotos.resetUsed();
+      /* 186: the demo login may open every page and change nothing. The check
+         sits here, before the route runs, so no handler can be forgotten: a
+         form the page should not have shown is still refused by the server. */
+      if (ctx.user && ctx.user.readOnly && req.method !== 'GET' && req.method !== 'HEAD') {
+        const back = String(req.headers.referer || '');
+        const sameSite = back && back.includes(req.headers.host || '') ? back : '/staff';
+        ctx.flash('error', 'This is the read-only demo account: nothing here can be changed.');
+        return this.send(res, { kind: 'redirect', to: sameSite, status: 303 }, { sid, isNewSession: false, req });
+      }
       /* 171: every edit leaves a line, with the person's name on it.
 
          A handler that says what changed (a sale recorded, a car edited) writes

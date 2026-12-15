@@ -51,7 +51,7 @@ function loadUser(db, session) {
   }
   const row = db
     .prepare(
-      `SELECT e.*, sa.Email AS LoginEmail FROM Employee e
+      `SELECT e.*, sa.Email AS LoginEmail, sa.ReadOnly FROM Employee e
        JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID
        WHERE e.EmployeeID = ?`,
     )
@@ -60,6 +60,8 @@ function loadUser(db, session) {
   return {
     id: row.EmployeeID,
     role: roleFromEmployee(row),
+    /* 186: a demo login that may read every page and change nothing. */
+    readOnly: Boolean(row.ReadOnly),
     name: row.Name,
     email: row.LoginEmail,
     phone: row.Phone,

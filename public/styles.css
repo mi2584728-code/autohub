@@ -520,6 +520,9 @@ textarea.input { resize: vertical; min-height: 76px; }
 .hero-has-video .hero-search-row .field { flex: 1 1 160px; min-width: 150px; }
 .hero-has-video .hero-search-row .field:first-child { flex: 2.4 1 220px; }
 .hero-has-video .hero-search-row .btn { flex: 0 0 auto; white-space: nowrap; }
+.read-only-note { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fff7e6; color: #6b4e00; border: 1px solid #f0d9a8; }
+.read-only-note strong { font-weight: 700; }
+[data-theme="dark"] .read-only-note { background: #2a2314; color: #f0d9a8; border-color: #4a3d1c; }
 .duty-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .duty-person { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .duty-person strong { font-weight: 600; }

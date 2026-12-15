@@ -162,7 +162,8 @@ CREATE TABLE StaffAccount (
   EmployeeID    INTEGER PRIMARY KEY REFERENCES Employee (EmployeeID) ON DELETE CASCADE,
   Email         TEXT NOT NULL UNIQUE,
   Password      TEXT NOT NULL,
-  DeactivatedAt TEXT NULL -- 181: set when an admin switched this login off
+  DeactivatedAt TEXT NULL, -- 181: set when an admin switched this login off
+  ReadOnly      INTEGER NOT NULL DEFAULT 0 -- 186: a demo login that may look, not change
 );
 
 CREATE TABLE PurchaseRequest (

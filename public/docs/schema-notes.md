@@ -234,6 +234,7 @@ visible as extra tables.
 | `Email` | VARCHAR(150) | unique, not null |
 | `Password` | VARCHAR(255) | not null |
 | `DeactivatedAt` | DATETIME |  |
+| `ReadOnly` | TINYINT(1) | not null |
 
 ### PurchaseRequest
 

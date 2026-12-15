@@ -1151,6 +1151,7 @@ function demoRoles(ctx) {
  { role: 'admin', label: 'Admin', can: 'Everything: all branches, staff, reports and the activity log.' },
  { role: 'sales', label: 'Sales employee', can: 'Cars, test drives, sales and invoices for one branch.' },
  { role: 'customer', label: 'Customer', can: 'Browse, book a test drive, buy, and see only their own documents.' },
+ { role: 'viewer', label: 'Read-only tour', can: 'The whole staff console, every page open, nothing changeable.' },
  ];
  return roles.map((r) => `
  <form method="post" action="/demo-login/${r.role}" style="display:flex;flex-direction:column;gap:2px;margin:8px 0">
@@ -1268,7 +1269,12 @@ function loginSubmit(ctx) {
  * written into the page and the buttons cannot be used to reach anything the
  * role could not already reach. */
 function demoLogin(ctx) {
- const byRole = { admin: 'admin@autohub.eg', sales: 'karim@autohub.eg', customer: 'customer@autohub.eg' };
+ const byRole = {
+ admin: 'admin@autohub.eg',
+ sales: 'karim@autohub.eg',
+ customer: 'customer@autohub.eg',
+ viewer: 'demo@autohub.eg', // 186: the read-only console account
+ };
  const email = byRole[String((ctx.params && ctx.params.role) || '')];
  const account = email ? findLoginAccount(ctx.db, email) : null;
  if (!account) {

@@ -784,6 +784,11 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
       <div class="main-actions">${branchPick}${actions}</div>
     </header>
     ${flashBlock(ctx.takeFlash())}
+    ${
+      user && user.readOnly
+        ? `<div class="read-only-note" role="status"><strong>Read-only tour</strong> <span>Every page is open and nothing can be changed: the forms are refused by the server, so the demo stays as the next visitor finds it.</span></div>`
+        : ''
+    }
     ${body}
   </main>
 </div>

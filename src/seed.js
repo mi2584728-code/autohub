@@ -42,6 +42,8 @@ const EMPLOYEES = [
   ['عمر شريف', 'Sales Employee', 16500, '+20 100 555 6677', 2, 'omar@autohub.eg', 'Sales@123'],
   ['ندى فؤاد', 'Sales Employee', 16800, '+20 100 666 7788', 4, 'nada@autohub.eg', 'Sales@123'],
   ['هاني مصطفى', 'Sales Employee', 16400, '+20 100 777 8899', 5, 'hany@autohub.eg', 'Sales@123'],
+  // 186: the account a visitor is given to walk the console without changing it.
+  ['زائر العرض', 'Admin', 0, '+20 100 000 0000', 1, 'demo@autohub.eg', 'Demo@123'],
 ];
 
 const CUSTOMERS = [
@@ -319,7 +321,12 @@ function seed(db) {
 
     for (const [name, role, salary, phone, branchId, email, password] of EMPLOYEES) {
       const result = insertEmployee.run(name, role, salary, phone, branchId);
-      insertStaffAccount.run(Number(result.lastInsertRowid), email, hashPassword(password));
+      const employeeId = Number(result.lastInsertRowid);
+      insertStaffAccount.run(employeeId, email, hashPassword(password));
+      /* 186: the demo login is the one account that may look and not touch. */
+      if (email === 'demo@autohub.eg') {
+        db.prepare('UPDATE StaffAccount SET ReadOnly = 1 WHERE EmployeeID = ?').run(employeeId);
+      }
     }
 
     for (const [name, phone, email, password] of CUSTOMERS) {
