@@ -1917,7 +1917,7 @@ function specSheet(ctx) {
  <header class="sheet-head">
  <div>
  <p class="sheet-brand">Auto Hub</p>
- <p class="muted small">${h(car.BranchName)} &middot; <span dir="ltr">${h(car.BranchPhone)}</span></p>
+ <p class="muted small"><span>${h(car.BranchName)}</span> &middot; <span dir="ltr">${h(car.BranchPhone)}</span></p>
  </div>
  <div class="sheet-stock"><span>Stock</span> <strong dir="ltr">AH-${String(car.CarID).padStart(4, '0')}</strong></div>
  </header>
