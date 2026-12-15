@@ -2487,4 +2487,12 @@ PATTERNS.push([
   (m) => `${m[1]} يقدر يدخل تاني.`,
 ]);
 
+// 182: what a switched-off account means for the work it already did.
+Object.assign(EXACT, {
+  'Switching an account off keeps the person\'s sales and their name on them; the records still show who sold what. Switch it back on when they return.':
+    'إيقاف الحساب بيخلي مبيعاته واسمه عليها زي ما هي؛ السجلات لسه بتقول مين باع إيه. رجّعه لما يرجع.',
+  'This account is switched off. Everything it sold stays on the records with this person\'s name on it, and an admin can switch the account back on from the staff list.':
+    'الحساب ده متوقف. كل اللي اتباع عليه فضل في السجلات واسمه عليها، والمدير يقدر يرجّعه من صفحة الموظفين.',
+});
+
 module.exports = { LANGUAGES, translatePage, translateText };

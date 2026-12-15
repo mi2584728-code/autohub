@@ -1685,3 +1685,11 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 /* 180: a phone number on an Arabic page. Without isolation the leading + jumps
    to the wrong end and the digits read backwards. */
 .num-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* The staff and customer lists are seven columns wide. Squeezed into a phone
+   width every cell breaks mid-word - a name over three lines, an email as
+   "sales@exa / mple.co / m". The table keeps a readable width and the wrapper
+   scrolls sideways instead. */
+@media (max-width: 640px) {
+  .users-table { min-width: 720px; }
+}

@@ -104,8 +104,9 @@ function usersPage(ctx, formErrors = {}, values = {}) {
 
   <section class="card">
     <h2>Employees</h2>
+    <p class="muted small">Switching an account off keeps the person's sales and their name on them; the records still show who sold what. Switch it back on when they return.</p>
     <div class="table-wrap">
-      <table class="data">
+      <table class="data users-table">
         <thead><tr><th>Name</th><th>Role</th><th>Branch</th><th>Phone</th><th class="num">Salary</th><th class="num">Sales</th><th></th></tr></thead>
         <tbody>${employeeRows || '<tr><td colspan="7" class="muted">No employees.</td></tr>'}</tbody>
       </table>
@@ -115,7 +116,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   <section class="card">
     <h2>Customers</h2>
     <div class="table-wrap">
-      <table class="data">
+      <table class="data users-table">
         <thead><tr><th>Name</th><th>Phone</th><th class="num">Purchases</th><th></th></tr></thead>
         <tbody>${customerTable || '<tr><td colspan="4" class="muted">No customers.</td></tr>'}</tbody>
       </table>

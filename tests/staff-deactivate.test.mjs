@@ -92,4 +92,16 @@ test('the phone numbers in the staff list keep their own direction', async (t) =
   const { admin } = await ready(t);
   const page = await (await admin.request('/admin/users')).text();
   assert.ok(page.includes('class="num-ltr" dir="ltr"'), 'each number is isolated from the Arabic around it');
+  assert.ok(page.includes('users-table'), 'and the list keeps a readable width on a phone instead of breaking words');
+});
+
+test('the page says what happens to a switched-off account and its sales', async (t) => {
+  const { app, admin, id } = await ready(t);
+  let list = await (await admin.request('/admin/users')).text();
+  assert.ok(list.includes('إيقاف الحساب بيخلي مبيعاته'), 'the staff list explains it, in Arabic');
+  await admin.request(`/admin/users/${id}/deactivate`, { method: 'POST', body: new URLSearchParams({ _csrf: csrfOf(list) }) });
+
+  const profile = await (await admin.request(`/staff/profile/${id}`)).text();
+  assert.ok(profile.includes('كل اللي اتباع عليه فضل في السجلات'), 'and the profile of a switched-off account says the same');
+  assert.ok(!profile.includes('Everything it sold stays on the records'), 'with no English left in it');
 });

@@ -3384,7 +3384,7 @@ function profilePage(ctx) {
   if (wanted !== Number(ctx.user.id) && ctx.user.role !== 'admin') return ctx.forbidden();
   const person = db
     .prepare(
-      `SELECT e.*, sa.Email, b.Name AS BranchName, b.Location AS BranchLocation
+      `SELECT e.*, sa.Email, sa.DeactivatedAt, b.Name AS BranchName, b.Location AS BranchLocation
          FROM Employee e
          JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID
          JOIN Branch b ON b.BranchID = e.BranchID
@@ -3424,7 +3424,13 @@ function profilePage(ctx) {
           .join('')
       : '';
 
+  /* 182: what a switched-off account means for the work it already did. */
+  const offNote = person.DeactivatedAt
+    ? '<p class="flash flash-info">This account is switched off. Everything it sold stays on the records with this person\'s name on it, and an admin can switch the account back on from the staff list.</p>'
+    : '';
+
   const body = `
+  ${offNote}
   <section class="card">
     <div class="card-head"><h2>${h(person.Name)}</h2><span class="muted small">${h(person.Role === 'Admin' ? 'Administrator' : 'Sales employee')}</span></div>
     <dl class="profile-list">
