@@ -221,8 +221,8 @@ money or publish anything without the owner's yes.
 ## Staff, branches and permissions
 
 [x] 166. A branch switcher that keeps the choice between pages
-[ ] 167. A per-branch stock count on the dashboard
-[ ] 168. A per-branch revenue split
+[x] 167. A per-branch stock count on the dashboard
+[x] 168. A per-branch revenue split
 [ ] 169. A role matrix page that lists what each role may do
 [ ] 170. A check on the server, not only in the page, for every permission
 [ ] 171. An audit line on every edit: who, when, what changed
