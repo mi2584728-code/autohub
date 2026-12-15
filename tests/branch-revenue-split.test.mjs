@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import { startApp, login, ACCOUNTS, toNumber } from './helpers.mjs';
 
 /**
  * 168: the revenue split per branch.
@@ -42,7 +42,7 @@ test('each branch carries its own sales, revenue and share', async (t) => {
   for (const branch of expected) {
     const revenue = Math.round(Number(branch.Revenue));
     const row = rows.find((text) => {
-      const numbers = [...text.matchAll(/([0-9][0-9,]*)/g)].map((m) => Number(m[1].replace(/,/g, '')));
+      const numbers = [...text.matchAll(/([٠-٩][٠-٩,]*)/g)].map((m) => toNumber(m[1]));
       return numbers.includes(Number(branch.Sales)) && numbers.includes(revenue);
     });
     assert.ok(row, `${branch.Name} shows its ${branch.Sales} sales and its revenue`);
@@ -61,15 +61,15 @@ test('the shares add up to the whole, and a voided sale is out of it', async (t)
   const page = await (await admin.request('/staff/reports')).text();
   const rows = cellNumbers(page, 'المبيعات حسب الفرع');
   const shares = rows.map((row) => {
-    const match = /([\d.]+)%/.exec(row.replace(/<[^>]+>/g, ' '));
-    return match ? Number(match[1]) : 0;
+    const match = /([٠-٩.]+)%/.exec(row.replace(/<[^>]+>/g, ' '));
+    return match ? toNumber(match[1]) : 0;
   });
   const total = shares.reduce((sum, value) => sum + value, 0);
   assert.ok(Math.abs(total - 100) <= 2, `the shares come to about 100%, not ${total}`);
 
   const revenue = app.db.prepare('SELECT COALESCE(SUM(Amount), 0) AS n FROM LiveSale').get().n;
   const shown = rows.reduce((sum, row) => {
-    const numbers = [...row.matchAll(/([0-9][0-9,]*)/g)].map((m) => Number(m[1].replace(/,/g, '')));
+    const numbers = [...row.matchAll(/([٠-٩][٠-٩,]*)/g)].map((m) => toNumber(m[1]));
     return sum + Math.max(...numbers.filter((n) => n > 1000), 0);
   }, 0);
   assert.ok(shown <= Math.round(revenue) * 1.05, 'no voided money is counted');

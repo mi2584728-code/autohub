@@ -1577,8 +1577,13 @@ function translateText(text) {
     const done = parts.map((part) => translateText(part));
     if (done.every((part, index) => part !== parts[index])) result = done.join(' ');
   }
-  if (!result) return text;
-  return `${lead}${result}${tail}`;
+  if (!result) {
+    // Nothing to translate, but a lone count in a table cell is still a number a
+    // reader sees, and Arabic writes it in its own digits.
+    const converted = arabicDigits(trimmed);
+    return converted === trimmed ? text : `${lead}${converted}${tail}`;
+  }
+  return `${lead}${arabicDigits(result)}${tail}`;
 }
 
 /** Translate a finished HTML page. Script and style blocks are left untouched. */
@@ -2349,6 +2354,25 @@ PATTERNS.push([
    Arabic sentence goes through this, so a count never sits there in Latin. */
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (value) => String(value).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+
+/**
+ * Which numbers turn into Arabic digits, and which stay Latin.
+ *
+ * Everything a reader reads as a quantity - a count, a price, a date, a duration
+ * - is written ٠-٩ inside an Arabic sentence. Three things never are: a phone
+ * number, a plate and an id, and they all show up as Latin text with no Arabic
+ * letter in them, which is exactly what this leaves alone. A car's model name
+ * ("Abarth 500e") keeps its digits for the same reason.
+ */
+const arabicDigits = (text) => {
+  const value = String(text);
+  if (/[A-Za-z]/.test(value)) return value;
+  // A quantity on its own: "100%", "1,350,000", "10:00". A phone number, a plate
+  // and an id never look like this - they carry a +, a letter or a dash.
+  if (/^[0-9][0-9,.:%\s]*$/.test(value.trim())) return arNum(value);
+  if (!/[\u0600-\u06FF]/.test(value)) return value;
+  return arNum(value);
+};
 
 const arCount = (n, one, two, few, many) => {
   if (n === 1) return one;

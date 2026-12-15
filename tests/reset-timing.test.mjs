@@ -74,7 +74,7 @@ test('the Arabic page says it in Arabic, number and all', async (t) => {
   });
 
   const html = await (await admin.request('/admin/demo')).text();
-  assert.match(html, /إعادة ضبط بيانات الديمو \(حوالي \d+ ثانية\)/, 'the button must be Arabic with the number');
-  assert.match(html, /آخر إعادة ضبط على السيرفر ده خدت [\d.]+ ثانية/, 'the note must be Arabic');
+  assert.match(html, /إعادة ضبط بيانات الديمو \(حوالي [٠-٩]+ ثانية\)/, 'the button must be Arabic with the number');
+  assert.match(html, /آخر إعادة ضبط على السيرفر ده خدت [٠-٩.]+ ثانية/, 'the note must be Arabic');
   assert.ok(!html.includes('Reset the demo data'), 'no English button left on the Arabic page');
 });

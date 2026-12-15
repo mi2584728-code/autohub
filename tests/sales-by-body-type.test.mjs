@@ -30,7 +30,9 @@ test('sales are broken down by body type with a share', async (t) => {
   assert.ok(page.includes('المبيعات حسب نوع العربية'), 'the table reads in Arabic');
   const section = page.slice(page.indexOf('المبيعات حسب نوع العربية'), page.indexOf('</section>', page.indexOf('المبيعات حسب نوع العربية')));
   for (const row of types) {
-    assert.ok(section.includes(`${row.n}`), `the ${row.BodyType} row carries its count`);
+    // The count is written in Arabic digits.
+    const shown = String(row.n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    assert.ok(section.includes(shown), `the ${row.BodyType} row carries its count`);
   }
   assert.match(section, /%/, 'and each type has a share of the money');
   assert.ok(section.includes('نوع العربية'), 'the column is the car type, not the body');

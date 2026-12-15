@@ -113,7 +113,7 @@ test('the status filter offers the no-show and finds it', async (t) => {
   const only = await (await admin.request(`/staff/test-drives?day=${day}&status=NoShow`)).text();
   const rows = [...only.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)][0][1].match(/<tr>/g) || [];
   assert.equal(rows.length, 1, 'only the no-show is listed');
-  assert.match(only, /9:00\s*ص/, 'and it is the nine o’clock one');
+  assert.match(only, /٩:٠٠\s*ص/, 'and it is the nine o’clock one');
   assert.equal(statusOf(app, drive.id), 'NoShow');
 });
 
@@ -128,13 +128,14 @@ test('the report counts no-shows apart from the drives that happened', async (t)
 
   const html = await (await admin.request('/staff/reports')).text();
   assert.ok(html.includes('عدم الحضور'), 'the report names the no-show count in Arabic');
-  const stat = /<span class="stat-label">عدم الحضور<\/span><strong>(\d+)<\/strong>/.exec(html);
+  // Numbers inside an Arabic page are written in Arabic digits.
+  const stat = /<span class="stat-label">عدم الحضور<\/span><strong>([٠-٩]+)<\/strong>/.exec(html);
   assert.ok(stat, 'the count is on the page');
-  assert.equal(stat[1], '1', 'one no-show');
-  const drivesStat = /<span class="stat-label">(?:Test drives|تجارب القيادة)<\/span><strong>(\d+)<\/strong><span class="muted small">([^<]*)<\/span>/.exec(html);
+  assert.equal(stat[1], '١', 'one no-show');
+  const drivesStat = /<span class="stat-label">(?:Test drives|تجارب القيادة)<\/span><strong>([٠-٩]+)<\/strong><span class="muted small">([^<]*)<\/span>/.exec(html);
   assert.ok(drivesStat, 'the drive count is on the page');
-  assert.equal(drivesStat[1], '3', 'three bookings');
-  assert.match(drivesStat[2], /2/, 'two of them happened');
+  assert.equal(drivesStat[1], '٣', 'three bookings');
+  assert.match(drivesStat[2], /٢/, 'two of them happened');
 });
 
 test('a database built before the change accepts a no-show once the migration runs', (t) => {
@@ -209,11 +210,11 @@ test('the report says what share of drives ended in a sale', async (t) => {
   insertSale.run(carId, customerId, employeeId, `${dayString(-5)} 09:00`, 500000, 'Cash');
 
   const html = await (await admin.request('/staff/reports')).text();
-  const conversion = /<span class="stat-label">(?:Conversion|نسبة التحويل)<\/span><strong>(\d+)%<\/strong><span class="muted small">([^<]*)<\/span>/.exec(html);
+  const conversion = /<span class="stat-label">(?:Conversion|نسبة التحويل)<\/span><strong>([٠-٩]+)%<\/strong><span class="muted small">([^<]*)<\/span>/.exec(html);
   assert.ok(conversion, 'the conversion stat is on the page');
-  assert.equal(conversion[1], '50', 'one of two completed drives ended in a sale');
-  assert.match(conversion[2], /1/, 'and it says one of them');
-  assert.match(conversion[2], /2/, 'out of two');
+  assert.equal(conversion[1], '٥٠', 'one of two completed drives ended in a sale, in Arabic digits');
+  assert.match(conversion[2], /١/, 'and it says one of them');
+  assert.match(conversion[2], /٢/, 'out of two');
 });
 
 test('an empty showroom reports zero, not "null"', async (t) => {
@@ -223,9 +224,9 @@ test('an empty showroom reports zero, not "null"', async (t) => {
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const html = await (await admin.request('/staff/reports')).text();
   assert.ok(!html.includes('null'), 'nothing on the page reads "null"');
-  const conversion = /<span class="stat-label">(?:Conversion|نسبة التحويل)<\/span><strong>(\d+)%<\/strong>/.exec(html);
+  const conversion = /<span class="stat-label">(?:Conversion|نسبة التحويل)<\/span><strong>([٠-٩]+)%<\/strong>/.exec(html);
   assert.ok(conversion, 'the stat is still there');
-  assert.equal(conversion[1], '0', 'and it reads zero');
+  assert.equal(conversion[1], '٠', 'and it reads zero, in Arabic digits');
 });
 
 /**
@@ -243,7 +244,7 @@ test('the day view reads in Arabic, down to the count and the date', async (t) =
   const today = await (await admin.request('/staff/test-drives')).text();
   assert.ok(today.includes('النهاردة'), 'the today pill is Arabic');
   assert.ok(today.includes('اعرض اليوم ده'), 'the button under the day field is Arabic');
-  assert.match(today, /1 حجز يوم /, 'the count line is Arabic, with the number in front');
+  assert.match(today, /١ حجز يوم /, 'the count line is Arabic, with the number in front');
   assert.match(today, /تجارب القيادة يوم .+، بالترتيب/, 'and so is the subtitle');
   assert.ok(!today.includes('The drives of'), 'no English subtitle left');
   assert.ok(!today.includes('booking on'), 'no English count line left');

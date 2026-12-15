@@ -58,6 +58,8 @@ test('the translator keeps a sentence whole, and an action name in the audit log
     translateText('This car has not changed price since it was added.'),
     'سعر العربية دي ما اتغيرش من ساعة ما اتضافت.',
   );
+  // A model name is a value someone reads off and types elsewhere, so its
+  // digits stay Latin even inside an Arabic sentence.
   assert.equal(translateText('Toyota Corolla 2024 added.'), 'تم إضافة Toyota Corolla 2024.');
 });
 
@@ -194,7 +196,8 @@ test('the dashboard ratios and the chart note read in Arabic, with the number st
   assert.ok(!/of (enquiries|drives)/.test(html), 'no English ratio wording is left');
   // The whole ratio is one string, so the number sits at the start of the
   // Arabic line instead of being pushed to the far end by the bidi order.
-  assert.match(html, /<em>\d+% من تجارب القيادة<\/em>/, 'the sales ratio reads number first');
+  // A percentage is a quantity, so it is written in Arabic digits now.
+  assert.match(html, /<em>[٠-٩]+% من تجارب القيادة<\/em>/, 'the sales ratio reads number first, in Arabic digits');
   assert.ok(html.includes('نسبة العربيات اللي اتباعت، لكل موديل.'), 'the chart note is one Arabic sentence');
 });
 

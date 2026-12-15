@@ -239,6 +239,7 @@ test('a path the docs do not list is a clean 404, not a crash', async (t) => {
   } else {
     // Outside the API's own routes the site's 404 page answers, which is the
     // documented behaviour for an unknown address.
-    assert.match(await response.text(), /404/);
+    // The page states the code in Arabic digits when the site is in Arabic.
+    assert.match(await response.text(), /٤٠٤|404/);
   }
 });

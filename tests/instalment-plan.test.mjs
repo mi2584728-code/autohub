@@ -5,6 +5,9 @@ import { startApp } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 
+/** The digits an Arabic page writes. */
+const toArabicDigits = (text) => String(text).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
 /**
  * 141 and 142: the instalment plan written out, and the total the term costs.
  *
@@ -34,9 +37,9 @@ test('the plan writes out every month, and the last one clears the balance', asy
   assert.equal((rows.match(/<tr>/g) || []).length, 60, 'sixty rows for sixty months');
 
   const plan = require('../src/instalments').plan({ price: car.Price, downPercent: 20, years: 5 });
-  assert.ok(html.includes(egp(Math.round(plan.deposit))), 'the deposit is the fifth of the price');
-  assert.ok(html.includes(egp(Math.round(plan.monthly))), 'the monthly instalment is on the page');
-  assert.ok(html.includes(egp(Math.round(plan.total))), 'and so is the total over the term');
+  assert.ok(html.includes(toArabicDigits(egp(Math.round(plan.deposit)))), 'the deposit is the fifth of the price, in Arabic digits');
+  assert.ok(html.includes(toArabicDigits(egp(Math.round(plan.monthly)))), 'the monthly instalment is on the page, in Arabic digits');
+  assert.ok(html.includes(toArabicDigits(egp(Math.round(plan.total)))), 'and so is the total over the term, in Arabic digits');
   assert.ok(plan.total > plan.price, 'the term costs more than the cash price');
   assert.ok(plan.rows[plan.rows.length - 1].remaining < 1, 'the last instalment leaves nothing owed');
   assert.ok(plan.rows[0].interest > plan.rows[plan.rows.length - 1].interest, 'the interest falls as the balance does');
@@ -51,7 +54,7 @@ test('the plan reads in Arabic and the term can be changed', async (t) => {
   assert.ok(html.includes('جدول التقسيط'), 'the page title is Arabic');
   assert.ok(html.includes('الجدول شهر بشهر'), 'and so is the table heading');
   assert.ok(html.includes('المقدم'), 'the down payment label is Arabic');
-  assert.ok(html.includes('36 قسط.'), 'three years is thirty-six instalments, in Arabic');
+  assert.ok(html.includes('٣٦ قسط.'), 'three years is thirty-six instalments, in Arabic');
   assert.ok(html.includes('القسط</th>'), 'the column heading is Arabic');
   assert.ok(!html.includes('Instalment plan'), 'no English title left');
   assert.ok(!html.includes('month by month</h2>'), 'no English heading left');

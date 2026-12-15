@@ -26,10 +26,12 @@ test('a sale under the asking price shows the difference in Arabic', async (t) =
 
   const page = await (await admin.request(`/staff/sales/${sale.SaleID}`)).text();
   assert.ok(page.includes('اتبيع أقل من سعر الطلب'), 'the sale says it went under the price');
-  const money = (n) => `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })} ج.م`;
+  // The page writes its money in Arabic digits.
+  const money = (n) => `${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })} ج.م`
+    .replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
   assert.ok(page.includes(`اتبيع أقل من سعر الطلب بـ ${money(gap)}`), 'with the gap itself');
   assert.ok(page.includes(`سعر الطلب ${money(sale.Price)})`), 'and the price it was asked at');
-  assert.match(page, /يعني خصم \d+% من سعر الطلب/, 'and the share of the price that came off');
+  assert.match(page, /يعني خصم [٠-٩]+% من سعر الطلب/, 'and the share of the price that came off, in Arabic digits');
   assert.ok(!page.includes('below the asking price of EGP'), 'no English sentence is left');
 });
 

@@ -90,7 +90,7 @@ test('the form says the last start is an hour before closing', async (t) => {
     .get();
   const page = await (await customer.request(`/cars/${car.CarID}`)).text();
   assert.ok(page.includes('max="19:00"'), 'the time field stops at the last start that fits');
-  assert.ok(page.includes('فآخر ميعاد بيبدأ 19:00'), 'and the note says so, in Arabic');
+  assert.ok(page.includes('فآخر ميعاد بيبدأ ١٩:٠٠'), 'and the note says so, in Arabic');
 });
 
 test('the hours note reads in Arabic, including the Friday line', async (t) => {

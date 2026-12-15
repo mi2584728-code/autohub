@@ -16,7 +16,9 @@ const funnelOf = (html) => {
   assert.ok(start > -1, 'the dashboard shows the funnel');
   return html.slice(start, html.indexOf('</ol>', start));
 };
-const counts = (html) => [...funnelOf(html).matchAll(/funnel-count">(\d+)</g)].map((m) => Number(m[1]));
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const fromArabic = (text) => Number([...text].map((d) => AR.indexOf(d)).join(''));
+const counts = (html) => [...funnelOf(html).matchAll(/funnel-count">([٠-٩]+)</g)].map((m) => fromArabic(m[1]));
 
 test('the funnel counts enquiries, drives and sales from the live tables', async (t) => {
   const app = await startApp();
@@ -45,7 +47,9 @@ test('the two rates between the steps follow the counts', async (t) => {
   const enquiries = countIn('SELECT COUNT(*) AS n FROM PurchaseRequest');
   const drives = countIn('SELECT COUNT(*) AS n FROM TestDrive');
   const sales = countIn('SELECT COUNT(*) AS n FROM LiveSale');
-  const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
+  // The page writes the percentage in Arabic digits.
+  const ar = (text) => String(text).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  const pct = (part, whole) => (whole ? ar(`${Math.round((part / whole) * 100)}%`) : '—');
 
   const html = await (await admin.request('/staff')).text();
   const funnel = funnelOf(html);

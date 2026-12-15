@@ -27,7 +27,7 @@ test('the receipt prints in Arabic with its own number and the amount', async (t
   assert.ok(!page.includes('Receipt no.'), 'with no English label left beside it');
   assert.ok(page.includes('مدفوع بالكامل'), 'and that it is paid in full');
   assert.ok(page.includes('إجمالي المستلم'), 'with the total received');
-  assert.ok(page.includes('1,150,000'), 'and the money on it');
+  assert.ok(page.includes('١,١٥٠,٠٠٠'), 'and the money on it, in Arabic digits');
   assert.ok(!page.includes('EGP'), 'nothing left in English');
 });
 

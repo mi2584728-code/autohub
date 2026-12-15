@@ -49,6 +49,13 @@ export async function startApp() {
   };
 }
 
+/** A number as the page writes it: Arabic digits, commas and all. */
+export function toNumber(text) {
+  const AR = '٠١٢٣٤٥٦٧٨٩';
+  const latin = String(text).replace(/[٠-٩]/g, (d) => String(AR.indexOf(d)));
+  return Number(latin.replace(/[^0-9.]/g, ''));
+}
+
 /** A tiny cookie-aware client, so a test can log in like a browser. */
 export function client(base) {
   const jar = new Map();
