@@ -200,6 +200,7 @@ visible as extra tables.
 | `EmployeeID` | INT | primary key |
 | `Email` | VARCHAR(150) | unique, not null |
 | `Password` | VARCHAR(255) | not null |
+| `DeactivatedAt` | DATETIME |  |
 
 ### PurchaseRequest
 

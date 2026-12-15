@@ -76,7 +76,7 @@ function loadUser(db, session) {
 function findLoginAccount(db, email) {
   const staff = db
     .prepare(
-      `SELECT e.*, sa.Email AS LoginEmail, sa.Password AS LoginPassword
+      `SELECT e.*, sa.Email AS LoginEmail, sa.Password AS LoginPassword, sa.DeactivatedAt
        FROM StaffAccount sa JOIN Employee e ON e.EmployeeID = sa.EmployeeID
        WHERE lower(sa.Email) = ?`,
     )
@@ -88,6 +88,9 @@ function findLoginAccount(db, email) {
       name: staff.Name,
       email: staff.LoginEmail,
       password: staff.LoginPassword,
+      // 181: switched off by an admin. The password still has to be right before
+      // the page says so, or the message would confirm an account to a stranger.
+      deactivated: Boolean(staff.DeactivatedAt),
       role: roleFromEmployee(staff),
       employee: staff,
     };

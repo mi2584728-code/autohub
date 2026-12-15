@@ -9,6 +9,7 @@ const { h, money, fmtDateTime, icon, csrfField } = ui;
 const { requireAdmin, hashPassword } = require('../auth');
 const { checkPassword, MIN_LENGTH: PASSWORD_MIN } = require('../passwords');
 const { logUserActivity } = require('../activity');
+const { nowString } = require('../cars');
 
 const EMPLOYEE_ROLES = ['Admin', 'Sales Employee'];
 
@@ -24,7 +25,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   const db = ctx.db;
   const employees = db
     .prepare(
-      `SELECT e.*, sa.Email, b.Name AS BranchName,
+      `SELECT e.*, sa.Email, sa.DeactivatedAt, b.Name AS BranchName,
               (SELECT COUNT(*) FROM LiveSale s WHERE s.EmployeeID = e.EmployeeID) AS Sales
        FROM Employee e
        JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID
@@ -41,7 +42,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   const employeeRows = employees
     .map(
       (employee) => `<tr>
-        <td><strong>${h(employee.Name)}</strong><div class="muted small">${h(employee.Email)}</div></td>
+        <td><strong>${h(employee.Name)}</strong>${employee.DeactivatedAt ? ' <span class="pill pill-warn">Deactivated</span>' : ''}<div class="muted small">${h(employee.Email)}</div></td>
         <td>${h(employee.Role)}</td>
         <td>${h(employee.BranchName)}</td>
         <td>${h(employee.Phone)}</td>
@@ -52,7 +53,10 @@ function usersPage(ctx, formErrors = {}, values = {}) {
           ${
             employee.EmployeeID === ctx.user.id
               ? '<span class="muted small">You</span>'
-              : `<form method="post" action="/admin/users/${employee.EmployeeID}/delete" class="inline" data-confirm="Delete this employee?">
+              : `<form method="post" action="/admin/users/${employee.EmployeeID}/deactivate" class="inline">
+                   ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">${employee.DeactivatedAt ? 'Switch back on' : 'Switch off'}</button>
+                 </form>
+                 <form method="post" action="/admin/users/${employee.EmployeeID}/delete" class="inline" data-confirm="Delete this employee?">
                    ${csrfField(ctx)}<button class="btn btn-danger btn-sm" type="submit">Delete</button>
                  </form>`
           }
@@ -238,6 +242,29 @@ function employeeUpdate(ctx) {
   }
   logUserActivity(db, ctx.user, 'Employee updated', `${name} (${role})`);
   ctx.flash('success', 'Employee updated.');
+  return ctx.redirect('/admin/users');
+}
+
+/* 181: a salesperson who leaves usually cannot be deleted, because their name is
+   on every sale they wrote. Switching the login off keeps the records and shuts
+   the door, and an admin can switch it back on when they return. */
+function employeeDeactivate(ctx) {
+  const db = ctx.db;
+  const employee = db
+    .prepare('SELECT e.*, sa.DeactivatedAt FROM Employee e JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID WHERE e.EmployeeID = ?')
+    .get(Number(ctx.params.id));
+  if (!employee) return ctx.notFound();
+  if (employee.EmployeeID === ctx.user.id) {
+    ctx.flash('error', 'You cannot switch off your own account.');
+    return ctx.redirect('/admin/users');
+  }
+  const off = !employee.DeactivatedAt;
+  db.prepare('UPDATE StaffAccount SET DeactivatedAt = ? WHERE EmployeeID = ?').run(
+    off ? nowString() : null,
+    employee.EmployeeID,
+  );
+  logUserActivity(db, ctx.user, off ? 'Employee switched off' : 'Employee switched back on', `${employee.Name} (${employee.Email})`);
+  ctx.flash('success', off ? `${employee.Name} can no longer sign in. Their sales stay on the records.` : `${employee.Name} can sign in again.`);
   return ctx.redirect('/admin/users');
 }
 
@@ -445,6 +472,7 @@ module.exports = function registerAdmin(app) {
   app.get('/admin/users', requireAdmin((ctx) => usersPage(ctx)));
   app.post('/admin/users', requireAdmin(employeeCreate));
   app.get('/admin/users/:id/edit', requireAdmin(employeeEdit));
+  app.post('/admin/users/:id/deactivate', requireAdmin(employeeDeactivate));
   app.post('/admin/users/:id', requireAdmin(employeeUpdate));
   app.post('/admin/users/:id/delete', requireAdmin(employeeDelete));
   app.post('/admin/customers/:id/delete', requireAdmin(customerDelete));

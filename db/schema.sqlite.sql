@@ -159,9 +159,10 @@ CREATE TABLE Maintenance (
 
 -- ------------------------- supporting tables -------------------------------
 CREATE TABLE StaffAccount (
-  EmployeeID INTEGER PRIMARY KEY REFERENCES Employee (EmployeeID) ON DELETE CASCADE,
-  Email      TEXT NOT NULL UNIQUE,
-  Password   TEXT NOT NULL
+  EmployeeID    INTEGER PRIMARY KEY REFERENCES Employee (EmployeeID) ON DELETE CASCADE,
+  Email         TEXT NOT NULL UNIQUE,
+  Password      TEXT NOT NULL,
+  DeactivatedAt TEXT NULL -- 181: set when an admin switched this login off
 );
 
 CREATE TABLE PurchaseRequest (

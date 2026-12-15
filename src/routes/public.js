@@ -1221,6 +1221,15 @@ function loginSubmit(ctx) {
  const account = email ? findLoginAccount(db, email) : null;
  const correct = account && verifyPassword(password, account.password);
 
+ /* 181: a switched-off staff account cannot sign in even with the right
+    password, and the page says why. The check comes after the password, so it
+    tells a stranger nothing about which emails exist. */
+ if (correct && account.deactivated) {
+ ctx.formErrors = { password: 'This staff account has been switched off. Ask an administrator to switch it back on.' };
+ ctx.body.email = email;
+ return loginPage(ctx);
+ }
+
  if (!form.valid() || !correct) {
  ctx.formErrors = { ...form.errors };
  if (!form.errors.password && !correct) {

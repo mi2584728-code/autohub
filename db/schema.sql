@@ -206,8 +206,9 @@ CREATE TABLE Maintenance (
 -- credentials live here instead of adding columns to Employee.
 CREATE TABLE StaffAccount (
   EmployeeID INT PRIMARY KEY,
-  Email      VARCHAR(150) NOT NULL UNIQUE,
-  Password   VARCHAR(255) NOT NULL,
+  Email         VARCHAR(150) NOT NULL UNIQUE,
+  Password      VARCHAR(255) NOT NULL,
+  DeactivatedAt DATETIME NULL,
   CONSTRAINT fk_staff_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 

@@ -2468,4 +2468,23 @@ PATTERNS.push([
   (m) => `${m[1]} ج.م في الإجمالي`,
 ]);
 
+// 181: switching a staff account off instead of deleting it.
+Object.assign(EXACT, {
+  Deactivated: 'موقوف',
+  'Switch off': 'إيقاف الحساب',
+  'Switch back on': 'إرجاع الحساب',
+  'This staff account has been switched off. Ask an administrator to switch it back on.':
+    'الحساب ده متوقف. اطلب من المدير إنه يرجّعه.',
+});
+
+PATTERNS.push([
+  /^(.+?) can no longer sign in\. Their sales stay on the records\.$/,
+  (m) => `${m[1]} مبقاش يقدر يدخل. مبيعاته فضلت في السجلات.`,
+]);
+
+PATTERNS.push([
+  /^(.+?) can sign in again\.$/,
+  (m) => `${m[1]} يقدر يدخل تاني.`,
+]);
+
 module.exports = { LANGUAGES, translatePage, translateText };
