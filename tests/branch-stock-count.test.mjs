@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import { startApp, login, ACCOUNTS, toNumber } from './helpers.mjs';
 
 /**
  * 167: how much stock sits in each branch, on the dashboard.
@@ -17,7 +17,7 @@ function stockRows(html) {
   const end = html.indexOf('</table>', at);
   const body = html.slice(html.indexOf('<tbody>', at), end);
   return [...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((row) =>
-    [...row[1].matchAll(/class="num">([\d,]+)</g)].map((m) => Number(m[1].replace(/,/g, ''))),
+    [...row[1].matchAll(/class="num">([٠-٩,]+)</g)].map((m) => toNumber(m[1])),
   );
 }
 

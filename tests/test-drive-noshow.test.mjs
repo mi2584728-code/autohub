@@ -214,7 +214,7 @@ test('the report says what share of drives ended in a sale', async (t) => {
   assert.ok(conversion, 'the conversion stat is on the page');
   assert.equal(conversion[1], '٥٠', 'one of two completed drives ended in a sale, in Arabic digits');
   assert.match(conversion[2], /١/, 'and it says one of them');
-  assert.match(conversion[2], /2/, 'out of two');
+  assert.match(conversion[2], /٢/, 'out of two');
 });
 
 test('an empty showroom reports zero, not "null"', async (t) => {
@@ -226,7 +226,7 @@ test('an empty showroom reports zero, not "null"', async (t) => {
   assert.ok(!html.includes('null'), 'nothing on the page reads "null"');
   const conversion = /<span class="stat-label">(?:Conversion|نسبة التحويل)<\/span><strong>([٠-٩]+)%<\/strong>/.exec(html);
   assert.ok(conversion, 'the stat is still there');
-  assert.equal(conversion[1], '0', 'and it reads zero');
+  assert.equal(conversion[1], '٠', 'and it reads zero, in Arabic digits');
 });
 
 /**

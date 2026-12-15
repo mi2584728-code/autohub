@@ -1580,7 +1580,8 @@ function translateText(text) {
   if (!result) {
     // Nothing to translate, but a lone count in a table cell is still a number a
     // reader sees, and Arabic writes it in its own digits.
-    return /^\d{1,3}$/.test(trimmed) ? `${lead}${arNum(trimmed)}${tail}` : text;
+    const converted = arabicDigits(trimmed);
+    return converted === trimmed ? text : `${lead}${converted}${tail}`;
   }
   return `${lead}${arabicDigits(result)}${tail}`;
 }
@@ -2365,8 +2366,11 @@ const arNum = (value) => String(value).replace(/[0-9]/g, (d) => AR_DIGITS[Number
  */
 const arabicDigits = (text) => {
   const value = String(text);
-  if (!/[\u0600-\u06FF]/.test(value)) return value;
   if (/[A-Za-z]/.test(value)) return value;
+  // A quantity on its own: "100%", "1,350,000", "10:00". A phone number, a plate
+  // and an id never look like this - they carry a +, a letter or a dash.
+  if (/^[0-9][0-9,.:%\s]*$/.test(value.trim())) return arNum(value);
+  if (!/[\u0600-\u06FF]/.test(value)) return value;
   return arNum(value);
 };
 

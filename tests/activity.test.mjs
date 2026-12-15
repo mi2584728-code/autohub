@@ -87,7 +87,7 @@ test('stock ageing counts from the day the car arrived, and never from a car tha
   const page = await admin.request('/staff/stock-ageing');
   assert.equal(page.status, 200);
   const html = await page.text();
-  assert.ok(html.includes('0-30 days') || html.includes('0-30'), 'the age bands are there');
+  assert.match(html, /[٠-٩]+-[٠-٩]+/, 'the age bands are there, with Arabic digits');
 
   // The day is the local calendar day, the one the seed and the age bands use.
   // SQLite's date('now') is UTC, and between midnight and 2am in Cairo that is
