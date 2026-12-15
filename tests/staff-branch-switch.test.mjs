@@ -79,6 +79,18 @@ test('a sales employee has no switcher and cannot set one', async (t) => {
   assert.equal(response.status, 403, 'and the route refuses them');
 });
 
+test('the scoped dashboard says so in Arabic', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branch = app.db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID LIMIT 1').get();
+
+  await admin.request(`/staff/branch?branch=${branch.BranchID}&next=%2Fstaff`, { method: 'GET' });
+  const page = await (await admin.request('/staff')).text();
+  assert.ok(page.includes('فرعك في نظرة واحدة'), 'the subtitle reads in Arabic once a branch is chosen');
+  assert.ok(!page.includes('Your branch at a glance'), 'and no English subtitle is left');
+});
+
 test('a branch id that does not exist falls back to every branch', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

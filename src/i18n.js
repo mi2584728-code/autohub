@@ -151,6 +151,7 @@ const EXACT = {
   'New': 'جديد',
 
   'All branches at a glance': 'كل الفروع في نظرة واحدة',
+  'Your branch at a glance': 'فرعك في نظرة واحدة',
   'Sales, inventory and maintenance for your branch': 'المبيعات والمخزون والصيانة لفرعك',
   'Sales, inventory, employees and maintenance for every branch':
     'المبيعات والمخزون والموظفون والصيانة لكل الفروع',
