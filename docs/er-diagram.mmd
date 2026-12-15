@@ -122,6 +122,20 @@ erDiagram
     int CancelledBy FK
     varchar200 CancelReason
   }
+  StockCount {
+    int CountID PK
+    int BranchID FK
+    int CountedBy FK
+    datetime CountedAt
+    varchar400 Note
+    int SeenCount
+    int CarsCount
+  }
+  StockCountLine {
+    int CountID FK
+    int CarID FK
+    tinyint Seen
+  }
   ExportLog {
     int ExportID PK
     int StaffID FK
@@ -499,6 +513,10 @@ erDiagram
   Employee ||--o{ CarTransfer : "ByStaffID"
   Employee ||--o{ CarTransfer : "ReceivedBy"
   Employee ||--o{ CarTransfer : "CancelledBy"
+  Branch ||--o{ StockCount : "BranchID"
+  Employee ||--o{ StockCount : "CountedBy"
+  StockCount ||--o{ StockCountLine : "CountID"
+  Car ||--o{ StockCountLine : "CarID"
   Employee ||--o{ ExportLog : "StaffID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"

@@ -2603,6 +2603,19 @@ Object.assign(EXACT, {
   'Back to the inventory': 'رجوع للمخزون',
   'Show': 'اعرض',
   'No car is at this branch.': 'مفيش عربية في الفرع ده.',
+  'Save the count': 'احفظ الجرد',
+  'Tick what you actually saw on the floor, then save. What you leave unticked comes back as the difference.':
+    'علّم على اللي شفته بعينك في المعرض وبعدين احفظ. اللي مش هتعلّم عليه هيرجعلك في الفرق.',
+  'Anything the next person should know': 'أي حاجة لازم اللي بعدك يعرفها',
+  'The count is saved.': 'الجرد اتسجل.',
+  'There is no car at this branch to count.': 'مفيش عربية في الفرع ده تتحسب.',
+  'Recent counts': 'آخر الجردات',
+  'Stock count': 'جرد المخزون',
+  'Differences': 'الفرق',
+  'Not seen': 'مش موجودة',
+  'Nothing missing': 'مفيش فرق',
+  'Everything on the sheet was ticked.': 'كل اللي على الورقة اتعلّم عليه.',
+  'Back to the sheet': 'رجوع للورقة',
   Ended: 'انتهت',
 });
 
@@ -2757,6 +2770,14 @@ PATTERNS.push([
 ]);
 PATTERNS.push([/^Added to the handover list\.$/, () => 'اتضافت لقائمة التسليم.']);
 PATTERNS.push([/^Ticked off\.$/, () => 'اتعلّم عليها خلصت.']);
+
+// How much of the sheet was ticked, on the count page and in the history.
+PATTERNS.push([
+  /^(\d+) of (\d+) seen$/,
+  (m) => `${arNum(m[1])} من ${arNum(m[2])} اتشافت`,
+]);
+// The badge on the difference list.
+PATTERNS.push([/^(\d+) not seen$/, (m) => `${arNum(m[1])} مش موجودة`]);
 
 // The count on the stock count sheet: Arabic agrees with the number.
 PATTERNS.push([

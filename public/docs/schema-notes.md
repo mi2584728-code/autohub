@@ -225,6 +225,26 @@ visible as extra tables.
 | `CancelledBy` | INT | foreign key to Employee |
 | `CancelReason` | VARCHAR(200) |  |
 
+### StockCount
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `CountID` | INT | primary key |
+| `BranchID` | INT | foreign key to Branch |
+| `CountedBy` | INT | foreign key to Employee |
+| `CountedAt` | DATETIME | not null |
+| `Note` | VARCHAR(400) |  |
+| `SeenCount` | INT | not null |
+| `CarsCount` | INT | not null |
+
+### StockCountLine
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `CountID` | INT | foreign key to StockCount |
+| `CarID` | INT | foreign key to Car |
+| `Seen` | TINYINT | not null |
+
 ### ExportLog
 
 | Attribute | Type | Role |
@@ -697,6 +717,10 @@ visible as extra tables.
 | Employee | CarTransfer | one to many | `CarTransfer.ByStaffID` |
 | Employee | CarTransfer | one to many | `CarTransfer.ReceivedBy` |
 | Employee | CarTransfer | one to many | `CarTransfer.CancelledBy` |
+| Branch | StockCount | one to many | `StockCount.BranchID` |
+| Employee | StockCount | one to many | `StockCount.CountedBy` |
+| StockCount | StockCountLine | one to many | `StockCountLine.CountID` |
+| Car | StockCountLine | one to many | `StockCountLine.CarID` |
 | Employee | ExportLog | one to many | `ExportLog.StaffID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |

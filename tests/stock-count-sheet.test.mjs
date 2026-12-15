@@ -88,3 +88,94 @@ test('the inventory page offers the sheet', async (t) => {
   assert.ok(page.includes('href="/staff/inventory/count"'), 'there is a link to the count sheet');
   assert.ok(page.includes('اطبع ورقة الجرد'), 'and it reads in Arabic');
 });
+
+
+/* --- 194: the ticks come back ------------------------------------------------ */
+
+function csrfOf(html) {
+  const m = html.match(/name="_csrf"\s+value="([^"]+)"/) || html.match(/value="([^"]+)"\s+name="_csrf"/);
+  return m ? m[1] : '';
+}
+
+async function saveCount(app, admin, branchId, tickedIds, note) {
+  const page = await (await admin.request('/staff/inventory/count')).text();
+  const body = new URLSearchParams({ _csrf: csrfOf(page), branch: String(branchId), note: note || '' });
+  for (const id of tickedIds) body.append('seen', String(id));
+  return admin.request('/staff/inventory/count', { method: 'POST', body });
+}
+
+test('saving a count stores one line per car and lists the cars nobody saw', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branch = app.db.prepare('SELECT BranchID FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').get();
+  const cars = app.db
+    .prepare('SELECT CarID, Brand, Model FROM Car WHERE BranchID = ? AND DeletedAt IS NULL ORDER BY Brand, Model LIMIT 3')
+    .all(branch.BranchID);
+  const seenIds = cars.slice(0, 2).map((car) => car.CarID);
+  const missing = cars[2];
+
+  const response = await saveCount(app, admin, branch.BranchID, seenIds, 'الرف العلوي فاضي');
+  assert.equal(response.status, 303, 'the count is accepted');
+
+  const header = app.db.prepare('SELECT * FROM StockCount WHERE BranchID = ? ORDER BY CountID DESC').get(branch.BranchID);
+  assert.ok(header, 'a count header is written');
+  assert.ok(header.CountedAt, 'with a time');
+  assert.ok(header.CountedBy, 'and who counted');
+  assert.equal(header.Note, 'الرف العلوي فاضي', 'and the note');
+  const total = app.db
+    .prepare('SELECT COUNT(*) AS n FROM Car WHERE BranchID = ? AND DeletedAt IS NULL')
+    .get(branch.BranchID).n;
+  assert.equal(header.CarsCount, total, 'the header counts every car on the sheet');
+  assert.equal(header.SeenCount, 2, 'and how many were ticked');
+  assert.equal(
+    app.db.prepare('SELECT COUNT(*) AS n FROM StockCountLine WHERE CountID = ?').get(header.CountID).n,
+    total,
+    'one line per car, ticked or not',
+  );
+
+  const page = await (await admin.request(`/staff/inventory/count/${header.CountID}`)).text();
+  assert.ok(page.includes('الفرق'), 'the page has a differences card');
+  assert.ok(page.includes(`${missing.Brand} ${missing.Model}`), 'the unticked car is listed');
+  assert.ok(page.includes('مش موجودة'), 'with a not-seen label');
+  assert.ok(page.includes('٢ من'), 'and the seen count reads in Arabic digits');
+  assert.ok(!page.includes(`${cars[0].Brand} ${cars[0].Model}`), 'a car that was ticked is not a difference');
+  assert.ok(page.includes('الرف العلوي فاضي'), 'the note is on the record');
+});
+
+test('a count with everything ticked says there is no difference', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branch = app.db.prepare('SELECT BranchID FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').get();
+  const ids = app.db
+    .prepare('SELECT CarID FROM Car WHERE BranchID = ? AND DeletedAt IS NULL')
+    .all(branch.BranchID)
+    .map((row) => row.CarID);
+
+  await saveCount(app, admin, branch.BranchID, ids, '');
+  const header = app.db.prepare('SELECT * FROM StockCount ORDER BY CountID DESC').get();
+  const page = await (await admin.request(`/staff/inventory/count/${header.CountID}`)).text();
+  assert.ok(page.includes('مفيش فرق'), 'the badge says nothing is missing');
+  assert.ok(page.includes('كل اللي على الورقة اتعلّم عليه.'), 'and the page says so in a sentence');
+});
+
+test('another branch cannot open the count', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branch = app.db.prepare('SELECT BranchID FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').get();
+  await saveCount(app, admin, branch.BranchID, [], '');
+  const header = app.db.prepare('SELECT * FROM StockCount ORDER BY CountID DESC').get();
+
+  const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  const own = app.db
+    .prepare('SELECT e.BranchID FROM Employee e JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID WHERE sa.Email = ?')
+    .get(ACCOUNTS.sales.email).BranchID;
+  const response = await sales.request(`/staff/inventory/count/${header.CountID}`);
+  if (Number(own) === Number(branch.BranchID)) {
+    assert.equal(response.status, 200, 'the same branch may read it');
+  } else {
+    assert.equal(response.status, 403, 'a different branch is refused');
+  }
+});

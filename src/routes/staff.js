@@ -2878,7 +2878,7 @@ function inventoryCountSheet(ctx) {
   if (!branch) return ctx.notFound();
   const cars = db
     .prepare(
-      `SELECT Brand, Model, Year, Color, Status, VIN FROM Car
+      `SELECT CarID, Brand, Model, Year, Color, Status, VIN FROM Car
        WHERE BranchID = ? AND DeletedAt IS NULL
        ORDER BY CASE Status WHEN 'Available' THEN 0 WHEN 'Reserved' THEN 1 WHEN 'In Maintenance' THEN 2 ELSE 3 END, Brand, Model`,
     )
@@ -2891,7 +2891,7 @@ function inventoryCountSheet(ctx) {
         <td>${h(car.Color || '—')}</td>
         <td>${h(car.Status)}</td>
         <td class="small">${h(car.VIN || '—')}</td>
-        <td class="tick-cell"><span class="tick-box"></span></td>
+        <td class="tick-cell"><input class="tick-box" type="checkbox" name="seen" value="${car.CarID}" aria-label="Seen"></td>
       </tr>`,
     )
     .join('');
@@ -2903,12 +2903,33 @@ function inventoryCountSheet(ctx) {
         <button class="btn btn-ghost btn-sm" type="submit">Show</button>
       </form>`
     : '';
+  const recent = db
+    .prepare(
+      `SELECT c.CountID, c.CountedAt, c.SeenCount, c.CarsCount, e.Name AS ByName
+       FROM StockCount c LEFT JOIN Employee e ON e.EmployeeID = c.CountedBy
+       WHERE c.BranchID = ? ORDER BY c.CountedAt DESC, c.CountID DESC LIMIT 5`,
+    )
+    .all(branch.BranchID);
+  const recentRows = recent
+    .map(
+      (row) => `<li><a href="/staff/inventory/count/${row.CountID}">${h(fmtWallDateTime(row.CountedAt))}</a>
+        <span class="muted small">${h(row.ByName || '—')} &middot; ${row.SeenCount} of ${row.CarsCount} seen</span></li>`,
+    )
+    .join('');
   const body = `
   <div class="print-toolbar no-print">
     <button class="btn btn-primary" type="button" onclick="window.print()">Print the sheet</button>
     <a class="btn btn-ghost" href="/staff/inventory">Back to the inventory</a>
     ${picker}
   </div>
+  ${
+    recent.length
+      ? `<div class="card no-print"><h2>Recent counts</h2><ul class="count-history">${recentRows}</ul></div>`
+      : ''
+  }
+  <form method="post" action="/staff/inventory/count">
+  ${csrfField(ctx)}
+  <input type="hidden" name="branch" value="${branch.BranchID}">
   <article class="print-sheet">
     <header class="print-head">
       <h1>Stock count sheet</h1>
@@ -2925,8 +2946,107 @@ function inventoryCountSheet(ctx) {
       <p>Signature: ______________</p>
       <p>Date: ______________</p>
     </footer>
-  </article>`;
+  </article>
+  <div class="card no-print">
+    <h2>Save the count</h2>
+    <p class="muted small">Tick what you actually saw on the floor, then save. What you leave unticked comes back as the difference.</p>
+    <label class="field"><span>Note</span><input class="input" name="note" maxlength="400" placeholder="Anything the next person should know"></label>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save the count</button></div>
+  </div>
+  </form>`;
   return ctx.html(ui.layout(ctx, { title: 'Stock count sheet', body }));
+}
+
+/* 194: the ticks come back. Saving a count writes one header and one line per
+   car the system had at that branch, so the sheet that was printed and the
+   record that is stored are the same list. The page that follows lists what
+   nobody ticked: those are the cars the books have and the floor does not. */
+function inventoryCountSave(ctx) {
+  const db = ctx.db;
+  const open = db.prepare('SELECT BranchID, Name FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').all();
+  const isOwner = ctx.user.role === 'admin' || ctx.user.role === 'manager';
+  const asked = Number((ctx.body && ctx.body.branch) || 0);
+  const wanted = isOwner && asked > 0 ? asked : scopeBranch(ctx);
+  const branch = open.find((row) => Number(row.BranchID) === Number(wanted)) || (isOwner ? open[0] : null);
+  if (!branch) return ctx.notFound();
+  const raw = ctx.body && ctx.body.seen;
+  const seen = new Set((Array.isArray(raw) ? raw : raw ? [raw] : []).map((value) => Number(value)));
+  const note = String((ctx.body && ctx.body.note) || '').trim().slice(0, 400);
+  const cars = db
+    .prepare('SELECT CarID FROM Car WHERE BranchID = ? AND DeletedAt IS NULL ORDER BY CarID')
+    .all(branch.BranchID);
+  if (!cars.length) {
+    ctx.flash('error', 'There is no car at this branch to count.');
+    return ctx.redirect('/staff/inventory/count');
+  }
+  const at = nowString();
+  const info = db
+    .prepare('INSERT INTO StockCount (BranchID, CountedBy, CountedAt, Note, SeenCount, CarsCount) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(branch.BranchID, ctx.user.id, at, note || null, cars.filter((car) => seen.has(Number(car.CarID))).length, cars.length);
+  const countId = info.lastInsertRowid;
+  const line = db.prepare('INSERT INTO StockCountLine (CountID, CarID, Seen) VALUES (?, ?, ?)');
+  for (const car of cars) line.run(countId, car.CarID, seen.has(Number(car.CarID)) ? 1 : 0);
+  logUserActivity(db, ctx.user, 'Stock count saved', `${branch.Name}: ${cars.filter((car) => seen.has(Number(car.CarID))).length} of ${cars.length} seen`);
+  ctx.flash('success', 'The count is saved.');
+  return ctx.redirect(`/staff/inventory/count/${countId}`);
+}
+
+/** The difference between the books and the floor, for one saved count. */
+function inventoryCountView(ctx) {
+  const db = ctx.db;
+  const count = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName, e.Name AS ByName FROM StockCount c
+       JOIN Branch b ON b.BranchID = c.BranchID LEFT JOIN Employee e ON e.EmployeeID = c.CountedBy
+       WHERE c.CountID = ?`,
+    )
+    .get(Number(ctx.params.id));
+  if (!count) return ctx.notFound();
+  if (ctx.user.role !== 'admin' && ctx.user.role !== 'manager' && Number(ctx.user.branchId) !== Number(count.BranchID)) {
+    return ctx.forbidden();
+  }
+  const missing = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Color, c.Status, c.VIN
+       FROM StockCountLine l JOIN Car c ON c.CarID = l.CarID
+       WHERE l.CountID = ? AND l.Seen = 0
+       ORDER BY c.Brand, c.Model`,
+    )
+    .all(count.CountID);
+  const rows = missing
+    .map(
+      (car) => `<tr>
+        <td>${h(`${car.Brand} ${car.Model} ${car.Year}`)}</td>
+        <td>${h(car.Color || '—')}</td>
+        <td>${h(car.Status)}</td>
+        <td class="small">${h(car.VIN || '—')}</td>
+        <td><span class="pill pill-cancelled">Not seen</span></td>
+      </tr>`,
+    )
+    .join('');
+  const body = `
+  <div class="print-toolbar no-print">
+    <a class="btn btn-ghost" href="/staff/inventory/count">Back to the sheet</a>
+    <a class="btn btn-ghost" href="/staff/inventory">Back to the inventory</a>
+  </div>
+  <section class="card">
+    <div class="card-head"><h2>Stock count</h2><span class="muted small">${h(fmtWallDateTime(count.CountedAt))}</span></div>
+    <p class="muted">${h(count.BranchName)} &middot; ${h(count.ByName || '—')}</p>
+    <p class="muted small">${count.SeenCount} of ${count.CarsCount} seen</p>
+    ${count.Note ? `<p class="muted small">${h(count.Note)}</p>` : ''}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Differences</h2><span class="muted small">${missing.length ? `${missing.length} not seen` : 'Nothing missing'}</span></div>
+    ${
+      missing.length
+        ? `<div class="table-wrap"><table class="data">
+      <thead><tr><th>The car</th><th>Colour</th><th>Status</th><th>VIN</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`
+        : '<p class="muted">Everything on the sheet was ticked.</p>'
+    }
+  </section>`;
+  return ctx.html(ui.layout(ctx, { title: 'Stock count', body }));
 }
 
 /* ---------------------------------------------------------------------------
@@ -4009,6 +4129,8 @@ module.exports = function registerStaff(app) {
   app.post('/staff/inventory/transfer/:id/arrive', requireStaff(inventoryArrive));
   app.post('/staff/inventory/transfer/:id/cancel', requireStaff(inventoryCancelTransfer));
   app.get('/staff/inventory/count', requireStaff(inventoryCountSheet));
+  app.post('/staff/inventory/count', requireStaff(inventoryCountSave));
+  app.get('/staff/inventory/count/:id', requireStaff(inventoryCountView));
   app.get('/staff/reports', requireStaff(reports));
   app.get('/staff/schema', requireStaff(schema));
   app.get('/staff/api', requireStaff(apiDocs));

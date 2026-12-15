@@ -219,6 +219,34 @@ CREATE TABLE CarTransfer (
   CONSTRAINT fk_transfer_cancelled FOREIGN KEY (CancelledBy) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
 
+-- 194: one walk round the branch with the printed sheet. The header says who
+-- counted and when; the lines say, for every car the system had at that branch
+-- at that moment, whether somebody saw it. A count is history: a later count is
+-- a new header, never an edit of the old one.
+CREATE TABLE StockCount (
+  CountID    INT AUTO_INCREMENT PRIMARY KEY,
+  BranchID   INT NOT NULL,
+  CountedBy  INT NULL,
+  CountedAt  DATETIME NOT NULL,
+  Note       VARCHAR(400) NULL,
+  SeenCount  INT NOT NULL DEFAULT 0,
+  CarsCount  INT NOT NULL DEFAULT 0,
+  CONSTRAINT fk_count_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID),
+  CONSTRAINT fk_count_by FOREIGN KEY (CountedBy) REFERENCES Employee (EmployeeID)
+) ENGINE = InnoDB;
+
+CREATE TABLE StockCountLine (
+  CountID INT NOT NULL,
+  CarID   INT NOT NULL,
+  Seen    TINYINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (CountID, CarID),
+  CONSTRAINT fk_countline_count FOREIGN KEY (CountID) REFERENCES StockCount (CountID) ON DELETE CASCADE,
+  CONSTRAINT fk_countline_car FOREIGN KEY (CarID) REFERENCES Car (CarID) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE INDEX idx_count_branch ON StockCount (BranchID, CountedAt);
+CREATE INDEX idx_countline_car ON StockCountLine (CarID);
+
 -- 189: every file that leaves the shop, with who took it.
 CREATE TABLE ExportLog (
   ExportID   INT AUTO_INCREMENT PRIMARY KEY,

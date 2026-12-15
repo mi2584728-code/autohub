@@ -586,6 +586,33 @@ CREATE TABLE CarTransfer (
 CREATE INDEX idx_transfer_car ON CarTransfer (CarID);
 CREATE INDEX idx_transfer_at ON CarTransfer (At);
 
+DROP TABLE IF EXISTS StockCountLine;
+DROP TABLE IF EXISTS StockCount;
+
+-- 194: one walk round the branch with the printed sheet. The header says who
+-- counted and when; the lines say, for every car the system had at that branch
+-- at that moment, whether somebody saw it. A count is history: a later count is
+-- a new header, never an edit of the old one.
+CREATE TABLE StockCount (
+  CountID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  BranchID   INTEGER NOT NULL REFERENCES Branch (BranchID),
+  CountedBy  INTEGER NULL REFERENCES Employee (EmployeeID),
+  CountedAt  TEXT NOT NULL,
+  Note       TEXT NULL,
+  SeenCount  INTEGER NOT NULL DEFAULT 0,
+  CarsCount  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE StockCountLine (
+  CountID INTEGER NOT NULL REFERENCES StockCount (CountID) ON DELETE CASCADE,
+  CarID   INTEGER NOT NULL REFERENCES Car (CarID) ON DELETE CASCADE,
+  Seen    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (CountID, CarID)
+);
+
+CREATE INDEX idx_count_branch ON StockCount (BranchID, CountedAt);
+CREATE INDEX idx_countline_car ON StockCountLine (CarID);
+
 DROP TABLE IF EXISTS ExportLog;
 
 CREATE TABLE ExportLog (
