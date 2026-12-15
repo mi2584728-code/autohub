@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, login, ACCOUNTS } from './helpers.mjs';
 import { ROLES, CAPABILITIES } from '../src/permissions.js';
+import { translateText } from '../src/i18n.js';
 
 /**
  * 169: the role matrix says what each role may do, and the server agrees.
@@ -81,3 +82,66 @@ test('a customer cannot open the staff console', async (t) => {
     assert.notEqual(response.status, 200, `${route} is closed to a customer`);
   }
 });
+
+/* --- 196: a training note per role ------------------------------------------ */
+
+test('the guides list every role and each page reads in Arabic', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const index = await (await admin.request('/staff/guide')).text();
+  assert.ok(index.includes('دلائل الاستخدام'), 'the index is the training notes in Arabic');
+  for (const role of ['admin', 'manager', 'employee', 'demo']) {
+    assert.ok(index.includes(`/staff/guide/${role}`), `the index links the ${role} guide`);
+    const page = await (await admin.request(`/staff/guide/${role}`)).text();
+    assert.equal(page.length > 0, true, `the ${role} guide renders`);
+    const latin = page
+      .slice(page.indexOf('<main'), page.indexOf('</main>'))
+      .replace(/<[^>]+>/g, '\n')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /^[A-Za-z][A-Za-z ,.'-]{6,}$/.test(line));
+    assert.deepEqual(latin, [], `the ${role} guide has no English prose left`);
+  }
+});
+
+test('a guide promises only what the matrix allows, and says what the server refuses', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const readGuide = async (role) => {
+    const page = await (await admin.request(`/staff/guide/${role}`)).text();
+    const canAt = page.indexOf('اللي الدور ده يقدر يعمله');
+    const cannotAt = page.indexOf('اللي مش مسموح له');
+    return {
+      can: canAt < 0 ? '' : page.slice(canAt, cannotAt < 0 ? undefined : cannotAt),
+      cannot: cannotAt < 0 ? '' : page.slice(cannotAt),
+    };
+  };
+
+  const real = CAPABILITIES.filter((item) => item.roles.length > 0);
+  const adminGuide = await readGuide('admin');
+  for (const row of real.filter((item) => item.roles.includes('admin'))) {
+    assert.ok(adminGuide.can.includes(translate(row.what)), `the admin guide lists ${row.what}`);
+  }
+  for (const row of real.filter((item) => !item.roles.includes('admin'))) {
+    assert.ok(adminGuide.cannot.includes(translate(row.what)), `and leaves out ${row.what}`);
+  }
+
+  /* A manager may open the pages and not the actions: every write row belongs in
+     the refused list, because that is what the server does (187). */
+  const managerGuide = await readGuide('manager');
+  for (const row of CAPABILITIES.filter((item) => item.write)) {
+    assert.ok(managerGuide.cannot.includes(translate(row.what)), `the manager guide refuses ${row.what}`);
+    assert.ok(!managerGuide.can.includes(translate(row.what)), `and does not promise it: ${row.what}`);
+  }
+  assert.ok(managerGuide.cannot.includes('السيرفر بيرفض'), 'and says the server refuses, not just the page');
+
+  const unknown = await admin.request('/staff/guide/nonsense');
+  assert.equal(unknown.status, 404, 'a role with no guide is not found');
+});
+
+/** The Arabic the page shows for a matrix row, read from the dictionary. */
+function translate(text) {
+  return translateText(text);
+}

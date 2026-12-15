@@ -1747,3 +1747,15 @@ input.tick-box:checked::after { content: "✓"; color: #fff; font-size: 12px; li
 .print-sign { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 20px; font-size: 12px; color: #33465c; }
 .print-sign p { margin: 0; }
 @media print { .tick-box { border-color: #000; } }
+
+/* 196: the training notes. A list of cards to pick a role, and a sheet that
+   prints as one page per role. */
+.guide-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+.guide-card { border: 1px solid var(--line, #e2e8f0); border-radius: 12px; padding: 12px 14px; }
+.guide-card p { margin: 6px 0 0; }
+.guide-steps { display: grid; gap: 10px; margin: 10px 0 0; padding-inline-start: 20px; }
+.guide-steps span { display: block; }
+.guide-can, .guide-cannot { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.guide-sheet h2 { margin: 18px 0 0; font-size: 16px; }
+.guide-watch { margin-top: 18px; padding: 10px 12px; border-inline-start: 3px solid #1f4ea8; background: #f4f7fc; }
+@media print { .guide-watch { background: none; } }

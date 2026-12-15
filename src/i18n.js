@@ -2613,12 +2613,71 @@ Object.assign(EXACT, {
   'Stock count': 'جرد المخزون',
   'Differences': 'الفرق',
   'Not seen': 'مش موجودة',
+
   'Nothing missing': 'مفيش فرق',
   'Everything on the sheet was ticked.': 'كل اللي على الورقة اتعلّم عليه.',
   'Back to the sheet': 'رجوع للورقة',
   'The stock count is due': 'الجرد مستني',
   'This branch has never been counted.': 'الفرع ده لسه ما اتجردش ولا مرة.',
   'Count it': 'اعمل الجرد',
+  'Training notes': 'دلائل الاستخدام',
+  'Training note': 'دليل الاستخدام',
+  'One page per role: what the role is for, where the day starts, and what the server refuses. Print it and hand it over with the login.':
+    'صفحة لكل دور: الدور ده ليه، تبدأ منين، وإيه اللي السيرفر بيرفضه. اطبعها وسلّمها مع الدخول.',
+  'Start here': 'ابدأ من هنا',
+  'What this role may do': 'اللي الدور ده يقدر يعمله',
+  'What it may not do': 'اللي مش مسموح له',
+  'The server refuses these, not only the page: the button is hidden and the address is turned away.':
+    'السيرفر بيرفض دول، مش الصفحة بس: الزرار مخفي والعنوان بيترفض.',
+  'Print this page': 'اطبع الصفحة دي',
+  'Back to the guides': 'رجوع للدلائل',
+  'The dashboard': 'لوحة التحكم',
+  'Who is on duty, what is due, and the numbers for every branch.': 'مين في الخدمة، وإيه المستني، وأرقام كل فرع.',
+  'The cars': 'العربيات',
+  'Add a car, fix a price, or take one off the catalogue.': 'ضيف عربية، صلّح سعر، أو شيل واحدة من الكتالوج.',
+  'The staff accounts': 'حسابات الموظفين',
+  'One login per person. The role on the account decides what they can do.': 'دخول واحد لكل شخص، والدور على الحساب هو اللي بيحدد يقدر يعمل إيه.',
+  'The stock': 'المخزون',
+  'Move a car between branches, and print the count sheet for a branch.': 'انقل عربية بين الفروع، واطبع ورقة جرد الفرع.',
+  'The reports': 'التقارير',
+  'The books, and the file each report leaves behind.': 'الدفاتر، والملف اللي كل تقرير بيسيبه.',
+  'The day in one screen: stock, sales this month, the funnel and what is due.':
+    'اليوم في شاشة واحدة: المخزون، مبيعات الشهر، المسار، واللي مستني.',
+  'Every report, with the file it leaves behind when you take one.': 'كل تقرير، والملف اللي بيسيبه لما تنزّله.',
+  'What is on the floor in each branch and how long it has been standing.': 'اللي في كل فرع وقد إيه واقف.',
+  'What changed': 'اللي اتغيّر',
+  'Who did what, and when.': 'مين عمل إيه وامتى.',
+  'Your branch, the cars in it, and the day ahead.': 'فرعك، وعربياته، واليوم اللي جاي.',
+  'What you have, what it costs, and the one you are about to sell.': 'اللي عندك، بسعره، والواحدة اللي هتبيعها.',
+  'Record a sale': 'سجّل بيعة',
+  'The customer, the car and the money, in one form.': 'العميل والعربية والفلوس في فورم واحد.',
+  'The test drives': 'تجارب القيادة',
+  'Who is coming in, and when.': 'مين جاي امتى.',
+  'The count sheet': 'ورقة الجرد',
+  'Print it, walk the floor, tick what you see, save it.': 'اطبعها، لف المعرض، علّم على اللي شايفه، واحفظ.',
+  'The whole shop in one screen.': 'المعرض كله في شاشة واحدة.',
+  'What the books look like, without taking a file.': 'الدفاتر شكلها إيه، من غير ما تنزّل ملف.',
+  'The floor, the transfers and the count sheet.': 'المعرض، والتحويلات، وورقة الجرد.',
+  'You run every branch.': 'إنت مسؤول عن كل الفروع.',
+  'You read the numbers. You do not change them.': 'إنت بتقرأ الأرقام، مش بتغيّرها.',
+  'You work one branch: your own.': 'إنت شغال في فرع واحد: فرعك.',
+  'A tour login: every page open, nothing saved.': 'دخول جولة: كل صفحة مفتوحة، ومفيش حاجة بتتحفظ.',
+  'Everything the shop does happens through this console, and you are the only person who sees all of it: the stock in every branch, the money, the staff accounts and the log of who changed what.':
+    'كل اللي المعرض بيعمله بيعدي من اللوحة دي، وإنت الوحيد اللي شايف كل حاجة: المخزون في كل فرع، والفلوس، وحسابات الموظفين، وسجل مين غيّر إيه.',
+  'Nothing in the console is closed to you, so the care is on your side: a sale that was recorded keeps its record, a removed car waits in the deleted list, and a branch closes instead of disappearing.':
+    'مفيش حاجة في اللوحة مقفولة عليك، فالحرص عليك إنت: البيعة اللي اتسجلت بتفضل مسجلة، والعربية اللي اتشالت بتستنى في قائمة المحذوفة، والفرع بيتقفل بدل ما يختفي.',
+  'This login is for looking: the reports, the money, the stock and its ageing, and what changed. It is the login to hand somebody who needs to see how the shop is doing without being able to move a price or record a sale.':
+    'الدخول ده للنظر: التقارير، والفلوس، والمخزون وأعماره، واللي اتغيّر. ده الدخول اللي تسلّمه لحد عايز يشوف المعرض ماشي إزاي من غير ما يغيّر سعر أو يسجل بيعة.',
+  'Every write is refused by the server itself, not only hidden from the page. If a button is missing it is because the action would fail.':
+    'كل تعديل السيرفر نفسه بيرفضه، مش مخفي من الصفحة وبس. لو زرار ناقص، فده لأن العملية كانت هتفشل.',
+  'The console shows you your branch and nothing else. That is deliberate: two branches side by side is how a price gets quoted twice, differently.':
+    'اللوحة بتوريك فرعك إنت وبس. ده مقصود: فرعين جنب بعض هو أسرع طريق لسعرين مختلفين لنفس العربية.',
+  'The stock of another branch, the staff accounts and the exports permission are not yours. Asking an admin is the right move, not a workaround.':
+    'مخزون فرع تاني، وحسابات الموظفين، وصلاحية التصدير مش بتاعتك. إنك تسأل المدير هو الصح، مش إنك تدور على طريق ملتوي.',
+  'This login is for showing the console to somebody: a customer, an interviewer, a new hire. It opens every page and the server refuses every write, so nothing on the demo data changes while somebody clicks around.':
+    'الدخول ده لعرض اللوحة على حد: عميل، أو حد بيقابل، أو موظف جديد. بيفتح كل صفحة والسيرفر بيرفض أي تعديل، فمفيش حاجة في بيانات الديمو بتتغيّر وحد بيدوس.',
+  'Nothing you press here will be saved, so do not use it to record a real sale.':
+    'أي حاجة تدوسها هنا مش هتتحفظ، فما تستخدمهوش لتسجيل بيعة حقيقية.',
   Ended: 'انتهت',
 });
 

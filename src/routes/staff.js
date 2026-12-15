@@ -3633,13 +3633,72 @@ function activityFeed(ctx) {
   );
 }
 
+/* 196: the training notes. One page per role, printable, so a person can be
+   handed a login and a sheet of paper that says what the login is for. The
+   allowed and refused lists come from the same matrix the guards follow. */
+function trainingIndex(ctx) {
+  const { GUIDES } = require('../training');
+  const cards = GUIDES.map(
+    (guide) => `<li class="guide-card">
+      <a href="/staff/guide/${guide.key}"><strong>${h(guide.label)}</strong></a>
+      <p class="muted small">${h(guide.who)}</p>
+    </li>`,
+  ).join('');
+  const body = `
+  <section class="card">
+    <h1>Training notes</h1>
+    <p class="muted">One page per role: what the role is for, where the day starts, and what the server refuses. Print it and hand it over with the login.</p>
+    <ul class="guide-list">${cards}</ul>
+  </section>`;
+  return ctx.html(ui.staffLayout(ctx, { title: 'Training notes', body, active: '/staff/guide' }));
+}
+
+function trainingNote(ctx) {
+  const { GUIDES, capabilitiesFor } = require('../training');
+  const guide = GUIDES.find((row) => row.key === String(ctx.params.role));
+  if (!guide) return ctx.notFound();
+  const { can, cannot } = capabilitiesFor(guide.role);
+  const startRows = guide.start
+    .map(
+      (step, index) => `<li><a href="${step.href}"><strong>${h(step.label)}</strong></a>
+        <span class="muted small">${h(step.note)}</span></li>`,
+    )
+    .join('');
+  const list = (rows) => (rows.length ? rows.map((row) => `<li>${h(row.what)}</li>`).join('') : '');
+  const body = `
+  <div class="print-toolbar no-print">
+    <button class="btn btn-primary" type="button" onclick="window.print()">Print this page</button>
+    <a class="btn btn-ghost" href="/staff/guide">Back to the guides</a>
+  </div>
+  <article class="print-sheet guide-sheet">
+    <header class="print-head">
+      <h1>${h(guide.label)}</h1>
+      <p class="muted">${h(guide.who)}</p>
+    </header>
+    <p>${h(guide.intro)}</p>
+    <h2>Start here</h2>
+    <ol class="guide-steps">${startRows}</ol>
+    <h2>What this role may do</h2>
+    <ul class="guide-can">${list(can)}</ul>
+    ${
+      cannot.length
+        ? `<h2>What it may not do</h2>
+    <ul class="guide-cannot">${list(cannot)}</ul>
+    <p class="muted small">The server refuses these, not only the page: the button is hidden and the address is turned away.</p>`
+        : ''
+    }
+    <p class="guide-watch">${h(guide.watch)}</p>
+  </article>`;
+  return ctx.html(ui.staffLayout(ctx, { title: guide.label, body, active: '/staff/guide' }));
+}
+
 /**
  * The role matrix: what each of the three roles may do, with the route that
  * enforces it next to the row. Read this before handing someone a login.
  */
 function roleMatrix(ctx) {
   const { ROLES: R, CAPABILITIES } = require('../permissions');
-  const label = { admin: 'Admin', employee: 'Sales employee', customer: 'Customer' };
+  const label = { admin: 'Admin', manager: 'Manager', employee: 'Sales employee', customer: 'Customer' };
   const rows = CAPABILITIES.map(
     (row) => `<tr>
       <td>${h(row.what)}<div class="muted small"><code>${row.method ? `${h(row.method)} ` : ''}${h(row.route)}</code></div></td>
@@ -4112,6 +4171,8 @@ module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
   app.get('/staff/activity', requireStaff(activityFeed));
   app.get('/staff/roles', requireStaff(roleMatrix));
+  app.get('/staff/guide', requireStaff(trainingIndex));
+  app.get('/staff/guide/:role', requireStaff(trainingNote));
   app.get('/staff/shift-note', requireStaff(shiftNotePage));
   app.post('/staff/shift-note', requireStaff(shiftNoteSave));
   app.post('/staff/handover', requireStaff(handoverAdd));
