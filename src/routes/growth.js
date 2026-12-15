@@ -288,6 +288,71 @@ function customerPage(ctx) {
     )
     .all(id);
 
+  // 150: the cars this customer has, and the work we did on them. A car they
+  // bought here and a car they only brought in for service both belong on the
+  // file: the second one is the reason they know the showroom at all.
+  const services = db
+    .prepare(
+      `SELECT m.*, c.Brand, c.Model, c.Year,
+              (SELECT st.Status FROM ServiceStatus st WHERE st.MaintenanceID = m.MaintenanceID
+               ORDER BY st.UpdatedAt DESC LIMIT 1) AS Status
+       FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       WHERE m.CustomerID = ? ORDER BY m.ServiceDate DESC`,
+    )
+    .all(id);
+
+  const carsInHand = new Map();
+  for (const sale of sales) {
+    carsInHand.set(sale.CarID, {
+      label: `${sale.Brand} ${sale.Model} ${sale.Year}`,
+      sale,
+      services: [],
+    });
+  }
+  for (const job of services) {
+    if (!carsInHand.has(job.CarID)) {
+      carsInHand.set(job.CarID, { label: `${job.Brand} ${job.Model} ${job.Year}`, sale: null, services: [] });
+    }
+    carsInHand.get(job.CarID).services.push(job);
+  }
+  const serviceSpend = services.reduce((sum, job) => sum + Number(job.Cost || 0), 0);
+
+  const carBlocks = carsInHand.size
+    ? [...carsInHand.values()]
+        .map((entry) => {
+          const rows = entry.services.length
+            ? entry.services
+                .map(
+                  (job) => `<tr>
+                <td>${fmtDate(job.ServiceDate)}</td>
+                <td>${h(job.Description)}</td>
+                <td>${job.Status ? statusPill(job.Status) : '<span class="muted">-</span>'}</td>
+                <td class="num">${money(job.Cost)}</td>
+              </tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="4" class="muted">No services yet.</td></tr>';
+          const spend = entry.services.reduce((sum, job) => sum + Number(job.Cost || 0), 0);
+          const bought = entry.sale
+            ? `<div class="muted small"><span>Paid</span> ${money(entry.sale.Amount)} &middot; ${fmtDate(entry.sale.SaleDate)}</div>`
+            : '<div class="muted small">Not bought here</div>';
+          return `<div class="car-service">
+            <div class="card-head"><h3>${h(entry.label)}</h3>${bought}</div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead><tr><th>Date</th><th>What was done</th><th>Status</th><th class="num">Cost</th></tr></thead>
+                <tbody>${rows}</tbody>
+                <tfoot>
+                  <tr><th colspan="3">Services</th><td class="num">${entry.services.length}</td></tr>
+                  <tr><th colspan="3">Service spend</th><td class="num">${money(spend)}</td></tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>`;
+        })
+        .join('')
+    : '<p class="muted">No cars yet.</p>';
+
   const noteRows = notes.length
     ? notes
         .map(
@@ -314,6 +379,8 @@ function customerPage(ctx) {
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Purchases</span><strong>${sales.length}</strong></div>
     <div class="stat"><span class="stat-label">Test drives</span><strong>${drives.length}</strong></div>
+    <div class="stat"><span class="stat-label">Services</span><strong>${services.length}</strong></div>
+    <div class="stat"><span class="stat-label">Service spend</span><strong>${money(serviceSpend)}</strong></div>
     <div class="stat"><span class="stat-label">Notes</span><strong>${notes.length}</strong></div>
   </div>
   <div class="card">
@@ -323,6 +390,11 @@ function customerPage(ctx) {
   <div class="card">
     <h2>Purchases</h2>
     <div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th>Car</th><th class="num">Amount</th><th></th></tr></thead><tbody>${purchaseRows}</tbody></table></div>
+  </div>
+  <div class="card">
+    <h2>Cars and services</h2>
+    <p class="muted small">Every car this customer has, what we sold it for, and the work we have done on it.</p>
+    ${carBlocks}
   </div>
   <section class="card">
     <h2>Add a note</h2>

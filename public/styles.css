@@ -367,6 +367,11 @@ ul { margin: 0; padding: 0; }
 .card h2 { margin-bottom: 14px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .card-head h2 { margin: 0; }
+.card-head h3 { margin: 0; font-size: 15px; }
+/* 150: one block per car on the customer file, with its services under it. */
+.car-service { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+.car-service:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.car-service tfoot th { text-align: start; font-weight: 600; color: var(--muted); }
 
 .table-wrap { overflow-x: auto; margin: 0 -6px; }
 table.data { width: 100%; border-collapse: collapse; font-size: 14px; }

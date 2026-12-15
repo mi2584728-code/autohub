@@ -352,6 +352,15 @@ const EXACT = {
   'My cars': 'سياراتي',
   'Sold by': 'البائع',
   Commission: 'العمولة',
+  'Cars and services': 'العربيات والخدمات',
+  'Every car this customer has, what we sold it for, and the work we have done on it.':
+    'كل عربية عند العميل، بعناها بكام، والشغل اللي اتعمل فيها.',
+  'What was done': 'اللي اتعمل',
+  Paid: 'مدفوع',
+  'Service spend': 'مصروف الخدمة',
+  'No services yet.': 'مفيش خدمات لسه.',
+  'Not bought here': 'مش متشترية من هنا',
+  'No cars yet.': 'مفيش عربيات لسه.',
   'Commission is 1.5% of the sale value. The owner sees every line; a salesperson sees only their own.':
     'العمولة 1.5% من قيمة البيع. صاحب المعرض بيشوف كل سطر، والبائع بيشوف سطوره بس.',
   Payment: 'الدفع',

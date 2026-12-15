@@ -200,7 +200,7 @@ money or publish anything without the owner's yes.
 [x] 147. A refund path with a reason
 [x] 148. A trade-in section on the sale
 [x] 149. A commission line per sale, hidden from most roles
-[ ] 150. A customer record that lists their cars and services
+[x] 150. A customer record that lists their cars and services
 [ ] 151. A search by customer phone
 [ ] 152. A duplicate customer check on phone number
 [ ] 153. A sale timeline that shows every step and who did it
