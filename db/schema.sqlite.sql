@@ -26,7 +26,8 @@ CREATE TABLE Branch (
   BranchID  INTEGER PRIMARY KEY AUTOINCREMENT,
   Name      TEXT NOT NULL,
   Location  TEXT NOT NULL,
-  Phone     TEXT NOT NULL
+  Phone     TEXT NOT NULL,
+  ClosedAt  TEXT NULL -- 190: closed, not deleted: the cars, sales and staff stay
 );
 
 CREATE TABLE Employee (

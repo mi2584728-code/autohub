@@ -21,6 +21,7 @@ function branchesWithDetail(db) {
               d.Slug, d.Tagline, d.OpensAt, d.ClosesAt, d.FridayOpensAt, d.MapUrl, d.AccentColor, d.IsPublic,
               (SELECT COUNT(*) FROM Car c WHERE c.BranchID = b.BranchID AND c.Status = 'Available') AS InStock
        FROM Branch b LEFT JOIN BranchDetail d ON d.BranchID = b.BranchID
+       WHERE b.ClosedAt IS NULL -- 190: a closed branch is not advertised
        ORDER BY b.BranchID`,
     )
     .all();

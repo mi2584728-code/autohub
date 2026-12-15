@@ -736,7 +736,7 @@ function exportsPage(ctx) {
     }
   </section>`;
   return ctx.html(
-    ui.staffLayout(ctx, { title: 'Exports', subtitle: 'Who took a copy, and when.', active: '/admin/exports', body }),
+    ui.staffLayout(ctx, { title: 'Export log', subtitle: 'Who took a copy, and when.', active: '/admin/exports', body }),
   );
 }
 

@@ -47,7 +47,8 @@ CREATE TABLE Branch (
   BranchID  INT AUTO_INCREMENT PRIMARY KEY,
   Name      VARCHAR(100) NOT NULL,
   Location  VARCHAR(200) NOT NULL,
-  Phone     VARCHAR(30)  NOT NULL
+  Phone     VARCHAR(30)  NOT NULL,
+  ClosedAt  DATETIME NULL -- 190: closed, not deleted: the cars, sales and staff stay
 ) ENGINE = InnoDB;
 
 CREATE TABLE Employee (

@@ -94,7 +94,11 @@ function usersPage(ctx, formErrors = {}, values = {}) {
         label: 'Branch',
         name: 'branchId',
         value: values.branchId || '',
-        options: db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all().map((branch) => ({ value: branch.BranchID, label: branch.Name })),
+        /* 190: a closed branch takes no new work, so it is not offered here. */
+        options: db
+          .prepare('SELECT BranchID, Name FROM Branch WHERE ClosedAt IS NULL ORDER BY Name')
+          .all()
+          .map((branch) => ({ value: branch.BranchID, label: branch.Name })),
         error: formErrors.branchId,
       })}
       ${ui.textField({ label: 'Password', name: 'password', type: 'password', hint: `At least ${PASSWORD_MIN} characters, mixing letters with numbers or a symbol.`, error: formErrors.password })}
@@ -185,7 +189,11 @@ function employeeEdit(ctx) {
         label: 'Branch',
         name: 'branchId',
         value: employee.BranchID,
-        options: db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all().map((branch) => ({ value: branch.BranchID, label: branch.Name })),
+        /* 190: a closed branch takes no new work, so it is not offered here. */
+        options: db
+          .prepare('SELECT BranchID, Name FROM Branch WHERE ClosedAt IS NULL ORDER BY Name')
+          .all()
+          .map((branch) => ({ value: branch.BranchID, label: branch.Name })),
       })}
       ${ui.textField({ label: 'New password', name: 'password', type: 'password', hint: 'Leave empty to keep the current password.' })}
     </div>
@@ -324,12 +332,15 @@ function branchesPage(ctx, errors = {}, values = {}) {
   const table = rows
     .map(
       (branch) => `<tr>
-        <td><strong>${h(branch.Name)}</strong></td>
+        <td><strong>${h(branch.Name)}</strong>${branch.ClosedAt ? ' <span class="pill pill-warn">Closed</span>' : ''}</td>
         <td>${h(branch.Location)}</td>
         <td>${h(branch.Phone)}</td>
         <td class="num">${branch.Cars}</td>
         <td class="num">${branch.Employees}</td>
         <td class="row-actions">
+          <form method="post" action="/admin/branches/${branch.BranchID}/close" class="inline"${branch.ClosedAt ? '' : ' data-confirm="Close this branch? Its cars, sales and staff stay on the books."'}>
+            ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">${branch.ClosedAt ? 'Reopen' : 'Close'}</button>
+          </form>
           <form method="post" action="/admin/branches/${branch.BranchID}" class="inline">
             ${csrfField(ctx)}
             <input class="input input-sm" name="name" value="${h(branch.Name)}" aria-label="Name">
@@ -399,6 +410,26 @@ function branchUpdate(ctx) {
   db.prepare('UPDATE Branch SET Name = ?, Location = ?, Phone = ? WHERE BranchID = ?').run(name, location, phone, branch.BranchID);
   logUserActivity(db, ctx.user, 'Branch updated', `${name} at ${location}`);
   ctx.flash('success', 'Branch updated.');
+  return ctx.redirect('/admin/branches');
+}
+
+/* 190: a branch closes instead of being deleted. Deleting is refused while it
+   holds cars or staff, and it takes the history with it; closing keeps every
+   row and only stops the branch being offered for new work. */
+function branchClose(ctx) {
+  const db = ctx.db;
+  const branch = db.prepare('SELECT * FROM Branch WHERE BranchID = ?').get(Number(ctx.params.id));
+  if (!branch) return ctx.notFound();
+  if (branch.ClosedAt) {
+    db.prepare('UPDATE Branch SET ClosedAt = NULL WHERE BranchID = ?').run(branch.BranchID);
+    logUserActivity(db, ctx.user, 'Branch reopened', branch.Name);
+    ctx.flash('success', 'Branch reopened.');
+    return ctx.redirect('/admin/branches');
+  }
+  const open = db.prepare("SELECT COUNT(*) AS n FROM Car WHERE BranchID = ? AND Status = 'Available'").get(branch.BranchID).n;
+  db.prepare('UPDATE Branch SET ClosedAt = ? WHERE BranchID = ?').run(nowString(), branch.BranchID);
+  logUserActivity(db, ctx.user, 'Branch closed', `${branch.Name} (${open} available car(s) still on its floor)`);
+  ctx.flash('success', open ? 'Branch closed. Its cars and sales stay on the books.' : 'Branch closed.');
   return ctx.redirect('/admin/branches');
 }
 
@@ -480,6 +511,7 @@ module.exports = function registerAdmin(app) {
   app.get('/admin/branches', requireAdmin((ctx) => branchesPage(ctx)));
   app.post('/admin/branches', requireAdmin(branchCreate));
   app.post('/admin/branches/:id', requireAdmin(branchUpdate));
+  app.post('/admin/branches/:id/close', requireAdmin(branchClose));
   app.post('/admin/branches/:id/delete', requireAdmin(branchDelete));
   app.get('/admin/activity', requireAdmin(activityPage));
 };

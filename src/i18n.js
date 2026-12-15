@@ -2571,9 +2571,22 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 190: a branch that closes instead of being deleted.
+Object.assign(EXACT, {
+  'Close this branch? Its cars, sales and staff stay on the books.': 'تقفل الفرع ده؟ عربياته ومبيعاته وموظفيه هيفضلوا في السجلات.',
+  'Branch closed.': 'الفرع اتقفل.',
+  'Branch closed. Its cars and sales stay on the books.': 'الفرع اتقفل. عربياته ومبيعاته فضلت في السجلات.',
+  'Branch reopened.': 'الفرع اتفتح تاني.',
+  'Close': 'اقفل',
+  'Reopen': 'افتح تاني',
+});
+
+PATTERNS.push([/^(.+) \(closed\)$/, (m) => `${translateText(m[1])} (مقفول)`]);
+
 // 189: the export log.
 Object.assign(EXACT, {
   Exports: 'التصدير',
+  'Export log': 'سجل التصدير',
   'Who took a copy, and when.': 'مين خد نسخة، وامتى.',
   'Every file that left the shop': 'كل ملف خرج من المعرض',
   'Reading a report leaves no trace, and taking it out as a file does: who, what, how many rows and when. Times are Cairo time.':

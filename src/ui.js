@@ -419,7 +419,7 @@ function branchPill(ctx) {
   if (!db) return '';
   let branches = [];
   try {
-    branches = db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all();
+    branches = db.prepare('SELECT BranchID, Name FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').all();
   } catch (err) {
     return '';
   }
@@ -447,7 +447,9 @@ function staffBranchPick(ctx) {
   const db = ctx.db;
   let branches = [];
   try {
-    branches = db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all();
+    /* 190: the console keeps closed branches in the picker, marked, so their
+       cars and sales can still be read after the doors shut. */
+    branches = db.prepare('SELECT BranchID, Name, ClosedAt FROM Branch ORDER BY Name').all();
   } catch (err) {
     return '';
   }
@@ -460,7 +462,7 @@ function staffBranchPick(ctx) {
     .concat(
       branches.map(
         (branch) =>
-          `<option value="${branch.BranchID}"${Number(branch.BranchID) === chosen ? ' selected' : ''}>${h(branch.Name)}</option>`,
+          `<option value="${branch.BranchID}"${Number(branch.BranchID) === chosen ? ' selected' : ''}>${h(branch.Name)}${branch.ClosedAt ? ' (closed)' : ''}</option>`,
       ),
     )
     .join('');

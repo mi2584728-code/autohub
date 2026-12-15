@@ -27,6 +27,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Name` | VARCHAR(100) | not null |
 | `Location` | VARCHAR(200) | not null |
 | `Phone` | VARCHAR(30) | not null |
+| `ClosedAt` | DATETIME |  |
 
 ### Employee
 
