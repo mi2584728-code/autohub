@@ -67,6 +67,22 @@ erDiagram
     varchar300 Note
     datetime CreatedAt
   }
+  DiscountApproval {
+    int ApprovalID PK
+    int CarID FK
+    int CustomerID FK
+    int EmployeeID FK
+    decimal12 2 AskingPrice
+    decimal12 2 Amount
+    varchar30 PaymentMethod
+    text TradeIn
+    varchar12 Status
+    datetime RequestedAt
+    int DecidedBy
+    datetime DecidedAt
+    varchar300 Note
+    int SaleID
+  }
   TestDrive {
     int TestDriveID PK
     int CarID FK
@@ -410,6 +426,9 @@ erDiagram
   Customer ||--o{ Sale : "CustomerID"
   Employee ||--o{ Sale : "EmployeeID"
   Sale ||--o{ SaleTradeIn : "SaleID"
+  Car ||--o{ DiscountApproval : "CarID"
+  Customer ||--o{ DiscountApproval : "CustomerID"
+  Employee ||--o{ DiscountApproval : "EmployeeID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"
   TestDrive ||--o{ TestDriveNote : "TestDriveID"

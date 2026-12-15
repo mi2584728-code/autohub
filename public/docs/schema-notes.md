@@ -155,6 +155,25 @@ visible as extra tables.
 | `Note` | VARCHAR(300) |  |
 | `CreatedAt` | DATETIME | not null |
 
+### DiscountApproval
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `ApprovalID` | INT | primary key |
+| `CarID` | INT | foreign key to Car |
+| `CustomerID` | INT | foreign key to Customer |
+| `EmployeeID` | INT | foreign key to Employee |
+| `AskingPrice` | DECIMAL(12, 2) | not null |
+| `Amount` | DECIMAL(12, 2) | not null |
+| `PaymentMethod` | VARCHAR(30) | not null |
+| `TradeIn` | TEXT |  |
+| `Status` | VARCHAR(12) | not null |
+| `RequestedAt` | DATETIME | not null |
+| `DecidedBy` | INT |  |
+| `DecidedAt` | DATETIME |  |
+| `Note` | VARCHAR(300) |  |
+| `SaleID` | INT |  |
+
 ### TestDriveNote
 
 | Attribute | Type | Role |
@@ -587,6 +606,9 @@ visible as extra tables.
 | Parent | Child | Cardinality | Foreign key |
 | --- | --- | --- | --- |
 | Sale | SaleTradeIn | one to many | `SaleTradeIn.SaleID` |
+| Car | DiscountApproval | one to many | `DiscountApproval.CarID` |
+| Customer | DiscountApproval | one to many | `DiscountApproval.CustomerID` |
+| Employee | DiscountApproval | one to many | `DiscountApproval.EmployeeID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
