@@ -2940,7 +2940,7 @@ Object.assign(EXACT, {
   Technician: 'الفني',
   'Customer signature': 'توقيع العميل',
   'Print this job card': 'اطبع أمر الشغل',
-  Address: 'العنوان',
+  'Full periodic service': 'صيانة دورية كاملة',
 });
 
 module.exports = { LANGUAGES, translatePage, translateText };

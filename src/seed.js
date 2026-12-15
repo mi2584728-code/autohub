@@ -444,7 +444,7 @@ function seed(db) {
 
     // A job the customer cancelled: the workshop screen offers that state, so the
     // demo data has to contain it or the button has nothing to point at.
-    MAINTENANCE.push([carIds[12] || carIds[0], 4, -16, 9, 'Air conditioning service - the customer cancelled the appointment', 0, 'Cancelled']);
+    MAINTENANCE.push([carIds[12] || carIds[0], 4, -16, 9, 'Air conditioning service and gas refill', 0, 'Cancelled']);
 
     for (const [carId, customerId, dayOffset, hour, description, cost, status] of MAINTENANCE) {
       const when = at(dayOffset, hour);

@@ -29,7 +29,10 @@ test('the card carries the job, the car and the customer', async (t) => {
   const response = await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`);
   assert.equal(response.status, 200, 'the card answers');
   const html = await response.text();
-  assert.match(html, new RegExp(job.Description), 'the work asked for is on it');
+  // The description is a display value: the workshop's own phrases are translated
+  // with the page, so the card is compared against what a reader sees.
+  const { translateText } = await import('../src/i18n.js');
+  assert.ok(html.includes(translateText(job.Description)), 'the work asked for is on it');
   assert.match(html, /رقم أمر الشغل/, 'it says what it is, in Arabic');
   assert.match(html, /JOB-\d{5}/, 'and carries a job number');
   assert.match(html, new RegExp(`AH-${String(job.CarID).padStart(4, '0')}`), 'the stock number a branch files it by');
@@ -112,4 +115,17 @@ test('printing the card keeps its own header and footer', async (t) => {
   assert.doesNotMatch(rule[1], /(^|,)\s*(header|footer|nav)\s*(,|\{)/, 'it does not hide the bare elements');
   assert.match(rule[1], /\.topbar/, 'it hides the site header by its class');
   assert.match(rule[1], /\.footer/, 'and the site footer');
+});
+
+test('a job description the workshop wrote reads in Arabic on the card', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  // A description that is one of the workshop's own phrases is a display value:
+  // it is translated with the page, not printed in English on an Arabic sheet.
+  const job = app.db.prepare("SELECT MaintenanceID FROM Maintenance WHERE Description = 'Oil change' LIMIT 1").get();
+  assert.ok(job, 'the seed has an oil change');
+  const html = await (await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`)).text();
+  assert.match(html, /تغيير زيت/, 'the work reads in Arabic');
+  assert.doesNotMatch(html, />Oil change</, 'and not in English');
 });
