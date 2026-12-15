@@ -2770,6 +2770,9 @@ Object.assign(EXACT, {
 // 186: the read-only demo account.
 Object.assign(EXACT, {
   'Read-only tour': 'جولة للقراءة بس',
+  'Read-only': 'قراءة بس',
+  'You can read every page and change nothing: the server refuses each write, and the buttons for them are disabled.':
+    'تقدر تقرا كل صفحة وما تغيّر حاجة: السيرفر بيرفض أي تعديل، والزرار بتاعه متوقف.',
   'Every page is open and nothing can be changed: the forms are refused by the server, so the demo stays as the next visitor finds it.':
     'كل الصفحات مفتوحة ومفيش حاجة بتتغير: الفورمات بيترفضها السيرفر، فالنسخة التجريبية تفضل زي ما الزائر اللي بعدك يلاقيها.',
   'This is the read-only demo account: nothing here can be changed.':

@@ -79,3 +79,84 @@ test('an ordinary admin account still writes', async (t) => {
   assert.equal(response.status, 303);
   assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM ShiftNote WHERE Note = 'ملاحظة من المدير'").get().n, 1, 'the note was saved');
 });
+
+/* --- 198: the pages hide what the role cannot use --------------------------- */
+
+const STAFF_PAGES = [
+  '/staff',
+  '/staff/cars',
+  '/staff/inventory',
+  '/staff/inventory/count',
+  '/staff/sales',
+  '/staff/reports',
+  '/staff/test-drives',
+  '/staff/cancellations',
+  '/staff/profile',
+  '/staff/activity',
+  '/staff/customers',
+  '/staff/payments',
+  '/staff/guide',
+];
+
+/** The actions of the POST forms a page carries. */
+function postForms(html) {
+  return [...html.matchAll(/<form[^>]*>/g)]
+    .map((match) => match[0])
+    .filter((tag) => /method="post"/i.test(tag))
+    .map((tag) => {
+      const action = /action="([^"]*)"/.exec(tag);
+      return action ? action[1].split('?')[0] : '';
+    });
+}
+
+test('a read-only login is shown no write form on any console page', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  for (const account of [{ email: 'demo@autohub.eg', password: 'Demo@123', label: 'the tour login' }, { ...ACCOUNTS.manager, label: 'the manager' }]) {
+    const session = await login(app.base, account.email, account.password);
+    for (const path of STAFF_PAGES) {
+      const response = await session.request(path);
+      if (response.status !== 200) continue;
+      const html = await response.text();
+      const writes = postForms(html).filter((action) => action !== '/logout');
+      assert.deepEqual(writes, [], `${account.label} is offered no write form on ${path}`);
+    }
+  }
+});
+
+test('a read-only login still gets the content the form was wrapping', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const sheet = await (await session.request('/staff/inventory/count')).text();
+  assert.ok(sheet.includes('ورقة الجرد'), 'the count sheet still reads');
+  assert.ok(sheet.includes('tick-box'), 'with a box beside every car');
+  assert.ok(sheet.includes('اطبع الورقة'), 'and the print button, which changes nothing');
+
+  const cars = await (await session.request('/staff/cars')).text();
+  assert.ok(cars.includes('السيارات'), 'the car list still reads');
+  assert.ok((cars.match(/<tr>/g) || []).length > 10, 'and still has its rows');
+});
+
+test('a role that may write still gets its buttons', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  const cars = await (await sales.request('/staff/cars')).text();
+  const actions = postForms(cars);
+  assert.ok(actions.some((action) => /\/delete$/.test(action)), 'the salesperson still sees the delete forms');
+  assert.ok(actions.some((action) => /\/feature$/.test(action)), 'and the feature forms');
+});
+
+test('a read-only login is offered no link to a page whose only job is to write', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const session = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  for (const path of ['/staff/cars', '/staff']) {
+    const html = await (await session.request(path)).text();
+    assert.ok(!/href="\/staff\/cars\/new"/.test(html), `${path} offers no add-a-car link`);
+  }
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const adminCars = await (await admin.request('/staff/cars')).text();
+  assert.ok(/href="\/staff\/cars\/new"/.test(adminCars), 'and an admin still gets it');
+});

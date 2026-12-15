@@ -16,6 +16,7 @@ const zlib = require('node:zlib');
 const { loadUser } = require('./auth');
 const ui = require('./ui');
 const i18n = require('./i18n');
+const readOnlyView = require('./read-only-view');
 const carPhotos = require('./car-photos');
 
 const MIME_TYPES = {
@@ -592,6 +593,12 @@ class App {
       }
       if (!result) {
         throw new Error(`Handler for ${req.method} ${pathname} returned no response`);
+      }
+      /* 198: a read-only login is not shown a button the server would refuse.
+         The strip runs before the Arabic pass, so the words that come out are
+         the ones still on the page. */
+      if (result.kind === 'html' && ctx.user && ctx.user.readOnly) {
+        result.body = readOnlyView.stripWriteForms(result.body);
       }
       // Arabic mode: the finished page is translated in one pass (src/i18n.js).
       if (result.kind === 'html' && session.lang === 'ar') {

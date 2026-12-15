@@ -29,7 +29,8 @@ test('the manager reads the money pages', async (t) => {
   assert.ok(reports.includes('ديسمبر'), 'the revenue report renders its months');
   const console_ = await (await manager.request('/staff')).text();
   assert.ok(console_.includes('مدير فرع'), 'the console says which role this is');
-  assert.ok(console_.includes('جولة للقراءة بس'), 'and that it is read-only');
+  assert.ok(console_.includes('قراءة بس'), 'and that it is read-only');
+  assert.ok(!console_.includes('جولة للقراءة بس'), 'without calling a manager a tour');
 });
 
 test('every write is refused, and nothing is written', async (t) => {
