@@ -18,10 +18,20 @@
  */
 const KEEPS = ['/logout', '/language', '/theme', '/branch', '/staff/branch'];
 
-/* A link to a page whose only purpose is to write something: an add or an edit
-   page is a form the person cannot submit, so the link is not offered either.
-   Reading pages are untouched. */
-const WRITE_PAGES = [/\/staff\/cars\/new$/, /\/staff\/cars\/\d+\/edit$/, /\/staff\/sales\/new$/, /\/admin\/users\/new$/];
+/* A link to a page whose purpose is to write something is not offered either:
+   an add, an edit, an import, the deleted list with its restore buttons. The
+   test is the last segment of the path rather than a list of whole addresses,
+   so a new import or edit page anywhere in the console is covered the day it is
+   written instead of the day somebody remembers this file. */
+const WRITE_SEGMENTS = ['new', 'edit', 'import', 'deleted', 'restore', 'add', 'create', 'bulk'];
+const WRITE_PAGES = [/^\/staff\/cars\/\d+\/edit$/, /^\/staff\/sales\/\d+\/edit$/];
+
+function isWriteTarget(target) {
+  const path = String(target || '').split('?')[0].replace(/\/+$/, '');
+  if (WRITE_PAGES.some((pattern) => pattern.test(path))) return true;
+  const last = path.split('/').filter(Boolean).pop() || '';
+  return WRITE_SEGMENTS.includes(last);
+}
 
 function isKept(action) {
   return KEEPS.includes(String(action || '').split('?')[0]);
@@ -80,8 +90,8 @@ function stripWriteForms(html) {
       const href = /href="([^"]*)"/i.exec(link);
       if (!href) return link;
       const target = href[1].split('?')[0];
-      return WRITE_PAGES.some((pattern) => pattern.test(target)) ? '' : link;
+      return isWriteTarget(target) ? '' : link;
     });
 }
 
-module.exports = { stripWriteForms, KEEPS, WRITE_PAGES };
+module.exports = { stripWriteForms, isWriteTarget, KEEPS, WRITE_SEGMENTS, WRITE_PAGES };

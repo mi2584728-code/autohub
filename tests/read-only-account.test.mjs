@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, login, client, ACCOUNTS } from './helpers.mjs';
+import { isWriteTarget } from '../src/read-only-view.js';
 
 /**
  * 186: a demo account that cannot change data.
@@ -148,15 +149,23 @@ test('a role that may write still gets its buttons', async (t) => {
   assert.ok(actions.some((action) => /\/feature$/.test(action)), 'and the feature forms');
 });
 
-test('a read-only login is offered no link to a page whose only job is to write', async (t) => {
+test('a read-only login is offered no link to a page whose job is to write', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
-  const session = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
-  for (const path of ['/staff/cars', '/staff']) {
-    const html = await (await session.request(path)).text();
-    assert.ok(!/href="\/staff\/cars\/new"/.test(html), `${path} offers no add-a-car link`);
+  for (const account of [{ ...ACCOUNTS.manager, label: 'the manager' }, { email: 'demo@autohub.eg', password: 'Demo@123', label: 'the tour login' }]) {
+    const session = await login(app.base, account.email, account.password);
+    for (const path of ['/staff', '/staff/cars', '/staff/sales', '/staff/inventory']) {
+      const response = await session.request(path);
+      if (response.status !== 200) continue;
+      const html = await response.text();
+      const writeLinks = [...html.matchAll(/href="(\/staff\/[^"]*)"/g)]
+        .map((match) => match[1])
+        .filter((href) => isWriteTarget(href));
+      assert.deepEqual(writeLinks, [], `${account.label} is offered no write-page link on ${path}`);
+    }
   }
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const adminCars = await (await admin.request('/staff/cars')).text();
-  assert.ok(/href="\/staff\/cars\/new"/.test(adminCars), 'and an admin still gets it');
+  assert.ok(/href="\/staff\/cars\/new"/.test(adminCars), 'an admin still gets the add-a-car link');
+  assert.ok(/href="\/staff\/cars\/import"/.test(adminCars), 'and the import link');
 });
