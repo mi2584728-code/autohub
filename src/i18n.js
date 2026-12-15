@@ -2920,6 +2920,15 @@ Object.assign(EXACT, {
   'Deep Ocean': 'أزرق محيطي',
   Vietnam: 'فيتنام',
   Indonesia: 'إندونيسيا',
+  // The paint names the featured cars carry. A paint name is a value a customer
+  // reads, not a brand: "Obsidian Black" in an Arabic row is the same half-English
+  // line as "Jet Black" was.
+  'Alpine White': 'أبيض ألباين',
+  'Carrara White': 'أبيض كارارا',
+  'Navarra Blue': 'أزرق نافارا',
+  'Nero Noctis': 'أسود نيرو نوكتيس',
+  'Obsidian Black': 'أسود أوبسيديان',
+  'Rosso Corsa': 'أحمر روسو كورسا',
 });
 
 module.exports = { LANGUAGES, translatePage, translateText };

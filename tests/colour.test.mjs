@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { startApp, client } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
+const { translateText } = require('../src/i18n.js');
 const ui = require('../src/ui.js');
 
 /**
@@ -33,7 +34,12 @@ test('every card says the colour, and the filter menu offers the colours in stoc
 
   const html = await (await browser.request('/cars')).text();
   assert.match(html, /<span class="swatch" style="--swatch: #[0-9a-f]{6}"/, 'a card carries the dot');
-  assert.match(html, /· [A-Z][A-Za-z ]* · /, 'the colour is in the card text, between the year and the branch');
+  // The colour is a value a customer reads, so it is translated with the page:
+  // this used to assert a Latin paint name between the year and the branch, which
+  // is exactly the half-English line the Arabic site is not supposed to have.
+  const firstId = Number(/href="\/cars\/(\d+)"/.exec(html)[1]);
+  const colour = app.db.prepare('SELECT Color FROM Car WHERE CarID = ?').get(firstId).Color;
+  assert.ok(html.includes(translateText(colour)), 'the colour is in the card text, between the year and the branch, in the page\'s language');
 
   const menu = /<select[^>]*name="color"[\s\S]*?<\/select>/.exec(html);
   assert.ok(menu, 'the filters offer a colour');
