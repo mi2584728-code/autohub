@@ -10,19 +10,9 @@
  */
 const ui = require('../ui');
 const { h, money } = ui;
-
-/**
- * The address the site is served from, used by the sitemap, robots.txt and the
- * canonical links. AUTOHUB_PUBLIC_URL wins when it is set; otherwise the
- * request's own host, so a live host never advertises localhost.
- */
-function publicBase(ctx) {
-  const configured = String(process.env.AUTOHUB_PUBLIC_URL || '').trim().replace(/\/+$/, '');
-  if (configured) return configured;
-  const host = String((ctx && ctx.req && ctx.req.headers && ctx.req.headers.host) || 'localhost:3000').replace(/[^A-Za-z0-9.:-]/g, '');
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
-  return `${local ? 'http' : 'https'}://${host}`;
-}
+// The address the site is served from, shared with the canonical links and the
+// QR codes printed for a car, so all three say the same thing.
+const { publicBase } = require('../public-url');
 
 function slugOf(brand, model) {
   return `${brand}-${model}`

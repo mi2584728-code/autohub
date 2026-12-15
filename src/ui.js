@@ -9,6 +9,7 @@ const time = require('./time');
  */
 
 const carPhotos = require('./car-photos');
+const { publicBase } = require('./public-url');
 
 /**
  * A version tag for the stylesheet.
@@ -493,10 +494,11 @@ function prefsLinks(ctx) {
  * any other host without a setting to keep in step.
  */
 function siteOrigin(ctx) {
-  const headers = (ctx && ctx.req && ctx.req.headers) || {};
-  const proto = String(headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
-  const host = String(headers.host || 'localhost:3000');
-  return `${proto}://${host}`;
+  // One source of truth: the same address the sitemap, robots.txt and a printed
+  // QR code use. The canonical link on a car page said https while the code
+  // printed for that car still said http, because the two were worked out here
+  // and there separately.
+  return publicBase(ctx);
 }
 
 /**

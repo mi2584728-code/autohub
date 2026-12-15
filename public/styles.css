@@ -1691,6 +1691,12 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .sheet-stock strong { display: block; font-size: 15px; color: #0f172a; }
 .sheet-title { margin: 14px 0 2px; font-size: 26px; letter-spacing: -0.02em; }
 .sheet-price { margin: 0 0 12px; font-size: 20px; font-weight: 700; color: #1d4ed8; }
+/* The code beside the price: the sheet is the one page a customer takes away,
+   so it carries the same code the sticker does. */
+.sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet-qr { margin: 0; text-align: center; font-size: 11px; color: #475569; }
+.sheet-qr img { display: block; width: 96px; height: 96px; }
+.sheet-qr p { margin: 4px 0 0; }
 .sheet-body { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
 .sheet-photo { width: 100%; height: auto; border-radius: 8px; display: block; }
 .sheet-photo-art { display: grid; place-items: center; }
@@ -1701,6 +1707,23 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .sheet-foot { margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 12px; color: #475569; }
 .sheet-actions { margin: 18px 0 0; }
 
+/* The window sticker: one 100 x 62 mm card, cut out of A4. Sized in millimetres
+   rather than pixels because it is measured against a windscreen, and the QR is
+   30 mm across so a phone reads it from a step back. */
+.sticker { background: #fff; width: 100mm; min-height: 62mm; margin: 0 auto; padding: 6mm; border: 1px dashed #94a3b8; border-radius: 6px; display: grid; gap: 4mm; align-content: start; }
+.sticker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid #0f172a; padding-bottom: 2mm; }
+.sticker-brand { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.sticker-stock { font-size: 10px; color: #475569; }
+.sticker-stock strong { display: block; font-size: 14px; color: #0f172a; }
+.sticker-body { display: grid; grid-template-columns: 1fr auto; gap: 4mm; align-items: center; }
+.sticker-car { margin: 0; font-size: 16px; font-weight: 700; }
+.sticker-price { margin: 1mm 0; font-size: 22px; font-weight: 800; color: #1d4ed8; }
+.sticker-branch { margin: 0; font-size: 12px; color: #334155; }
+.sticker-phone { margin: 0; font-size: 12px; color: #475569; }
+.sticker-qr { margin: 0; text-align: center; font-size: 9px; color: #475569; }
+.sticker-qr img { display: block; width: 30mm; height: 30mm; }
+.sticker-qr p { margin: 1mm 0 0; }
+
 @page { size: A4; margin: 12mm; }
 @media print {
   .sheet-page { background: #fff; padding: 0; }
@@ -1708,6 +1731,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   .sheet-actions { display: none !important; }
   .sheet-body { break-inside: avoid; }
   .sheet-title { font-size: 22px; }
+  .sticker { break-inside: avoid; margin: 0; }
 }
 @media (max-width: 720px) {
   .sheet-body { grid-template-columns: 1fr; }

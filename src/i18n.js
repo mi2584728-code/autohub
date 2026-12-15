@@ -2899,4 +2899,17 @@ PATTERNS.push([
   (m) => `${arNum(m[1])} ${arCount(Number(m[1]), 'مستنية', 'مستنيين', 'مستنية', 'مستنية')}`,
 ]);
 
+/* ---- The window sticker, and the code the printable sheet carries ---- */
+Object.assign(EXACT, {
+  'Window sticker': 'استيكر الفاترينة',
+  'Print this sticker': 'اطبع الاستيكر',
+  'Scan for the specs and price': 'امسح الكود تشوف المواصفات والسعر',
+  'Scan for this car online': 'امسح الكود تفتح العربية أونلاين',
+  VIN: 'الشاسيه',
+});
+// A mileage reads in Arabic units. "21,200 km" was the one line on the printed
+// sheet that stayed half English: it is a quantity with a unit, not an id, and
+// the rest of the app already says كم.
+PATTERNS.push([/^([\d,]+) km$/, (m) => `${m[1]} كم`]);
+
 module.exports = { LANGUAGES, translatePage, translateText };

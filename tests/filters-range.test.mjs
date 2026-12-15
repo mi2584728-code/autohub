@@ -67,9 +67,13 @@ test('a mileage filter keeps the cars that have a reading, and only those', asyn
     assert.ok(mileage !== null && mileage <= 50000, 'every card has a reading inside the range');
   }
 
-  // The car's own page says the reading, in a form a person can read.
+  // The car's own page says the reading, in a form a person can read: the
+  // page's own digits and Arabic units. It used to read "42,000 km" - a Latin
+  // number in an Arabic sentence, which is the one line on the car page that
+  // stayed half English.
   const detail = await (await browser.request(`/cars/${near}`)).text();
-  assert.ok(detail.includes('42,000'), 'the car page shows the reading');
+  assert.match(detail, /٤٢,٠٠٠\s*كم/, 'the car page shows the reading in the page\'s digits and units');
+  assert.ok(!detail.includes('42,000 km'), 'and no longer in Latin digits');
   assert.ok(detail.includes('العداد'), 'and it is labelled in Arabic');
   // A car without a reading says nothing about mileage rather than claiming zero.
   const other = app.db.prepare("SELECT CarID FROM Car WHERE Mileage IS NULL AND Status = 'Available' AND DeletedAt IS NULL LIMIT 1").get().CarID;

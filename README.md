@@ -376,6 +376,13 @@ showroom floor), with a link to download the SVG. The encoder is Project Nayuki'
 MIT-licensed library, vendored in `src/vendor/qrcodegen.js` so there is still nothing
 to install; `src/qr.js` turns the matrix into an SVG.
 
+The same code prints in two places: on the A4 **spec sheet**, beside the price, and on
+a **window sticker** - one 100 x 62 mm card cut from ordinary A4, with the car, its
+price, the branch phone and a 30 mm code, for the windscreen of the car itself. Both
+take their address from `src/public-url.js`, which is also where the canonical link,
+the sitemap and `robots.txt` get theirs, so a code that was printed last month still
+names the page the site advertises today.
+
 Operations (approved extras): a **suppliers** list and **purchase orders** with their
 lines and status, **inventory import and export** as CSV that opens in Excel (UTF-8
 with a BOM, so Arabic survives), **backups** you can take from the admin panel plus a

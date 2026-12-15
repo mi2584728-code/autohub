@@ -13,6 +13,7 @@ const savedSearches = require('../saved-searches');
 const photos = require('../photos');
 const documents = require('../documents');
 const qr = require('../qr');
+const { publicBase } = require('../public-url');
 const { PUBLIC_STATUSES, ANY_STATUS, isPublicStatus } = require('../statuses');
 const { checkPassword } = require('../passwords');
 const loginGuard = require('../login-guard');
@@ -665,6 +666,7 @@ function carGalleryBlock(ctx, car, carPhotos) {
  : `<form method="post" action="/compare/add/${car.CarID}" class="inline">${csrfField(ctx)}<input type="hidden" name="next" value="/cars/${car.CarID}"><button class="btn btn-ghost btn-sm" type="submit">Add to compare</button></form>`}
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/qr.svg" download="autohub-${car.CarID}.svg">QR code</a>
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/spec-sheet">Printable spec sheet</a>
+ <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/sticker">Window sticker</a>
  </div>
  </div>`;
  return `${gallery}${ui.carSpin(frames, `${car.Brand} ${car.Model}`)}${videos}${share}`;
@@ -1723,8 +1725,67 @@ module.exports = function registerPublic(app) {
  app.get('/cars/:id', carDetail);
  app.get('/cars/:id/instalments', instalmentPlan);
  app.get('/cars/:id/spec-sheet', specSheet);
+ app.get('/cars/:id/sticker', windowSticker);
  app.get('/cars/:id/history', carHistory);
  app.get('/cars/:id/history.pdf', documents.historyPdf);
+
+/**
+ * The window sticker: the card a branch sticks on the car itself.
+ *
+ * The spec sheet is A4 and goes in a folder; this is the thing on the
+ * windscreen, where a customer walks past it before anyone speaks to them. It
+ * prints at 100 x 62 mm on ordinary A4 and is cut along its dashed edge, so a
+ * branch can print a stack before a busy weekend. The code opens the car's page,
+ * which is where the specs and the instalment calculator live.
+ */
+function windowSticker(ctx) {
+ const db = ctx.db;
+ const car = db
+ .prepare(
+ `SELECT c.*, b.Name AS BranchName, b.Phone AS BranchPhone
+ FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+ WHERE c.CarID = ? AND c.DeletedAt IS NULL`,
+ )
+ .get(Number(ctx.params.id));
+ if (!car) return ctx.notFound();
+
+ const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+ const stock = `AH-${String(car.CarID).padStart(4, '0')}`;
+ const body = `
+ <div class="sticker">
+ <div class="sticker-head">
+ <span class="sticker-brand">Auto Hub</span>
+ <span class="sticker-stock"><span>Stock</span> <strong dir="ltr">${h(stock)}</strong></span>
+ </div>
+ <div class="sticker-body">
+ <div class="sticker-facts">
+ <p class="sticker-car">${h(car.Brand)} ${h(car.Model)} ${h(String(car.Year))}</p>
+ <p class="sticker-price">${money(car.Price)}</p>
+ <p class="sticker-branch">${h(car.BranchName)}</p>
+ <p class="sticker-phone" dir="ltr">${h(car.BranchPhone)}</p>
+ </div>
+ <div class="sticker-qr">
+ <img src="/cars/${car.CarID}/qr.svg" alt="QR code for ${h(car.Brand)} ${h(car.Model)}" width="150" height="150">
+ <p>Scan for the specs and price</p>
+ </div>
+ </div>
+ </div>
+ <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this sticker</button></p>`;
+
+ return ctx.html(`<!doctype html>
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${h(car.Brand)} ${h(car.Model)} &middot; Auto Hub</title>
+<link rel="stylesheet" href="/assets/styles.css?v=${ui.assetVersion}">
+</head>
+<body class="sheet-page">${body}
+<script src="/assets/app.js?v=${ui.assetVersion}" defer></script>
+</body>
+</html>`);
+}
 
  // QR code for one car (approved extra): an SVG pointing at the car's page.
 /**
@@ -1856,19 +1917,25 @@ function specSheet(ctx) {
  <header class="sheet-head">
  <div>
  <p class="sheet-brand">Auto Hub</p>
- <p class="muted small">${h(car.BranchName)} &middot; ${h(car.BranchPhone)}</p>
+ <p class="muted small">${h(car.BranchName)} &middot; <span dir="ltr">${h(car.BranchPhone)}</span></p>
  </div>
  <div class="sheet-stock"><span>Stock</span> <strong dir="ltr">AH-${String(car.CarID).padStart(4, '0')}</strong></div>
  </header>
  <h1 class="sheet-title">${h(car.Brand)} ${h(car.Model)} ${h(String(car.Year))}</h1>
+ <div class="sheet-top">
  <p class="sheet-price">${money(car.Price)}</p>
+ <div class="sheet-qr">
+ <img src="/cars/${car.CarID}/qr.svg" alt="QR code for ${h(car.Brand)} ${h(car.Model)}" width="132" height="132">
+ <p>Scan for this car online</p>
+ </div>
+ </div>
  <div class="sheet-body">
  ${photo ? `<img class="sheet-photo" src="${h(ui.asset(photo.Url))}" alt="${h(car.Brand)} ${h(car.Model)}" width="640" height="400">` : `<div class="sheet-photo sheet-photo-art">${carArt(car)}</div>`}
  <dl class="sheet-grid">${rows}</dl>
  </div>
  <footer class="sheet-foot">
  <p>${h(car.BranchLocation)}</p>
- <p class="muted small"><span>Printed on</span> ${h(fmtDate(new Date()))} &middot; <span>Sample data: this sheet is a demo.</span></p>
+ <p class="muted small"><span>Printed on</span> <span class="sheet-date">${h(fmtDate(new Date()))}</span> &middot; <span>Sample data: this sheet is a demo.</span></p>
  </footer>
  <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this sheet</button></p>
  </div>`;
@@ -1890,8 +1957,7 @@ function specSheet(ctx) {
  app.get('/cars/:id/qr.svg', (ctx) => {
  const car = ctx.db.prepare('SELECT CarID, Brand, Model FROM Car WHERE CarID = ?').get(Number(ctx.params.id));
  if (!car) return ctx.notFound();
- const host = String(ctx.req.headers.host || 'localhost:3000').replace(/[^A-Za-z0-9.:\-]/g, '');
- const url = `http://${host}/cars/${car.CarID}`;
+ const url = `${publicBase(ctx)}/cars/${car.CarID}`;
  const svg = qr.qrSvg(url, { px: 320 });
  return { kind: 'binary', body: Buffer.from(svg, 'utf8'), contentType: 'image/svg+xml' };
  });
