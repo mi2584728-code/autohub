@@ -379,6 +379,22 @@ function seed(db) {
       insertTransfer.run(carId, fromBranch, here, at(-45, 10), at(-44, 9));
     }
 
+    // One car on sale that has been through the workshop, so the card's service
+    // note has something to say too (idea 129). A used car with a visit behind it
+    // is the honest case: the visit is completed, and it stays on sale.
+    const servicedId = carIds[carIds.length - 3];
+    // The last customer, not the first: the customer-file test counts the first
+    // customer's jobs to the unit.
+    const servicedCustomer = db.prepare('SELECT CustomerID FROM Customer ORDER BY CustomerID DESC LIMIT 1').get();
+    if (servicedId && servicedCustomer) {
+      db.prepare(
+        "INSERT INTO Maintenance (CarID, CustomerID, ServiceDate, Description, Cost) VALUES (?, ?, ?, 'Full periodic service', 3200)",
+      ).run(servicedId, servicedCustomer.CustomerID, at(-38, 11).slice(0, 10));
+      db.prepare(
+        "INSERT INTO ServiceStatus (MaintenanceID, Status, UpdatedAt) VALUES ((SELECT MAX(MaintenanceID) FROM Maintenance), 'Completed', ?)",
+      ).run(at(-37, 15));
+    }
+
     // One photo per car. The Corolla also gets a rear and an interior shot so the
     // gallery on the car page has more than one picture to switch between.
     carIds.forEach((carId, index) => {
