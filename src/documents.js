@@ -520,8 +520,7 @@ function buildReceiptPdf(sale) {
   let y = pdfLineItem(doc, sale, 236);
   y += 30;
   doc.text('Paid in full', 48, y, { size: 12, bold: true });
-  doc.text(`Payment method: ${sale.PaymentMethod}`, 48, y + 18, { size: 10 });
-  doc.text('Thank you for choosing Auto Hub. This receipt confirms the payment above.', 48, y + 44, { size: 10 });
+  doc.text('Thank you for choosing Auto Hub. This receipt confirms the payment above.', 48, y + 26, { size: 10 });
   doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
   return doc.build();
 }
@@ -533,8 +532,7 @@ function buildReceiptPdfArabic(sale) {
   let y = arLineItem(doc, sale, 236);
   y += 30;
   doc.right('مدفوع بالكامل', 547, y, { size: 12, bold: true });
-  doc.right(`طريقة الدفع: ${ar(sale.PaymentMethod)}`, 547, y + 18, { size: 10 });
-  doc.right('شكرًا لاختيارك أوتو هوب. الإيصال ده بيأكد الدفع اللي فوق.', 547, y + 44, { size: 10 });
+  doc.right('شكرًا لاختيارك أوتو هوب. الإيصال ده بيأكد الدفع اللي فوق.', 547, y + 26, { size: 10 });
   doc.right('أوتو هوب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
   return doc.build();
 }
