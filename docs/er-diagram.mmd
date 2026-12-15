@@ -52,6 +52,17 @@ erDiagram
     decimal12 2 Amount
     enum PaymentMethod
   }
+  SaleTradeIn {
+    int SaleID PK FK
+    varchar60 Brand
+    varchar80 Model
+    int ModelYear
+    varchar30 Plate
+    int Mileage
+    decimal12 2 Value
+    varchar300 Note
+    datetime CreatedAt
+  }
   TestDrive {
     int TestDriveID PK
     int CarID FK
@@ -394,6 +405,7 @@ erDiagram
   Car ||--o{ Sale : "CarID"
   Customer ||--o{ Sale : "CustomerID"
   Employee ||--o{ Sale : "EmployeeID"
+  Sale ||--o{ SaleTradeIn : "SaleID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"
   TestDrive ||--o{ TestDriveNote : "TestDriveID"

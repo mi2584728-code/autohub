@@ -1644,12 +1644,14 @@ function saleList(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
 
-  let salesSql = `SELECT s.*, c.Brand, c.Model, c.Year, cu.Name AS CustomerName, e.Name AS EmployeeName, b.Name AS BranchName
+  let salesSql = `SELECT s.*, c.Brand, c.Model, c.Year, cu.Name AS CustomerName, e.Name AS EmployeeName, b.Name AS BranchName,
+                         t.Brand AS TradeBrand, t.Model AS TradeModel, t.ModelYear AS TradeYear, t.Value AS TradeValue
                   FROM Sale s
                   JOIN Car c ON c.CarID = s.CarID
                   JOIN Customer cu ON cu.CustomerID = s.CustomerID
                   JOIN Employee e ON e.EmployeeID = s.EmployeeID
                   JOIN Branch b ON b.BranchID = c.BranchID
+                  LEFT JOIN SaleTradeIn t ON t.SaleID = s.SaleID
                   WHERE 1 = 1`;
   const salesParams = [];
   if (branchId) {
@@ -1704,7 +1706,7 @@ function saleList(ctx) {
           (sale) => `<tr>
             <td>${h(fmtDateTime(sale.SaleDate))}</td>
             <td><strong>${h(sale.Brand)} ${h(sale.Model)}</strong><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}</div></td>
-            <td>${h(sale.CustomerName)}</td>
+            <td>${h(sale.CustomerName)}${sale.TradeBrand ? `<div class="muted small">Trade-in: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}</div>` : ''}</td>
             <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
             <td>${h(sale.PaymentMethod)}</td>
             <td class="num">${money(sale.Amount)}</td>
@@ -1843,6 +1845,16 @@ function saleNew(ctx) {
       ${ui.selectField({ label: 'Payment method', name: 'paymentMethod', value: 'Bank Transfer', options: PAYMENT_METHODS })}
     </div>
     <p class="field-hint">The amount starts at the list price and can be changed to record a discount.</p>
+    <fieldset class="form-grid trade-in-block">
+      <legend>Trade-in (optional)</legend>
+      <p class="field-hint">A car the customer hands in as part of the deal. Leave the brand empty if there is none.</p>
+      ${ui.textField({ label: 'Trade-in brand', name: 'tradeBrand', value: '' })}
+      ${ui.textField({ label: 'Trade-in model', name: 'tradeModel', value: '' })}
+      ${ui.textField({ label: 'Trade-in year', name: 'tradeYear', value: '', type: 'number', attrs: 'min="1990" max="2027"' })}
+      ${ui.textField({ label: 'Plate', name: 'tradePlate', value: '' })}
+      ${ui.textField({ label: 'Mileage (km)', name: 'tradeMileage', value: '', type: 'number', attrs: 'min="0"' })}
+      ${ui.textField({ label: 'Agreed trade-in value (EGP)', name: 'tradeValue', value: '', type: 'number', attrs: 'min="0"' })}
+    </fieldset>
     <div class="form-actions">
       <button class="btn btn-primary" type="submit" ${cars.length ? '' : 'disabled'}>Record sale</button>
       <a class="btn btn-ghost" href="/staff/sales">Cancel</a>
@@ -1889,6 +1901,34 @@ function saleCreate(ctx) {
     form.fail('carId', `الموظف ${claim.name} بيبيع العربية دي دلوقتي.`);
   }
 
+  /* 148: a trade-in is all or nothing. A brand with no value, or a value with
+     no car to go with it, is a half-filled form, not a deal. */
+  const tradeBrand = form.text('tradeBrand', 'Trade-in brand', { required: false, max: 60 });
+  const tradeModel = form.text('tradeModel', 'Trade-in model', { required: false, max: 80 });
+  const tradeYear = form.int('tradeYear', 'Trade-in year', { required: false, min: 1990, max: 2027 });
+  const tradePlate = form.text('tradePlate', 'Plate', { required: false, max: 30 });
+  const tradeMileage = form.int('tradeMileage', 'Mileage', { required: false, min: 0, max: 900000 });
+  const tradeValue = form.money('tradeValue', 'Agreed trade-in value', { required: false, min: 0, max: 100000000 });
+  let tradeIn = null;
+  if (tradeBrand || tradeModel || tradeValue) {
+    if (!tradeBrand) form.fail('tradeBrand', 'A trade-in needs the car’s brand.');
+    if (!tradeModel) form.fail('tradeModel', 'A trade-in needs the car’s model.');
+    if (tradeYear === null) form.fail('tradeYear', 'A trade-in needs its model year.');
+    if (tradeValue === null || !tradeValue) form.fail('tradeValue', 'A trade-in needs the agreed value.');
+    if (tradeValue && amount && tradeValue > amount) {
+      form.fail('tradeValue', 'The trade-in cannot be worth more than the car being sold.');
+    }
+    tradeIn = {
+      brand: tradeBrand,
+      model: tradeModel,
+      modelYear: tradeYear,
+      plate: tradePlate || null,
+      mileage: tradeMileage || 0,
+      value: tradeValue,
+      note: null,
+    };
+  }
+
   if (!form.valid()) {
     ctx.flash('error', firstErrors(form.errors));
     return ctx.redirect('/staff/sales/new');
@@ -1908,6 +1948,13 @@ function saleCreate(ctx) {
     .prepare('INSERT INTO Sale (CarID, CustomerID, EmployeeID, SaleDate, Amount, PaymentMethod) VALUES (?, ?, ?, ?, ?, ?)')
     .run(carId, customerId, ctx.user.id, nowString(), amount, paymentMethod);
   SALE_CLAIMS.delete(carId);
+
+  // 148: the car handed in as part of the deal, recorded beside the sale.
+  if (tradeIn) {
+    db.prepare(
+      'INSERT INTO SaleTradeIn (SaleID, Brand, Model, ModelYear, Plate, Mileage, Value, Note, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(Number(result.lastInsertRowid), tradeIn.brand, tradeIn.model, tradeIn.modelYear, tradeIn.plate, tradeIn.mileage, tradeIn.value, tradeIn.note, nowString());
+  }
 
   // A sold car cannot keep a test drive booking or a pending request.
   db.prepare("UPDATE TestDrive SET Status = 'Cancelled' WHERE CarID = ? AND Status IN ('Pending', 'Confirmed')").run(carId);

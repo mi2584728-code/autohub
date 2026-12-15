@@ -112,6 +112,21 @@ CREATE TABLE Sale (
   CONSTRAINT fk_sale_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
 
+-- 148: the car the customer handed in as part of the deal. One per sale, so the
+-- sale's own id is the key; the diagram's Sale keeps exactly its attributes.
+CREATE TABLE SaleTradeIn (
+  SaleID     INT PRIMARY KEY,
+  Brand      VARCHAR(60) NOT NULL,
+  Model      VARCHAR(80) NOT NULL,
+  ModelYear  INT NOT NULL,
+  Plate      VARCHAR(30) NULL,
+  Mileage    INT NOT NULL DEFAULT 0,
+  Value      DECIMAL(12, 2) NOT NULL,
+  Note       VARCHAR(300) NULL,
+  CreatedAt  DATETIME NOT NULL,
+  CONSTRAINT fk_tradein_sale FOREIGN KEY (SaleID) REFERENCES Sale (SaleID) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
 CREATE TABLE TestDrive (
   TestDriveID INT AUTO_INCREMENT PRIMARY KEY,
   CarID       INT NOT NULL,

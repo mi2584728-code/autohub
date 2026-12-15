@@ -35,13 +35,16 @@ function loadSale(db, saleId) {
       `SELECT s.*, c.Brand, c.Model, c.Year, c.Color, c.Price AS ListPrice,
               b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
               cu.Name AS CustomerName, cu.Email AS CustomerEmail, cu.Phone AS CustomerPhone,
-              e.Name AS EmployeeName, sa.Email AS EmployeeEmail
+              e.Name AS EmployeeName, sa.Email AS EmployeeEmail,
+              t.Brand AS TradeBrand, t.Model AS TradeModel, t.ModelYear AS TradeYear,
+              t.Plate AS TradePlate, t.Value AS TradeValue
        FROM Sale s
        JOIN Car c ON c.CarID = s.CarID
        JOIN Branch b ON b.BranchID = c.BranchID
        JOIN Customer cu ON cu.CustomerID = s.CustomerID
        JOIN Employee e ON e.EmployeeID = s.EmployeeID
        LEFT JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID
+       LEFT JOIN SaleTradeIn t ON t.SaleID = s.SaleID
        WHERE s.SaleID = ?`,
     )
     .get(saleId);
@@ -256,6 +259,16 @@ function invoice(ctx) {
         </tfoot>
       </table>
     </section>
+
+    ${
+      sale.TradeBrand
+        ? `<section class="doc-section">
+      <p class="doc-label">Trade-in taken</p>
+      <p>${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}${sale.TradePlate ? ` &middot; ${h(sale.TradePlate)}` : ''}</p>
+      <p class="muted small">${money(sale.TradeValue)}</p>
+    </section>`
+        : ''
+    }
 
     <section class="doc-stamp">
       <div class="stamp-box">

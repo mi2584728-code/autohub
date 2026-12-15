@@ -198,7 +198,7 @@ money or publish anything without the owner's yes.
 [x] 145. A queue so two staff cannot sell the same car at once
 [x] 146. A sale that cannot complete without the car being available
 [x] 147. A refund path with a reason
-[ ] 148. A trade-in section on the sale
+[x] 148. A trade-in section on the sale
 [ ] 149. A commission line per sale, hidden from most roles
 [ ] 150. A customer record that lists their cars and services
 [ ] 151. A search by customer phone

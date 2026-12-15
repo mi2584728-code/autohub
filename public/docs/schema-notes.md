@@ -137,6 +137,20 @@ visible as extra tables.
 | `UserID` | INT | not null |
 | `Theme` | VARCHAR(8) | not null |
 
+### SaleTradeIn
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `SaleID` | INT | primary key |
+| `Brand` | VARCHAR(60) | not null |
+| `Model` | VARCHAR(80) | not null |
+| `ModelYear` | INT | not null |
+| `Plate` | VARCHAR(30) |  |
+| `Mileage` | INT | not null |
+| `Value` | DECIMAL(12, 2) | not null |
+| `Note` | VARCHAR(300) |  |
+| `CreatedAt` | DATETIME | not null |
+
 ### TestDriveNote
 
 | Attribute | Type | Role |
@@ -568,6 +582,7 @@ visible as extra tables.
 
 | Parent | Child | Cardinality | Foreign key |
 | --- | --- | --- | --- |
+| Sale | SaleTradeIn | one to many | `SaleTradeIn.SaleID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |

@@ -416,6 +416,23 @@ const EXACT = {
   // 143: the stamp area at the foot of a printed invoice.
   'Branch stamp': 'ختم الفرع',
   'Received by': 'استلم بواسطة',
+  // 148: the trade-in section on a sale.
+  'Trade-in (optional)': 'استبدال (اختياري)',
+  'Trade-in brand': 'ماركة عربية الاستبدال',
+  'Trade-in model': 'موديل عربية الاستبدال',
+  'Trade-in year': 'سنة موديل عربية الاستبدال',
+  Plate: 'اللوحة',
+  'Mileage (km)': 'العداد (كم)',
+  'Agreed trade-in value (EGP)': 'قيمة الاستبدال المتفق عليها (ج.م)',
+  'Trade-in taken': 'استبدال مستلم',
+  'A car the customer hands in as part of the deal. Leave the brand empty if there is none.':
+    'عربية العميل بيسلمها كجزء من البيعة. سيب الماركة فاضية لو مفيش استبدال.',
+  'A trade-in needs the car’s brand.': 'الاستبدال محتاج ماركة العربية.',
+  'A trade-in needs the car’s model.': 'الاستبدال محتاج موديل العربية.',
+  'A trade-in needs its model year.': 'الاستبدال محتاج سنة الموديل.',
+  'A trade-in needs the agreed value.': 'الاستبدال محتاج القيمة المتفق عليها.',
+  'The trade-in cannot be worth more than the car being sold.': 'الاستبدال ما ينفعش يكون أغلى من العربية اللي بتتباع.',
+
   'Demo account for this page': 'حساب تجريبي للصفحة دي',
   'The whole console is a demo, so the passwords above are published on purpose.': 'اللوحة كلها ديمو، فالباسوردات اللي فوق منشورة بقصد.',
   'Continue as staff': 'كمّل كموظف',
@@ -1187,6 +1204,8 @@ const PATTERNS = [
 
   // 141: the plan's own count line, "60 instalments." The number is the live one.
   [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
+  // 148: the small line under a customer's name on the sales list.
+  [/^Trade-in: (.+)$/, (m) => `استبدال: ${m[1]}`],
   // 147: an option in the cancel-a-sale list. An <option> holds one string, so
   // the money inside it needs a whole-line pattern, not a node of its own.
   [/^(.+?) - (.+?) - EGP ([\d,]+)$/, (m) => `${m[1]} - ${m[2]} - ${m[3]} ج.م`],

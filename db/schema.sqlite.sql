@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS StaffAccount;
 DROP TABLE IF EXISTS Maintenance;
 DROP TABLE IF EXISTS TestDriveNote;
 DROP TABLE IF EXISTS TestDrive;
+DROP TABLE IF EXISTS SaleTradeIn;
 DROP TABLE IF EXISTS Sale;
 DROP TABLE IF EXISTS Car;
 DROP TABLE IF EXISTS Employee;
@@ -82,6 +83,20 @@ CREATE TABLE Sale (
   SaleDate      TEXT NOT NULL,
   Amount        REAL NOT NULL,
   PaymentMethod TEXT NOT NULL CHECK (PaymentMethod IN ('Cash', 'Card', 'Bank Transfer', 'Installments'))
+);
+
+-- 148: the car the customer handed in as part of the deal. One per sale, so the
+-- sale's own id is the key; the diagram's Sale keeps exactly its attributes.
+CREATE TABLE SaleTradeIn (
+  SaleID     INTEGER PRIMARY KEY REFERENCES Sale (SaleID) ON DELETE CASCADE,
+  Brand      TEXT NOT NULL,
+  Model      TEXT NOT NULL,
+  ModelYear  INTEGER NOT NULL,
+  Plate      TEXT NULL,
+  Mileage    INTEGER NOT NULL DEFAULT 0,
+  Value      REAL NOT NULL,
+  Note       TEXT NULL,
+  CreatedAt  TEXT NOT NULL
 );
 
 CREATE TABLE TestDrive (
