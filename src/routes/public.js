@@ -53,7 +53,8 @@ function brandOptions(db, selected) {
 }
 
 function branchOptions(db, selected, includeAll = true) {
- const branches = db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all();
+ /* 190: a closed branch is not offered in the visitor's filter. */
+ const branches = db.prepare('SELECT BranchID, Name FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').all();
  const options = branches.map((row) => ({ value: row.BranchID, label: row.Name }));
  return includeAll ? [{ value: '', label: 'Any branch' }].concat(options) : options;
 }
@@ -84,7 +85,8 @@ function landing(ctx) {
  const branches = db
  .prepare(
  `SELECT b.*, (SELECT COUNT(*) FROM Car c WHERE c.BranchID = b.BranchID AND c.Status = 'Available') AS InStock
- FROM Branch b ORDER BY b.BranchID`,
+ FROM Branch b WHERE b.ClosedAt IS NULL -- 190: the home page lists the open branches
+ ORDER BY b.BranchID`,
  )
  .all();
  const brands = brandOptions(db);
