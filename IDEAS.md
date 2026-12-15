@@ -173,8 +173,8 @@ money or publish anything without the owner's yes.
 [x] 124. A photo order that can be dragged
 [x] 125. A cover photo choice
 [x] 126. A photo size check with a clear message
-[ ] 127. A lazy load for the grid so a slow connection still works
-[ ] 128. A placeholder image for a car with no photo
+[x] 127. A lazy load for the grid so a slow connection still works
+[x] 128. A placeholder image for a car with no photo
 [ ] 129. A note on the card when the car has a service history
 [ ] 130. A note on the card when the car came from another branch
 
