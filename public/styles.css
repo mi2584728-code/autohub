@@ -1731,3 +1731,11 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   table.data td.transfer-actions .btn { flex: 1 1 calc(50% - 4px); order: 2; }
   table.data td.transfer-ended > div { flex: 1 1 100%; }
 }
+
+/* 193: the stock count sheet. The box has to be big enough to tick with a pen
+   and dark enough to survive a printer that saves toner. */
+.tick-cell { text-align: center; width: 44px; }
+.tick-box { display: inline-block; width: 16px; height: 16px; border: 1.5px solid #46586c; border-radius: 3px; vertical-align: middle; }
+.print-sign { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 20px; font-size: 12px; color: #33465c; }
+.print-sign p { margin: 0; }
+@media print { .tick-box { border-color: #000; } }

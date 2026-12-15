@@ -2592,6 +2592,17 @@ Object.assign(EXACT, {
   'Only the branch that sent the car can call it back.': 'الفرع اللي بعت العربية بس هو اللي يقدر يرجّعها.',
   'Write why it is coming back.': 'اكتب ليه العربية راجعة.',
   'The transfer is cancelled. The car stays where it is.': 'التحويل اتلغى. العربية فضلت مكانها.',
+  'Stock count sheet': 'ورقة الجرد',
+  'Print the sheet': 'اطبع الورقة',
+  'Print a count sheet': 'اطبع ورقة الجرد',
+  'Tick every car you see on the floor.': 'علّم على كل عربية تشوفها في المعرض.',
+  'Seen': 'اتشافت',
+  'Counted by: ______________': 'عدّها: ______________',
+  'Signature: ______________': 'التوقيع: ______________',
+  'Date: ______________': 'التاريخ: ______________',
+  'Back to the inventory': 'رجوع للمخزون',
+  'Show': 'اعرض',
+  'No car is at this branch.': 'مفيش عربية في الفرع ده.',
   Ended: 'انتهت',
 });
 
@@ -2746,6 +2757,12 @@ PATTERNS.push([
 ]);
 PATTERNS.push([/^Added to the handover list\.$/, () => 'اتضافت لقائمة التسليم.']);
 PATTERNS.push([/^Ticked off\.$/, () => 'اتعلّم عليها خلصت.']);
+
+// The count on the stock count sheet: Arabic agrees with the number.
+PATTERNS.push([
+  /^(\d+) cars on the sheet$/,
+  (m) => `${arNum(m[1])} ${arCount(Number(m[1]), 'عربية على الورقة', 'عربيتين على الورقة', 'عربيات على الورقة', 'عربية على الورقة')}`,
+]);
 
 // The count beside "Discounts waiting for a manager" on the profile page.
 PATTERNS.push([

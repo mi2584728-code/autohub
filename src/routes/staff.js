@@ -2757,6 +2757,7 @@ function inventory(ctx) {
     <p class="muted small">The export is a CSV file that opens in Excel; the import reads the same columns, so you can download it, edit it in Excel and upload it back.</p>
     <div class="form-actions">
       <a class="btn btn-primary" href="/staff/inventory/export.csv">Download the inventory (CSV)</a>
+      <a class="btn btn-ghost" href="/staff/inventory/count">Print a count sheet</a>
     </div>
     <form method="post" action="/staff/inventory/import" enctype="multipart/form-data" class="form-grid form-grid-inline" style="margin-top:16px">
       ${csrfField(ctx)}
@@ -2860,6 +2861,72 @@ function inventoryCancelTransfer(ctx) {
   logUserActivity(db, ctx.user, 'Car transfer cancelled', `${car ? `${car.Brand} ${car.Model}` : `Car #${transfer.CarID}`}: ${reason}`);
   ctx.flash('success', 'The transfer is cancelled. The car stays where it is.');
   return ctx.redirect('/staff/inventory');
+}
+
+/* 193: the sheet a person carries round the floor. A count is done with a pen:
+   the system can print what it believes it has, but only a person standing in
+   front of the car can tick it. So this is a plain sheet - every car at one
+   branch, in status order, with an empty box beside it - and the reading of the
+   ticks is 194's job, not this page's. */
+function inventoryCountSheet(ctx) {
+  const db = ctx.db;
+  const open = db.prepare('SELECT BranchID, Name FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').all();
+  const isOwner = ctx.user.role === 'admin' || ctx.user.role === 'manager';
+  const asked = Number(ctx.query.branch);
+  const wanted = isOwner && Number.isFinite(asked) && asked > 0 ? asked : scopeBranch(ctx);
+  const branch = open.find((row) => Number(row.BranchID) === Number(wanted)) || (isOwner ? open[0] : null);
+  if (!branch) return ctx.notFound();
+  const cars = db
+    .prepare(
+      `SELECT Brand, Model, Year, Color, Status, VIN FROM Car
+       WHERE BranchID = ? AND DeletedAt IS NULL
+       ORDER BY CASE Status WHEN 'Available' THEN 0 WHEN 'Reserved' THEN 1 WHEN 'In Maintenance' THEN 2 ELSE 3 END, Brand, Model`,
+    )
+    .all(branch.BranchID);
+  const rows = cars
+    .map(
+      (car, index) => `<tr>
+        <td class="num">${index + 1}</td>
+        <td>${h(`${car.Brand} ${car.Model} ${car.Year}`)}</td>
+        <td>${h(car.Color || '—')}</td>
+        <td>${h(car.Status)}</td>
+        <td class="small">${h(car.VIN || '—')}</td>
+        <td class="tick-cell"><span class="tick-box"></span></td>
+      </tr>`,
+    )
+    .join('');
+  const picker = isOwner
+    ? `<form method="get" action="/staff/inventory/count" class="inline">
+        <select class="input input-sm" name="branch" aria-label="Branch">
+          ${open.map((row) => `<option value="${row.BranchID}"${Number(row.BranchID) === Number(branch.BranchID) ? ' selected' : ''}>${h(row.Name)}</option>`).join('')}
+        </select>
+        <button class="btn btn-ghost btn-sm" type="submit">Show</button>
+      </form>`
+    : '';
+  const body = `
+  <div class="print-toolbar no-print">
+    <button class="btn btn-primary" type="button" onclick="window.print()">Print the sheet</button>
+    <a class="btn btn-ghost" href="/staff/inventory">Back to the inventory</a>
+    ${picker}
+  </div>
+  <article class="print-sheet">
+    <header class="print-head">
+      <h1>Stock count sheet</h1>
+      <p class="muted">${h(branch.Name)} &middot; ${h(fmtWallDate(time.today()))}</p>
+      <p class="muted small">Tick every car you see on the floor.</p>
+      <p class="muted small">${cars.length} cars on the sheet</p>
+    </header>
+    <table class="print-table">
+      <thead><tr><th class="num">#</th><th>The car</th><th>Colour</th><th>Status</th><th>VIN</th><th>Seen</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="muted">No car is at this branch.</td></tr>'}</tbody>
+    </table>
+    <footer class="print-sign">
+      <p>Counted by: ______________</p>
+      <p>Signature: ______________</p>
+      <p>Date: ______________</p>
+    </footer>
+  </article>`;
+  return ctx.html(ui.layout(ctx, { title: 'Stock count sheet', body }));
 }
 
 /* ---------------------------------------------------------------------------
@@ -3941,6 +4008,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/inventory/transfer', requireStaff(inventoryTransfer));
   app.post('/staff/inventory/transfer/:id/arrive', requireStaff(inventoryArrive));
   app.post('/staff/inventory/transfer/:id/cancel', requireStaff(inventoryCancelTransfer));
+  app.get('/staff/inventory/count', requireStaff(inventoryCountSheet));
   app.get('/staff/reports', requireStaff(reports));
   app.get('/staff/schema', requireStaff(schema));
   app.get('/staff/api', requireStaff(apiDocs));
