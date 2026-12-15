@@ -94,11 +94,14 @@ test('a customer moves and cancels their own drive, and cannot touch anyone else
 
   const account = await (await customer.request('/account')).text();
   const csrf = csrfOf(account);
+  // 16:00, not 13:00: on a Friday the branches open at 14:00, so a 13:00 slot is
+  // refused on the two days in seven when dayString(2) lands on a Friday. The
+  // test was passing every other day of the week.
   await customer.request(`/test-drives/${mine.id}/reschedule`, {
     method: 'POST',
-    body: new URLSearchParams({ _csrf: csrf, date: dayString(2), time: '13:00' }),
+    body: new URLSearchParams({ _csrf: csrf, date: dayString(2), time: '16:00' }),
   });
-  assert.equal(app.db.prepare('SELECT DriveDate FROM TestDrive WHERE TestDriveID = ?').get(mine.id).DriveDate, `${dayString(2)} 13:00`, 'the drive moved');
+  assert.equal(app.db.prepare('SELECT DriveDate FROM TestDrive WHERE TestDriveID = ?').get(mine.id).DriveDate, `${dayString(2)} 16:00`, 'the drive moved');
 
   // Someone else's drive: the id exists, but not for this customer.
   const otherCustomer = app.db.prepare('SELECT CustomerID FROM Customer WHERE Email = ?').get('hassan.ali@example.com').CustomerID;
