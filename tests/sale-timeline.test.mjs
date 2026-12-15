@@ -44,7 +44,7 @@ test('the timeline reads the sale from the first step to the last', async (t) =>
   // payment (August 18) after it.
   const at = (needle) => page.indexOf(needle);
   assert.ok(at('تجربة قيادة') < at('بيعة اتسجلت'), 'the drive comes first');
-  assert.ok(page.includes('ج.م 50,000'), 'the money reads in Arabic');
+  assert.ok(page.includes('ج.م ٥٠,٠٠٠'), 'the money reads in Arabic');
   assert.ok(!page.includes('EGP'), 'with nothing left in English');
 });
 
@@ -54,13 +54,13 @@ test('a sale with a trade-in shows the car taken in', async (t) => {
   const sale = app.db.prepare('SELECT * FROM Sale ORDER BY SaleID LIMIT 1').get();
   app.db
     .prepare('INSERT INTO SaleTradeIn (SaleID, Brand, Model, ModelYear, Plate, Mileage, Value, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(sale.SaleID, 'Kia', 'Cerato', 2016, 'س ط ص 4821', 120000, 420000, '2026-08-17 12:00');
+    .run(sale.SaleID, 'Kia', 'Cerato', 2016, 'س ط ص ٤٨٢١', 120000, 420000, '2026-08-17 12:00');
 
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const page = await (await admin.request(`/staff/sales/${sale.SaleID}`)).text();
   assert.ok(page.includes('استبدال مستلم'), 'the trade-in is a step');
   assert.ok(page.includes('Kia Cerato 2016'), 'with the car named');
-  assert.ok(page.includes('ج.م 420,000'), 'and what it was valued at');
+  assert.ok(page.includes('ج.م ٤٢٠,٠٠٠'), 'and what it was valued at');
 });
 
 test('a salesperson cannot open another branch sale', async (t) => {

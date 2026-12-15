@@ -58,7 +58,7 @@ test('the translator keeps a sentence whole, and an action name in the audit log
     translateText('This car has not changed price since it was added.'),
     'سعر العربية دي ما اتغيرش من ساعة ما اتضافت.',
   );
-  assert.equal(translateText('Toyota Corolla 2024 added.'), 'تم إضافة Toyota Corolla 2024.');
+  assert.equal(translateText('Toyota Corolla 2024 added.'), 'تم إضافة Toyota Corolla ٢٠٢٤.');
 });
 
 test('the service form opens on a slot that is still ahead', async (t) => {

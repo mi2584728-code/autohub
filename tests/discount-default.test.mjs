@@ -85,6 +85,6 @@ test('the shop ships with a 5,000 EGP limit that needs no setup', async (t) => {
 
 test('the refusal message reads in Arabic too, money and all', () => {
   const said = translateText('The discount is above the limit (EGP 5,000). Lower it, or have a manager record the sale themselves.');
-  assert.equal(said, 'الخصم أكبر من الحد المسموح (5,000 ج.م). قلّل الخصم، أو خلي المدير يسجل البيع بنفسه.');
+  assert.equal(said, 'الخصم أكبر من الحد المسموح (٥,٠٠٠ ج.م). قلّل الخصم، أو خلي المدير يسجل البيع بنفسه.');
   assert.ok(!said.includes('EGP'), 'no Latin currency left');
 });

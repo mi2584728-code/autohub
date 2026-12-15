@@ -31,7 +31,7 @@ test('the customer file lists each car with its services and the total', async (
   assert.ok(page.includes('اللي اتعمل'), 'and its service table has Arabic headings');
   assert.ok(page.includes('تغيير زيت وفلاتر'), 'a service description is listed');
   assert.ok(page.includes('مكتمل'), 'with the status of a finished job');
-  assert.ok(page.includes('ج.م 18,100'), 'and what the services came to in total');
+  assert.ok(page.includes('ج.م ١٨,١٠٠'), 'and what the services came to in total');
   assert.ok(!page.includes('EGP'), 'no money is left in English');
 
   const blocks = page.match(/class="car-service"/g) || [];

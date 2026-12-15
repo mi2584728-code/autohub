@@ -181,7 +181,7 @@ test('172: the feed is the last day, with a name on every line', async (t) => {
     "INSERT INTO ActivityLog (ActorType, ActorID, ActorName, Action, Details, CreatedAt) VALUES ('employee', 2, ?, ?, ?, ?)",
   );
   const at = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
-  insert.run('كريم عادل', 'حدّث سعر عربية', 'عربية رقم 7', at(2));
+  insert.run('كريم عادل', 'حدّث سعر عربية', 'عربية رقم ٧', at(2));
   insert.run('كريم عادل', 'حاجة قديمة', 'من يومين', at(30));
 
   const page = await (await admin.request('/staff/activity')).text();

@@ -32,7 +32,7 @@ test('the reports page shows what came in today, by method and by branch', async
   const page = await (await admin.request('/staff/reports')).text();
 
   assert.ok(page.includes('إجمالي اليوم'), 'the card reads in Arabic');
-  assert.ok(page.includes('ج.م 5,140,000'), 'and totals both sales');
+  assert.ok(page.includes('ج.م ٥,١٤٠,٠٠٠'), 'and totals both sales');
   assert.ok(page.includes('بطاقة'), 'with the card takings');
   assert.ok(page.includes('نقدًا'), 'and the cash');
   assert.ok(page.includes('المحصّل'), 'the column says what was collected');
@@ -46,7 +46,7 @@ test('a sale voided today comes out of the takings', async (t) => {
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
 
   const before = await (await admin.request('/staff/reports')).text();
-  assert.ok(before.includes('ج.م 5,140,000'), 'the takings start at both sales');
+  assert.ok(before.includes('ج.م ٥,١٤٠,٠٠٠'), 'the takings start at both sales');
 
   const sale = app.db
     .prepare("SELECT * FROM LiveSale WHERE substr(SaleDate, 1, 10) = ? AND Amount = 690000")
@@ -58,8 +58,8 @@ test('a sale voided today comes out of the takings', async (t) => {
   });
 
   const after = await (await admin.request('/staff/reports')).text();
-  assert.ok(after.includes('ج.م 4,450,000'), 'only the card sale is left in the takings');
-  assert.ok(!after.includes('ج.م 5,140,000'), 'the voided cash sale is gone from the total');
+  assert.ok(after.includes('ج.م ٤,٤٥٠,٠٠٠'), 'only the card sale is left in the takings');
+  assert.ok(!after.includes('ج.م ٥,١٤٠,٠٠٠'), 'the voided cash sale is gone from the total');
 });
 
 test('a salesperson sees their own branch takings only', async (t) => {
@@ -68,5 +68,5 @@ test('a salesperson sees their own branch takings only', async (t) => {
   const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
   const page = await (await sales.request('/staff/reports')).text();
   assert.ok(page.includes('إجمالي اليوم'), 'the card is there');
-  assert.ok(!page.includes('ج.م 5,140,000'), 'but not the other branches’ money');
+  assert.ok(!page.includes('ج.م ٥,١٤٠,٠٠٠'), 'but not the other branches’ money');
 });

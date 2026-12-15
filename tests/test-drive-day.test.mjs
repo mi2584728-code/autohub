@@ -49,7 +49,7 @@ test('the staff page opens on today, and shows only that day, earliest first', a
   const rows = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)][0][1].match(/<tr>/g) || [];
   assert.equal(rows.length, 2, 'only today’s two drives are listed');
   const times = [...html.matchAll(/\d{1,2}:\d{2}\s*[صم]/g)].map((m) => m[0].replace(/\s+/g, ' '));
-  assert.deepEqual(times.slice(0, 2), ['10:00 ص', '3:00 م'], 'earliest first');
+  assert.deepEqual(times.slice(0, 2), ['١٠:٠٠ ص', '٣:٠٠ م'], 'earliest first');
 
   assert.ok(html.includes(`href="/staff/test-drives?day=${dayString(-1)}"`), 'the day before is a click away');
   assert.ok(html.includes(`href="/staff/test-drives?day=${dayString(1)}"`), 'and so is the day after');
