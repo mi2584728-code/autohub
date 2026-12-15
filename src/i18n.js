@@ -1338,6 +1338,10 @@ const PATTERNS = [
      was breaking after the comma - ٣٠, then ٠٠٠ then ج.م. The spaces hold the
      amount to its unit and a word joiner keeps the thousands in one piece, so
      the line wraps between words and never inside the number. */
+  /* A signed-out visitor on the catalogue was being told, in English, that a
+     customer can save the search. */
+  [/^Signed in as a customer you can save this search and be told in your account when a matching car drops in price\.$/,
+    () => 'سجّل دخول كعميل وتحفظ البحث ده، ونبلّغك في حسابك أول ما تنزل عربية مطابقة للسعر.'],
   [/^Below asking price by EGP ([\d,]+)$/, (m) => `أقل من سعر الطلب بـ\u00A0${m[1].replace(/,/g, ',\u2060')}\u00A0ج.م`],
   // 171: the line a write leaves when the handler had nothing to say about it.
   [/^Edited (\/.*)$/, (m) => `عدّل ${m[1]}`],

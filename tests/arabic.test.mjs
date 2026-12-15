@@ -222,3 +222,12 @@ test('a change with a sign keeps the sign and writes the number in Arabic digits
   // and a phone number is still a phone number
   assert.equal(translateText('+20 100 222 3344'), '+20 100 222 3344');
 });
+
+test('a signed-out visitor on the catalogue is told about saving a search in Arabic', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const visitor = client(app.base);
+  const html = await (await visitor.request('/cars')).text();
+  assert.ok(html.includes('سجّل دخول كعميل وتحفظ البحث ده'), 'the hint reads in Arabic');
+  assert.ok(!html.includes('Signed in as a customer you can save this search'), 'and no English is left beside it');
+});
