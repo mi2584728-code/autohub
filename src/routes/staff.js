@@ -3195,7 +3195,7 @@ function roleMatrix(ctx) {
   const label = { admin: 'Admin', employee: 'Sales employee', customer: 'Customer' };
   const rows = CAPABILITIES.map(
     (row) => `<tr>
-      <td>${h(row.what)}<div class="muted small"><code>${h(row.route)}</code></div></td>
+      <td>${h(row.what)}<div class="muted small"><code>${row.method ? `${h(row.method)} ` : ''}${h(row.route)}</code></div></td>
       ${R.map((role) =>
         row.roles.includes(role)
           ? '<td class="yes">Yes</td>'
