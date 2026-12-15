@@ -1708,3 +1708,23 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 192: the transfer cards. On a wide screen the buttons sit under the row's
+   details; on a phone the row becomes a card, so the reason field takes the
+   full width and the two buttons share the line below it. A button that needs
+   a sideways swipe is a button nobody presses at the counter. */
+.transfer-actions .transfer-arrive { margin: 0; }
+.transfer-actions .transfer-cancel { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+.transfer-actions .transfer-cancel .input { flex: 1 1 150px; min-width: 0; width: auto; }
+.transfer-actions .btn { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  table.data td.transfer-actions,
+  table.data td.transfer-ended { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  table.data td.transfer-actions::before,
+  table.data td.transfer-ended::before { content: none; }
+  table.data td.transfer-actions form { display: contents; }
+  table.data td.transfer-actions .input { flex: 1 1 100%; order: 1; width: 100%; }
+  table.data td.transfer-actions .btn { flex: 1 1 calc(50% - 4px); order: 2; }
+  table.data td.transfer-ended > div { flex: 1 1 100%; }
+}

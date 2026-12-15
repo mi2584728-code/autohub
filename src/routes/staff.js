@@ -2663,14 +2663,14 @@ function inventory(ctx) {
         <td>${h(row.ToName)}</td>
         <td class="muted small">${h(row.ByName || '')}</td>
         <td class="muted small">${h(fmtDateTime(row.At))}</td>
-        <td class="num">
-          <form method="post" action="/staff/inventory/transfer/${row.TransferID}/arrive" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit" style="white-space:nowrap">Arrived</button></form>
+        <td class="num transfer-actions">
+          <form method="post" action="/staff/inventory/transfer/${row.TransferID}/arrive" class="transfer-arrive">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Arrived</button></form>
           ${
             ctx.user.role === 'admin' || Number(ctx.user.branchId) === Number(row.FromBranchID)
-              ? `<form method="post" action="/staff/inventory/transfer/${row.TransferID}/cancel" style="margin-top:8px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
+              ? `<form method="post" action="/staff/inventory/transfer/${row.TransferID}/cancel" class="transfer-cancel">
             ${csrfField(ctx)}
-            <input class="input input-sm" name="reason" maxlength="200" required aria-label="Why it is coming back" placeholder="Why it is coming back" style="flex:1 1 150px;min-width:0;width:auto">
-            <button class="btn btn-ghost btn-sm" type="submit" style="flex:0 0 auto;white-space:nowrap">Call it back</button>
+            <input class="input input-sm" name="reason" maxlength="200" required aria-label="Why it is coming back" placeholder="Why it is coming back">
+            <button class="btn btn-ghost btn-sm" type="submit">Call it back</button>
           </form>`
               : ''
           }
@@ -2686,7 +2686,7 @@ function inventory(ctx) {
         <td>${h(row.ToName)}</td>
         <td class="muted small">${h(row.ByName || '')}</td>
         <td class="muted small">${h(fmtDateTime(row.At))}</td>
-        <td>${row.Status === 'Cancelled' ? '<span class="pill pill-cancelled">Cancelled</span>' : '<span class="pill">Received</span>'}${
+        <td class="transfer-ended">${row.Status === 'Cancelled' ? '<span class="pill pill-cancelled">Cancelled</span>' : '<span class="pill">Received</span>'}${
           row.Status === 'Cancelled' && row.CancelReason ? `<div class="muted small">${h(row.CancelReason)}</div>` : ''
         }</td>
       </tr>`,
