@@ -12,6 +12,7 @@ const carState = require('../cars');
 const savedSearches = require('../saved-searches');
 const photos = require('../photos');
 const documents = require('../documents');
+const { translateText } = require('../i18n');
 const qr = require('../qr');
 const { publicBase } = require('../public-url');
 const { PUBLIC_STATUSES, ANY_STATUS, isPublicStatus } = require('../statuses');
@@ -687,7 +688,10 @@ function carMeta(ctx, car) {
   const price = Number(car.Price).toLocaleString('en-US', { maximumFractionDigits: 0 });
   const specs = [car.BodyType, car.Fuel, car.Transmission].filter(Boolean).join(', ');
   const english = `${car.Brand} ${car.Model} ${car.Year}${specs ? `, ${specs}` : ''} - EGP ${price} at Auto Hub ${car.BranchName}. Photographs, the full specification, the instalment calculator and a test drive on the car's page.`;
-  const arabic = `${car.Brand} ${car.Model} ${car.Year}${specs ? `، ${specs}` : ''} بسعر ${price} جنيه في أوتو هب ${car.BranchName}. الصور والمواصفات الكاملة وحاسبة التقسيط وحجز تجربة قيادة على صفحة العربية.`;
+  // The Arabic sentence names the car and its price and nothing else: the body
+  // types in this database are English words ("SUV", "Electric"), and a sentence
+  // that mixes them is the half-Arabic line this project keeps having to fix.
+  const arabic = `${car.Brand} ${car.Model} ${car.Year} بسعر ${price} جنيه في ${translateText(car.BranchName)}. الصور والمواصفات الكاملة وحاسبة التقسيط وحجز تجربة قيادة على صفحة العربية.`;
   const url = `${publicBase(ctx)}/cars/${car.CarID}`;
   const availability =
     car.Status === 'Available'
