@@ -269,7 +269,9 @@ function customersPage(ctx) {
     <h2>${typed ? 'Matching customers' : 'Customers'}</h2>
     <p class="muted small">${
       typed
-        ? `${rows.length} of ${all.length} customers match ${h(typed)}.`
+        ? rows.length
+          ? `Matching customers: ${rows.length} of ${all.length}`
+          : 'No customer has that number.'
         : 'Every customer, what they bought, and how many notes the team has written about them.'
     }</p>
     <div class="table-wrap">

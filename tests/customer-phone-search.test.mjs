@@ -35,7 +35,7 @@ test('the search says how many matched, and an unknown number says so', async (t
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
 
   const page = await (await admin.request(`/staff/customers?phone=${digits.slice(-8)}`)).text();
-  assert.match(page, new RegExp(`\\d+ من ${total} عميل يطابقون`), 'the count reads in Arabic');
+  assert.ok(page.includes(`عدد العملاء المطابقين: 1 من ${total}`), 'the count reads in Arabic');
   assert.ok(page.includes('العملاء المطابقين'), 'and the heading says these are the matches');
   assert.ok(page.includes('اعرض الكل'), 'with a way back to everyone');
   assert.ok(!page.includes('EGP'), 'no money is left in English');

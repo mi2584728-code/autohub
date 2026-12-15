@@ -1220,8 +1220,9 @@ const PATTERNS = [
 
   // 141: the plan's own count line, "60 instalments." The number is the live one.
   [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
-  // 151: the count above the customer list once a phone number is typed.
-  [/^(\d+) of (\d+) customers match (.+)\.$/, (m) => `${m[1]} من ${m[2]} عميل يطابقون ${m[3]}.`],
+  // 151: the count above the customer list once a phone number is typed. A
+  // count-and-of line has no plural agreement to get wrong in either language.
+  [/^Matching customers: (\d+) of (\d+)$/, (m) => `عدد العملاء المطابقين: ${m[1]} من ${m[2]}`],
   // 148: the small line under a customer's name on the sales list.
   [/^Trade-in: (.+)$/, (m) => `استبدال: ${m[1]}`],
   // 147: an option in the cancel-a-sale list. An <option> holds one string, so
