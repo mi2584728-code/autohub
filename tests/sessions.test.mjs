@@ -30,7 +30,7 @@ test('two sign-ins show as two devices, in Arabic, with the asking one marked', 
   assert.ok(page.includes('آخر نشاط'), 'the last-active column is Arabic');
   assert.ok(page.includes('الجهاز ده'), 'the asking device is marked');
   assert.ok(page.includes('دلوقتي') || page.includes('قبل'), 'the times read in Arabic');
-  for (const english of ['Last active', 'This device', 'not recorded', 'just now', 'min ago']) {
+  for (const english of ['Last active', 'This device', 'not recorded', 'just now', 'min ago', 'Unknown device']) {
     assert.ok(!page.includes(english), `no English left: ${english}`);
   }
   const rows = (page.match(/<tr>/g) || []).length;

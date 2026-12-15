@@ -2427,6 +2427,10 @@ Object.assign(EXACT, {
   Device: 'الجهاز',
   'not recorded': 'مش متسجل',
   current: 'الحالية',
+  'Unknown device': 'جهاز غير معروف',
+  Browser: 'متصفح',
+  'Windows PC': 'كمبيوتر ويندوز',
+  Mac: 'ماك',
 });
 
 PATTERNS.push(
