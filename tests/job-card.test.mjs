@@ -129,3 +129,41 @@ test('a job description the workshop wrote reads in Arabic on the card', async (
   assert.match(html, /تغيير زيت/, 'the work reads in Arabic');
   assert.doesNotMatch(html, />Oil change</, 'and not in English');
 });
+
+test('a cancelled job that was never charged says so, instead of printing a zero', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  // A printed «التكلفة ٠ ج.م» on a sheet the customer signs reads as "the work was
+  // free". A cancelled job with no charge keeps its row and says «بدون تكلفة».
+  const job = app.db
+    .prepare(
+      `SELECT m.MaintenanceID FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE s.Status = 'Cancelled' AND m.Cost = 0 LIMIT 1`,
+    )
+    .get();
+  assert.ok(job, 'the seed has a cancelled job with no charge');
+  const html = await (await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`)).text();
+  assert.match(html, /بدون تكلفة/, 'the cost row says there is no charge');
+  assert.doesNotMatch(html, /٠ ج\.م/, 'and no zero is printed next to it');
+  assert.match(html, /التكلفة/, 'the row itself stays on the sheet');
+});
+
+test('a charged job still prints its figure', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const job = app.db
+    .prepare(
+      `SELECT m.MaintenanceID, m.Cost FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE s.Status <> 'Cancelled' AND m.Cost > 0 ORDER BY m.Cost DESC LIMIT 1`,
+    )
+    .get();
+  assert.ok(job, 'the seed has a charged job');
+  const html = await (await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`)).text();
+  assert.doesNotMatch(html, /بدون تكلفة/, 'a charged job never says there is no charge');
+  const { money } = await import('../src/ui.js');
+  const { translateText } = await import('../src/i18n.js');
+  // money() writes the amount in English; the sheet a reader holds is translated.
+  assert.ok(html.includes(translateText(money(job.Cost))), 'the amount is on the sheet');
+});

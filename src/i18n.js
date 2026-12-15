@@ -137,6 +137,7 @@ const EXACT = {
   Workshop: 'الورشة',
   When: 'الموعد',
   Cost: 'التكلفة',
+  'No charge': 'بدون تكلفة',
   Back: 'رجوع',
   Work: 'العمل',
   'Price (EGP)': 'السعر (ج.م)',

@@ -2622,7 +2622,9 @@ function jobCard(ctx) {
     ['Status', statusPill(job.ServiceStatus)],
     // The header already says which branch this came from; on one side of A4 the
     // row was saying it twice and taking space from the parts list.
-    ['Cost', money(job.Cost)],
+    // A cancelled job that was never charged prints «بدون تكلفة», not «التكلفة ٠ ج.م»:
+    // a printed zero reads as "we did the work for nothing" and the customer signs it.
+    ['Cost', job.ServiceStatus === 'Cancelled' && !Number(job.Cost) ? 'No charge' : money(job.Cost)],
     // Two money figures on one sheet is an argument at the counter: the parts total
     // is labelled as part of the cost, not as a second charge on top of it. 206
     // replaces both with one total once labour has its own figure.
