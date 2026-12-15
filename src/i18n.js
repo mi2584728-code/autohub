@@ -2600,6 +2600,18 @@ Object.assign(EXACT, {
 
 PATTERNS.push([/^(.+) \(closed\)$/, (m) => `${translateText(m[1])} (مقفول)`]);
 
+/* 191: the badge over the moves list follows the number, like every other count. */
+PATTERNS.push([
+  /^(\d+) of the last moves$/,
+  (m) => {
+    const n = Number(m[1]);
+    if (n === 1) return 'آخر تحويل واحد';
+    if (n === 2) return 'آخر تحولين';
+    if (n <= 10) return `آخر ${arNum(n)} تحويلات`;
+    return `آخر ${arNum(n)} تحويل`;
+  },
+]);
+
 // 189: the export log.
 Object.assign(EXACT, {
   Exports: 'التصدير',

@@ -53,6 +53,13 @@ test('the inventory page lists the recent moves, in Arabic and Cairo time', asyn
   assert.ok(page.includes(car.Model), 'the car is named');
   assert.ok(page.includes(target.Name), 'and the branch it went to');
   assert.match(page, /[٠-٩]{1,2}:[٠-٩]{2}/, 'the time is in Arabic digits');
+  /* The card's own words read in Arabic: the badge follows the number, and the
+     template it came from is gone. A car model is a name, so it may stay Latin. */
+  const start = page.indexOf('آخر التحويلات');
+  const card = page.slice(start, page.indexOf('</section>', start));
+  assert.ok(!/of the last moves/.test(card), 'the badge is not the English template');
+  assert.match(card, /(آخر تحويل واحد|آخر تحولين|آخر [٠-٩]+ تحويل)/, 'and it agrees with the number');
+  assert.ok(card.includes('من') && card.includes('إلى'), 'the columns are Arabic');
 });
 
 test('a refused move writes nothing', async (t) => {
