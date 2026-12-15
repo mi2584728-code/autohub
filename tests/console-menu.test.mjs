@@ -17,7 +17,9 @@ test('the console menu is a disclosure, not a wall', async (t) => {
 
   const html = await (await session.request('/staff/maintenance')).text();
   assert.match(html, /<button class="side-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="side-nav"/, 'the menu button must exist and start closed');
-  const nav = /<div class="side-nav" id="side-nav">([\s\S]*?)<\/div>\s*<div class="side-user"/.exec(html);
+  // 180 turned the account block under the menu into a link to the profile, so
+  // the container ends at either a div or an anchor.
+  const nav = /<div class="side-nav" id="side-nav">([\s\S]*?)<\/div>\s*<(?:div|a) class="side-user"/.exec(html);
   assert.ok(nav, 'the links must sit in one container');
   assert.match(nav[1], /side-link/, 'the links must still be there, just inside the disclosure');
 

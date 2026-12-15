@@ -3374,10 +3374,97 @@ function carPhotoDelete(ctx) {
   return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
 }
 
+/* 180: one page for a staff account, with the branch and the role it carries.
+   A sales employee sees their own; an admin can open anyone's from the list at
+   the bottom, which is the way to answer "who is at Giza and what can they do"
+   without going through the edit form. */
+function profilePage(ctx) {
+  const db = ctx.db;
+  const wanted = ctx.params && ctx.params.id ? Number(ctx.params.id) : Number(ctx.user.id);
+  if (wanted !== Number(ctx.user.id) && ctx.user.role !== 'admin') return ctx.forbidden();
+  const person = db
+    .prepare(
+      `SELECT e.*, sa.Email, b.Name AS BranchName, b.Location AS BranchLocation
+         FROM Employee e
+         JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID
+         JOIN Branch b ON b.BranchID = e.BranchID
+        WHERE e.EmployeeID = ?`,
+    )
+    .get(wanted);
+  if (!person) return ctx.notFound();
+
+  const monthStart = `${nowString().slice(0, 7)}-01 00:00`;
+  const sold = db
+    .prepare(
+      `SELECT COUNT(*) AS n, COALESCE(SUM(s.Amount), 0) AS total
+         FROM LiveSale s WHERE s.EmployeeID = ? AND s.SaleDate >= ?`,
+    )
+    .get(wanted, monthStart);
+  const waiting = db
+    .prepare("SELECT COUNT(*) AS n FROM DiscountApproval WHERE EmployeeID = ? AND Status = 'Pending'")
+    .get(wanted).n;
+
+  const row = (label, value) => `<div class="profile-row"><dt>${h(label)}</dt><dd>${value}</dd></div>`;
+  const team =
+    ctx.user.role === 'admin'
+      ? db
+          .prepare(
+            `SELECT e.EmployeeID, e.Name, e.Role, b.Name AS BranchName
+               FROM Employee e JOIN Branch b ON b.BranchID = e.BranchID
+              ORDER BY b.Name, e.Name`,
+          )
+          .all()
+          .map(
+            (mate) => `<tr>
+        <td><a href="/staff/profile/${mate.EmployeeID}">${h(mate.Name)}</a></td>
+        <td>${h(mate.Role === 'Admin' ? 'Administrator' : 'Sales employee')}</td>
+        <td>${h(mate.BranchName)}</td>
+      </tr>`,
+          )
+          .join('')
+      : '';
+
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>${h(person.Name)}</h2><span class="muted small">${h(person.Role === 'Admin' ? 'Administrator' : 'Sales employee')}</span></div>
+    <dl class="profile-list">
+      ${row('Role', h(person.Role === 'Admin' ? 'Administrator' : 'Sales employee'))}
+      ${row('Branch', `<a href="/b/${h(String(person.BranchName).toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">${h(person.BranchName)}</a> <span class="muted small">${h(person.BranchLocation)}</span>`)}
+      ${row('Email', h(person.Email))}
+      ${row('Phone', h(person.Phone))}
+      ${row('Salary', money(person.Salary))}
+      ${row('Sold this month', `${sold.n} <span class="muted small">${money(sold.total)} in total</span>`)}
+      ${waiting ? row('Discounts waiting for a manager', String(waiting)) : ''}
+    </dl>
+  </section>
+  ${
+    team
+      ? `<section class="card">
+    <div class="card-head"><h2>The team</h2><span class="muted small">Every staff account, by branch</span></div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Name</th><th>Role</th><th>Branch</th></tr></thead>
+      <tbody>${team}</tbody>
+    </table></div>
+  </section>`
+      : ''
+  }`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: wanted === Number(ctx.user.id) ? 'My profile' : `${person.Name}`,
+      subtitle: 'The branch and the role this account carries',
+      body,
+      active: '/staff/profile',
+    }),
+  );
+}
+
 module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
   app.get('/staff/activity', requireStaff(activityFeed));
   app.get('/staff/roles', requireStaff(roleMatrix));
+  app.get('/staff/profile', requireStaff(profilePage));
+  app.get('/staff/profile/:id', requireStaff(profilePage));
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));
   app.get('/staff/cars', requireStaff(carList));
   app.get('/staff/cars/export.csv', requireStaff(carListExport));

@@ -2453,4 +2453,19 @@ PATTERNS.push([
   (m) => `غلطت في كلمة السر كتير. جرّب تاني بعد ${arMinutes(Number(m[1]))}.`,
 ]);
 
+// 180: the staff profile page.
+Object.assign(EXACT, {
+  'My profile': 'ملفي',
+  'The team': 'الفريق',
+  'Every staff account, by branch': 'كل حسابات الموظفين، بالفرع',
+  'The branch and the role this account carries': 'الفرع والدور اللي الحساب ده شايله',
+  'Discounts waiting for a manager': 'خصومات مستنية موافقة المدير',
+});
+
+PATTERNS.push([
+  // "EGP 1,350,000 in total" under a month's sales count.
+  /^EGP ([\d,]+) in total$/,
+  (m) => `${m[1]} ج.م في الإجمالي`,
+]);
+
 module.exports = { LANGUAGES, translatePage, translateText };
