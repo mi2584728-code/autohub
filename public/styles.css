@@ -1584,7 +1584,9 @@ html, body { overflow-x: clip; }
    parts for a day-first date, one for the time. The native input stays in the form
    as the value carrier, so the form still submits what the server reads. */
 .when-parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.when-part { flex: 1 1 auto; min-width: 74px; font-size: 14px; }
+/* Three parts share one row at 390: the month is the widest word, so the parts
+   give up their intrinsic width instead of wrapping onto three lines. */
+.when-part { flex: 1 1 0; min-width: 0; font-size: 14px; padding-inline: 8px; }
 .when-native { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* The one action a message can carry: "Undo" next to what was just done. */
