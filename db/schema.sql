@@ -157,6 +157,14 @@ CREATE TABLE DiscountApproval (
   CONSTRAINT fk_approval_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
 
+-- 179: five wrong passwords lock an email for a while.
+CREATE TABLE LoginAttempt (
+  Email       VARCHAR(190) PRIMARY KEY,
+  Fails       INT NOT NULL DEFAULT 0,
+  FirstAt     DATETIME NOT NULL,
+  LockedUntil DATETIME NULL
+) ENGINE = InnoDB;
+
 CREATE TABLE TestDrive (
   TestDriveID INT AUTO_INCREMENT PRIMARY KEY,
   CarID       INT NOT NULL,

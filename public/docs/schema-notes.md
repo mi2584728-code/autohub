@@ -174,6 +174,15 @@ visible as extra tables.
 | `Note` | VARCHAR(300) |  |
 | `SaleID` | INT |  |
 
+### LoginAttempt
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `Email` | VARCHAR(190) | primary key |
+| `Fails` | INT | not null |
+| `FirstAt` | DATETIME | not null |
+| `LockedUntil` | DATETIME |  |
+
 ### TestDriveNote
 
 | Attribute | Type | Role |

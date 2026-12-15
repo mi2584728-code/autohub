@@ -2447,4 +2447,10 @@ PATTERNS.push(
   ],
 );
 
+// 179: the lockout sentence, with the wait inside it.
+PATTERNS.push([
+  /^Too many wrong passwords\. Try again in (\d+) minutes?\.$/,
+  (m) => `غلطت في كلمة السر كتير. جرّب تاني بعد ${arMinutes(Number(m[1]))}.`,
+]);
+
 module.exports = { LANGUAGES, translatePage, translateText };

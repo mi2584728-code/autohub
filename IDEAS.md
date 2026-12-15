@@ -233,7 +233,7 @@ money or publish anything without the owner's yes.
 [x] 176. A password strength check with a clear message
 [x] 177. A session list that shows where the account is signed in
 [x] 178. A sign out of every session button
-[ ] 179. A lockout after five wrong passwords, with a wait
+[x] 179. A lockout after five wrong passwords, with a wait
 [ ] 180. A staff profile page with their branch and role
 [ ] 181. A deactivate instead of a delete for a staff account
 [ ] 182. A note on what happens to a deactivated account's sales

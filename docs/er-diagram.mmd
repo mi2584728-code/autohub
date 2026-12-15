@@ -83,6 +83,12 @@ erDiagram
     varchar300 Note
     int SaleID
   }
+  LoginAttempt {
+    varchar190 Email PK
+    int Fails
+    datetime FirstAt
+    datetime LockedUntil
+  }
   TestDrive {
     int TestDriveID PK
     int CarID FK

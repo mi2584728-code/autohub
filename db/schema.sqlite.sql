@@ -524,6 +524,15 @@ CREATE TABLE Setting (
   UpdatedAt TEXT NOT NULL
 );
 
+DROP TABLE IF EXISTS LoginAttempt;
+
+CREATE TABLE LoginAttempt (
+  Email       TEXT PRIMARY KEY,
+  Fails       INTEGER NOT NULL DEFAULT 0,
+  FirstAt     TEXT NOT NULL,
+  LockedUntil TEXT NULL
+);
+
 DROP TABLE IF EXISTS Notification;
 
 CREATE TABLE Notification (

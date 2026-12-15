@@ -15,6 +15,7 @@ const documents = require('../documents');
 const qr = require('../qr');
 const { PUBLIC_STATUSES, ANY_STATUS, isPublicStatus } = require('../statuses');
 const { checkPassword } = require('../passwords');
+const loginGuard = require('../login-guard');
 const instalments = require('../instalments');
 
 const PER_PAGE = 24;
@@ -1206,17 +1207,34 @@ function loginSubmit(ctx) {
  const form = new Form(ctx.body);
  const email = form.email('email', 'Email');
  const password = form.raw('password');
+
+ /* 179: five wrong passwords shut the door on this email for a while. The check
+    comes before the password is looked at, so a locked account cannot be guessed
+    through, and the page says how long is left. */
+ const lock = email ? loginGuard.lockState(db, email) : { locked: false, minutes: 0 };
+ if (lock.locked) {
+ ctx.formErrors = { password: loginGuard.lockedMessage(lock.minutes) };
+ ctx.body.email = email;
+ return loginPage(ctx);
+ }
+
  const account = email ? findLoginAccount(db, email) : null;
  const correct = account && verifyPassword(password, account.password);
 
  if (!form.valid() || !correct) {
  ctx.formErrors = { ...form.errors };
  if (!form.errors.password && !correct) {
- ctx.formErrors.password = 'Email or password is not correct.';
+ const after = email ? loginGuard.recordFailure(db, email) : { locked: false, minutes: 0 };
+ ctx.formErrors.password = after.locked
+ ? loginGuard.lockedMessage(after.minutes)
+ : 'Email or password is not correct.';
  }
  ctx.body.email = email;
  return loginPage(ctx);
  }
+
+ // The password was right: whatever was counted against this email goes away.
+ if (email) loginGuard.clear(db, email);
 
  startSession(ctx.session, { id: account.id, role: account.role });
   ctx.user = { id: account.id, role: account.role };
