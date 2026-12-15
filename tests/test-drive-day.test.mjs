@@ -48,7 +48,7 @@ test('the staff page opens on today, and shows only that day, earliest first', a
   // ص and م. The point is which rows are here and in what order.
   const rows = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)][0][1].match(/<tr>/g) || [];
   assert.equal(rows.length, 2, 'only today’s two drives are listed');
-  const times = [...html.matchAll(/\d{1,2}:\d{2}\s*[صم]/g)].map((m) => m[0].replace(/\s+/g, ' '));
+  const times = [...html.matchAll(/[٠-٩]{1,2}:[٠-٩]{2}\s*[صم]/g)].map((m) => m[0].replace(/\s+/g, ' '));
   assert.deepEqual(times.slice(0, 2), ['١٠:٠٠ ص', '٣:٠٠ م'], 'earliest first');
 
   assert.ok(html.includes(`href="/staff/test-drives?day=${dayString(-1)}"`), 'the day before is a click away');
@@ -68,7 +68,7 @@ test('an empty day names the next day that has a drive', async (t) => {
   assert.ok(html.includes('اعرض اليوم ده'), 'the link reads in Arabic');
 
   const next = await (await admin.request(`/staff/test-drives?day=${dayString(3)}`)).text();
-  assert.match(next, /12:00\s*م/, 'that day shows the drive');
+  assert.match(next, /١٢:٠٠\s*م/, 'that day shows the drive');
 });
 
 test('the reminder the day before is on the account, and only for tomorrow', async (t) => {

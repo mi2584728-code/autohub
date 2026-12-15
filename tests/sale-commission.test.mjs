@@ -32,7 +32,7 @@ test('the owner sees a commission line on every sale', async (t) => {
   const page = await (await admin.request('/staff/sales')).text();
 
   assert.ok(page.includes('العمولة'), 'the column heading reads in Arabic');
-  assert.ok(page.includes('17,250'), 'and the line carries 1.5% of the sale');
+  assert.ok(page.includes('١٧,٢٥٠'), 'and the line carries 1.5% of the sale, in Arabic digits');
   assert.ok(page.includes('صاحب المعرض بيشوف كل سطر'), 'with the hint that says who may see it');
   assert.ok(!page.includes('EGP'), 'no money is left in English on the page');
 });
@@ -52,8 +52,8 @@ test('a salesperson sees their own commission and a dash for a colleague', async
   const page = await (await sales.request('/staff/sales')).text();
 
   assert.ok(page.includes('العمولة'), 'the column is there for their own sales');
-  assert.ok(page.includes('17,250'), 'their own line shows what it pays');
-  assert.ok(!page.includes('15,000'), "a colleague's commission is not theirs to see");
+  assert.ok(page.includes('١٧,٢٥٠'), 'their own line shows what it pays, in Arabic digits');
+  assert.ok(!page.includes('١٥,٠٠٠'), "a colleague's commission is not theirs to see");
   assert.ok(page.includes('<span class="muted">-</span>'), "the colleague's line reads as a dash");
   assert.ok(page.includes('كريم عادل'), 'the colleague sale is still on the list, without its commission');
 });

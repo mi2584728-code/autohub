@@ -71,7 +71,7 @@ test('the shop ships with a 5,000 EGP limit that needs no setup', async (t) => {
   // from a template never passes through the dictionary on its own.
   const said = /البيعة اتبعتت لموافقة المدير \(خصم ([\d,]+) ج\.م\)/.exec(page);
   assert.ok(said, 'the cashier is told it went for approval, not refused, and the money reads ج.م');
-  assert.equal(said[1], '5,001', 'with the discount that was offered');
+  assert.equal(said[1], '٥,٠٠١', 'with the discount that was offered, in Arabic digits');
   assert.ok(!page.includes('EGP'), 'and no Latin currency left in the sentence');
 
   const queue = await (await admin.request('/staff/sales')).text();

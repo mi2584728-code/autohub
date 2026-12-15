@@ -104,7 +104,7 @@ test('the tray bar speaks the page language', async (t) => {
   for (const car of list) await addCar(visitor, car.CarID);
 
   const arabic = await (await visitor.request('/cars')).text();
-  assert.match(arabic, /بمقارنة 2 من 3/, 'the count is Arabic');
+  assert.match(arabic, /بمقارنة ٢ من ٣/, 'the count is Arabic');
   assert.doesNotMatch(arabic, /Comparing 2 of 3/, 'with no English left behind');
   assert.match(arabic, /قارن بينهم/, 'and so is the button');
 });

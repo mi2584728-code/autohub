@@ -16,7 +16,9 @@ const funnelOf = (html) => {
   assert.ok(start > -1, 'the dashboard shows the funnel');
   return html.slice(start, html.indexOf('</ol>', start));
 };
-const counts = (html) => [...funnelOf(html).matchAll(/funnel-count">(\d+)</g)].map((m) => Number(m[1]));
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const fromArabic = (text) => Number([...text].map((d) => AR.indexOf(d)).join(''));
+const counts = (html) => [...funnelOf(html).matchAll(/funnel-count">([٠-٩]+)</g)].map((m) => fromArabic(m[1]));
 
 test('the funnel counts enquiries, drives and sales from the live tables', async (t) => {
   const app = await startApp();
