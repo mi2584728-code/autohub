@@ -2940,6 +2940,7 @@ Object.assign(EXACT, {
   Technician: 'الفني',
   'Customer signature': 'توقيع العميل',
   'Print this job card': 'اطبع أمر الشغل',
+  Address: 'العنوان',
 });
 
 module.exports = { LANGUAGES, translatePage, translateText };

@@ -458,7 +458,11 @@ if ('serviceWorker' in navigator) {
     '#ah-lb-close{inset-inline-end:16px;top:16px}' +
     '#ah-lb-count{position:absolute;bottom:18px;inset-inline:0;text-align:center;color:#eaf2fb;font:13px system-ui;' +
     'letter-spacing:.04em}' +
-    '@media print{header,footer,nav,.ah-row,#ah-tray,#ah-lightbox{display:none!important}' +
+    // The site's own chrome, by class, not every header and footer on the page:
+    // this rule was hiding the printed sheets' own header (the branch, the stock
+    // number) and footer (the address), so a job card or a spec sheet came out of
+    // the printer with neither.
+    '@media print{.topbar,.footer,.nav,.ah-row,#ah-tray,#ah-lightbox{display:none!important}' +
     'body{background:#fff;color:#000}}';
   document.head.appendChild(css);
 

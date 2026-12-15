@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, client, login, useEnglish, ACCOUNTS } from './helpers.mjs';
+import fs from 'node:fs';
+import { startApp, client, login, useEnglish, ACCOUNTS, root } from './helpers.mjs';
 
 /**
  * 203: a job card that can be printed.
@@ -97,4 +98,18 @@ test('the maintenance list offers the card for each job', async (t) => {
   const html = await (await admin.request('/staff/maintenance')).text();
   assert.match(html, /href="\/staff\/maintenance\/\d+\/card"/, 'each row links its card');
   assert.match(html, />أمر شغل</, 'and the link reads in Arabic');
+});
+
+test('printing the card keeps its own header and footer', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  // app.js injects a print stylesheet that used to hide every header, footer and
+  // nav on the page - including the ones a printed sheet carries its branch name,
+  // stock number and address in. Only the site's own chrome may be hidden.
+  const js = fs.readFileSync(`${root}/public/app.js`, 'utf8');
+  const rule = /@media print\{([^}]*)\}/.exec(js);
+  assert.ok(rule, 'app.js still carries a print rule');
+  assert.doesNotMatch(rule[1], /(^|,)\s*(header|footer|nav)\s*(,|\{)/, 'it does not hide the bare elements');
+  assert.match(rule[1], /\.topbar/, 'it hides the site header by its class');
+  assert.match(rule[1], /\.footer/, 'and the site footer');
 });

@@ -1868,3 +1868,7 @@ input.tick-box:checked::after { content: "✓"; color: #fff; font-size: 12px; li
 .sheet-sign { display: flex; gap: 24px; margin-top: 22px; }
 .sheet-sign > div { flex: 1; border-top: 1px solid #0f172a; padding-top: 5px; font-size: 12px; color: #475569; }
 @media print { .sheet-job, .sheet-sign { break-inside: avoid; } }
+
+/* A printed address is one value: its street number belongs to it and must not
+   float to the other end of the line in a right-to-left paragraph. */
+.sheet-foot .sheet-address { unicode-bidi: isolate; }

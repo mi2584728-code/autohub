@@ -2616,7 +2616,9 @@ function jobCard(ctx) {
     ['Job number', number],
     ['Customer', h(job.CustomerName)],
     ['Phone', `<span dir="ltr">${h(job.CustomerPhone || '-')}</span>`],
-    ['Odometer', job.Mileage === null || job.Mileage === undefined ? null : `${h(Number(job.Mileage).toLocaleString('en-US'))} km`],
+    // A car does not have zero kilometres. The seed writes 0 where nobody recorded
+    // one, and a printed zero is a claim, so an unknown odometer has no row.
+    ['Odometer', job.Mileage ? `${h(Number(job.Mileage).toLocaleString('en-US'))} km` : null],
     ['Status', statusPill(job.ServiceStatus)],
     ['Branch', h(job.BranchName)],
     ['Cost', money(job.Cost)],
@@ -2646,7 +2648,7 @@ function jobCard(ctx) {
       <div>Customer signature</div>
     </div>
     <footer class="sheet-foot">
-      <p>${h(job.BranchLocation)}</p>
+      <p><span>Address</span> <bdi class="sheet-address">${h(job.BranchLocation)}</bdi></p>
       <p class="muted small"><span>Printed on</span> <span class="sheet-date">${h(fmtDate(new Date()))}</span></p>
     </footer>
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
