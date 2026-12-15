@@ -588,6 +588,11 @@ function seed(db) {
     const insertStockAlert = db.prepare(
       'INSERT INTO StockAlert (CustomerID, Name, Phone, Brand, Model, BodyType, BranchID, CreatedAt, Status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
+    /* 197: the customer demo login is the first customer, so it carries one of
+       each kind of its own - a stock alert, a price alert, a request, a finance
+       application and a chat - and the account page is full when somebody signs
+       in as it. */
+    insertStockAlert.run(1, 'أحمد سمير', '01011122233', 'Hyundai', 'Tucson', 'SUV', 2, at(-4, 12), 'Waiting');
     insertStockAlert.run(2, 'منى خالد', '01001234567', 'Chery', 'Tiggo 9', 'SUV', 3, at(-6, 11), 'Waiting');
     insertStockAlert.run(null, 'حسن كمال', '01122334455', 'Toyota', 'Land Cruiser', 'SUV', 1, at(-3, 16), 'Waiting');
     insertStockAlert.run(2, 'منى خالد', '01001234567', 'BYD', 'Seal', 'Sedan', 4, at(-14, 12), 'Notified');
@@ -596,6 +601,7 @@ function seed(db) {
     const insertPriceAlert = db.prepare(
       'INSERT INTO PriceAlert (CustomerID, CarID, Phone, TargetPrice, CreatedAt, Status) VALUES (?, ?, ?, ?, ?, ?)',
     );
+    if (carIds[2]) insertPriceAlert.run(1, carIds[2], '01011122233', 1200000, at(-7, 17), 'Watching');
     if (carIds[3]) insertPriceAlert.run(2, carIds[3], '01001234567', 1100000, at(-9, 13), 'Watching');
     if (carIds[4]) insertPriceAlert.run(3, carIds[4], '01122334455', 950000, at(-16, 9), 'Notified');
     if (carIds[5]) insertPriceAlert.run(null, carIds[5], '01233445566', 700000, at(-30, 18), 'Cancelled');
@@ -611,6 +617,7 @@ function seed(db) {
     const insertTradeIn = db.prepare(
       'INSERT INTO TradeIn (CustomerID, Name, Phone, Brand, Model, ModelYear, Mileage, Condition, OfferLow, OfferHigh, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
+    insertTradeIn.run(1, 'أحمد سمير', '01011122233', 'Kia', 'Cerato', 2018, 132000, 'Good', 390000, 450000, 'Estimated', at(-5, 13));
     insertTradeIn.run(2, 'منى خالد', '01001234567', 'Hyundai', 'Elantra', 2019, 96000, 'Good', 480000, 545000, 'Inspected', at(-8, 12));
     insertTradeIn.run(null, 'نور سالم', '01555667788', 'Kia', 'Cerato', 2017, 148000, 'Fair', 330000, 395000, 'Estimated', at(-2, 15));
     insertTradeIn.run(3, 'Youssef Adel', '01011223344', 'Nissan', 'Sunny', 2020, 74000, 'Very good', 520000, 580000, 'Accepted', at(-20, 10));
@@ -619,10 +626,15 @@ function seed(db) {
     const insertFinance = db.prepare(
       'INSERT INTO FinanceApplication (CustomerID, CarID, Name, Phone, DownPayment, Months, MonthlyIncome, Employer, Status, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
+    insertFinance.run(1, carIds[1] || carIds[0], 'أحمد سمير', '01011122233', 200000, 48, 21000, 'Vodafone Egypt', 'Submitted', at(-3, 16));
     insertFinance.run(2, carIds[4] || carIds[0], 'منى خالد', '01001234567', 300000, 48, 24000, 'Cairo University', 'Submitted', at(-4, 11));
     insertFinance.run(3, carIds[6] || carIds[0], 'Youssef Adel', '01011223344', 400000, 60, 31000, 'Elsewedy Electric', 'In review', at(-9, 14));
     insertFinance.run(4, carIds[7] || carIds[1], 'Sara Fouad', '01144556677', 250000, 36, 22000, 'Banque Misr', 'Approved', at(-18, 12));
     insertFinance.run(5, carIds[8] || carIds[2], 'Hala Mostafa', '01288776655', 150000, 72, 9000, 'Self employed', 'Declined', at(-25, 17));
+
+    /* 197: the customer demo login asks about a car too, so its own account
+       page shows a request in progress. */
+    insertRequest.run(carIds[2] || carIds[0], 1, 2, 1250000, 'Cash', at(-6, 12), 'Pending');
 
     // A deposit transfer waiting for the staff to check the receipt.
     const pendingRequest = insertRequest.run(
@@ -652,6 +664,11 @@ function seed(db) {
     const insertThread = db.prepare(
       'INSERT INTO ChatThread (CustomerID, GuestKey, Name, Phone, Status, CreatedAt, UpdatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
+    /* 197: the customer demo login has a thread of its own, so /account is not
+       a page of empty states when somebody signs in as it. */
+    const threadOwn = Number(
+      insertThread.run(1, null, 'أحمد سمير', '01011122233', 'Answered', at(-2, 18), at(-2, 18)).lastInsertRowid,
+    );
     const threadOne = Number(
       insertThread.run(2, null, 'منى خالد', '01001234567', 'Answered', at(-1, 20), at(-1, 20)).lastInsertRowid,
     );
@@ -661,6 +678,8 @@ function seed(db) {
     const insertChat = db.prepare(
       'INSERT INTO ChatMessage (ThreadID, Author, Body, CreatedAt) VALUES (?, ?, ?, ?)',
     );
+    insertChat.run(threadOwn, 'Customer', 'الضمان على النيسان كام سنة؟', at(-2, 18));
+    insertChat.run(threadOwn, 'Bot', 'الضمان 3 سنين أو 100 ألف كيلومتر، الأقرب أولاً. تحب أحجزلك معاينة؟', at(-2, 18));
     insertChat.run(threadOne, 'Customer', 'عايز أعرف قسط تيجو 8 على 5 سنين', at(-1, 20));
     insertChat.run(threadOne, 'Bot', 'على 5 سنين بمقدم 20% القسط التقريبي حوالي 18,400 جنيه في الشهر. تحب أحوّلك لموظف يراجع الأرقام معاك؟', at(-1, 20));
     insertChat.run(threadOne, 'Customer', 'لأ شكراً، كفاية كده', at(-1, 21));

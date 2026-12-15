@@ -2620,6 +2620,7 @@ Object.assign(EXACT, {
   'The stock count is due': 'الجرد مستني',
   'This branch has never been counted.': 'الفرع ده لسه ما اتجردش ولا مرة.',
   'Count it': 'اعمل الجرد',
+  Move: 'انقل الموعد',
   'Training notes': 'دلائل الاستخدام',
   'Training note': 'دليل الاستخدام',
   'One page per role: what the role is for, where the day starts, and what the server refuses. Print it and hand it over with the login.':
