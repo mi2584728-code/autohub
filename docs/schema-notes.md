@@ -81,6 +81,10 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `SaleDate` | DATETIME | not null |
 | `Amount` | DECIMAL(12, 2) | not null |
 | `PaymentMethod` | ENUM('Cash', 'Card', 'Bank Transfer', 'Installments') | not null |
+| `VoidedAt` | DATETIME |  |
+| `VoidedBy` | INT |  |
+| `VoidReason` | VARCHAR(60) |  |
+| `VoidNote` | VARCHAR(300) |  |
 
 ### TestDrive
 

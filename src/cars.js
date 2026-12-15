@@ -98,7 +98,7 @@ function deriveCarStatus(db, carId) {
     .get(carId);
   if (inService) return 'In Maintenance';
 
-  const sold = db.prepare('SELECT SaleID FROM Sale WHERE CarID = ? LIMIT 1').get(carId);
+  const sold = db.prepare('SELECT SaleID FROM LiveSale WHERE CarID = ? LIMIT 1').get(carId);
   if (sold) return 'Sold';
 
   const requested = db

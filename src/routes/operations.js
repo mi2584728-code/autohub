@@ -707,7 +707,7 @@ function cancellationsPage(ctx) {
   const sales = db
     .prepare(
       `SELECT s.*, c.Brand, c.Model, c.Year, cu.Name AS CustomerName, e.Name AS EmployeeName
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
        JOIN Customer cu ON cu.CustomerID = s.CustomerID
        JOIN Employee e ON e.EmployeeID = s.EmployeeID
        ORDER BY s.SaleDate DESC`,
@@ -731,6 +731,16 @@ function cancellationsPage(ctx) {
       (entry) =>
         `<tr><td>${h(entry[0])}</td><td class="num">${entry[1]}</td><td><div class="bar"><span style="width:${Math.round((entry[1] / cancelled.length) * 100)}%"></span></div></td></tr>`,
     )
+    .join('');
+
+  const byStaff = new Map();
+  for (const row of cancelled) {
+    const who = row.CancelledByName || 'Unknown';
+    byStaff.set(who, (byStaff.get(who) || 0) + 1);
+  }
+  const staffRows = [...byStaff.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map((entry) => `<tr><td>${h(entry[0])}</td><td class="num">${entry[1]}</td></tr>`)
     .join('');
 
   const cancelledRows = cancelled.length
@@ -762,9 +772,16 @@ function cancellationsPage(ctx) {
       : '<p class="muted small">Nothing cancelled yet, so there is nothing to count.</p>'}
   </div>
 
+  <div class="card">
+    <h2>Voids per staff member</h2>
+    ${cancelled.length
+      ? `<div class="table-wrap"><table class="data"><thead><tr><th>Staff member</th><th class="num">Voids</th></tr></thead><tbody>${staffRows}</tbody></table></div>`
+      : '<p class="muted small">Nobody has voided a sale yet.</p>'}
+  </div>
+
   <section class="card">
     <h2>Cancel a sale</h2>
-    <p class="muted small">The sale is removed from the books, the car goes back to available, and the reason is kept here for the manager.</p>
+    <p class="muted small">The sale is voided, not deleted: it stays on the books marked as voided, the car goes back to available, and the reason is kept with it for the manager.</p>
     <form method="post" action="/staff/cancellations" class="form-grid">
       ${csrfField(ctx)}
       ${ui.selectField({ label: 'Sale', name: 'saleId', value: '', options: saleOptions })}
@@ -804,28 +821,31 @@ function cancellationCreate(ctx) {
     ctx.flash('error', Object.values(form.errors).join(' '));
     return ctx.redirect('/staff/cancellations');
   }
+  // 155: the sale is read from Sale, not LiveSale - a voided sale is exactly
+  // what this action must not touch twice.
   const sale = db.prepare('SELECT * FROM Sale WHERE SaleID = ?').get(saleId);
   if (!sale) {
     ctx.flash('error', 'That sale no longer exists.');
     return ctx.redirect('/staff/cancellations');
   }
+  if (sale.VoidedAt) {
+    ctx.flash('error', 'That sale is already voided.');
+    return ctx.redirect('/staff/cancellations');
+  }
+  const when = nowString();
   db.prepare(
     'INSERT INTO SaleCancellation (CarID, CustomerID, EmployeeID, SaleDate, Amount, Reason, Note, CancelledBy, CancelledAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-  ).run(
-    sale.CarID,
-    sale.CustomerID,
-    sale.EmployeeID,
-    String(sale.SaleDate).slice(0, 10),
-    sale.Amount,
-    reason,
-    note,
+  ).run(sale.CarID, sale.CustomerID, sale.EmployeeID, String(sale.SaleDate).slice(0, 10), sale.Amount, reason, note, ctx.user.id, when);
+  db.prepare('UPDATE Sale SET VoidedAt = ?, VoidedBy = ?, VoidReason = ?, VoidNote = ? WHERE SaleID = ?').run(
+    when,
     ctx.user.id,
-    nowString(),
+    reason,
+    note || null,
+    saleId,
   );
-  db.prepare('DELETE FROM Sale WHERE SaleID = ?').run(saleId);
   refreshCarStatus(db, sale.CarID);
-  logUserActivity(db, ctx.user, 'Sale cancelled', `Sale #${saleId} on car #${sale.CarID}: ${reason}`);
-  ctx.flash('success', 'Sale cancelled and the car is available again.');
+  logUserActivity(db, ctx.user, 'Sale voided', `Sale #${saleId} on car #${sale.CarID}: ${reason}`);
+  ctx.flash('success', 'Sale voided and the car is available again.');
   return ctx.redirect('/staff/cancellations');
 }
 

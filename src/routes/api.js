@@ -293,7 +293,7 @@ function deleteCar(ctx) {
   const id = Number(ctx.params.id);
   const existing = ctx.db.prepare('SELECT * FROM Car WHERE CarID = ?').get(id);
   if (!existing) return send(ctx, { error: 'not_found', message: 'No car with that id.' }, 404);
-  const sale = ctx.db.prepare('SELECT SaleID FROM Sale WHERE CarID = ?').get(id);
+  const sale = ctx.db.prepare('SELECT SaleID FROM LiveSale WHERE CarID = ?').get(id);
   if (sale) {
     return send(ctx, { error: 'conflict', message: 'This car has a sale, so it cannot be deleted. Cancel the sale first.' }, 409);
   }
@@ -329,7 +329,7 @@ function sales(ctx) {
       `SELECT s.SaleID AS id, s.SaleDate AS date, s.Amount AS amount, s.PaymentMethod AS paymentMethod,
               cu.Name AS customer, e.Name AS employee, b.Name AS branch,
               (c.Brand || ' ' || c.Model || ' ' || c.Year) AS car
-       FROM Sale s
+       FROM LiveSale s
        JOIN Car c ON c.CarID = s.CarID
        JOIN Branch b ON b.BranchID = c.BranchID
        JOIN Customer cu ON cu.CustomerID = s.CustomerID
@@ -412,7 +412,7 @@ function summary(ctx) {
   const totals = ctx.db
     .prepare(
       `SELECT COUNT(*) AS sales, COALESCE(SUM(s.Amount), 0) AS revenue
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID ${scope}`,
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID ${scope}`,
     )
     .get(...params);
   const stock = ctx.db
@@ -428,7 +428,7 @@ function summary(ctx) {
       `SELECT b.Name AS branch, COUNT(s.SaleID) AS sales, COALESCE(SUM(s.Amount), 0) AS revenue
        FROM Branch b
        LEFT JOIN Car c ON c.BranchID = b.BranchID
-       LEFT JOIN Sale s ON s.CarID = c.CarID
+       LEFT JOIN LiveSale s ON s.CarID = c.CarID
        ${user.role === 'sales' ? 'WHERE b.BranchID = ?' : ''}
        GROUP BY b.BranchID, b.Name ORDER BY revenue DESC`,
     )

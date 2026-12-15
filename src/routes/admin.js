@@ -24,7 +24,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   const employees = db
     .prepare(
       `SELECT e.*, sa.Email, b.Name AS BranchName,
-              (SELECT COUNT(*) FROM Sale s WHERE s.EmployeeID = e.EmployeeID) AS Sales
+              (SELECT COUNT(*) FROM LiveSale s WHERE s.EmployeeID = e.EmployeeID) AS Sales
        FROM Employee e
        JOIN StaffAccount sa ON sa.EmployeeID = e.EmployeeID
        JOIN Branch b ON b.BranchID = e.BranchID ORDER BY e.EmployeeID`,
@@ -32,7 +32,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
     .all();
   const customerRows = db
     .prepare(
-      `SELECT cu.*, (SELECT COUNT(*) FROM Sale s WHERE s.CustomerID = cu.CustomerID) AS Purchases
+      `SELECT cu.*, (SELECT COUNT(*) FROM LiveSale s WHERE s.CustomerID = cu.CustomerID) AS Purchases
        FROM Customer cu ORDER BY cu.CustomerID`,
     )
     .all();
@@ -238,7 +238,7 @@ function employeeDelete(ctx) {
     ctx.flash('error', 'You cannot delete your own account.');
     return ctx.redirect('/admin/users');
   }
-  if (db.prepare('SELECT 1 FROM Sale WHERE EmployeeID = ?').get(employee.EmployeeID)) {
+  if (db.prepare('SELECT 1 FROM LiveSale WHERE EmployeeID = ?').get(employee.EmployeeID)) {
     ctx.flash('error', 'This employee has recorded sales, so the account is kept for the records.');
     return ctx.redirect('/admin/users');
   }
@@ -254,7 +254,7 @@ function customerDelete(ctx) {
   const customer = db.prepare('SELECT * FROM Customer WHERE CustomerID = ?').get(Number(ctx.params.id));
   if (!customer) return ctx.notFound();
   const used =
-    db.prepare('SELECT 1 FROM Sale WHERE CustomerID = ?').get(customer.CustomerID) ||
+    db.prepare('SELECT 1 FROM LiveSale WHERE CustomerID = ?').get(customer.CustomerID) ||
     db.prepare('SELECT 1 FROM TestDrive WHERE CustomerID = ?').get(customer.CustomerID) ||
     db.prepare('SELECT 1 FROM Maintenance WHERE CustomerID = ?').get(customer.CustomerID);
   if (used) {

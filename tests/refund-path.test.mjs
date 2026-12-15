@@ -33,7 +33,12 @@ test('an admin cancels a sale with a reason, and the car comes back on the marke
   });
   assert.equal(done.status, 303, 'the cancellation goes through');
 
-  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE SaleID = ?').get(sale.SaleID).n, 0, 'the sale is off the books');
+  // 155: the sale stays on the books, marked voided, and out of the live view.
+  const voided = app.db.prepare('SELECT * FROM Sale WHERE SaleID = ?').get(sale.SaleID);
+  assert.ok(voided, 'the sale row is still there');
+  assert.ok(voided.VoidedAt, 'marked as voided');
+  assert.equal(voided.VoidReason, 'التمويل لم يُوافق', 'with the reason on the sale itself');
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM LiveSale WHERE SaleID = ?').get(sale.SaleID).n, 0, 'and out of the live figures');
   const kept = app.db.prepare('SELECT * FROM SaleCancellation WHERE CarID = ? ORDER BY CancellationID DESC').get(sale.CarID);
   assert.ok(kept, 'the cancellation is recorded');
   assert.equal(kept.Reason, 'التمويل لم يُوافق', 'with the reason');

@@ -184,7 +184,7 @@ function accountPage(ctx) {
   const purchases = db
     .prepare(
       `SELECT s.*, c.Brand, c.Model, c.Year, c.Color, b.Name AS BranchName, e.Name AS EmployeeName
-       FROM Sale s
+       FROM LiveSale s
        JOIN Car c ON c.CarID = s.CarID
        JOIN Branch b ON b.BranchID = c.BranchID
        JOIN Employee e ON e.EmployeeID = s.EmployeeID
@@ -206,7 +206,7 @@ function accountPage(ctx) {
   const myCars = db
     .prepare(
       `SELECT c.*, b.Name AS BranchName, s.SaleID, s.SaleDate
-       FROM Sale s
+       FROM LiveSale s
        JOIN Car c ON c.CarID = s.CarID
        JOIN Branch b ON b.BranchID = c.BranchID
        WHERE s.CustomerID = ? ORDER BY s.SaleDate DESC`,
@@ -634,7 +634,7 @@ function bookMaintenance(ctx) {
     ctx.flash('error', 'That car does not exist.');
     return ctx.redirect('/cars');
   }
-  const owned = db.prepare('SELECT SaleID FROM Sale WHERE CarID = ? AND CustomerID = ?').get(carId, ctx.user.id);
+  const owned = db.prepare('SELECT SaleID FROM LiveSale WHERE CarID = ? AND CustomerID = ?').get(carId, ctx.user.id);
   if (!owned) form.fail('carId', 'You can book a service only for a car you bought from Auto Hub.');
   if (hourOf(ctx.body.time) < 8 || hourOf(ctx.body.time) >= 18) {
     form.fail('time', 'The workshop takes appointments between 8:00 AM and 6:00 PM.');

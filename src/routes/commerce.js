@@ -401,7 +401,7 @@ function ownerDashboard(ctx) {
     .prepare(
       `SELECT COUNT(*) AS count, COALESCE(SUM(s.Amount), 0) AS revenue,
               COALESCE(SUM(s.Amount - COALESCE(i.Cost, c.Price * 0.88)), 0) AS profit
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID LEFT JOIN CarIntake i ON i.CarID = c.CarID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID LEFT JOIN CarIntake i ON i.CarID = c.CarID
        WHERE s.SaleDate >= ?`,
     )
     .get(since);
@@ -423,7 +423,7 @@ function ownerDashboard(ctx) {
     .prepare(
       `SELECT c.Brand || ' ' || c.Model AS Car, b.Name AS Branch, s.SaleDate, s.Amount,
               COALESCE(i.Cost, c.Price * 0.88) AS Cost
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
        LEFT JOIN CarIntake i ON i.CarID = c.CarID
        ORDER BY (s.Amount - COALESCE(i.Cost, c.Price * 0.88)) DESC LIMIT 8`,
     )
@@ -446,7 +446,7 @@ function ownerDashboard(ctx) {
   const branchRows = db
     .prepare(
       `SELECT b.Name AS Branch,
-              (SELECT COUNT(*) FROM Sale s JOIN Car c2 ON c2.CarID = s.CarID WHERE c2.BranchID = b.BranchID AND s.SaleDate >= ?) AS Sold,
+              (SELECT COUNT(*) FROM LiveSale s JOIN Car c2 ON c2.CarID = s.CarID WHERE c2.BranchID = b.BranchID AND s.SaleDate >= ?) AS Sold,
               (SELECT COUNT(*) FROM Car c3 WHERE c3.BranchID = b.BranchID AND c3.Status = 'Available') AS InStock
        FROM Branch b ORDER BY b.BranchID`,
     )

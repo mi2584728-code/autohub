@@ -65,7 +65,7 @@ function landing(ctx) {
  const stats = {
  available: db.prepare("SELECT COUNT(*) AS c FROM Car WHERE Status = 'Available'").get().c,
  branches: db.prepare('SELECT COUNT(*) AS c FROM Branch').get().c,
- delivered: db.prepare('SELECT COUNT(*) AS c FROM Sale').get().c,
+ delivered: db.prepare('SELECT COUNT(*) AS c FROM LiveSale').get().c,
  };
  // A spread of the showroom rather than the six most expensive cars: the order
  // is a fixed shuffle so the home page shows cheap, mid and premium stock and
@@ -691,7 +691,7 @@ function carDetail(ctx) {
  user &&
  user.role === 'customer' &&
  db
- .prepare('SELECT SaleID FROM Sale WHERE CarID = ? AND CustomerID = ?')
+ .prepare('SELECT SaleID FROM LiveSale WHERE CarID = ? AND CustomerID = ?')
  .get(car.CarID, user.id);
 
  const myDrive =
@@ -1031,7 +1031,7 @@ function carHistory(ctx) {
  const user = ctx.user;
  const isStaff = user && (user.role === 'admin' || user.role === 'employee');
  const sale = db
- .prepare('SELECT * FROM Sale WHERE CarID = ?')
+ .prepare('SELECT * FROM LiveSale WHERE CarID = ?')
  .get(car.CarID);
  const isOwner = user && user.role === 'customer' && sale && sale.CustomerID === user.id;
  if (!isStaff && !isOwner) {

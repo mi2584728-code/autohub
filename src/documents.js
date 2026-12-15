@@ -38,7 +38,7 @@ function loadSale(db, saleId) {
               e.Name AS EmployeeName, sa.Email AS EmployeeEmail,
               t.Brand AS TradeBrand, t.Model AS TradeModel, t.ModelYear AS TradeYear,
               t.Plate AS TradePlate, t.Value AS TradeValue
-       FROM Sale s
+       FROM LiveSale s
        JOIN Car c ON c.CarID = s.CarID
        JOIN Branch b ON b.BranchID = c.BranchID
        JOIN Customer cu ON cu.CustomerID = s.CustomerID
@@ -823,7 +823,7 @@ function historyPdf(ctx) {
 
   const user = ctx.user;
   const isStaff = user && (user.role === 'admin' || user.role === 'employee');
-  const sale = db.prepare('SELECT * FROM Sale WHERE CarID = ?').get(car.CarID);
+  const sale = db.prepare('SELECT * FROM LiveSale WHERE CarID = ?').get(car.CarID);
   const isOwner = user && user.role === 'customer' && sale && sale.CustomerID === user.id;
   if (!isStaff && !isOwner) return ctx.forbidden();
 

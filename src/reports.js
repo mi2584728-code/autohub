@@ -37,6 +37,7 @@ const REPORTS = {
            JOIN Customer cu ON cu.CustomerID = s.CustomerID
            JOIN Employee e ON e.EmployeeID = s.EmployeeID
            JOIN Branch b ON b.BranchID = c.BranchID
+           WHERE s.VoidedAt IS NULL
            ORDER BY s.SaleDate DESC`,
         )
         .all()
@@ -90,6 +91,7 @@ const REPORTS = {
            JOIN Car c ON c.CarID = s.CarID
            JOIN Branch b ON b.BranchID = c.BranchID
            LEFT JOIN CarIntake i ON i.CarID = c.CarID
+           WHERE s.VoidedAt IS NULL
            ORDER BY s.SaleDate DESC`,
         )
         .all()
@@ -115,7 +117,7 @@ const REPORTS = {
       db
         .prepare(
           `SELECT b.Name AS Branch,
-                  (SELECT COUNT(*) FROM Sale s JOIN Car c2 ON c2.CarID = s.CarID
+                  (SELECT COUNT(*) FROM LiveSale s JOIN Car c2 ON c2.CarID = s.CarID
                     WHERE c2.BranchID = b.BranchID AND s.SaleDate >= date('now', '-365 day')) AS Sold,
                   (SELECT COUNT(*) FROM Car c3 WHERE c3.BranchID = b.BranchID) AS InStock
            FROM Branch b ORDER BY b.BranchID`,

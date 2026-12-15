@@ -228,7 +228,7 @@ function customersPage(ctx) {
   const all = db
     .prepare(
       `SELECT cu.*,
-              (SELECT COUNT(*) FROM Sale s WHERE s.CustomerID = cu.CustomerID) AS Purchases,
+              (SELECT COUNT(*) FROM LiveSale s WHERE s.CustomerID = cu.CustomerID) AS Purchases,
               (SELECT COUNT(*) FROM InteractionLog l WHERE l.CustomerID = cu.CustomerID) AS Notes,
               (SELECT COUNT(*) FROM Favourite f WHERE f.CustomerID = cu.CustomerID) AS Saved
        FROM Customer cu ORDER BY cu.Name`,
@@ -286,7 +286,7 @@ function customerPage(ctx) {
 
   const sales = db
     .prepare(
-      `SELECT s.*, c.Brand, c.Model, c.Year FROM Sale s JOIN Car c ON c.CarID = s.CarID
+      `SELECT s.*, c.Brand, c.Model, c.Year FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
        WHERE s.CustomerID = ? ORDER BY s.SaleDate DESC`,
     )
     .all(id);
@@ -476,7 +476,7 @@ function templatesPage(ctx) {
     .get();
   const lastSale = db
     .prepare(
-      `SELECT s.*, c.Brand, c.Model, cu.Name AS CustomerName FROM Sale s
+      `SELECT s.*, c.Brand, c.Model, cu.Name AS CustomerName FROM LiveSale s
        JOIN Car c ON c.CarID = s.CarID JOIN Customer cu ON cu.CustomerID = s.CustomerID
        ORDER BY s.SaleDate DESC LIMIT 1`,
     )
@@ -649,7 +649,7 @@ function notifications(db, branchId) {
   const reserved = db
     .prepare(
       `SELECT COUNT(*) AS n FROM Car c
-       WHERE c.Status = 'Reserved' AND NOT EXISTS (SELECT 1 FROM Sale s WHERE s.CarID = c.CarID)${scope}`,
+       WHERE c.Status = 'Reserved' AND NOT EXISTS (SELECT 1 FROM LiveSale s WHERE s.CarID = c.CarID)${scope}`,
     )
     .get(...params).n;
   if (reserved) {
@@ -690,7 +690,7 @@ function commissionFor(amount) {
 
 function commissionSummary(db, employeeId) {
   const monthStart = `${todayString().slice(0, 7)}-01 00:00`;
-  const row = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(Amount), 0) AS total FROM Sale WHERE EmployeeID = ? AND SaleDate >= ?').get(employeeId, monthStart);
+  const row = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(Amount), 0) AS total FROM LiveSale WHERE EmployeeID = ? AND SaleDate >= ?').get(employeeId, monthStart);
   return { sales: row.n, total: row.total, commission: Math.round(row.total * COMMISSION_RATE) };
 }
 

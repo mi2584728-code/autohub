@@ -82,8 +82,16 @@ CREATE TABLE Sale (
   EmployeeID    INTEGER NOT NULL REFERENCES Employee (EmployeeID),
   SaleDate      TEXT NOT NULL,
   Amount        REAL NOT NULL,
-  PaymentMethod TEXT NOT NULL CHECK (PaymentMethod IN ('Cash', 'Card', 'Bank Transfer', 'Installments'))
+  PaymentMethod TEXT NOT NULL CHECK (PaymentMethod IN ('Cash', 'Card', 'Bank Transfer', 'Installments')),
+  VoidedAt      TEXT NULL, -- 155: set when the sale is voided; the row stays
+  VoidedBy      INTEGER NULL, -- 156: who voided it
+  VoidReason    TEXT NULL, -- and why
+  VoidNote      TEXT NULL
 );
+
+-- 155: every live figure reads this view, so a voided sale is out of the books
+-- by construction rather than by remembering a WHERE clause in forty queries.
+CREATE VIEW LiveSale AS SELECT * FROM Sale WHERE VoidedAt IS NULL;
 
 -- 148: the car the customer handed in as part of the deal. One per sale, so the
 -- sale's own id is the key; the diagram's Sale keeps exactly its attributes.

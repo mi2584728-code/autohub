@@ -67,7 +67,7 @@ function dashboard(ctx) {
   const salesThisMonth = db
     .prepare(
       `SELECT COUNT(*) AS n, COALESCE(SUM(s.Amount), 0) AS total
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
        WHERE s.SaleDate >= ?${scope}`,
     )
     .get(monthStart, ...params);
@@ -110,7 +110,7 @@ function dashboard(ctx) {
   const recentSales = db
     .prepare(
       `SELECT s.*, c.Brand, c.Model, cu.Name AS CustomerName, e.Name AS EmployeeName
-       FROM Sale s
+       FROM LiveSale s
        JOIN Car c ON c.CarID = s.CarID
        JOIN Customer cu ON cu.CustomerID = s.CustomerID
        JOIN Employee e ON e.EmployeeID = s.EmployeeID
@@ -147,7 +147,7 @@ function dashboard(ctx) {
       `SELECT b.Name AS label, COUNT(s.SaleID) AS value
        FROM Branch b
        LEFT JOIN Car c ON c.BranchID = b.BranchID
-       LEFT JOIN Sale s ON s.CarID = c.CarID
+       LEFT JOIN LiveSale s ON s.CarID = c.CarID
        ${branchFilter}
        GROUP BY b.BranchID ORDER BY value DESC`,
     )
@@ -156,7 +156,7 @@ function dashboard(ctx) {
   const salesByMonth = db
     .prepare(
       `SELECT substr(s.SaleDate, 1, 7) AS label, COUNT(*) AS value
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
        WHERE s.SaleDate >= ?${scope}
        GROUP BY label ORDER BY label`,
     )
@@ -165,7 +165,7 @@ function dashboard(ctx) {
   const topModels = db
     .prepare(
       `SELECT c.Brand AS brand, c.Model AS model, COUNT(*) AS value
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
        WHERE 1 = 1${scope}
        GROUP BY c.Brand, c.Model ORDER BY value DESC LIMIT 5`,
     )
@@ -246,7 +246,7 @@ function dashboard(ctx) {
   const funnel = {
     enquiries: countIn(`SELECT COUNT(*) AS n FROM PurchaseRequest r JOIN Car c ON c.CarID = r.CarID WHERE 1 = 1${scope}`),
     drives: countIn(`SELECT COUNT(*) AS n FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE 1 = 1${scope}`),
-    sales: countIn(`SELECT COUNT(*) AS n FROM Sale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`),
+    sales: countIn(`SELECT COUNT(*) AS n FROM LiveSale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`),
   };
   const rate = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
 
@@ -1276,7 +1276,7 @@ function carDelete(ctx) {
   if (!car) return ctx.notFound();
 
   const used =
-    db.prepare('SELECT 1 FROM Sale WHERE CarID = ?').get(car.CarID) ||
+    db.prepare('SELECT 1 FROM LiveSale WHERE CarID = ?').get(car.CarID) ||
     db.prepare('SELECT 1 FROM TestDrive WHERE CarID = ?').get(car.CarID) ||
     db.prepare('SELECT 1 FROM Maintenance WHERE CarID = ?').get(car.CarID) ||
     db.prepare('SELECT 1 FROM PurchaseRequest WHERE CarID = ?').get(car.CarID);
@@ -1705,7 +1705,7 @@ function saleList(ctx) {
   // branch with nothing to show gets no column at all.
   const seesEveryCommission = ctx.user.role === 'admin';
   const myEmployeeId = Number(ctx.user.id) || 0;
-  const showsCommission = (sale) => seesEveryCommission || Number(sale.EmployeeID) === myEmployeeId;
+  const showsCommission = (sale) => !sale.VoidedAt && (seesEveryCommission || Number(sale.EmployeeID) === myEmployeeId);
   const commissionColumn = sales.some(showsCommission);
 
   const saleRows = sales.length
@@ -1713,7 +1713,7 @@ function saleList(ctx) {
         .map(
           (sale) => `<tr>
             <td>${h(fmtDateTime(sale.SaleDate))}</td>
-            <td><a href="/staff/sales/${sale.SaleID}"><strong>${h(sale.Brand)} ${h(sale.Model)}</strong></a><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}</div></td>
+            <td><a href="/staff/sales/${sale.SaleID}"><strong>${h(sale.Brand)} ${h(sale.Model)}</strong></a><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}${sale.VoidedAt ? ' &middot; <span class="pill pill-cancelled">Voided</span>' : ''}</div></td>
             <td>${h(sale.CustomerName)}${sale.TradeBrand ? `<div class="muted small">Trade-in: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}</div>` : ''}</td>
             <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
             <td>${h(sale.PaymentMethod)}</td>
@@ -1788,8 +1788,10 @@ function salePage(ctx) {
       `SELECT s.*, c.Brand, c.Model, c.Year, c.Color, c.VIN, b.Name AS BranchName,
               cu.Name AS CustomerName, cu.Phone AS CustomerPhone, cu.Email AS CustomerEmail,
               e.Name AS EmployeeName, t.Brand AS TradeBrand, t.Model AS TradeModel,
-              t.ModelYear AS TradeYear, t.Value AS TradeValue, t.Plate AS TradePlate
+              t.ModelYear AS TradeYear, t.Value AS TradeValue, t.Plate AS TradePlate,
+              v.Name AS VoidedByName
        FROM Sale s
+       LEFT JOIN Employee v ON v.EmployeeID = s.VoidedBy
        JOIN Car c ON c.CarID = s.CarID
        JOIN Branch b ON b.BranchID = c.BranchID
        JOIN Customer cu ON cu.CustomerID = s.CustomerID
@@ -1871,7 +1873,17 @@ function salePage(ctx) {
     )
     .join('');
 
+  const voidNotice = sale.VoidedAt
+    ? `<div class="card">
+        <h2>This sale is voided</h2>
+        <p><strong>${h(sale.VoidReason || '')}</strong></p>
+        ${sale.VoidNote ? `<p class="muted">${h(sale.VoidNote)}</p>` : ''}
+        <p class="muted small">${fmtDateTime(sale.VoidedAt)}${sale.VoidedByName ? ` &middot; ${h(sale.VoidedByName)}` : ''}</p>
+      </div>`
+    : '';
+
   const body = `
+  ${voidNotice}
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Amount</span><strong>${money(sale.Amount)}</strong></div>
     <div class="stat"><span class="stat-label">Sold by</span><strong>${h(sale.EmployeeName)}</strong></div>
@@ -1894,7 +1906,9 @@ function salePage(ctx) {
       subtitle: `${sale.Brand} ${sale.Model} - ${sale.CustomerName}`,
       body,
       active: '/staff/sales',
-      actions: `<a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/contract">Contract</a>
+      actions: sale.VoidedAt
+        ? '<a class="btn btn-ghost" href="/staff/sales">All sales</a>'
+        : `<a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/contract">Contract</a>
         <a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/invoice">Invoice</a>
         <a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/receipt">Receipt</a>
         <a class="btn btn-ghost" href="/staff/sales">All sales</a>`,
@@ -2518,7 +2532,7 @@ function reports(ctx) {
   const byMonth = db
     .prepare(
       `SELECT substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
        WHERE 1 = 1${scope}
        GROUP BY Month ORDER BY Month DESC LIMIT 6`,
     )
@@ -2529,7 +2543,7 @@ function reports(ctx) {
       `SELECT b.Name, COUNT(s.SaleID) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
        FROM Branch b
        LEFT JOIN Car c ON c.BranchID = b.BranchID
-       LEFT JOIN Sale s ON s.CarID = c.CarID
+       LEFT JOIN LiveSale s ON s.CarID = c.CarID
        ${branchId ? 'WHERE b.BranchID = ?' : ''}
        GROUP BY b.BranchID, b.Name ORDER BY Revenue DESC`,
     )
@@ -2538,7 +2552,7 @@ function reports(ctx) {
   const byBrand = db
     .prepare(
       `SELECT c.Brand, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
        WHERE 1 = 1${scope}
        GROUP BY c.Brand ORDER BY Revenue DESC LIMIT 8`,
     )
@@ -2549,7 +2563,7 @@ function reports(ctx) {
       `SELECT e.Name, b.Name AS BranchName, COUNT(s.SaleID) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
        FROM Employee e
        JOIN Branch b ON b.BranchID = e.BranchID
-       LEFT JOIN Sale s ON s.EmployeeID = e.EmployeeID
+       LEFT JOIN LiveSale s ON s.EmployeeID = e.EmployeeID
        WHERE e.Role = 'Sales Employee'${branchId ? ' AND e.BranchID = ?' : ''}
        GROUP BY e.EmployeeID, e.Name, b.Name ORDER BY Revenue DESC`,
     )
@@ -2580,7 +2594,7 @@ function reports(ctx) {
     .all(...params);
 
   const totals = db
-    .prepare(`SELECT COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue FROM Sale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`)
+    .prepare(`SELECT COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue FROM LiveSale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`)
     .get(...params);
   const maintenanceTotal = db
     .prepare(
@@ -2604,7 +2618,7 @@ function reports(ctx) {
               SUM(CASE WHEN t.Status = 'Completed' THEN 1 ELSE 0 END) AS Completed,
               SUM(CASE WHEN t.Status = 'NoShow' THEN 1 ELSE 0 END) AS NoShows,
               SUM(CASE WHEN t.Status = 'Completed' AND EXISTS (
-                     SELECT 1 FROM Sale s WHERE s.CustomerID = t.CustomerID AND s.SaleDate >= t.DriveDate
+                     SELECT 1 FROM LiveSale s WHERE s.CustomerID = t.CustomerID AND s.SaleDate >= t.DriveDate
                    ) THEN 1 ELSE 0 END) AS Converted
        FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE 1 = 1${scope}`,
     )
@@ -2613,7 +2627,7 @@ function reports(ctx) {
   const topCustomer = db
     .prepare(
       `SELECT cu.Name, COUNT(*) AS Purchases, COALESCE(SUM(s.Amount), 0) AS Spent
-       FROM Sale s JOIN Customer cu ON cu.CustomerID = s.CustomerID JOIN Car c ON c.CarID = s.CarID
+       FROM LiveSale s JOIN Customer cu ON cu.CustomerID = s.CustomerID JOIN Car c ON c.CarID = s.CarID
        WHERE 1 = 1${scope}
        GROUP BY cu.CustomerID, cu.Name ORDER BY Spent DESC LIMIT 1`,
     )
@@ -2626,7 +2640,7 @@ function reports(ctx) {
   const branchMonths = db
     .prepare(
       `SELECT b.Name, substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales
-       FROM Sale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
        WHERE s.SaleDate >= ?${scope}
        GROUP BY b.Name, Month ORDER BY Month`,
     )
@@ -2938,7 +2952,7 @@ function stockAgeing(ctx) {
               CAST(julianday('now') - julianday(c.ArrivalDate) AS INTEGER) AS Days
        FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
        WHERE c.DeletedAt IS NULL AND c.Status = 'Available'
-         AND NOT EXISTS (SELECT 1 FROM Sale s WHERE s.CarID = c.CarID)${scope}
+         AND NOT EXISTS (SELECT 1 FROM LiveSale s WHERE s.CarID = c.CarID)${scope}
        ORDER BY Days DESC, c.Price DESC LIMIT 10`,
     )
     .all(...params);

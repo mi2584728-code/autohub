@@ -111,7 +111,7 @@ function demoPage(ctx) {
     .prepare(
       `SELECT (SELECT COUNT(*) FROM Car) AS Cars,
               (SELECT COUNT(*) FROM Customer) AS Customers,
-              (SELECT COUNT(*) FROM Sale) AS Sales,
+              (SELECT COUNT(*) FROM LiveSale) AS Sales,
               (SELECT COUNT(*) FROM CarView) AS Views`,
     )
     .get();

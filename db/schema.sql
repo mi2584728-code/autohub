@@ -107,10 +107,18 @@ CREATE TABLE Sale (
   SaleDate      DATETIME NOT NULL,
   Amount        DECIMAL(12, 2) NOT NULL,
   PaymentMethod ENUM('Cash', 'Card', 'Bank Transfer', 'Installments') NOT NULL,
+  VoidedAt      DATETIME NULL, -- 155: set when the sale is voided; the row stays
+  VoidedBy      INT      NULL, -- 156: who voided it
+  VoidReason    VARCHAR(60) NULL, -- and why
+  VoidNote      VARCHAR(300) NULL,
   CONSTRAINT fk_sale_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_sale_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID),
   CONSTRAINT fk_sale_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
+
+-- 155: every live figure reads this view, so a voided sale is out of the books
+-- by construction rather than by remembering a WHERE clause in forty queries.
+CREATE OR REPLACE VIEW LiveSale AS SELECT * FROM Sale WHERE VoidedAt IS NULL;
 
 -- 148: the car the customer handed in as part of the deal. One per sale, so the
 -- sale's own id is the key; the diagram's Sale keeps exactly its attributes.

@@ -51,6 +51,10 @@ erDiagram
     datetime SaleDate
     decimal12 2 Amount
     enum PaymentMethod
+    datetime VoidedAt
+    int VoidedBy
+    varchar60 VoidReason
+    varchar300 VoidNote
   }
   SaleTradeIn {
     int SaleID PK FK
