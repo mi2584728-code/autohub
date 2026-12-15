@@ -169,3 +169,48 @@ test('deleting a car leaves an undo in the message, and the undo works', async (
   const restored = await app.db.prepare('SELECT DeletedAt FROM Car WHERE CarID = ?').get(free.CarID);
   assert.equal(restored.DeletedAt, null, 'the car is back on the floor');
 });
+
+test('172: the feed is the last day, with a name on every line', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  // One edit from two hours ago and one from thirty hours ago: the feed is the
+  // last day, so the first belongs on it and the second does not.
+  const insert = app.db.prepare(
+    "INSERT INTO ActivityLog (ActorType, ActorID, ActorName, Action, Details, CreatedAt) VALUES ('employee', 2, ?, ?, ?, ?)",
+  );
+  const at = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+  insert.run('كريم عادل', 'حدّث سعر عربية', 'عربية رقم 7', at(2));
+  insert.run('كريم عادل', 'حاجة قديمة', 'من يومين', at(30));
+
+  const page = await (await admin.request('/staff/activity')).text();
+  assert.ok(page.includes('حدّث سعر عربية'), 'the last day is on the feed');
+  assert.ok(page.includes('كريم عادل'), 'with the name of who did it');
+  assert.ok(!page.includes('حاجة قديمة'), 'and yesterday is not');
+});
+
+test('174: a sale cannot be deleted, only voided with a reason', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  // There is no route that removes a sale: the only way out of the books is a
+  // void, which keeps the row and the reason.
+  const destructive = app.instance.routes.filter(
+    (route) => route.method !== 'GET' && /^\/staff\/sales\/[^/]+$/.test(route.pattern) && !/void|cancel/.test(route.pattern),
+  );
+  assert.deepEqual(destructive.map((r) => `${r.method} ${r.pattern}`), [], 'no route deletes a sale');
+
+  const sale = app.db.prepare('SELECT * FROM LiveSale ORDER BY SaleID LIMIT 1').get();
+  const token = csrfFrom(await (await admin.request('/staff/cancellations')).text());
+  const response = await admin.request('/staff/cancellations', {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: token, saleId: String(sale.SaleID), reason: 'التمويل لم يُوافق', note: '' }),
+  });
+  assert.equal(response.status, 303, 'the void went through');
+  const after = app.db.prepare('SELECT * FROM Sale WHERE SaleID = ?').get(sale.SaleID);
+  assert.ok(after, 'the sale row is still there');
+  assert.ok(after.VoidedAt, 'marked as voided');
+  assert.equal(after.VoidReason, 'التمويل لم يُوافق', 'with the reason kept');
+});

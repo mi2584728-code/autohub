@@ -226,9 +226,9 @@ money or publish anything without the owner's yes.
 [x] 169. A role matrix page that lists what each role may do
 [x] 170. A check on the server, not only in the page, for every permission
 [x] 171. An audit line on every edit: who, when, what changed
-[ ] 172. A staff activity feed for the last day
-[ ] 173. A soft delete for a car with a restore
-[ ] 174. A guard so a staff account cannot delete a sale
+[x] 172. A staff activity feed for the last day
+[x] 173. A soft delete for a car with a restore
+[x] 174. A guard so a staff account cannot delete a sale
 [ ] 175. A password change screen inside the app
 [ ] 176. A password strength check with a clear message
 [ ] 177. A session list that shows where the account is signed in
