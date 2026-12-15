@@ -1719,6 +1719,9 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .transfer-actions .btn { white-space: nowrap; }
 
 @media (max-width: 720px) {
+  /* the car is the card's heading, not another label-and-value line */
+  table.data td.transfer-car { display: block; font-weight: 700; font-size: 15px; padding-bottom: 2px !important; }
+  table.data td.transfer-car::before { content: none; }
   table.data td.transfer-actions,
   table.data td.transfer-ended { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   table.data td.transfer-actions::before,

@@ -2658,7 +2658,7 @@ function inventory(ctx) {
   const transitRows = inTransit
     .map(
       (row) => `<tr>
-        <td>${h(`${row.Brand} ${row.Model} ${row.Year}`)}</td>
+        <td class="transfer-car">${h(`${row.Brand} ${row.Model} ${row.Year}`)}</td>
         <td>${h(row.FromName || '—')}</td>
         <td>${h(row.ToName)}</td>
         <td class="muted small">${h(row.ByName || '')}</td>
@@ -2681,7 +2681,7 @@ function inventory(ctx) {
   const moveRows = moves
     .map(
       (row) => `<tr>
-        <td>${h(`${row.Brand} ${row.Model} ${row.Year}`)}</td>
+        <td class="transfer-car">${h(`${row.Brand} ${row.Model} ${row.Year}`)}</td>
         <td>${h(row.FromName || '—')}</td>
         <td>${h(row.ToName)}</td>
         <td class="muted small">${h(row.ByName || '')}</td>
