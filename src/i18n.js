@@ -2571,6 +2571,15 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 187: the manager role.
+Object.assign(EXACT, {
+  Manager: 'مدير فرع',
+  'Read the reports and the money, change nothing': 'يقرا التقارير والفلوس، ومبيغيرش حاجة',
+  'Read the stock and its ageing': 'يشوف المخزون وأعماره',
+  'Read a staff profile': 'يشوف ملف الموظف',
+  'Change nothing at all': 'ومبيغيرش أي حاجة خالص',
+});
+
 // 186: the read-only demo account.
 Object.assign(EXACT, {
   'Read-only tour': 'جولة للقراءة بس',

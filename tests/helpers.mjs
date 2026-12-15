@@ -109,6 +109,7 @@ export async function useEnglish(session) {
 export const ACCOUNTS = {
   admin: { email: 'admin@autohub.eg', password: 'Admin@123' },
   sales: { email: 'karim@autohub.eg', password: 'Sales@123' },
+  manager: { email: 'manager@autohub.eg', password: 'Manager@123' },
   customer: { email: 'customer@autohub.eg', password: 'Customer@123' },
 };
 

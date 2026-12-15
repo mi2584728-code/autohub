@@ -34,7 +34,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | --- | --- | --- |
 | `EmployeeID` | INT | primary key |
 | `Name` | VARCHAR(100) | not null |
-| `Role` | ENUM('Admin', 'Sales Employee') | not null |
+| `Role` | ENUM('Admin', 'Sales Employee', 'Manager') | not null |
 | `Salary` | DECIMAL(12, 2) | not null |
 | `Phone` | VARCHAR(30) | not null |
 | `BranchID` | INT | foreign key to Branch |

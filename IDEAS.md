@@ -241,7 +241,7 @@ money or publish anything without the owner's yes.
 [x] 184. A handover list between shifts
 [x] 185. A 'who is on duty' line on the dashboard
 [x] 186. A demo account that cannot change data (StaffAccount.ReadOnly, one seeded login demo@autohub.eg, a guard before every route refuses any non-GET, the login page offers it as a read-only tour, and the console says so)
-[ ] 187. A read-only manager view for reports
+[x] 187. A read-only manager view for reports (a Manager role that reads the reports, the money, the stock and the activity, is refused on every write by the same guard as the demo tour, and cannot open the staff admin pages or a colleague's salary)
 [ ] 188. A permission for exports, separate from viewing
 [ ] 189. A log of every export, with who took it
 [ ] 190. A branch that can be closed without deleting its data

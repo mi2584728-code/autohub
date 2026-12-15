@@ -53,7 +53,7 @@ CREATE TABLE Branch (
 CREATE TABLE Employee (
   EmployeeID INT AUTO_INCREMENT PRIMARY KEY,
   Name       VARCHAR(100) NOT NULL,
-  Role       ENUM('Admin', 'Sales Employee') NOT NULL,
+  Role       ENUM('Admin', 'Sales Employee', 'Manager') NOT NULL, -- 187: a manager reads the money, changes nothing
   Salary     DECIMAL(12, 2) NOT NULL DEFAULT 0,
   Phone      VARCHAR(30)  NOT NULL,
   BranchID   INT          NOT NULL,

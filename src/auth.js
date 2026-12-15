@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 
 const ROLES = {
   ADMIN: 'admin',
+  MANAGER: 'manager', // 187: reads the reports and the money, changes nothing
   EMPLOYEE: 'employee',
   CUSTOMER: 'customer',
 };
@@ -30,9 +31,11 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(expected, candidate);
 }
 
-/** The Employee.Role column holds 'Admin' or 'Sales Employee'. */
+/** The Employee.Role column holds 'Admin', 'Manager' or 'Sales Employee'. */
 function roleFromEmployee(employee) {
-  return employee.Role === 'Admin' ? ROLES.ADMIN : ROLES.EMPLOYEE;
+  if (employee.Role === 'Admin') return ROLES.ADMIN;
+  if (employee.Role === 'Manager') return ROLES.MANAGER;
+  return ROLES.EMPLOYEE;
 }
 
 function loadUser(db, session) {
@@ -60,8 +63,9 @@ function loadUser(db, session) {
   return {
     id: row.EmployeeID,
     role: roleFromEmployee(row),
-    /* 186: a demo login that may read every page and change nothing. */
-    readOnly: Boolean(row.ReadOnly),
+    /* 186: a demo login that may read every page and change nothing. 187: a
+       manager is read-only by role, so the same guard covers them. */
+    readOnly: Boolean(row.ReadOnly) || roleFromEmployee(row) === ROLES.MANAGER,
     name: row.Name,
     email: row.LoginEmail,
     phone: row.Phone,
@@ -162,7 +166,7 @@ const requireAnyUser = (handler) => (ctx) => {
   return handler(ctx);
 };
 const requireCustomer = guard(ROLES.CUSTOMER);
-const requireStaff = guard(ROLES.ADMIN, ROLES.EMPLOYEE);
+const requireStaff = guard(ROLES.ADMIN, ROLES.EMPLOYEE, ROLES.MANAGER);
 const requireAdmin = guard(ROLES.ADMIN);
 
 module.exports = {

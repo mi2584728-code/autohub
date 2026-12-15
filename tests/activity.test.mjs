@@ -74,8 +74,14 @@ test('the role matrix names a route for every line and only staff can open it', 
   const html = await page.text();
   assert.ok(html.includes('role-matrix'), 'the matrix is on the page');
   const rows = html.match(/<tbody>[\s\S]*?<\/tbody>/)[0];
-  assert.equal((rows.match(/<tr>/g) || []).length, 11, 'every capability has a row');
-  assert.equal((rows.match(/class="yes"/g) || []).length + (rows.match(/class="no muted"/g) || []).length, 33, 'three roles per row');
+  /* One row per capability, and one cell per role in the matrix. */
+  const { CAPABILITIES, ROLES } = await import('../src/permissions.js');
+  assert.equal((rows.match(/<tr>/g) || []).length, CAPABILITIES.length, 'every capability has a row');
+  assert.equal(
+    (rows.match(/class="yes"/g) || []).length + (rows.match(/class="no muted"/g) || []).length,
+    CAPABILITIES.length * ROLES.length,
+    'one cell per role per row',
+  );
   assert.ok(rows.includes('/admin/users'), 'the admin-only routes are listed');
 });
 

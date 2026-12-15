@@ -769,7 +769,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
       <span class="avatar avatar-dark">${h(initials(user ? user.name : '?'))}</span>
       <div>
         <p class="side-user-name">${h(user ? user.name : '')}</p>
-        <p class="side-user-role">${h(user ? (user.role === 'admin' ? 'Administrator' : 'Sales employee') : '')}</p>
+        <p class="side-user-role">${h(user ? (user.role === 'admin' ? 'Administrator' : user.role === 'manager' ? 'Manager' : 'Sales employee') : '')}</p>
       </div>
     </a>
     <form method="post" action="/logout" class="side-logout">${csrfField(ctx)}<button class="btn btn-link btn-link-light" type="submit">Log out</button></form>

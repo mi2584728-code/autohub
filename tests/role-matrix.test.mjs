@@ -29,6 +29,7 @@ test('every row of the matrix is what the server enforces', async (t) => {
   t.after(() => app.close());
   const sessions = {
     admin: await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password),
+    manager: await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password),
     employee: await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password),
     customer: await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password),
   };

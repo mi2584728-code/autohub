@@ -32,7 +32,7 @@ CREATE TABLE Branch (
 CREATE TABLE Employee (
   EmployeeID INTEGER PRIMARY KEY AUTOINCREMENT,
   Name       TEXT NOT NULL,
-  Role       TEXT NOT NULL CHECK (Role IN ('Admin', 'Sales Employee')),
+  Role       TEXT NOT NULL CHECK (Role IN ('Admin', 'Sales Employee', 'Manager')), -- 187: a manager reads the money, changes nothing
   Salary     REAL NOT NULL DEFAULT 0,
   Phone      TEXT NOT NULL,
   BranchID   INTEGER NOT NULL REFERENCES Branch (BranchID)
