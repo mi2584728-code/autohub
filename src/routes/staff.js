@@ -2530,6 +2530,7 @@ function maintenanceList(ctx) {
                   ${csrfField(ctx)}
                   <input type="hidden" name="status" value="Completed">
                   <input class="input input-sm" type="number" name="cost" min="0" step="1" value="${Math.round(job.Cost)}" aria-label="Cost" style="width:110px">
+                  <input class="input input-sm" type="number" name="mileage" min="0" step="1" value="${job.Mileage || ''}" placeholder="km" aria-label="Odometer" style="width:96px">
                   <button class="btn btn-primary btn-sm" type="submit">Complete</button>
                 </form>`;
               }
@@ -2596,11 +2597,15 @@ function maintenanceStatus(ctx) {
   if (next === 'Completed') {
     const form = new Form(ctx.body);
     const cost = form.money('cost', 'Cost', { min: 0, max: 10000000 });
+    /* 202: the odometer is optional - a workshop that does not record it still
+       completes the job, and the reminder falls back to the calendar. */
+    const mileage = form.int('mileage', 'Odometer', { required: false, min: 0, max: 2000000 });
     if (!form.valid()) {
       ctx.flash('error', firstErrors(form.errors));
       return ctx.redirect('/staff/maintenance');
     }
-    db.prepare('UPDATE Maintenance SET Cost = ? WHERE MaintenanceID = ?').run(cost, job.MaintenanceID);
+    db.prepare('UPDATE Maintenance SET Cost = ?, Mileage = ? WHERE MaintenanceID = ?').run(cost, mileage, job.MaintenanceID);
+    if (mileage) db.prepare('UPDATE Car SET Mileage = ? WHERE CarID = ? AND (Mileage IS NULL OR Mileage < ?)').run(mileage, job.CarID, mileage);
   }
 
   const exists = db.prepare('SELECT MaintenanceID FROM ServiceStatus WHERE MaintenanceID = ?').get(job.MaintenanceID);

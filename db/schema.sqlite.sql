@@ -156,6 +156,7 @@ CREATE TABLE Maintenance (
   CustomerID    INTEGER NOT NULL REFERENCES Customer (CustomerID),
   ServiceDate   TEXT NOT NULL,
   Description   TEXT NOT NULL,
+  Mileage       INT NULL, -- 202: the odometer at this visit
   Cost          REAL NOT NULL DEFAULT 0
 );
 

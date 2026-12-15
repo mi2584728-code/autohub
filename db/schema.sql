@@ -300,6 +300,7 @@ CREATE TABLE Maintenance (
   ServiceDate   DATETIME NOT NULL,
   Description   VARCHAR(300) NOT NULL,
   Cost          DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  Mileage       INT NULL, -- 202: the odometer at this visit, when the workshop recorded it
   CONSTRAINT fk_maintenance_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_maintenance_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;

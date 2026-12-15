@@ -12,6 +12,7 @@ const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLef
 const { driveStatusLabel } = require('../statuses');
 const { logActivity } = require('../activity');
 const documents = require('../documents');
+const { serviceDue, dueNote } = require('../service-due');
 const photos = require('../photos');
 const savedSearches = require('../saved-searches');
 
@@ -263,18 +264,24 @@ function accountPage(ctx) {
   const carRows = myCars.length
     ? myCars
         .map(
-          (car) => `
+          (car) => {
+        /* 202: the reminder sits on the car it belongs to, in the customer's own
+           garage, rather than in a list of alerts somewhere else. */
+        const due = serviceDueText(db, car.CarID);
+        return `
       <div class="garage-item">
         ${carArt(car, 'garage-art')}
         <div class="garage-body">
           <p class="garage-title">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</p>
           <p class="muted small">${h(car.Color)} &middot; stock AH-${String(car.CarID).padStart(4, '0')} &middot; bought ${h(fmtDateTime(car.SaleDate))}</p>
+          ${due ? `<p class="due-note">${h(due)}</p>` : ''}
         </div>
         <div class="garage-actions">
           <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/history">Service history</a>
           <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}">Book a service</a>
         </div>
-      </div>`,
+      </div>`;
+        },
         )
         .join('')
     : ui.emptyState('No cars yet', 'When you buy a car it appears here with its service history.');
@@ -619,6 +626,15 @@ function requestPurchase(ctx) {
 /* ---------------------------------------------------------------------------
  * Maintenance appointment
  * ------------------------------------------------------------------------- */
+
+/**
+ * 202: the one line a customer reads about a car that is due its next service.
+ * The rule lives in src/service-due.js; this only asks it and keeps the page free
+ * of the arithmetic.
+ */
+function serviceDueText(db, carId) {
+  return dueNote(serviceDue(db, carId));
+}
 
 function bookMaintenance(ctx) {
   const db = ctx.db;

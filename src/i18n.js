@@ -1412,6 +1412,10 @@ const PATTERNS = [
     (m) => `${WEEKDAYS[m[1]] || m[1]} ${m[2]} ${MONTHS[m[3]] || m[3]} ${m[4]}،\u00A0${m[5]}:${m[6]}\u00A0${m[7] === 'am' ? 'ص' : 'م'}`],
   [/^(.+?) - (front|side|rear|interior|engine|chassis)$/,
     (m) => `${m[1]} - ${{ front: 'أمامي', side: 'جانبي', rear: 'خلفي', interior: 'داخلي', engine: 'المحرك', chassis: 'الشاسيه' }[m[2]]}`],
+  // 202: the reminder under a car in the customer's own garage. The figure is a
+  // quantity a person reads, so it takes Arabic digits like every other count.
+  [/^Service due - last visit (\d+) days ago$/, (m) => `الصيانة مستحقة - آخر زيارة من ${arNum(m[1])} يوم`],
+  [/^Service due - ([\d,]+) km since the last visit$/, (m) => `الصيانة مستحقة - ${arNum(m[1])} كم من آخر زيارة`],
 ];
 
 /** The templates write &middot; and &amp; in the HTML; look the string up as text. */

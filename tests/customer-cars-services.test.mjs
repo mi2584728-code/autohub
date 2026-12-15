@@ -119,6 +119,47 @@ test('the staff console gets the same date control, not the browser one', async 
   assert.match(app_js, /wrap\(input, \[dayEl, monthEl, yearEl\]\)/, 'day first in the reading order');
 });
 
+test('a car past its service interval says so in the customer garage', async (t) => {
+  // 202: two clocks run at once - the calendar and the odometer. Six months since
+  // the last completed visit, or ten thousand kilometres since the reading taken at
+  // that visit. The distance rule stays quiet when the workshop never recorded an
+  // odometer, which is why the column is nullable.
+  const app = await startApp();
+  t.after(() => app.close());
+  const db = app.db;
+  const car = db
+    .prepare(
+      `SELECT c.CarID FROM Car c JOIN LiveSale s ON s.CarID = c.CarID
+       JOIN Customer cu ON cu.CustomerID = s.CustomerID WHERE cu.Email = ? LIMIT 1`,
+    )
+    .get('customer@autohub.eg');
+  assert.ok(car, 'the demo customer owns a car');
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+
+  db.prepare("UPDATE Maintenance SET ServiceDate = '2026-12-01 10:00', Mileage = NULL WHERE CarID = ?").run(car.CarID);
+  db.prepare('UPDATE Car SET Mileage = NULL WHERE CarID = ?').run(car.CarID);
+  const fresh = await (await customer.request('/account')).text();
+  assert.ok(!/due-note/.test(fresh), 'a car serviced this month is not flagged');
+
+  db.prepare("UPDATE Maintenance SET ServiceDate = '2026-05-01 10:00' WHERE CarID = ?").run(car.CarID);
+  const byDate = await (await customer.request('/account')).text();
+  assert.match(byDate, /due-note/, 'six months on, the car is flagged');
+  const note = /الصيانة مستحقة[^<]*/.exec(byDate)[0];
+  assert.match(note, /آخر زيارة من [٠-٩]+ يوم/, `the note counts the days in Arabic digits (got ${note})`);
+
+  // A reading at the visit and 12,000 km on the clock: the distance rule speaks.
+  db.prepare("UPDATE Maintenance SET ServiceDate = '2026-12-01 10:00', Mileage = 40000 WHERE CarID = ?").run(car.CarID);
+  db.prepare('UPDATE Car SET Mileage = 52000 WHERE CarID = ?').run(car.CarID);
+  const byKm = await (await customer.request('/account')).text();
+  assert.match(byKm, /due-note/, 'the distance alone flags the car');
+  assert.match(/الصيانة مستحقة[^<]*/.exec(byKm)[0], /١٢,٠٠٠ كم/, 'and it names the distance');
+
+  // The same car, the same odometer, but no reading at the visit: quiet.
+  db.prepare('UPDATE Maintenance SET Mileage = NULL WHERE CarID = ?').run(car.CarID);
+  const noReading = await (await customer.request('/account')).text();
+  assert.ok(!/due-note/.test(noReading), 'without a reading at the visit the distance rule stays silent');
+});
+
 test('a car brought in only for service is on the file too', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

@@ -108,6 +108,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `ServiceDate` | DATETIME | not null |
 | `Description` | VARCHAR(300) | not null |
 | `Cost` | DECIMAL(12, 2) | not null |
+| `Mileage` | INT |  |
 
 ## 2. The relationships of the diagram
 
