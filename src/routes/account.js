@@ -9,14 +9,15 @@ const ui = require('../ui');
 const { requireAnyUser } = require('../auth');
 const { hashPassword, verifyPassword } = require('../auth');
 const { logUserActivity } = require('../activity');
+const { checkPassword, MIN_LENGTH } = require('../passwords');
 
-const MIN_LENGTH = 8;
+const MIN_LENGTH_HINT = MIN_LENGTH;
 
 function passwordPage(ctx, errors = {}) {
   const body = `
   <section class="card">
     <h2>Change your password</h2>
-    <p class="muted">At least ${MIN_LENGTH} characters.</p>
+    <p class="muted">At least ${MIN_LENGTH_HINT} characters, mixing letters with numbers or a symbol.</p>
     ${errors.general ? `<p class="form-error">${ui.h(errors.general)}</p>` : ''}
     <form method="post" action="/password" class="form">
       ${ui.csrfField(ctx)}
@@ -54,10 +55,15 @@ function changePassword(ctx) {
   if (!stored || !verifyPassword(current, stored.Password)) {
     errors.current = 'That is not your current password.';
   }
-  if (next.length < MIN_LENGTH) {
-    errors.next = `Use at least ${MIN_LENGTH} characters.`;
+  if (next.length < MIN_LENGTH_HINT) {
+    errors.next = `Use at least ${MIN_LENGTH_HINT} characters.`;
   } else if (next === current) {
     errors.next = 'The new password is the same as the old one.';
+  } else {
+    // 176: length alone let "12345678" through. The check says which rule the
+    // password broke, so the person knows what to change.
+    const verdict = checkPassword(next, { name: user.name, email: user.email });
+    if (!verdict.ok) errors.next = verdict.message;
   }
   if (next !== confirm) {
     errors.confirm = 'The two new passwords do not match.';

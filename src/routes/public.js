@@ -14,6 +14,7 @@ const photos = require('../photos');
 const documents = require('../documents');
 const qr = require('../qr');
 const { PUBLIC_STATUSES, ANY_STATUS, isPublicStatus } = require('../statuses');
+const { checkPassword } = require('../passwords');
 const instalments = require('../instalments');
 
 const PER_PAGE = 24;
@@ -1386,6 +1387,12 @@ function registerSubmit(ctx) {
 
  if (password && confirm !== password) {
  form.fail('confirm', 'The two passwords do not match.');
+ }
+ // 176: the same strength rule as the change screen, so a weak password cannot
+ // slip in at the front door either.
+ if (password && confirm === password) {
+ const verdict = checkPassword(password, { name, email });
+ if (!verdict.ok) form.fail('password', verdict.message);
  }
  if (email) {
  const exists =

@@ -7,6 +7,7 @@ const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDateTime, icon, csrfField } = ui;
 const { requireAdmin, hashPassword } = require('../auth');
+const { checkPassword, MIN_LENGTH: PASSWORD_MIN } = require('../passwords');
 const { logUserActivity } = require('../activity');
 
 const EMPLOYEE_ROLES = ['Admin', 'Sales Employee'];
@@ -92,7 +93,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
         options: db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all().map((branch) => ({ value: branch.BranchID, label: branch.Name })),
         error: formErrors.branchId,
       })}
-      ${ui.textField({ label: 'Password', name: 'password', type: 'password', hint: 'At least 8 characters.', error: formErrors.password })}
+      ${ui.textField({ label: 'Password', name: 'password', type: 'password', hint: `At least ${PASSWORD_MIN} characters, mixing letters with numbers or a symbol.`, error: formErrors.password })}
       <div class="form-actions"><button class="btn btn-primary" type="submit">Add employee</button></div>
     </form>
   </section>
@@ -130,6 +131,12 @@ function employeeCreate(ctx) {
   const salary = form.money('salary', 'Salary', { min: 0, max: 10000000 });
   const branchId = form.int('branchId', 'Branch', { min: 1 });
   const password = form.password('password', 'Password');
+  // 176: an administrator sets the first password for a new employee, so the
+  // same strength rule applies here as on the change screen.
+  if (password) {
+    const verdict = checkPassword(password, { name, email });
+    if (!verdict.ok) form.fail('password', verdict.message);
+  }
 
   if (email && (db.prepare('SELECT 1 FROM StaffAccount WHERE lower(Email) = ?').get(email) || db.prepare('SELECT 1 FROM Customer WHERE lower(Email) = ?').get(email))) {
     form.fail('email', 'This email is already used by another account.');
@@ -199,7 +206,11 @@ function employeeUpdate(ctx) {
   const salary = form.money('salary', 'Salary', { min: 0, max: 10000000 });
   const branchId = form.int('branchId', 'Branch', { min: 1 });
   const password = form.raw('password');
-  if (password && password.length < 8) form.fail('password', 'The new password must be at least 8 characters.');
+  // 176: replaces the bare length check with the shared strength rule.
+  if (password) {
+    const verdict = checkPassword(password, { name, email });
+    if (!verdict.ok) form.fail('password', verdict.message);
+  }
   if (email) {
     const clash = db.prepare('SELECT EmployeeID FROM StaffAccount WHERE lower(Email) = ? AND EmployeeID <> ?').get(email, employee.EmployeeID);
     if (clash) form.fail('email', 'This email is already used by another employee.');

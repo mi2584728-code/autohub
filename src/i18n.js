@@ -2379,4 +2379,31 @@ PATTERNS.push(
   ],
 );
 
+/* ---- Arabic for the password strength rule (176) ---- */
+// The rule speaks in full sentences, one per thing that is wrong with a
+// password, and the change screen shows them as they are. They are translated
+// here so a staff member never reads a half-English complaint.
+Object.assign(EXACT, {
+  'That is the same character over and over. Mix in a few others.':
+    'دي نفس الحرف مكرر. حطّ حروف تانية معاها.',
+  'That runs straight along the keyboard or the alphabet. Break it up.':
+    'دي ماشية على التوالي على الكيبورد أو الأبجدية. كسّرها.',
+  'That is one of the first passwords anyone tries. Pick something else.':
+    'دي من أول كلمات السر اللي أي حد بيجربها. اختار حاجة تانية.',
+  'That contains your own name or email. Pick something that is not about you.':
+    'دي فيها اسمك أو إيميلك. اختار حاجة مش عنك.',
+  'Mix letters with numbers or a symbol, so it is not one kind of character.':
+    'اخلط حروف مع أرقام أو رمز، عشان متبقاش نوع واحد من الحروف.',
+});
+
+PATTERNS.push(
+  // The hint under the two password fields, and the two verdicts that carry a number.
+  [
+    /^At least (\d+) characters, mixing letters with numbers or a symbol\.$/,
+    (m) => `${m[1]} حروف على الأقل، وخلي فيها حروف مع أرقام أو رمز.`,
+  ],
+  [/^Use at least (\d+) characters\.$/, (m) => `استخدم ${m[1]} حروف على الأقل.`],
+  [/^Keep it under (\d+) characters\.$/, (m) => `خليها أقل من ${m[1]} حرف.`],
+);
+
 module.exports = { LANGUAGES, translatePage, translateText };
