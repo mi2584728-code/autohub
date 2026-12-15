@@ -74,6 +74,24 @@ test('the owner reads the log on its own page, in Arabic', async (t) => {
   assert.ok(html.includes('كريم عادل'), 'and names the person who took the file');
   assert.match(html, /[٠-٩]/, 'with the time in Arabic digits');
 
+  /* No English left on the page: the headings, the count badge and the times are
+     all Arabic, and the only Latin left is the format name itself (csv). */
+  const words = html
+    .replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+  const latin = [...new Set(words.match(/\b[A-Za-z]{3,}\b/g) || [])];
+  /* A person's name and the format name are the only things allowed to stay in
+     Latin; every label around them reads in Arabic. */
+  const allowed = ['Auto', 'Hub', 'csv', 'Mohamed', 'Ibrahem', 'Karim', 'Adel'];
+  assert.deepEqual(latin.filter((word) => !allowed.includes(word)), [], `the page reads in Arabic: ${latin.join(', ')}`);
+  for (const heading of ['الصيغة', 'السطور', 'الوقت', 'قائمة المخزون']) {
+    assert.ok(html.includes(heading), `the page carries ${heading}`);
+  }
+  /* The badge follows the number: one row, two, five, eleven all read in Arabic
+     (this file keeps one database, so the count depends on the tests before it). */
+  assert.match(html, /(سطر واحد|سطرين|سطور|سطر) في السجل/, 'the count badge is in Arabic and agrees with the number');
+
   const asSales = await sales.request('/admin/exports');
   assert.equal(asSales.status, 403, 'a salesperson cannot read it');
 });

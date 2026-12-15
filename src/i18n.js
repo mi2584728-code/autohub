@@ -2579,6 +2579,17 @@ Object.assign(EXACT, {
   'Reading a report leaves no trace, and taking it out as a file does: who, what, how many rows and when. Times are Cairo time.':
     'قراية التقرير مابتسيبش أثر، لكن تنزيله في ملف بيسيب: مين، وإيه، وكام سطر، وامتى. الأوقات بتوقيت القاهرة.',
   'No file has been taken out of this shop yet.': 'مفيش ملف خرج من المعرض لسه.',
+  Format: 'الصيغة',
+  /* The report names, so the export log reads in Arabic like everything else. */
+  'Stock list': 'قائمة المخزون',
+  'Profit per car': 'الربح لكل عربية',
+  'Inventory turnover': 'دوران المخزون',
+  'Dead stock': 'عربيات بائتة',
+  'Customer requests': 'طلبات العملاء',
+  Rows: 'السطور',
+  What: 'إيه',
+  Who: 'مين',
+  When: 'الوقت',
 });
 
 // 188: exporting is its own permission.
@@ -2620,6 +2631,18 @@ Object.assign(EXACT, {
 });
 
 // "on duty since 1:05 pm" under a name on the dashboard.
+PATTERNS.push([
+  /^(\d+) on record$/,
+  (m) => {
+    const n = Number(m[1]);
+    if (n === 0) return 'مفيش حاجة في السجل';
+    if (n === 1) return 'سطر واحد في السجل';
+    if (n === 2) return 'سطرين في السجل';
+    if (n <= 10) return `${arNum(n)} سطور في السجل`;
+    return `${arNum(n)} سطر في السجل`;
+  },
+]);
+
 PATTERNS.push([
   /^on duty since (\d{1,2}):(\d{2}) (am|pm)$/,
   (m) => `في الخدمة من ${arNum(m[1])}:${arNum(m[2])} ${m[3] === 'am' ? 'ص' : 'م'}`,
