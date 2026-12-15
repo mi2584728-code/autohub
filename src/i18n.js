@@ -2495,4 +2495,38 @@ Object.assign(EXACT, {
     'الحساب ده متوقف. كل اللي اتباع عليه فضل في السجلات واسمه عليها، والمدير يقدر يرجّعه من صفحة الموظفين.',
 });
 
+// 183: the shift note.
+Object.assign(EXACT, {
+  'Shift note': 'ملاحظة الشيفت',
+  'One note a day for this branch': 'ملاحظة واحدة في اليوم للفرع ده',
+  "Today's note": 'ملاحظة النهاردة',
+  'What the next shift should know': 'اللي الشيفت اللي بعده لازم يعرفه',
+  'A lift is out of order, a customer is coming back at four, the cash drawer is short.':
+    'مثلاً: ونش عطلان، عميل راجع الساعة ٤، الدرج ناقص.',
+  'Write the note': 'اكتب الملاحظة',
+  'Save the note': 'احفظ الملاحظة',
+  'Earlier notes': 'ملاحظات فاتت',
+  'The last week': 'آخر أسبوع',
+  'Written by': 'كتبها',
+  "Today's shift note": 'ملاحظة شيفت النهاردة',
+  'Left for you': 'مسيبة لك',
+  "Edit today's note": 'عدّل ملاحظة النهاردة',
+  'Nothing written yet': 'مفيش حاجة مكتوبة',
+});
+
+PATTERNS.push([
+  /^Nothing for today\. (.+)$/,
+  (m) => `مفيش حاجة النهاردة. ${translateText(m[1])}`,
+]);
+
+PATTERNS.push([
+  /^The note for today is cleared\.$/,
+  () => 'ملاحظة النهاردة اتشالت.',
+]);
+
+PATTERNS.push([
+  /^Saved\. Whoever opens the console next sees it\.$/,
+  () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
+]);
+
 module.exports = { LANGUAGES, translatePage, translateText };

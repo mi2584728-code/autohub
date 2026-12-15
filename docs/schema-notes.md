@@ -174,6 +174,17 @@ visible as extra tables.
 | `Note` | VARCHAR(300) |  |
 | `SaleID` | INT |  |
 
+### ShiftNote
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `NoteID` | INT | primary key |
+| `BranchID` | INT | foreign key to Branch |
+| `Day` | DATE | not null |
+| `Note` | TEXT | not null |
+| `AuthorID` | INT | foreign key to Employee |
+| `UpdatedAt` | DATETIME | not null |
+
 ### LoginAttempt
 
 | Attribute | Type | Role |
@@ -619,6 +630,8 @@ visible as extra tables.
 | Car | DiscountApproval | one to many | `DiscountApproval.CarID` |
 | Customer | DiscountApproval | one to many | `DiscountApproval.CustomerID` |
 | Employee | DiscountApproval | one to many | `DiscountApproval.EmployeeID` |
+| Branch | ShiftNote | one to many | `ShiftNote.BranchID` |
+| Employee | ShiftNote | one to many | `ShiftNote.AuthorID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |

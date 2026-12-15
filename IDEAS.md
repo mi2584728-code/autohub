@@ -237,7 +237,7 @@ money or publish anything without the owner's yes.
 [x] 180. A staff profile page with their branch and role
 [x] 181. A deactivate instead of a delete for a staff account
 [x] 182. A note on what happens to a deactivated account's sales
-[ ] 183. A shift note field per day
+[x] 183. A shift note field per day
 [ ] 184. A handover list between shifts
 [ ] 185. A 'who is on duty' line on the dashboard
 [ ] 186. A demo account that cannot change data

@@ -525,6 +525,19 @@ CREATE TABLE Setting (
   UpdatedAt TEXT NOT NULL
 );
 
+DROP TABLE IF EXISTS ShiftNote;
+
+CREATE TABLE ShiftNote (
+  NoteID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  BranchID  INTEGER NOT NULL REFERENCES Branch (BranchID),
+  Day       TEXT NOT NULL,
+  Note      TEXT NOT NULL,
+  AuthorID  INTEGER NULL REFERENCES Employee (EmployeeID),
+  UpdatedAt TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX idx_shiftnote_branch_day ON ShiftNote (BranchID, Day);
+
 DROP TABLE IF EXISTS LoginAttempt;
 
 CREATE TABLE LoginAttempt (

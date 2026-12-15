@@ -83,6 +83,14 @@ erDiagram
     varchar300 Note
     int SaleID
   }
+  ShiftNote {
+    int NoteID PK
+    int BranchID FK
+    date Day
+    text Note
+    int AuthorID FK
+    datetime UpdatedAt
+  }
   LoginAttempt {
     varchar190 Email PK
     int Fails
@@ -436,6 +444,8 @@ erDiagram
   Car ||--o{ DiscountApproval : "CarID"
   Customer ||--o{ DiscountApproval : "CustomerID"
   Employee ||--o{ DiscountApproval : "EmployeeID"
+  Branch ||--o{ ShiftNote : "BranchID"
+  Employee ||--o{ ShiftNote : "AuthorID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"
   TestDrive ||--o{ TestDriveNote : "TestDriveID"

@@ -288,9 +288,22 @@ function dashboard(ctx) {
   }
 
   const notices = growth.notifications(db, branchId);
+  /* 183: today's shift note sits at the top of the dashboard, so the person who
+     opens the console sees what the last one left for them. */
+  const todayNote = branchId
+    ? db.prepare('SELECT * FROM ShiftNote WHERE BranchID = ? AND Day = ?').get(branchId, nowString().slice(0, 10))
+    : null;
   const commission = ctx.user.role === 'employee' ? growth.commissionSummary(db, ctx.user.id) : null;
 
   const body = `
+  ${
+    todayNote
+      ? `<section class="card"><div class="card-head"><h2>Today's shift note</h2><span class="muted small">Left for you</span></div>
+           <p>${h(todayNote.Note)}</p>
+           <p class="muted small"><a href="/staff/shift-note">Edit today's note</a></p></section>`
+      : `<section class="card"><div class="card-head"><h2>Today's shift note</h2><span class="muted small">Nothing written yet</span></div>
+           <p class="muted small">Nothing for today. <a href="/staff/shift-note">Write the note the next shift should see</a>.</p></section>`
+  }
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Available</span><strong>${countCars('Available')}</strong><span class="muted small">cars in stock</span></div>
     <div class="stat"><span class="stat-label">Reserved</span><strong>${countCars('Reserved')}</strong><span class="muted small">held for a customer</span></div>
@@ -3465,10 +3478,94 @@ function profilePage(ctx) {
   );
 }
 
+/* 183: the note the person on the desk leaves for the next one.
+   One per branch per day, written on a page of its own and shown on the
+   dashboard, so it is in front of whoever opens the console next. */
+function shiftNotePage(ctx) {
+  const db = ctx.db;
+  const fallback = db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID LIMIT 1').get();
+  const branchId = ctx.user.role === 'admin'
+    ? (scopeBranch(ctx) || Number(ctx.user.branchId) || (fallback && fallback.BranchID))
+    : Number(ctx.user.branchId);
+  const branch = db.prepare('SELECT * FROM Branch WHERE BranchID = ?').get(branchId);
+  if (!branch) return ctx.notFound();
+  const today = nowString().slice(0, 10);
+  const rows = db
+    .prepare(
+      `SELECT n.*, e.Name AS AuthorName FROM ShiftNote n
+         LEFT JOIN Employee e ON e.EmployeeID = n.AuthorID
+        WHERE n.BranchID = ? ORDER BY n.Day DESC LIMIT 7`,
+    )
+    .all(branchId);
+  const todays = rows.find((row) => row.Day === today);
+  const history = rows
+    .filter((row) => row.Day !== today)
+    .map((row) => `<tr><td>${h(row.Day)}</td><td>${h(row.Note)}</td><td class="muted small">${h(row.AuthorName || '')}</td></tr>`)
+    .join('');
+
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>Today's note</h2><span class="muted small">${h(branch.Name)}</span></div>
+    <form method="post" action="/staff/shift-note" class="form-card">
+      ${csrfField(ctx)}
+      <label class="field">
+        <span class="field-label">What the next shift should know</span>
+        <textarea class="input" name="note" rows="4" maxlength="1000" placeholder="A lift is out of order, a customer is coming back at four, the cash drawer is short.">${h(todays ? todays.Note : '')}</textarea>
+      </label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">${todays ? 'Save the note' : 'Write the note'}</button></div>
+    </form>
+  </section>
+  ${
+    history
+      ? `<section class="card">
+    <div class="card-head"><h2>Earlier notes</h2><span class="muted small">The last week</span></div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Day</th><th>Note</th><th>Written by</th></tr></thead>
+      <tbody>${history}</tbody>
+    </table></div>
+  </section>`
+      : ''
+  }`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Shift note',
+      subtitle: 'One note a day for this branch',
+      body,
+      active: '/staff/shift-note',
+    }),
+  );
+}
+
+function shiftNoteSave(ctx) {
+  const db = ctx.db;
+  const fallback = db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID LIMIT 1').get();
+  const branchId = ctx.user.role === 'admin'
+    ? (scopeBranch(ctx) || Number(ctx.user.branchId) || (fallback && fallback.BranchID))
+    : Number(ctx.user.branchId);
+  const form = new Form(ctx.body);
+  const note = form.text('note', 'The note', { required: false, max: 1000 });
+  const today = nowString().slice(0, 10);
+  if (!note) {
+    db.prepare('DELETE FROM ShiftNote WHERE BranchID = ? AND Day = ?').run(branchId, today);
+    ctx.flash('success', 'The note for today is cleared.');
+    return ctx.redirect('/staff/shift-note');
+  }
+  db.prepare(
+    `INSERT INTO ShiftNote (BranchID, Day, Note, AuthorID, UpdatedAt) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (BranchID, Day) DO UPDATE SET Note = excluded.Note, AuthorID = excluded.AuthorID, UpdatedAt = excluded.UpdatedAt`,
+  ).run(branchId, today, note, ctx.user.id, nowString());
+  logUserActivity(db, ctx.user, 'Shift note written', `${note.slice(0, 60)}`);
+  ctx.flash('success', 'Saved. Whoever opens the console next sees it.');
+  return ctx.redirect('/staff/shift-note');
+}
+
 module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
   app.get('/staff/activity', requireStaff(activityFeed));
   app.get('/staff/roles', requireStaff(roleMatrix));
+  app.get('/staff/shift-note', requireStaff(shiftNotePage));
+  app.post('/staff/shift-note', requireStaff(shiftNoteSave));
   app.get('/staff/profile', requireStaff(profilePage));
   app.get('/staff/profile/:id', requireStaff(profilePage));
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));

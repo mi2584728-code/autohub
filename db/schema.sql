@@ -157,6 +157,19 @@ CREATE TABLE DiscountApproval (
   CONSTRAINT fk_approval_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
 
+-- 183: one shift note a day, per branch.
+CREATE TABLE ShiftNote (
+  NoteID    INT AUTO_INCREMENT PRIMARY KEY,
+  BranchID  INT NOT NULL,
+  Day       DATE NOT NULL,
+  Note      TEXT NOT NULL,
+  AuthorID  INT NULL,
+  UpdatedAt DATETIME NOT NULL,
+  UNIQUE KEY uq_shiftnote_branch_day (BranchID, Day),
+  CONSTRAINT fk_shiftnote_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID),
+  CONSTRAINT fk_shiftnote_author FOREIGN KEY (AuthorID) REFERENCES Employee (EmployeeID)
+) ENGINE = InnoDB;
+
 -- 179: five wrong passwords lock an email for a while.
 CREATE TABLE LoginAttempt (
   Email       VARCHAR(190) PRIMARY KEY,
