@@ -2420,4 +2420,27 @@ PATTERNS.push(
   ],
 );
 
+// 177: the page that shows where the account is signed in. Its column headers,
+// its "current" marker and its "12 min ago" lines all have to read in Arabic,
+// because a device list with an English column in it is worse than none.
+Object.assign(EXACT, {
+  Device: 'الجهاز',
+  'not recorded': 'مش متسجل',
+  current: 'الحالية',
+});
+
+PATTERNS.push(
+  [/^just now$/, () => 'دلوقتي'],
+  [/^(\d+) min ago$/, (m) => `قبل ${arMinutes(Number(m[1]))}`],
+  [/^(\d+) h ago$/, (m) => `قبل ${arHours(Number(m[1]))}`],
+  [
+    /^(\d+) d ago$/,
+    (m) => `قبل ${arCount(Number(m[1]), 'يوم', 'يومين', `${m[1]} أيام`, `${m[1]} يوم`)}`,
+  ],
+  [
+    /^Sign out the other (\d+) devices?$/,
+    (m) => `سجّل خروج باقي ${arCount(Number(m[1]), 'جهاز', 'جهازين', `${m[1]} أجهزة`, `${m[1]} جهاز`)}`,
+  ],
+);
+
 module.exports = { LANGUAGES, translatePage, translateText };
