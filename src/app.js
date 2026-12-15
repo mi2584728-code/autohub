@@ -416,7 +416,7 @@ class App {
         this.db,
         ctx.user,
         `Edited ${match.pattern}`,
-        `${ctx.path || match.pattern} answered ${status}`,
+        ctx.path || match.pattern,
       );
     } catch (err) {
       // A log that cannot be written must not break the edit it describes.

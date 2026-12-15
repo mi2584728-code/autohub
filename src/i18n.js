@@ -2244,6 +2244,9 @@ Object.assign(EXACT, SERVICE_WORK, {
   Discount: 'الخصم',
   Approve: 'موافق',
   Reject: 'رفض',
+  // 171: the details column of the activity log, which used to leave these two
+  // in English on an otherwise Arabic page.
+  'Demo role button': 'زرار الدخول التجريبي',
   // 166: the button that shows a branch when JavaScript is off.
   Show: 'اعرض',
 });
