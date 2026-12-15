@@ -216,6 +216,25 @@ test('every table heading and card label has an Arabic word', async () => {
   assert.deepEqual(left, [], `headings with no Arabic word: ${left.join(', ')}`);
 });
 
+test('the branch chart names every branch in full, in Arabic', async (t) => {
+  // The chart drew five vertical bars, so each label got one narrow column and was
+  // cut to fourteen characters before the page was translated. A cut name no longer
+  // matches the dictionary, so "Auto Hub Alexandria" printed as "Auto Hub Alex…" on
+  // an Arabic dashboard. Horizontal bars give the name its own column.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const html = await (await admin.request('/staff')).text();
+  const chart = /<ul class="hbar">[\s\S]*?<\/ul>/.exec(html);
+  assert.ok(chart, 'the branch chart is drawn as horizontal bars');
+  assert.ok(!chart[0].includes('…'), 'no branch name is cut short');
+  assert.ok(chart[0].includes('أوتو هب الإسكندرية'), 'the longest name is printed whole');
+  const labels = [...chart[0].matchAll(/<span class="hbar-label">([^<]*)<\/span>/g)].map((m) => m[1]);
+  assert.ok(labels.length >= 5, 'every branch has a row');
+  const latin = labels.filter((label) => /[A-Za-z]/.test(label));
+  assert.deepEqual(latin, [], `a branch name is still English: ${latin.join(', ')}`);
+});
+
 test('the dashboard stock table reads in Arabic, heading and card label alike', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

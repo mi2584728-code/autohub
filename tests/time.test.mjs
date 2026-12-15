@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, login, ACCOUNTS } from './helpers.mjs';
 import time from '../src/time.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 
 /**
  * Time: stored as UTC, read in Cairo.
@@ -42,6 +45,17 @@ test('the summer hour is read from the zone, not a fixed two hours', () => {
   /* Cairo is UTC+3 in July, UTC+2 in December. */
   assert.equal(time.formatTime('2026-07-15 10:00'), '1:00 pm');
   assert.equal(time.formatTime('2026-12-15 10:00'), '12:00 pm');
+});
+
+test('the time stays on the date line when the card is narrow', () => {
+  // On a phone the test-drive card put «الجمعة، ١٨ ديسمبر ٢٠٢٦» on one line and
+  // «٤:٠٠ م» alone on the next, centred - a stray fragment rather than a time.
+  // The Arabic sentence now holds the time to the date with a non-breaking space,
+  // the same way the English one does, so the line can only break earlier.
+  const { translateText } = require('../src/i18n.js');
+  const arabic = translateText('Fri, 18 Dec 2026, 4:00 pm');
+  assert.ok(/٢٠٢٦،\u00A0٤:٠٠/.test(arabic), `the time is glued to the date (got ${JSON.stringify(arabic)})`);
+  assert.ok(!/٢٠٢٦، ٤:٠٠/.test(arabic), 'and a plain space cannot break it off');
 });
 
 test('a calendar day with no time on it is never shifted', () => {

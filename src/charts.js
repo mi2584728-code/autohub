@@ -67,6 +67,32 @@ function barChart(rows, { format = (value) => String(value), height = 206 } = {}
   </svg></div>`;
 }
 
+/**
+ * Horizontal bars, for a chart whose labels are names rather than dates.
+ *
+ * A vertical bar gives each label one narrow column, so a branch name had to be
+ * cut to fourteen characters before the page was translated - and a cut name no
+ * longer matches the dictionary, so "Auto Hub Alexandria" came out as "Auto Hub
+ * Alex…" in English on an Arabic dashboard. Here the name has its own column, the
+ * whole name fits, and the bar says the share. The label is a plain text node, so
+ * the translator sees the name it knows.
+ */
+function hBarChart(rows, { format = (value) => String(value) } = {}) {
+  if (!rows.length) return '<p class="muted small">No data yet.</p>';
+  const max = Math.max(1, ...rows.map((row) => row.value));
+  const items = rows
+    .map((row) => {
+      const share = row.value > 0 ? Math.max(2, Math.round((row.value / max) * 100)) : 0;
+      return `<li class="hbar-row">
+        <span class="hbar-label">${escape(row.label)}</span>
+        <span class="hbar-track"><span class="hbar-fill" style="width:${share}%"></span></span>
+        <span class="hbar-value">${escape(format(row.value))}</span>
+      </li>`;
+    })
+    .join('');
+  return `<ul class="hbar">${items}</ul>`;
+}
+
 /** Donut with a legend, for shares of a total. */
 function donutChart(rows, { size = 190 } = {}) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
@@ -118,4 +144,4 @@ function chartCard(title, chart, { note = '' } = {}) {
   </figure>`;
 }
 
-module.exports = { barChart, donutChart, chartCard, fullNumber, PALETTE };
+module.exports = { barChart, hBarChart, donutChart, chartCard, fullNumber, PALETTE };

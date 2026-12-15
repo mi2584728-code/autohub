@@ -1028,6 +1028,22 @@ figure.chart-card { margin: 0 0 20px; }
 .chart-label { font-size: calc(12px / var(--chart-scale, 1)); }
 .chart-axis { stroke: var(--line); stroke-width: 1; }
 
+/* Horizontal bars: the name gets its own column, so a long branch name is never
+   cut and never has to be abbreviated. The bar follows the reading direction. */
+.hbar { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hbar-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(60px, 2fr) auto; align-items: center; gap: 10px; }
+.hbar-label { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.hbar-track { display: block; height: 14px; background: var(--line); border-radius: 7px; overflow: hidden; }
+.hbar-fill { display: block; height: 100%; background: var(--accent); border-radius: 7px; }
+.hbar-value { font-size: 14px; font-weight: 700; color: var(--ink); }
+@media (max-width: 480px) {
+  /* Two lines per branch on a phone: name, then bar and value under it. */
+  .hbar-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; row-gap: 6px; }
+  .hbar-label { grid-area: label; }
+  .hbar-value { grid-area: value; }
+  .hbar-track { grid-area: track; }
+}
+
 .donut { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .donut-total { font-size: 26px; font-weight: 700; fill: var(--ink); }
 .donut-caption { font-size: 11px; fill: var(--muted); }

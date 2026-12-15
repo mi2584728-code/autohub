@@ -208,12 +208,14 @@ function dashboard(ctx) {
       .get(window.start, window.end, ...params).value,
   }));
 
+  /* A month is a short label in a column of its own; a branch name is not, and a
+     cut name cannot be translated, so those two charts turn on their side. */
   const chartOne = branchId
-    ? { title: 'Sales by month', rows: salesByMonth }
-    : { title: 'Sales by branch', rows: salesByBranch };
+    ? { title: 'Sales by month', rows: salesByMonth, bars: charts.barChart }
+    : { title: 'Sales by branch', rows: salesByBranch, bars: charts.hBarChart };
   const chartThree = branchId
-    ? { title: 'Maintenance cost by month', rows: maintByMonth }
-    : { title: 'Maintenance cost by branch', rows: maintByBranch };
+    ? { title: 'Maintenance cost by month', rows: maintByMonth, bars: charts.barChart }
+    : { title: 'Maintenance cost by branch', rows: maintByBranch, bars: charts.hBarChart };
 
   const driveRows = upcomingDrives.length
     ? upcomingDrives
@@ -453,11 +455,11 @@ function dashboard(ctx) {
   </section>` : ''}
 
   <div class="chart-row">
-    ${charts.chartCard(chartOne.title, charts.barChart(chartOne.rows))}
+    ${charts.chartCard(chartOne.title, chartOne.bars(chartOne.rows, { format: charts.fullNumber }))}
     ${charts.chartCard('Top models', charts.donutChart(topModels), { note: 'Share of the cars sold, by model.' })}
     ${charts.chartCard(
       chartThree.title,
-      charts.barChart(chartThree.rows, { format: charts.fullNumber }),
+      chartThree.bars(chartThree.rows, { format: charts.fullNumber }),
     )}
   </div>
 
