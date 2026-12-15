@@ -310,8 +310,8 @@ function saleReceipt(ctx) {
       </div>
       <div class="doc-meta">
         <p class="doc-title">Receipt</p>
-        <p class="muted small">Receipt no. ${h(documentNumber('R', sale))}</p>
-        <p class="muted small">Date ${h(fmtDateTime(sale.SaleDate))}</p>
+        <p class="muted small"><span>Receipt no.</span> <bdi>${h(documentNumber('R', sale))}</bdi></p>
+        <p class="muted small"><span>Date</span> <bdi>${h(fmtDateTime(sale.SaleDate))}</bdi></p>
         <p class="doc-paid">PAID IN FULL</p>
       </div>
     </header>

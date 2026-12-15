@@ -23,6 +23,8 @@ test('the receipt prints in Arabic with its own number and the amount', async (t
   assert.ok(page.includes('الإيصال') || page.includes('إيصال'), 'it reads in Arabic');
   assert.ok(page.includes(`AH-R-${String(sale.SaleDate).slice(0, 4)}-${String(sale.SaleID).padStart(4, '0')}`), 'with a receipt number of its own');
   assert.ok(page.includes('مستلم من'), 'who paid');
+  assert.ok(page.includes('رقم الإيصال'), 'the receipt number label reads in Arabic');
+  assert.ok(!page.includes('Receipt no.'), 'with no English label left beside it');
   assert.ok(page.includes('مدفوع بالكامل'), 'and that it is paid in full');
   assert.ok(page.includes('إجمالي المستلم'), 'with the total received');
   assert.ok(page.includes('1,150,000'), 'and the money on it');
