@@ -1081,6 +1081,9 @@ if ('serviceWorker' in navigator) {
 
   /* 289 / 290: one small toolbar above the first table */
   var first = tables[0];
+  /* A short, fixed list - the difference list of a stock count - asks for no
+     density or column controls: the pill would be a control with nothing to do. */
+  if (first && first.hasAttribute('data-no-tools')) first = null;
   if (first && first.parentNode && !document.getElementById('ah-table-tools')) {
     var tools = document.createElement('div');
     tools.className = 'ah-row';

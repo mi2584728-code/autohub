@@ -27,7 +27,8 @@ CREATE TABLE Branch (
   Name      TEXT NOT NULL,
   Location  TEXT NOT NULL,
   Phone     TEXT NOT NULL,
-  ClosedAt  TEXT NULL -- 190: closed, not deleted: the cars, sales and staff stay
+  ClosedAt  TEXT NULL, -- 190: closed, not deleted: the cars, sales and staff stay
+  CountEveryDays INTEGER NOT NULL DEFAULT 7 -- 195: how often the branch should be counted
 );
 
 CREATE TABLE Employee (

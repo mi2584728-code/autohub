@@ -179,3 +179,102 @@ test('another branch cannot open the count', async (t) => {
     assert.equal(response.status, 403, 'a different branch is refused');
   }
 });
+
+/* --- 195: the dashboard note ------------------------------------------------- */
+
+function countNote(html) {
+  const at = html.indexOf('الجرد مستني');
+  if (at < 0) return null;
+  const end = html.indexOf('</section>', at);
+  return html.slice(at, end);
+}
+
+test('a branch that has never been counted says so on the dashboard', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const page = await (await admin.request('/staff')).text();
+  const note = countNote(page);
+  assert.ok(note, 'the dashboard carries the count note');
+  assert.ok(note.includes('الفرع ده لسه ما اتجردش ولا مرة.'), 'and says a branch was never counted');
+  assert.ok(!/آخر جرد كان قبل/.test(note), 'without claiming it is merely late');
+});
+
+test('counting the branch clears the note, and an old count brings it back', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branches = app.db.prepare('SELECT BranchID FROM Branch WHERE ClosedAt IS NULL').all();
+  for (const branch of branches) {
+    const ids = app.db
+      .prepare('SELECT CarID FROM Car WHERE BranchID = ? AND DeletedAt IS NULL')
+      .all(branch.BranchID)
+      .map((row) => row.CarID);
+    if (ids.length) await saveCount(app, admin, branch.BranchID, ids, '');
+  }
+  const after = await (await admin.request('/staff')).text();
+  assert.equal(countNote(after), null, 'a fresh count leaves nothing to nag about');
+
+  /* Backdate one branch's count past its own interval. */
+  const target = app.db.prepare('SELECT BranchID, CountEveryDays FROM Branch WHERE ClosedAt IS NULL ORDER BY BranchID').get();
+  const old = new Date(Date.now() - (Number(target.CountEveryDays) + 3) * 86400000).toISOString().slice(0, 16).replace('T', ' ');
+  app.db.prepare('UPDATE StockCount SET CountedAt = ? WHERE BranchID = ?').run(old, target.BranchID);
+
+  const late = await (await admin.request('/staff')).text();
+  const note = countNote(late);
+  assert.ok(note, 'an old count brings the note back');
+  assert.ok(/آخر جرد كان قبل/.test(note), 'and it says how long ago the count was');
+  assert.ok(!note.includes('الفرع ده لسه ما اتجردش ولا مرة.'), 'the never-counted line is gone');
+});
+
+test('the interval comes from the branch, not from the code', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branch = app.db
+    .prepare(
+      `SELECT BranchID, Name FROM Branch
+       WHERE ClosedAt IS NULL AND BranchID IN (SELECT BranchID FROM Car WHERE DeletedAt IS NULL)
+       ORDER BY BranchID`,
+    )
+    .get();
+  const ids = app.db
+    .prepare('SELECT CarID FROM Car WHERE BranchID = ? AND DeletedAt IS NULL')
+    .all(branch.BranchID)
+    .map((row) => row.CarID);
+  assert.ok(ids.length > 0, 'the branch has cars to count');
+  await saveCount(app, admin, branch.BranchID, ids, '');
+  assert.ok(
+    app.db.prepare('SELECT COUNT(*) AS n FROM StockCount WHERE BranchID = ?').get(branch.BranchID).n > 0,
+    'the count was stored',
+  );
+
+  /* Two days old: inside a week, past a daily interval. */
+  const old = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 16).replace('T', ' ');
+  app.db.prepare('UPDATE StockCount SET CountedAt = ? WHERE BranchID = ?').run(old, branch.BranchID);
+  app.db.prepare('UPDATE Branch SET CountEveryDays = 7 WHERE BranchID = ?').run(branch.BranchID);
+  const weekly = countNote(await (await admin.request('/staff')).text());
+  app.db.prepare('UPDATE Branch SET CountEveryDays = 1 WHERE BranchID = ?').run(branch.BranchID);
+  const daily = countNote(await (await admin.request('/staff')).text());
+
+  assert.ok(
+    !weekly || !weekly.includes('آخر جرد كان قبل'),
+    'a branch counted two days ago is inside a weekly interval, so nothing reads as late',
+  );
+  assert.ok(daily && daily.includes('آخر جرد كان قبل يومين'), 'the same branch is due once its interval is a day');
+});
+
+test('the difference list asks for no density or column controls', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branch = app.db.prepare('SELECT BranchID FROM Branch WHERE ClosedAt IS NULL ORDER BY BranchID').get();
+  const ids = app.db
+    .prepare('SELECT CarID FROM Car WHERE BranchID = ? AND DeletedAt IS NULL')
+    .all(branch.BranchID)
+    .map((row) => row.CarID);
+  await saveCount(app, admin, branch.BranchID, ids.slice(0, 1), '');
+  const header = app.db.prepare('SELECT * FROM StockCount ORDER BY CountID DESC').get();
+  const page = await (await admin.request(`/staff/inventory/count/${header.CountID}`)).text();
+  assert.ok(page.includes('data-no-tools'), 'the difference table opts out of the table toolbar');
+});

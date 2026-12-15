@@ -2616,6 +2616,9 @@ Object.assign(EXACT, {
   'Nothing missing': 'مفيش فرق',
   'Everything on the sheet was ticked.': 'كل اللي على الورقة اتعلّم عليه.',
   'Back to the sheet': 'رجوع للورقة',
+  'The stock count is due': 'الجرد مستني',
+  'This branch has never been counted.': 'الفرع ده لسه ما اتجردش ولا مرة.',
+  'Count it': 'اعمل الجرد',
   Ended: 'انتهت',
 });
 
@@ -2776,6 +2779,17 @@ PATTERNS.push([
   /^(\d+) of (\d+) seen$/,
   (m) => `${arNum(m[1])} من ${arNum(m[2])} اتشافت`,
 ]);
+// The dashboard note: how long since the last count of a branch.
+PATTERNS.push([
+  /^(\d+) days since the last count$/,
+  (m) => `آخر جرد كان قبل ${arCount(Number(m[1]), 'يوم', 'يومين', `${arNum(m[1])} أيام`, `${arNum(m[1])} يوم`)}`,
+]);
+// The badge on the dashboard note.
+PATTERNS.push([
+  /^(\d+) to count$/,
+  (m) => `${arNum(m[1])} ${arCount(Number(m[1]), 'مستني جرد', 'مستنيين جرد', 'مستنيين جرد', 'مستني جرد')}`,
+]);
+
 // The badge on the difference list.
 PATTERNS.push([/^(\d+) not seen$/, (m) => `${arNum(m[1])} مش موجودة`]);
 

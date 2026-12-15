@@ -28,6 +28,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Location` | VARCHAR(200) | not null |
 | `Phone` | VARCHAR(30) | not null |
 | `ClosedAt` | DATETIME |  |
+| `CountEveryDays` | INT | not null |
 
 ### Employee
 

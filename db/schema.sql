@@ -48,7 +48,8 @@ CREATE TABLE Branch (
   Name      VARCHAR(100) NOT NULL,
   Location  VARCHAR(200) NOT NULL,
   Phone     VARCHAR(30)  NOT NULL,
-  ClosedAt  DATETIME NULL -- 190: closed, not deleted: the cars, sales and staff stay
+  ClosedAt  DATETIME NULL, -- 190: closed, not deleted: the cars, sales and staff stay
+  CountEveryDays INT NOT NULL DEFAULT 7 -- 195: how often the branch should be counted
 ) ENGINE = InnoDB;
 
 CREATE TABLE Employee (

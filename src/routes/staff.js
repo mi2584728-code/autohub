@@ -326,6 +326,42 @@ function dashboard(ctx) {
     )
     .join('');
 
+  /* 195: has anybody walked the floor lately? Each branch carries its own
+     interval, so a busy showroom can be counted weekly and a quiet one monthly
+     without a deploy. A branch that has never been counted says so: that is a
+     different message from "overdue", and on day one it is the useful one. */
+  const countDue = db
+    .prepare(
+      `SELECT b.BranchID, b.Name, b.CountEveryDays,
+              (SELECT MAX(c.CountedAt) FROM StockCount c WHERE c.BranchID = b.BranchID) AS LastCount
+         FROM Branch b WHERE b.ClosedAt IS NULL${branchId ? ' AND b.BranchID = ?' : ''}
+        ORDER BY b.Name`,
+    )
+    .all(...params)
+    .map((row) => {
+      const last = row.LastCount ? time.asDate(row.LastCount) : null;
+      const days = last ? Math.floor((Date.now() - last.getTime()) / 86400000) : null;
+      const every = Number(row.CountEveryDays) > 0 ? Number(row.CountEveryDays) : 7;
+      return { ...row, days, every, due: days === null || days >= every };
+    })
+    .filter((row) => row.due);
+  const countNote = countDue.length
+    ? `<section class="card count-due">
+    <div class="card-head"><h2>The stock count is due</h2><span class="muted small">${countDue.length} to count</span></div>
+    <ul class="count-history">
+      ${countDue
+        .map(
+          (row) => `<li><strong>${h(row.Name)}</strong>
+        <span class="muted small">${
+          row.days === null ? 'This branch has never been counted.' : `${row.days} days since the last count`
+        }</span>
+        <a class="btn btn-ghost btn-sm" href="/staff/inventory/count?branch=${row.BranchID}">Count it</a></li>`,
+        )
+        .join('')}
+    </ul>
+  </section>`
+    : '';
+
   const body = `
   <section class="card duty-card">
     <div class="card-head"><h2>On duty now</h2>
@@ -345,6 +381,7 @@ function dashboard(ctx) {
       : `<section class="card"><div class="card-head"><h2>Today's shift note</h2><span class="muted small">Nothing written yet</span></div>
            <p class="muted small">Nothing for today. <a href="/staff/shift-note">Write the note the next shift should see</a>.</p></section>`
   }
+  ${countNote}
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Available</span><strong>${countCars('Available')}</strong><span class="muted small">cars in stock</span></div>
     <div class="stat"><span class="stat-label">Reserved</span><strong>${countCars('Reserved')}</strong><span class="muted small">held for a customer</span></div>
@@ -3039,7 +3076,7 @@ function inventoryCountView(ctx) {
     <div class="card-head"><h2>Differences</h2><span class="muted small">${missing.length ? `${missing.length} not seen` : 'Nothing missing'}</span></div>
     ${
       missing.length
-        ? `<div class="table-wrap"><table class="data">
+        ? `<div class="table-wrap"><table class="data" data-no-tools>
       <thead><tr><th>The car</th><th>Colour</th><th>Status</th><th>VIN</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`
