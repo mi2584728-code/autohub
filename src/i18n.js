@@ -354,6 +354,10 @@ const EXACT = {
   Commission: 'العمولة',
   'Cars and services': 'العربيات والخدمات',
   'Search by phone number': 'ابحث برقم التليفون',
+  'An account with this email already exists. Try logging in.':
+    'في حساب بالإيميل ده بالفعل. جرّب تسجيل الدخول.',
+  'A customer with this phone number already exists. Try logging in.':
+    'في عميل بالرقم ده بالفعل. جرّب تسجيل الدخول.',
   'Show everyone': 'اعرض الكل',
   'Matching customers': 'العملاء المطابقون',
   'No customer has that number.': 'مفيش عميل بالرقم ده.',

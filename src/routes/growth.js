@@ -5,7 +5,7 @@
  * templates, a calendar of test drives and service jobs, plus the helpers the
  * staff dashboard uses for notifications and commission.
  */
-const { Form } = require('../validate');
+const { Form, phoneDigits } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, COMPARE_LIMIT } = ui;
 const { requireCustomer, requireStaff } = require('../auth');
@@ -220,13 +220,6 @@ function rateService(ctx) {
  * ------------------------------------------------------------------------- */
 
 const INTERACTION_KINDS = ['Phone call', 'WhatsApp', 'Showroom visit', 'Email', 'Test drive', 'After-sales follow-up', 'Complaint'];
-
-/** 151: the digits of a phone number, so 0100 111 2233, +20 100 111 2233 and
- * 01001112233 all find the same customer. */
-function phoneDigits(value) {
-  const digits = String(value || '').replace(/[^0-9]/g, '');
-  return digits.replace(/^00/, '').replace(/^20/, '').replace(/^0/, '');
-}
 
 function customersPage(ctx) {
   const db = ctx.db;

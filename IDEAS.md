@@ -202,7 +202,7 @@ money or publish anything without the owner's yes.
 [x] 149. A commission line per sale, hidden from most roles
 [x] 150. A customer record that lists their cars and services
 [x] 151. A search by customer phone
-[ ] 152. A duplicate customer check on phone number
+[x] 152. A duplicate customer check on phone number
 [ ] 153. A sale timeline that shows every step and who did it
 [ ] 154. A printed receipt for the customer
 [ ] 155. A 'sale voided' state instead of a delete

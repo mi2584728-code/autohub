@@ -2,7 +2,7 @@
 /**
  * Public routes: the showroom front end and the login/registration flow.
  */
-const { Form } = require('../validate');
+const { Form, phoneDigits } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, statusPill, carCard, carArt, carGallery, icon, csrfField } = ui;
 const { hashPassword, verifyPassword, startSession, findLoginAccount, readPreference, savePreference } = require('../auth');
@@ -1392,6 +1392,17 @@ function registerSubmit(ctx) {
  db.prepare('SELECT 1 FROM Customer WHERE lower(Email) = ?').get(email) ||
  db.prepare('SELECT 1 FROM StaffAccount WHERE lower(Email) = ?').get(email);
  if (exists) form.fail('email', 'An account with this email already exists. Try logging in.');
+ }
+ // 152: one customer per phone number. The same person registering twice with a
+ // second email would split their sales, their services and their notes across
+ // two files, and the salesperson on the phone would be looking at half of it.
+ if (phone) {
+ const wanted = phoneDigits(phone);
+ const taken = db
+ .prepare('SELECT Name, Phone FROM Customer')
+ .all()
+ .some((row) => wanted && phoneDigits(row.Phone) === wanted);
+ if (taken) form.fail('phone', 'A customer with this phone number already exists. Try logging in.');
  }
 
  if (!form.valid()) {

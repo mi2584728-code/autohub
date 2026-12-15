@@ -181,4 +181,11 @@ class Form {
   }
 }
 
-module.exports = { Form, EMAIL_RE, PHONE_RE };
+/** 151/152: the digits of a phone number, so 0100 111 2233, +20 100 111 2233
+ * and 01001112233 all compare equal. */
+function phoneDigits(value) {
+  const digits = String(value || '').replace(/[^0-9]/g, '');
+  return digits.replace(/^00/, '').replace(/^20/, '').replace(/^0/, '');
+}
+
+module.exports = { Form, EMAIL_RE, PHONE_RE, phoneDigits };
