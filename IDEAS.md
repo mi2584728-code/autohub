@@ -208,7 +208,7 @@ money or publish anything without the owner's yes.
 [x] 155. A 'sale voided' state instead of a delete
 [x] 156. A reason field on every void
 [x] 157. A count of voids per staff member, for the audit
-[ ] 158. A daily takings figure
+[x] 158. A daily takings figure
 [ ] 159. A monthly takings figure per branch
 [ ] 160. A breakdown by car type
 [ ] 161. An export of sales as CSV

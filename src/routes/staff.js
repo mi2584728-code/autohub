@@ -2529,6 +2529,30 @@ function reports(ctx) {
   const scope = branchId ? ' AND c.BranchID = ?' : '';
   const params = branchId ? [branchId] : [];
 
+  // 158: the day's takings, in the local day rather than a UTC one, split by
+  // how the money came in and by branch. LiveSale, so a voided sale is out.
+  const today = dayString(0);
+  const todayRows = db
+    .prepare(
+      `SELECT s.PaymentMethod, COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Taken
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+       WHERE substr(s.SaleDate, 1, 10) = ?${scope}
+       GROUP BY s.PaymentMethod ORDER BY Taken DESC`,
+    )
+    .all(today, ...params);
+  const todayTotal = todayRows.reduce((sum, row) => sum + Number(row.Taken || 0), 0);
+  const todayCount = todayRows.reduce((sum, row) => sum + Number(row.Sales || 0), 0);
+  const todayByBranch = db
+    .prepare(
+      `SELECT b.Name, COUNT(s.SaleID) AS Sales, COALESCE(SUM(s.Amount), 0) AS Taken
+       FROM Branch b
+       LEFT JOIN Car c ON c.BranchID = b.BranchID
+       LEFT JOIN LiveSale s ON s.CarID = c.CarID AND substr(s.SaleDate, 1, 10) = ?
+       ${branchId ? 'WHERE b.BranchID = ?' : ''}
+       GROUP BY b.BranchID, b.Name ORDER BY Taken DESC`,
+    )
+    .all(today, ...params);
+
   const byMonth = db
     .prepare(
       `SELECT substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
@@ -2764,8 +2788,43 @@ function reports(ctx) {
     </table>
   </section>`;
 
+  // 158: the day's takings, built before the body so it can sit at the top.
+  const methodRows = todayRows.length
+    ? todayRows
+        .map((row) => `<tr><td>${h(row.PaymentMethod)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Taken)}</td></tr>`)
+        .join('')
+    : '<tr><td colspan="3" class="muted">No money has come in today yet.</td></tr>';
+  const branchTodayRows = todayByBranch
+    .map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Taken)}</td></tr>`)
+    .join('');
+
   const body = `
   ${exportRow}
+  <section class="card">
+    <div class="card-head">
+      <h2>Today's takings</h2>
+      <span class="muted small">${fmtDate(today)}</span>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><span class="stat-label">Taken today</span><strong>${money(todayTotal)}</strong></div>
+      <div class="stat"><span class="stat-label">Cars sold today</span><strong>${todayCount}</strong></div>
+    </div>
+    <div class="grid-2">
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>How it was paid</th><th class="num">Sales</th><th class="num">Taken</th></tr></thead>
+          <tbody>${methodRows}</tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Branch</th><th class="num">Sales</th><th class="num">Taken</th></tr></thead>
+          <tbody>${branchTodayRows}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Cars sold</span><strong>${totals.Sales}</strong></div>
     <div class="stat"><span class="stat-label">Sales revenue</span><strong>${money(totals.Revenue)}</strong></div>

@@ -163,6 +163,10 @@ const SALES = [
   [25, 3, 3, -5, 12, 6700000, 'Bank Transfer'],
   [22, 6, 4, -2, 14, 1400000, 'Card'],
   [24, 4, 2, -3, 15, 1350000, 'Card'],
+  // 158: two sales today, on different branches and paid two ways, so the
+  // takings card is not empty on the demo the day it is opened.
+  [13, 5, 5, 0, 10, 4450000, 'Card'],
+  [19, 3, 4, 0, 13, 690000, 'Cash'],
 ];
 
 const PURCHASE_REQUESTS = [
