@@ -115,6 +115,9 @@ erDiagram
     int ToBranchID FK
     int ByStaffID FK
     datetime At
+    varchar20 Status
+    datetime ArrivedAt
+    int ReceivedBy FK
   }
   ExportLog {
     int ExportID PK
@@ -491,6 +494,7 @@ erDiagram
   Branch ||--o{ CarTransfer : "FromBranchID"
   Branch ||--o{ CarTransfer : "ToBranchID"
   Employee ||--o{ CarTransfer : "ByStaffID"
+  Employee ||--o{ CarTransfer : "ReceivedBy"
   Employee ||--o{ ExportLog : "StaffID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"

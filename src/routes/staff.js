@@ -2619,7 +2619,9 @@ function inventory(ctx) {
     carSql += ' AND c.BranchID = ?';
     carParams.push(branchId);
   }
-  carSql += " AND c.Status = 'Available' ORDER BY c.BranchID, c.Brand";
+  /* 192: a car on its way to another branch is not offered for a second move. */
+  carSql +=
+    " AND c.Status = 'Available' AND c.CarID NOT IN (SELECT CarID FROM CarTransfer WHERE Status = 'In transit') ORDER BY c.BranchID, c.Brand";
   const movable = db.prepare(carSql).all(...carParams);
   const targets = branches(db).filter((branch) => !branchId || branch.BranchID !== branchId);
 
@@ -2634,9 +2636,37 @@ function inventory(ctx) {
          LEFT JOIN Branch f ON f.BranchID = t.FromBranchID
          JOIN Branch t2 ON t2.BranchID = t.ToBranchID
          LEFT JOIN Employee e ON e.EmployeeID = t.ByStaffID
-        ORDER BY t.At DESC, t.TransferID DESC LIMIT 10`,
+        WHERE t.Status = 'Arrived'
+        ORDER BY t.ArrivedAt DESC, t.TransferID DESC LIMIT 10`,
     )
     .all();
+  /* 192: the cars on the road right now, and the branch that has to sign for
+     each one. A car is on the sending branch's books until it is signed for. */
+  const inTransit = db
+    .prepare(
+      `SELECT t.*, c.Brand, c.Model, c.Year,
+              f.Name AS FromName, t2.Name AS ToName, e.Name AS ByName
+         FROM CarTransfer t
+         JOIN Car c ON c.CarID = t.CarID
+         LEFT JOIN Branch f ON f.BranchID = t.FromBranchID
+         JOIN Branch t2 ON t2.BranchID = t.ToBranchID
+         LEFT JOIN Employee e ON e.EmployeeID = t.ByStaffID
+        WHERE t.Status = 'In transit'
+        ORDER BY t.At`,
+    )
+    .all();
+  const transitRows = inTransit
+    .map(
+      (row) => `<tr>
+        <td>${h(`${row.Brand} ${row.Model} ${row.Year}`)}</td>
+        <td>${h(row.FromName || '—')}</td>
+        <td>${h(row.ToName)}</td>
+        <td class="muted small">${h(row.ByName || '')}</td>
+        <td class="muted small">${h(fmtDateTime(row.At))}</td>
+        <td class="num"><form method="post" action="/staff/inventory/transfer/${row.TransferID}/arrive" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Arrived</button></form></td>
+      </tr>`,
+    )
+    .join('');
   const moveRows = moves
     .map(
       (row) => `<tr>
@@ -2681,6 +2711,18 @@ function inventory(ctx) {
       </div>
     </form>
     <p class="field-hint">Only cars that are available can be moved between branches.</p>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Cars on their way</h2><span class="muted small">${inTransit.length ? `${inTransit.length} in transit` : 'Nothing in transit'}</span></div>
+    <p class="muted small">A car stays on the sending branch's books until the branch it is going to signs for it. Press Arrived when it is there.</p>
+    ${
+      inTransit.length
+        ? `<div class="table-wrap"><table class="data">
+      <thead><tr><th>The car</th><th>From</th><th>To</th><th>Sent by</th><th>Sent</th><th></th></tr></thead>
+      <tbody>${transitRows}</tbody>
+    </table></div>`
+        : '<p class="muted">No car is on the road right now.</p>'
+    }
   </section>
   <section class="card">
     <div class="card-head"><h2>Recent moves</h2><span class="muted small">${moves.length ? `${moves.length} of the last moves` : 'Nothing moved yet'}</span></div>
@@ -2736,19 +2778,42 @@ function inventoryTransfer(ctx) {
     return ctx.redirect('/staff/inventory');
   }
 
-  /* 191: the move is recorded before the car changes hands, so the row can
-     still say where it came from. */
-  db.prepare('INSERT INTO CarTransfer (CarID, FromBranchID, ToBranchID, ByStaffID, At) VALUES (?, ?, ?, ?, ?)').run(
-    car.CarID,
-    car.BranchID,
-    target.BranchID,
-    ctx.user.id,
+  /* 191 and 192: the move is recorded first, and it starts the journey rather
+     than finishing it. The car stays on its own branch's books until the other
+     branch takes delivery, so a car on a truck is not counted twice. */
+  const open = db.prepare("SELECT 1 FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").get(car.CarID);
+  if (open) {
+    ctx.flash('error', 'That car is already on its way to another branch.');
+    return ctx.redirect('/staff/inventory');
+  }
+  db.prepare(
+    "INSERT INTO CarTransfer (CarID, FromBranchID, ToBranchID, ByStaffID, At, Status) VALUES (?, ?, ?, ?, ?, 'In transit')",
+  ).run(car.CarID, car.BranchID, target.BranchID, ctx.user.id, nowString());
+  logUserActivity(db, ctx.user, 'Car sent', `Car #${car.CarID} left for ${target.Name}`);
+  ctx.flash('success', `${car.Brand} ${car.Model} is on its way to ${target.Name}. The branch there confirms it arrives.`);
+  return ctx.redirect('/staff/inventory');
+}
+
+/* 192: the branch that receives the car confirms it, and only then does the car
+   change hands. The person who signed for it is recorded with the time. */
+function inventoryArrive(ctx) {
+  const db = ctx.db;
+  const transfer = db
+    .prepare("SELECT * FROM CarTransfer WHERE TransferID = ? AND Status = 'In transit'")
+    .get(Number(ctx.params.id));
+  if (!transfer) return ctx.notFound();
+  const target = db.prepare('SELECT * FROM Branch WHERE BranchID = ?').get(transfer.ToBranchID);
+  const car = db.prepare('SELECT * FROM Car WHERE CarID = ?').get(transfer.CarID);
+  if (!car || !target) return ctx.notFound();
+  db.prepare("UPDATE CarTransfer SET Status = 'Arrived', ArrivedAt = ?, ReceivedBy = ? WHERE TransferID = ?").run(
     nowString(),
+    ctx.user.id,
+    transfer.TransferID,
   );
   db.prepare('UPDATE Car SET BranchID = ? WHERE CarID = ?').run(target.BranchID, car.CarID);
   refreshCarStatus(db, car.CarID);
-  logUserActivity(db, ctx.user, 'Car transferred', `Car #${car.CarID} moved to ${target.Name}`);
-  ctx.flash('success', `${car.Brand} ${car.Model} moved to ${target.Name}.`);
+  logUserActivity(db, ctx.user, 'Car arrived', `${car.Brand} ${car.Model} arrived at ${target.Name}`);
+  ctx.flash('success', `${car.Brand} ${car.Model} arrived at ${target.Name}.`);
   return ctx.redirect('/staff/inventory');
 }
 
@@ -3829,6 +3894,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/maintenance/:id/status', requireStaff(maintenanceStatus));
   app.get('/staff/inventory', requireStaff(inventory));
   app.post('/staff/inventory/transfer', requireStaff(inventoryTransfer));
+  app.post('/staff/inventory/transfer/:id/arrive', requireStaff(inventoryArrive));
   app.get('/staff/reports', requireStaff(reports));
   app.get('/staff/schema', requireStaff(schema));
   app.get('/staff/api', requireStaff(apiDocs));

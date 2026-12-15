@@ -574,7 +574,10 @@ CREATE TABLE CarTransfer (
   FromBranchID INTEGER NULL REFERENCES Branch (BranchID),
   ToBranchID   INTEGER NOT NULL REFERENCES Branch (BranchID),
   ByStaffID    INTEGER NULL REFERENCES Employee (EmployeeID),
-  At           TEXT NOT NULL
+  At           TEXT NOT NULL,
+  Status       TEXT NOT NULL DEFAULT 'Arrived', -- 192: In transit until the other branch takes it
+  ArrivedAt    TEXT NULL,
+  ReceivedBy   INTEGER NULL REFERENCES Employee (EmployeeID)
 );
 
 CREATE INDEX idx_transfer_car ON CarTransfer (CarID);

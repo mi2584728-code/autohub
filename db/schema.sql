@@ -205,10 +205,14 @@ CREATE TABLE CarTransfer (
   ToBranchID   INT NOT NULL,
   ByStaffID    INT NULL,
   At           DATETIME NOT NULL,
+  Status       VARCHAR(20) NOT NULL DEFAULT 'Arrived', -- 192: In transit until the other branch takes it
+  ArrivedAt    DATETIME NULL,
+  ReceivedBy   INT NULL,
   CONSTRAINT fk_transfer_car FOREIGN KEY (CarID) REFERENCES Car (CarID) ON DELETE CASCADE,
   CONSTRAINT fk_transfer_from FOREIGN KEY (FromBranchID) REFERENCES Branch (BranchID),
   CONSTRAINT fk_transfer_to FOREIGN KEY (ToBranchID) REFERENCES Branch (BranchID),
-  CONSTRAINT fk_transfer_staff FOREIGN KEY (ByStaffID) REFERENCES Employee (EmployeeID)
+  CONSTRAINT fk_transfer_staff FOREIGN KEY (ByStaffID) REFERENCES Employee (EmployeeID),
+  CONSTRAINT fk_transfer_received FOREIGN KEY (ReceivedBy) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
 
 -- 189: every file that leaves the shop, with who took it.

@@ -21,6 +21,14 @@ async function ready(t) {
   return { app, admin, car, target };
 }
 
+async function arrive(admin, transferId) {
+  const page = await (await admin.request('/staff/inventory')).text();
+  return admin.request(`/staff/inventory/transfer/${transferId}/arrive`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page) }),
+  });
+}
+
 async function move(admin, carId, branchId) {
   const page = await (await admin.request('/staff/inventory')).text();
   return admin.request('/staff/inventory/transfer', {
@@ -29,7 +37,7 @@ async function move(admin, carId, branchId) {
   });
 }
 
-test('a move is recorded with where it came from, who did it and when', async (t) => {
+test('a move is recorded with where it came from, who sent it and when', async (t) => {
   const { app, admin, car, target } = await ready(t);
   const response = await move(admin, car.CarID, target.BranchID);
   assert.equal(response.status, 303, 'the move is accepted');
@@ -38,16 +46,15 @@ test('a move is recorded with where it came from, who did it and when', async (t
   assert.equal(rows.length, 1, 'one record');
   assert.equal(rows[0].FromBranchID, car.BranchID, 'the branch it left');
   assert.equal(rows[0].ToBranchID, target.BranchID, 'the branch it went to');
-  assert.ok(rows[0].ByStaffID, 'and who moved it');
+  assert.ok(rows[0].ByStaffID, 'and who sent it');
   assert.ok(rows[0].At, 'with a time');
-
-  const after = app.db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(car.CarID);
-  assert.equal(after.BranchID, target.BranchID, 'and the car really moved');
+  assert.equal(rows[0].Status, 'In transit', 'and it is on the road until the other branch signs for it');
 });
 
 test('the inventory page lists the recent moves, in Arabic and Cairo time', async (t) => {
   const { app, admin, car, target } = await ready(t);
   await move(admin, car.CarID, target.BranchID);
+  await arrive(admin, app.db.prepare('SELECT TransferID FROM CarTransfer WHERE CarID = ?').get(car.CarID).TransferID);
   const page = await (await admin.request('/staff/inventory')).text();
   assert.ok(page.includes('آخر التحويلات'), 'the card is there');
   assert.ok(page.includes(car.Model), 'the car is named');
@@ -68,4 +75,38 @@ test('a refused move writes nothing', async (t) => {
   const before = app.db.prepare('SELECT COUNT(*) AS n FROM CarTransfer').get().n;
   await move(admin, car.CarID, target.BranchID);
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM CarTransfer').get().n, before, 'a reserved car cannot be moved, and no record is written');
+});
+
+test('a car on the road is on the sending branch until the other branch signs for it', async (t) => {
+  const { app, admin, car, target } = await ready(t);
+  await move(admin, car.CarID, target.BranchID);
+
+  /* The car has not changed hands yet, and the page says where it is. */
+  assert.equal(app.db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(car.CarID).BranchID, car.BranchID, 'still on its own branch');
+  const page = await (await admin.request('/staff/inventory')).text();
+  assert.ok(page.includes('عربيات في الطريق'), 'the transit card is there');
+  assert.ok(page.includes('عربية واحدة في الطريق'), 'with one car in it, in Arabic');
+  assert.ok(page.includes(car.Model), 'naming the car');
+  assert.ok(!page.includes(`<option value="${car.CarID}">`), 'and it is not offered for a second move');
+
+  const transfer = app.db.prepare('SELECT * FROM CarTransfer WHERE CarID = ?').get(car.CarID);
+  await arrive(admin, transfer.TransferID);
+
+  assert.equal(app.db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(car.CarID).BranchID, target.BranchID, 'now it is the other branch\'s car');
+  const done = app.db.prepare('SELECT * FROM CarTransfer WHERE TransferID = ?').get(transfer.TransferID);
+  assert.equal(done.Status, 'Arrived', 'the record is closed');
+  assert.ok(done.ArrivedAt, 'with the time it arrived');
+  assert.ok(done.ReceivedBy, 'and who signed for it');
+
+  const after = await (await admin.request('/staff/inventory')).text();
+  assert.ok(after.includes('مفيش حاجة في الطريق'), 'the transit card is empty again');
+  assert.ok(after.includes(target.Name), 'and the move is in the history');
+});
+
+test('a second move of the same car is refused while it is on the road', async (t) => {
+  const { app, admin, car, target } = await ready(t);
+  await move(admin, car.CarID, target.BranchID);
+  const other = app.db.prepare('SELECT * FROM Branch WHERE BranchID NOT IN (?, ?) ORDER BY BranchID LIMIT 1').get(car.BranchID, target.BranchID);
+  await move(admin, car.CarID, other.BranchID);
+  assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM CarTransfer WHERE CarID = ? AND Status = 'In transit'").get(car.CarID).n, 1, 'only the first move stands');
 });

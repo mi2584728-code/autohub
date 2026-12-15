@@ -218,6 +218,9 @@ visible as extra tables.
 | `ToBranchID` | INT | foreign key to Branch |
 | `ByStaffID` | INT | foreign key to Employee |
 | `At` | DATETIME | not null |
+| `Status` | VARCHAR(20) | not null |
+| `ArrivedAt` | DATETIME |  |
+| `ReceivedBy` | INT | foreign key to Employee |
 
 ### ExportLog
 
@@ -689,6 +692,7 @@ visible as extra tables.
 | Branch | CarTransfer | one to many | `CarTransfer.FromBranchID` |
 | Branch | CarTransfer | one to many | `CarTransfer.ToBranchID` |
 | Employee | CarTransfer | one to many | `CarTransfer.ByStaffID` |
+| Employee | CarTransfer | one to many | `CarTransfer.ReceivedBy` |
 | Employee | ExportLog | one to many | `ExportLog.StaffID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |

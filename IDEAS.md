@@ -246,7 +246,7 @@ money or publish anything without the owner's yes.
 [x] 189. A log of every export, with who took it (ExportLog table, a row written by each file route and by the print/PDF view, and /admin/exports listing who, what, format, rows and the Cairo time)
 [x] 190. A branch that can be closed without deleting its data (Branch.ClosedAt, a Close/Reopen button on the branches page, closed branches off the public page and out of the new-account picker, still in the console picker marked, and cars, staff and sales untouched)
 [x] 191. A move of a car between branches, with a record (CarTransfer table, a row written before the car changes hands, and a Recent moves list on /staff/inventory with from, to, who and the Cairo time)
-[ ] 192. A transfer list showing cars in transit
+[x] 192. A transfer list showing cars in transit (CarTransfer carries Status, ArrivedAt and ReceivedBy; sending a car leaves it on its own branch's books until the receiving branch presses Arrived, and the inventory page lists what is on the road with a count that agrees with the number)
 [ ] 193. A stock count sheet that staff can print and tick
 [ ] 194. A stock count that compares to the system and lists the differences
 [ ] 195. A note on the dashboard when the count is overdue

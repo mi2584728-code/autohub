@@ -2576,6 +2576,30 @@ Object.assign(EXACT, {
   'Every branch has its own stock and its own page.': 'كل فرع ليه مخزونه وصفحته.',
 });
 
+// 192: a car on its way between branches.
+Object.assign(EXACT, {
+  'Cars on their way': 'عربيات في الطريق',
+  'Nothing in transit': 'مفيش حاجة في الطريق',
+  "A car stays on the sending branch's books until the branch it is going to signs for it. Press Arrived when it is there.":
+    'العربية بتفضل في حساب الفرع اللي طالعة منه لحد ما الفرع اللي رايحة له يستلمها. اضغط وصلت لما توصل.',
+  'No car is on the road right now.': 'مفيش عربية في الطريق دلوقتي.',
+  'Sent by': 'بعتها',
+  Sent: 'وقت الإرسال',
+  Arrived: 'وصلت',
+  'That car is already on its way to another branch.': 'العربية دي أصلها في الطريق لفرع تاني.',
+});
+
+PATTERNS.push([
+  /^(\d+) in transit$/,
+  (m) => {
+    const n = Number(m[1]);
+    if (n === 1) return 'عربية واحدة في الطريق';
+    if (n === 2) return 'عربيتين في الطريق';
+    if (n <= 10) return `${arNum(n)} عربيات في الطريق`;
+    return `${arNum(n)} عربية في الطريق`;
+  },
+]);
+
 // 191: a car moving between branches leaves a record.
 Object.assign(EXACT, {
   'Recent moves': 'آخر التحويلات',
