@@ -144,6 +144,37 @@ function arDigits(text) {
   });
 })();
 
+/* A number in a form, written in the page's own digits.
+ *
+ * The field is a text input with a numeric keyboard (src/ui.js), because a native
+ * number input formats itself from the browser and showed 12 in Latin digits inside
+ * an Arabic form. What is typed here goes to the server as written, and
+ * src/validate.js reads Arabic-Indic digits back. English pages are untouched.
+ */
+(function () {
+  if (!AR) return;
+  var LATIN = '0123456789';
+  var DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  function toArabic(text) {
+    return String(text).replace(/[0-9]/g, function (d) { return DIGITS[Number(d)]; });
+  }
+  function toLatin(text) {
+    return String(text).replace(/[٠-٩]/g, function (d) { return LATIN[DIGITS.indexOf(d)]; });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-number]'), function (input) {
+    if (input.value) input.value = toArabic(input.value);
+    input.addEventListener('input', function () {
+      /* Accept a figure typed on either keyboard, and show it in the page's. */
+      var mixed = toArabic(toLatin(input.value));
+      if (mixed !== input.value) {
+        var at = input.selectionStart;
+        input.value = mixed;
+        try { input.setSelectionRange(at, at); } catch (e) { /* not a text field */ }
+      }
+    });
+  });
+})();
+
 document.addEventListener('click', function (event) {
   var toggle = event.target.closest('[data-menu-toggle]');
   if (toggle) {
@@ -189,9 +220,12 @@ function updateInstalment(box) {
   var months = years * 12;
   var financed = price * (1 - down / 100);
   var monthly = rate > 0 ? (financed * rate) / (1 - Math.pow(1 + rate, -months)) : financed / months;
-  box.querySelector('[data-down-out]').textContent = down + '%';
-  box.querySelector('[data-years-out]').textContent = String(years);
-  var amount = Math.round(monthly).toLocaleString('en-US');
+  /* The page's digits, not the browser's: the calculator used to write 20% and
+     1,234 in Latin inside an Arabic card, while the figure the server rendered
+     before the first touch was already ٢٠٪. */
+  box.querySelector('[data-down-out]').textContent = arDigits(down) + '%';
+  box.querySelector('[data-years-out]').textContent = arDigits(years);
+  var amount = arDigits(Math.round(monthly).toLocaleString('en-US'));
   box.querySelector('[data-monthly]').textContent = AR ? amount + ' ج.م في الشهر' : 'EGP ' + amount + ' / month';
 
   /* 19: the monthly figure alone hides what the term costs. Show the total
@@ -201,7 +235,7 @@ function updateInstalment(box) {
   var total = deposit + monthly * months;
   var extra = total - price;
   var money = function (n) {
-    var v = Math.round(n).toLocaleString('en-US');
+    var v = arDigits(Math.round(n).toLocaleString('en-US'));
     return AR ? v + ' ج.م' : 'EGP ' + v;
   };
   var totalEl = box.querySelector('[data-total]');

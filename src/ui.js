@@ -339,12 +339,15 @@ function field({ label, control, error, hint }) {
 }
 
 function textField({ label, name, value = '', type = 'text', error, hint, placeholder = '', attrs = '' }) {
-  return field({
-    label,
-    error,
-    hint,
-    control: `<input class="input" type="${h(type)}" name="${h(name)}" value="${h(value)}" placeholder="${h(placeholder)}" ${attrs}>`,
-  });
+  /* A number is written the way the page writes every other figure. A native
+     number input formats itself from the browser - an Arabic page showed 12 in
+     Latin digits inside an Arabic form - so the field is a text input with a
+     numeric keyboard, and src/validate.js reads Arabic-Indic digits back. */
+  const numeric = type === 'number';
+  const control = numeric
+    ? `<input class="input" type="text" inputmode="numeric" data-number name="${h(name)}" value="${h(value)}" placeholder="${h(placeholder)}" ${attrs}>`
+    : `<input class="input" type="${h(type)}" name="${h(name)}" value="${h(value)}" placeholder="${h(placeholder)}" ${attrs}>`;
+  return field({ label, error, hint, control });
 }
 
 function selectField({ label, name, value = '', options, error, hint }) {

@@ -11,6 +11,9 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
 const PHONE_RE = /^\+?[0-9][0-9\s\-()]{6,19}$/;
 
+/* The ten Arabic-Indic digits, in order, so a typed figure can be read back. */
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
 class Form {
   constructor(body = {}) {
     this.body = body;
@@ -28,6 +31,22 @@ class Form {
     return value === undefined || value === null ? '' : String(value);
   }
 
+  /**
+   * A number the way an Arabic page writes it, as a number this file can read.
+   *
+   * The staff forms show their figures in Arabic-Indic digits (٠-٩) like every
+   * other number on the page, so a typed value arrives that way. Only the numeric
+   * parsers call this: a description or a name keeps whatever digits the person
+   * typed, because rewriting text is not this file's job.
+   */
+  numeric(field) {
+    return this.raw(field)
+      .trim()
+      .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+      .replace(/[٬،]/g, '')
+      .replace(/٫/g, '.');
+  }
+
   /** Free text with a length limit. */
   text(field, label, { required = true, min = 1, max = 160 } = {}) {
     const value = this.raw(field).trim();
@@ -43,7 +62,7 @@ class Form {
 
   /** Whole number inside a range. */
   int(field, label, { required = true, min = -Infinity, max = Infinity } = {}) {
-    const raw = this.raw(field).trim();
+    const raw = this.numeric(field);
     this.values[field] = raw;
     if (!raw) {
       if (required) this.fail(field, `${label} is required.`);
@@ -80,7 +99,7 @@ class Form {
 
   /** Money amount, two decimals at most. */
   money(field, label, { required = true, min = 0, max = 100000000 } = {}) {
-    const raw = this.raw(field).trim().replace(/,/g, '');
+    const raw = this.numeric(field).replace(/,/g, '');
     this.values[field] = raw;
     if (!raw) {
       if (required) this.fail(field, `${label} is required.`);

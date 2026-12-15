@@ -1103,7 +1103,7 @@ function featuredCarsPage(ctx, { errors = {} } = {}) {
             <td>${h(car.Year)}</td>
             <td>${h(car.BranchName)}</td>
             <td>
-              <input class="input input-rank" type="number" min="1" max="9999" step="1" dir="ltr"
+              <input class="input input-rank" type="text" inputmode="numeric" data-number dir="ltr"
                      name="pos_${car.CarID}" value="${car.FeaturedRank === null || car.FeaturedRank === undefined ? '' : h(car.FeaturedRank)}"
                      aria-label="Position of ${h(car.Brand)} ${h(car.Model)}">
             </td>
@@ -2529,8 +2529,8 @@ function maintenanceList(ctx) {
                 return `<form method="post" action="/staff/maintenance/${job.MaintenanceID}/status" class="inline">
                   ${csrfField(ctx)}
                   <input type="hidden" name="status" value="Completed">
-                  <input class="input input-sm" type="number" name="cost" min="0" step="1" value="${Math.round(job.Cost)}" aria-label="Cost" style="width:110px">
-                  <input class="input input-sm" type="number" name="mileage" min="0" step="1" value="${job.Mileage || ''}" placeholder="km" aria-label="Odometer" style="width:96px">
+                  <input class="input input-sm" type="text" inputmode="numeric" data-number name="cost" value="${Math.round(job.Cost)}" aria-label="Cost" style="width:110px">
+                  <input class="input input-sm" type="text" inputmode="numeric" data-number name="mileage" value="${job.Mileage || ''}" placeholder="km" aria-label="Odometer" style="width:96px">
                   <button class="btn btn-primary btn-sm" type="submit">Complete</button>
                 </form>`;
               }
