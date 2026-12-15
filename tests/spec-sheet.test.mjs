@@ -72,3 +72,27 @@ test('the car page offers the sheet', async (t) => {
   const page = await (await session.request(`/cars/${car.CarID}`)).text();
   assert.match(page, new RegExp(`href="/cars/${car.CarID}/spec-sheet"`), 'the car page links to its sheet');
 });
+
+test('a row with no value is left out, and the body type says what it is', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+
+  // A car with nothing in the chassis field and no odometer: three dashes down
+  // one sheet read as a broken page, not as two facts the showroom does not have.
+  const bare = app.db
+    .prepare("SELECT CarID FROM Car WHERE DeletedAt IS NULL AND VIN IS NULL AND Mileage IS NULL LIMIT 1")
+    .get();
+  const html = await (await client(app.base).request(`/cars/${bare.CarID}/spec-sheet`)).text();
+  assert.doesNotMatch(html, /<dd[^>]*>-<\/dd>/, 'no row prints a dash instead of a value');
+  assert.doesNotMatch(html, /<dt>الشاسيه<\/dt>/, 'a missing chassis number has no row');
+  assert.doesNotMatch(html, /<dt>العداد<\/dt>/, 'and neither has a missing odometer');
+
+  // "SUV" is a body type. It used to translate to دفع رباعي, which is a
+  // drivetrain, so every SUV on the sheet claimed all-wheel drive.
+  const suv = app.db
+    .prepare("SELECT CarID FROM Car JOIN CarSpec USING (CarID) WHERE BodyType = 'SUV' AND DeletedAt IS NULL LIMIT 1")
+    .get();
+  const suvHtml = await (await client(app.base).request(`/cars/${suv.CarID}/spec-sheet`)).text();
+  assert.match(suvHtml, /إس يو في/, 'the body type reads as the category it is');
+  assert.doesNotMatch(suvHtml, /دفع رباعي/, 'and no sheet calls an SUV all-wheel drive');
+});

@@ -1955,24 +1955,28 @@ function specSheet(ctx) {
  if (!car) return ctx.notFound();
 
  const photo = photos.photosForCar(db, car.CarID)[0];
+ // A row with no value is left out rather than printed as a dash. Three dashes
+ // down a printed sheet read as a broken page, and a customer cannot tell a
+ // missing odometer from a missing chassis number.
  const rows = [
  ['Brand', h(car.Brand)],
  ['Model', h(car.Model)],
- ['Body type', h(car.BodyType || '-')],
+ ['Body type', car.BodyType ? h(car.BodyType) : null],
  ['Year', h(String(car.Year))],
- ['Colour', `${ui.colourSwatch(car.Color)}${h(car.Color || '-')}`],
- ['Mileage', car.Mileage === null || car.Mileage === undefined ? '-' : `${h(Number(car.Mileage).toLocaleString('en-US'))} km`],
- ['Fuel', h(car.Fuel || '-')],
- ['Gearbox', h(car.Transmission || '-')],
+ ['Colour', car.Color ? `${ui.colourSwatch(car.Color)}${h(car.Color)}` : null],
+ ['Mileage', car.Mileage === null || car.Mileage === undefined ? null : `${h(Number(car.Mileage).toLocaleString('en-US'))} km`],
+ ['Fuel', car.Fuel ? h(car.Fuel) : null],
+ ['Gearbox', car.Transmission ? h(car.Transmission) : null],
  ['Engine', car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'],
- ['Power', car.Power ? `${h(String(car.Power))} hp` : '-'],
- ['Seats', h(String(car.Seats || 5))],
- ['Origin', h(car.Origin || '-')],
- ['VIN', car.VIN ? `<span dir="ltr">${h(car.VIN)}</span>` : '-'],
+ ['Power', car.Power ? `${h(String(car.Power))} hp` : null],
+ ['Seats', car.Seats ? h(String(car.Seats)) : null],
+ ['Origin', car.Origin ? h(car.Origin) : null],
+ ['VIN', car.VIN ? `<span dir="ltr">${h(car.VIN)}</span>` : null],
  ['Status', statusPill(car.Status)],
  ['Branch', h(car.BranchName)],
  ['Stock number', `AH-${String(car.CarID).padStart(4, '0')}`],
  ]
+ .filter(([, value]) => value !== null && value !== undefined && value !== '')
  .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
  .join('');
 

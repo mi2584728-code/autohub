@@ -945,7 +945,7 @@ const EXTRA = {
   'Orange': 'برتقالي',
   'Gold': 'ذهبي',
   'Sedan': 'سيدان',
-  'SUV': 'دفع رباعي',
+  'SUV': 'إس يو في',
   'Hatchback': 'هاتشباك',
   'Coupe': 'كوبيه',
   'Pickup': 'بيك أب',
@@ -1753,7 +1753,7 @@ Object.assign(EXACT, {
   "That page does not exist. It may have been moved or removed.":
     "الصفحة دي مش موجودة. يمكن تكون اتغير مكانها أو اتشالت.",
   "Back to Auto Hub": "رجوع إلى أوتو هب",
-  "Chery, Tiggo, SUV, Alexandria": "شيري، تيجو، دفع رباعي، الإسكندرية",
+  "Chery, Tiggo, SUV, Alexandria": "شيري، تيجو، إس يو في، الإسكندرية",
   "Your cars, bookings and documents in one place.": "سياراتك وحجوزاتك ومستنداتك في مكان واحد.",
   "My garage": "جراجي",
   "Back to my account": "رجوع إلى حسابي",
@@ -2069,7 +2069,7 @@ Object.assign(EXACT, {
 });
 
 Object.assign(EXACT, {
-  'SUV': 'دفع رباعي',
+  'SUV': 'إس يو في',
   'Hatchback': 'هاتشباك',
   'Coupe': 'كوبيه',
   'Pickup': 'بيك أب',
@@ -2911,5 +2911,15 @@ Object.assign(EXACT, {
 // sheet that stayed half English: it is a quantity with a unit, not an id, and
 // the rest of the app already says كم.
 PATTERNS.push([/^([\d,]+) km$/, (m) => `${m[1]} كم`]);
+
+/* ---- Values that reach a printed row: a body type, a paint name, a country ---- */
+Object.assign(EXACT, {
+  'SUV': 'إس يو في',
+  Crossover: 'كروس أوفر',
+  'Jet Black': 'أسود لامع',
+  'Deep Ocean': 'أزرق محيطي',
+  Vietnam: 'فيتنام',
+  Indonesia: 'إندونيسيا',
+});
 
 module.exports = { LANGUAGES, translatePage, translateText };
