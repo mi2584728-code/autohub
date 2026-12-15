@@ -67,7 +67,8 @@ test('a sale records the car the customer handed in', async (t) => {
 
   // The desk sees it on the sales list, in Arabic.
   const list = await (await admin.request('/staff/sales')).text();
-  assert.ok(list.includes('استبدال: Toyota Corolla ٢٠١٥'), 'the sales list names the car taken in');
+  // A model year is part of a model name, so it keeps its Latin digits.
+  assert.ok(list.includes('استبدال: Toyota Corolla 2015'), 'the sales list names the car taken in');
 
   // And it is on the invoice the customer gets.
   const invoice = await (await admin.request(`/staff/sales/${sale.SaleID}/invoice`)).text();

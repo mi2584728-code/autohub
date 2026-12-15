@@ -69,7 +69,7 @@ test('the shop ships with a 5,000 EGP limit that needs no setup', async (t) => {
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ? AND VoidedAt IS NULL').get(over.CarID).n, 0, 'no sale is written yet');
   // The whole sentence, amount included, has to read in Arabic: a flash built
   // from a template never passes through the dictionary on its own.
-  const said = /البيعة اتبعتت لموافقة المدير \(خصم ([\d,]+) ج\.م\)/.exec(page);
+  const said = /البيعة اتبعتت لموافقة المدير \(خصم ([٠-٩,]+) ج\.م\)/.exec(page);
   assert.ok(said, 'the cashier is told it went for approval, not refused, and the money reads ج.م');
   assert.equal(said[1], '٥,٠٠١', 'with the discount that was offered, in Arabic digits');
   assert.ok(!page.includes('EGP'), 'and no Latin currency left in the sentence');

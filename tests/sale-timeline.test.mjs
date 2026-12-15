@@ -32,7 +32,7 @@ test('the timeline reads the sale from the first step to the last', async (t) =>
   const page = await response.text();
 
   assert.ok(page.includes('كل خطوة'), 'the timeline reads in Arabic');
-  assert.ok(page.includes(`بيعة #${sale.SaleID}`), 'so does the page heading');
+  assert.ok(page.includes(`بيعة #${String(sale.SaleID).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}`), 'so does the page heading');
   assert.ok(!page.includes(`Sale #${sale.SaleID}`), 'with no English left in it');
   assert.ok(!page.includes('All sales'), 'and the way back is Arabic too');
   assert.ok(page.includes('تجربة قيادة'), 'the test drive is a step');
