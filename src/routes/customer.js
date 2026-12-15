@@ -6,7 +6,7 @@
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { queueMessage } = require('./commerce');
-const { h, money, fmtDateTime, statusPill, carArt, icon, csrfField } = ui;
+const { h, money, fmtDateTime, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { requireCustomer } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLeftText, driveConflict } = require('../cars');
 const { driveStatusLabel } = require('../statuses');
@@ -347,7 +347,7 @@ function accountPage(ctx) {
           (row) => `
       <tr>
         <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${h(row.BranchName)}</div></td>
-        <td>${h(fmtDateTime(row.DriveDate))}</td>
+        <td>${h(fmtWallDateTime(row.DriveDate))}</td>
         <td>${statusPill(driveStatusLabel(row.Status))}</td>
         <td class="drive-actions">${driveActions(ctx, row)}</td>
       </tr>`,
@@ -362,7 +362,7 @@ function accountPage(ctx) {
       <tr>
         <td><strong>${h(row.Brand)} ${h(row.Model)}</strong></td>
         <td>${h(row.Description)}</td>
-        <td>${h(fmtDateTime(row.ServiceDate))}</td>
+        <td>${h(fmtWallDateTime(row.ServiceDate))}</td>
         <td>${statusPill(row.ServiceStatus)}</td>
         <td class="num">${money(row.Cost)}</td>
       </tr>`,
@@ -400,7 +400,7 @@ function accountPage(ctx) {
             (drive) => `<section class="card reminder-card" id="drive-reminder-${drive.TestDriveID}">
     <h2>Reminder: your test drive is tomorrow</h2>
     <p><strong>${h(drive.Brand)} ${h(drive.Model)} ${h(drive.Year)}</strong></p>
-    <p class="muted">${h(drive.BranchName)} &middot; ${h(fmtDateTime(drive.DriveDate))}</p>
+    <p class="muted">${h(drive.BranchName)} &middot; ${h(fmtWallDateTime(drive.DriveDate))}</p>
     <p class="muted small">The branch confirms the slot. If you cannot make it, reschedule or cancel from the list below, so the car is free for someone else.</p>
     <div class="row-actions">
       <a class="btn btn-ghost btn-sm" href="/cars/${drive.CarID}">The car</a>

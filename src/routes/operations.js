@@ -1,4 +1,5 @@
 'use strict';
+const time = require('../time');
 /**
  * Operations (approved extras): suppliers and purchase orders, inventory
  * import/export, database backups, price change history, insurance and licence
@@ -36,7 +37,7 @@ function nowString(date = new Date()) {
 }
 
 function todayString(date = new Date()) {
-  return nowString(date).slice(0, 10);
+  return date ? time.isoDate(date) : time.today();
 }
 
 function daysUntil(dateString) {

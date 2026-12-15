@@ -4,7 +4,7 @@
  */
 const { Form, phoneDigits } = require('../validate');
 const ui = require('../ui');
-const { h, money, fmtDate, fmtDateTime, statusPill, carCard, carArt, carGallery, icon, csrfField } = ui;
+const { h, money, fmtDate, fmtDateTime, statusPill, carCard, carArt, carGallery, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { hashPassword, verifyPassword, startSession, findLoginAccount, readPreference, savePreference } = require('../auth');
 const { carArtSvg, carViewSvg } = require('../art');
 const { logActivity } = require('../activity');
@@ -815,7 +815,7 @@ function carDetail(ctx) {
  if (canDrive) {
  if (myDrive) {
  blocks.push(`<div class="card buy-card">
- <p class="action-note">You have a ${h(myDrive.Status.toLowerCase())} test drive on ${h(fmtDateTime(myDrive.DriveDate))}.</p>
+ <p class="action-note">You have a ${h(myDrive.Status.toLowerCase())} test drive on ${h(fmtWallDateTime(myDrive.DriveDate))}.</p>
  </div>`);
  } else {
  blocks.push(`<form method="post" action="/test-drives" class="card buy-card stack">
@@ -1059,7 +1059,7 @@ function carHistory(ctx) {
  .map(
  (row) => `
  
- ${h(fmtDateTime(row.ServiceDate))} 
+ ${h(fmtWallDateTime(row.ServiceDate))} 
  ${h(row.Description)} 
  ${statusPill(row.ServiceStatus)} 
  ${money(row.Cost)} 
@@ -1084,12 +1084,12 @@ function carHistory(ctx) {
  .map((record) => {
  const mine = myRatings.get(record.MaintenanceID);
  if (mine) {
- return ` ${'\u2605'.repeat(mine.Stars)}${'\u2606'.repeat(5 - mine.Stars)} ${h(record.Description)} - ${fmtDate(record.ServiceDate)} `;
+ return ` ${'\u2605'.repeat(mine.Stars)}${'\u2606'.repeat(5 - mine.Stars)} ${h(record.Description)} - ${fmtWallDate(record.ServiceDate)} `;
  }
  return ` 
  ${csrfField(ctx)}
  
- ${h(record.Description)} (${fmtDate(record.ServiceDate)}) 
+ ${h(record.Description)} (${fmtWallDate(record.ServiceDate)}) 
  
  5 stars 4 stars 3 stars 2 stars 1 star 
  

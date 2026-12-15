@@ -1,4 +1,5 @@
 'use strict';
+const time = require('./time');
 /**
  * Presentation layer helpers.
  *
@@ -66,34 +67,24 @@ function parseDate(value) {
 }
 
 function fmtDateTime(value) {
-  const date = parseDate(value);
-  if (!date) return '-';
-  const text = date.toLocaleString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
-  /* The date and its time belong on one line: a confirmation that ends the
-     first line at the year and starts the next one at "pm." reads as if the
-     time went missing. A non-breaking space before the time keeps them
-     together, and the browser is still free to wrap anywhere else. */
-  return text.replace(/, (\d{1,2}:)/, ',\u00A0$1').replace(/، (\d{1,2}:)/, '،\u00A0$1');
+  return time.formatDateTime(value);
 }
 
 function fmtDate(value) {
-  const date = parseDate(value);
-  if (!date) return '-';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return time.formatDate(value);
 }
 
 function fmtMonth(value) {
-  const date = parseDate(`${value}-01`);
-  if (!date) return value;
-  return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+  return time.formatMonth(value);
+}
+
+/* A wall-clock value (a booked appointment, a due date) is printed as written. */
+function fmtWallDateTime(value) {
+  return time.formatWallDateTime(value);
+}
+
+function fmtWallDate(value) {
+  return time.formatWallDate(value);
 }
 
 function todayInput() {
@@ -216,7 +207,7 @@ function carSpin(frames, alt) {
  * once a car passes sixty days.
  */
 function daysInStock(car) {
-  const arrival = String(car.ArrivalDate || '').slice(0, 10);
+  const arrival = time.isoDate(car.ArrivalDate);
   if (!arrival) return null;
   const arrived = Date.parse(`${arrival}T00:00:00`);
   if (Number.isNaN(arrived)) return null;
@@ -927,6 +918,8 @@ module.exports = {
   money,
   fmtDate,
   fmtDateTime,
+  fmtWallDate,
+  fmtWallDateTime,
   fmtMonth,
   todayInput,
   initials,

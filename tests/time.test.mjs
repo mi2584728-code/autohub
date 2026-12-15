@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import time from '../src/time.js';
+
+/**
+ * Time: stored as UTC, read in Cairo.
+ *
+ * The whole app writes timestamps with the server clock (UTC) and no zone
+ * marker, and reads them back as UTC. Everything a person sees is rendered in
+ * Africa/Cairo. The cases below are the ones that go wrong when a display
+ * offset is used instead: a sale late at night, a shift that starts just after
+ * midnight, a month end, and the summer hour.
+ */
+
+test('a shift that starts at 1:40 pm Cairo is not shown two hours early', () => {
+  assert.equal(time.formatTime('2026-12-15 11:40'), '1:40 pm');
+  assert.match(time.formatDateTime('2026-12-15 11:40'), /1:40 pm$/);
+  assert.ok(!/11:40/.test(time.formatDateTime('2026-12-15 11:40')), 'and not the UTC clock');
+});
+
+test('a sale at 23:30 Cairo stays on its own day', () => {
+  /* 23:30 Cairo is 21:30 UTC, still the same date in both. */
+  assert.equal(time.isoDate('2026-12-15 21:30'), '2026-12-15');
+  assert.equal(time.formatDate('2026-12-15 21:30'), '15 Dec 2026');
+});
+
+test('a shift that starts at 00:15 Cairo belongs to that day, not the one before', () => {
+  /* 00:15 on the 16th in Cairo is 22:15 on the 15th in UTC. */
+  assert.equal(time.formatTime('2026-12-15 22:15'), '12:15 am');
+  assert.equal(time.isoDate('2026-12-15 22:15'), '2026-12-16');
+  assert.equal(time.formatDate('2026-12-15 22:15'), '16 Dec 2026');
+});
+
+test('a moment that crosses a month end lands in the right month', () => {
+  /* 31 Jan 22:30 UTC is already 1 Feb in Cairo. */
+  assert.equal(time.isoDate('2026-01-31 22:30'), '2026-02-01');
+  assert.equal(time.formatMonth('2026-01-31 22:30'), 'Feb 2026');
+});
+
+test('the summer hour is read from the zone, not a fixed two hours', () => {
+  /* Cairo is UTC+3 in July, UTC+2 in December. */
+  assert.equal(time.formatTime('2026-07-15 10:00'), '1:00 pm');
+  assert.equal(time.formatTime('2026-12-15 10:00'), '12:00 pm');
+});
+
+test('a calendar day with no time on it is never shifted', () => {
+  assert.equal(time.formatDate('2026-12-15'), '15 Dec 2026');
+  assert.equal(time.isoDate('2026-12-15'), '2026-12-15');
+  assert.equal(time.formatMonth('2026-12-01'), 'Dec 2026');
+});
+
+test('today is Cairo today, not the UTC day', () => {
+  /* 22:30 UTC on the 15th is already the 16th in Cairo. */
+  assert.equal(time.today(new Date('2026-12-15T22:30:00Z')), '2026-12-16');
+  assert.equal(time.today(new Date('2026-12-15T10:00:00Z')), '2026-12-15');
+});
+
+test('an empty or broken value says so instead of printing a wrong date', () => {
+  assert.equal(time.formatDate(''), '-');
+  assert.equal(time.formatDate('not a date'), '-');
+  assert.equal(time.formatTime(null), '');
+});
+
+test('the dashboard prints the duty line in Cairo time', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  const id = app.db.prepare('SELECT EmployeeID FROM Employee WHERE Name = ?').get('كريم عادل').EmployeeID;
+  app.db.prepare('INSERT INTO ShiftDuty (StaffID, BranchID, StartedAt, EndedAt) VALUES (?, 1, ?, NULL)').run(id, '2026-12-15 11:40');
+  const page = await (await sales.request('/staff')).text();
+  assert.match(page, /في الخدمة من ١:٤٠ م/, 'the start time is the Cairo clock');
+  assert.ok(!/١١:٤٠/.test(page), 'and not the UTC clock');
+});

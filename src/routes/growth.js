@@ -1,4 +1,5 @@
 'use strict';
+const time = require('../time');
 /**
  * Customers and growth (approved extras): favourites and side-by-side
  * comparison, service ratings, the CRM interaction log, ready message
@@ -7,7 +8,7 @@
  */
 const { Form, phoneDigits } = require('../validate');
 const ui = require('../ui');
-const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, COMPARE_LIMIT } = ui;
+const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, COMPARE_LIMIT, fmtWallDate, fmtWallDateTime} = ui;
 const { requireCustomer, requireStaff } = require('../auth');
 const { logUserActivity } = require('../activity');
 
@@ -22,7 +23,7 @@ function nowString(date = new Date()) {
 }
 
 function todayString(date = new Date()) {
-  return nowString(date).slice(0, 10);
+  return date ? time.isoDate(date) : time.today();
 }
 
 /* ---------------------------------------------------------------------------
@@ -340,7 +341,7 @@ function customerPage(ctx) {
             ? entry.services
                 .map(
                   (job) => `<tr>
-                <td>${fmtDate(job.ServiceDate)}</td>
+                <td>${fmtWallDate(job.ServiceDate)}</td>
                 <td>${h(job.Description)}</td>
                 <td>${job.Status ? statusPill(job.Status) : '<span class="muted">-</span>'}</td>
                 <td class="num">${money(job.Cost)}</td>
@@ -482,7 +483,7 @@ function templatesPage(ctx) {
     )
     .get();
 
-  const when = nextDrive ? fmtDateTime(nextDrive.DriveDate) : '[date and time]';
+  const when = nextDrive ? fmtWallDateTime(nextDrive.DriveDate) : '[date and time]';
   const who = nextDrive ? nextDrive.CustomerName : '[customer name]';
   const car = nextDrive ? `${nextDrive.Brand} ${nextDrive.Model}` : '[car]';
   const saleCar = lastSale ? `${lastSale.Brand} ${lastSale.Model}` : '[car]';

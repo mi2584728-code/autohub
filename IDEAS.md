@@ -595,4 +595,5 @@ money or publish anything without the owner's yes.
 [ ] 499. A changelog page
 [ ] 500. A handover note that lists what is unfinished
 
-[ ] 501. Every time in the console reads in Cairo time, not the server UTC (found on the duty line: a shift that started at 1:34 pm showed as 11:34 am)
+[x] 501. Every time in the console reads in Cairo time, not the server UTC (src/time.js: stored values are UTC, shown in Africa/Cairo through Intl; a typed appointment is printed as written)
+[ ] 502. Report buckets group by the UTC month, so a sale just after midnight on the 1st still counts in the month before

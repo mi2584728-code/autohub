@@ -8,9 +8,10 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const time = require('../time');
 const { Form } = require('../validate');
 const ui = require('../ui');
-const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField } = ui;
+const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { requireStaff } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
 const { logUserActivity } = require('../activity');
@@ -24,9 +25,7 @@ const discounts = require('../discounts');
 /* 185: a shift starts at a time of day, not a date, so the line reads
    "on duty since 1:05 pm" and not a whole timestamp. */
 function fmtTime(value) {
-  const date = new Date(String(value || '').replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return time.formatTime(value);
 }
 
 const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
@@ -218,7 +217,7 @@ function dashboard(ctx) {
     ? upcomingDrives
         .map(
           (row) => `<tr>
-            <td>${h(fmtDateTime(row.DriveDate))}</td>
+            <td>${h(fmtWallDateTime(row.DriveDate))}</td>
             <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${h(row.BranchName)}</div></td>
             <td>${h(row.CustomerName)}</td>
             <td>${statusPill(row.Status)}</td>
@@ -245,7 +244,7 @@ function dashboard(ctx) {
     ? openJobs
         .map(
           (row) => `<tr>
-            <td>${h(fmtDateTime(row.ServiceDate))}</td>
+            <td>${h(fmtWallDateTime(row.ServiceDate))}</td>
             <td><strong>${h(row.Brand)} ${h(row.Model)}</strong></td>
             <td>${h(row.CustomerName)}</td>
             <td>${statusPill(row.ServiceStatus)}</td>
@@ -299,7 +298,7 @@ function dashboard(ctx) {
   /* 183: today's shift note sits at the top of the dashboard, so the person who
      opens the console sees what the last one left for them. */
   const todayNote = branchId
-    ? db.prepare('SELECT * FROM ShiftNote WHERE BranchID = ? AND Day = ?').get(branchId, nowString().slice(0, 10))
+    ? db.prepare('SELECT * FROM ShiftNote WHERE BranchID = ? AND Day = ?').get(branchId, time.today())
     : null;
   const commission = ctx.user.role === 'employee' ? growth.commissionSummary(db, ctx.user.id) : null;
   /* 185: who is on duty. One open row per person, so the line answers "who is
@@ -861,7 +860,7 @@ function carListExport(ctx) {
     status: 200,
     body,
     contentType: 'text/csv; charset=utf-8',
-    headers: { 'Content-Disposition': `attachment; filename="autohub-stock-${nowString().slice(0, 10)}.csv"` },
+    headers: { 'Content-Disposition': `attachment; filename="autohub-stock-${time.today()}.csv"` },
   };
 }
 
@@ -996,7 +995,7 @@ function carImport(ctx) {
   );
   let added = 0;
   for (const row of ready) {
-    const result = insert.run(row.brand, row.model, row.year, row.color, row.price, row.branchId, nowString().slice(0, 10), row.vin || null);
+    const result = insert.run(row.brand, row.model, row.year, row.color, row.price, row.branchId, time.today(), row.vin || null);
     refreshCarStatus(db, Number(result.lastInsertRowid));
     added += 1;
   }
@@ -1153,7 +1152,7 @@ function carCreate(ctx) {
     .prepare(
       "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN, Mileage) VALUES (?, ?, ?, ?, ?, 'Available', ?, ?, ?, ?)",
     )
-    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, nowString().slice(0, 10), values.vin, values.mileage);
+    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, time.today(), values.vin, values.mileage);
   const carId = Number(result.lastInsertRowid);
   refreshCarStatus(db, carId);
   logUserActivity(db, ctx.user, 'Car added', `${values.brand} ${values.model} ${values.year} at branch #${values.branchId}`);
@@ -1510,7 +1509,7 @@ function testDriveList(ctx) {
             )
             .join('');
           return `<tr>
-            <td><a href="/staff/test-drives/${drive.TestDriveID}">${h(fmtDateTime(drive.DriveDate))}</a></td>
+            <td><a href="/staff/test-drives/${drive.TestDriveID}">${h(fmtWallDateTime(drive.DriveDate))}</a></td>
             <td><strong>${h(drive.Brand)} ${h(drive.Model)}</strong><div class="muted small">${statusPill(drive.CarStatus)}</div></td>
             <td>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div></td>
             <td>${h(drive.BranchName)}</td>
@@ -1645,7 +1644,7 @@ function testDrivePage(ctx) {
       <div><dt>Car</dt><dd><a href="/cars/${h(String(drive.CarID))}">${h(drive.Brand)} ${h(drive.Model)} ${h(String(drive.Year))}</a> ${statusPill(drive.CarStatus)}</dd></div>
       <div><dt>Customer</dt><dd>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div><div class="muted small">${h(drive.CustomerEmail)}</div></dd></div>
       <div><dt>Branch</dt><dd>${h(drive.BranchName)}</dd></div>
-      <div><dt>When</dt><dd>${h(fmtDateTime(drive.DriveDate))}</dd></div>
+      <div><dt>When</dt><dd>${h(fmtWallDateTime(drive.DriveDate))}</dd></div>
       <div><dt>Status</dt><dd>${statusPill(driveStatusLabel(drive.Status))}</dd></div>
     </dl>
     ${actions ? `<div class="row-actions">${actions}</div>` : ''}
@@ -1666,7 +1665,7 @@ function testDrivePage(ctx) {
       subtitle: `${drive.Brand} ${drive.Model} - ${drive.CustomerName}`,
       body,
       active: '/staff/test-drives',
-      actions: `<a class="btn btn-ghost" href="/staff/test-drives?day=${h(String(drive.DriveDate).slice(0, 10))}">Back to the day</a>`,
+      actions: `<a class="btn btn-ghost" href="/staff/test-drives?day=${h(time.wallDay(drive.DriveDate))}">Back to the day</a>`,
     }),
   );
 }
@@ -2498,7 +2497,7 @@ function maintenanceList(ctx) {
             })
             .join('');
           return `<tr>
-            <td>${h(fmtDateTime(job.ServiceDate))}</td>
+            <td>${h(fmtWallDateTime(job.ServiceDate))}</td>
             <td><strong>${h(job.Brand)} ${h(job.Model)}</strong><div class="muted small">AH-${String(job.CarID).padStart(4, '0')}</div></td>
             <td>${h(job.CustomerName)}</td>
             <td>${h(job.Description)}</td>
@@ -3533,7 +3532,7 @@ function shiftNotePage(ctx) {
   const branchId = branchFor(ctx);
   const branch = db.prepare('SELECT * FROM Branch WHERE BranchID = ?').get(branchId);
   if (!branch) return ctx.notFound();
-  const today = nowString().slice(0, 10);
+  const today = time.today();
   const rows = db
     .prepare(
       `SELECT n.*, e.Name AS AuthorName FROM ShiftNote n
@@ -3699,7 +3698,7 @@ function shiftNoteSave(ctx) {
   const branchId = branchFor(ctx);
   const form = new Form(ctx.body);
   const note = form.text('note', 'The note', { required: false, max: 1000 });
-  const today = nowString().slice(0, 10);
+  const today = time.today();
   if (!note) {
     db.prepare('DELETE FROM ShiftNote WHERE BranchID = ? AND Day = ?').run(branchId, today);
     ctx.flash('success', 'The note for today is cleared.');

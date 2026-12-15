@@ -1,4 +1,5 @@
 'use strict';
+const time = require('./time');
 const i18n = require('./i18n');
 /**
  * Sales contract and invoice.
@@ -367,7 +368,7 @@ function pdfHeader(doc, sale, title, number) {
   doc.text(sale.BranchPhone, 48, 110, { size: 10 });
   doc.right(title.toUpperCase(), 547, 62, { size: 18, bold: true });
   doc.right(`No. ${number}`, 547, 84, { size: 10 });
-  doc.right(`Date ${String(sale.SaleDate).slice(0, 10)}`, 547, 98, { size: 10 });
+  doc.right(`Date ${time.isoDate(sale.SaleDate)}`, 547, 98, { size: 10 });
   doc.line(48, 128, 547, 128, 1.2);
 }
 
@@ -445,7 +446,7 @@ function arHeader(doc, sale, title, number) {
   doc.right(sale.BranchPhone, 547, 110, { size: 10 });
   doc.text(title, 48, 62, { size: 18, bold: true });
   doc.text(`رقم ${number}`, 48, 84, { size: 10 });
-  doc.text(`التاريخ ${String(sale.SaleDate).slice(0, 10)}`, 48, 98, { size: 10 });
+  doc.text(`التاريخ ${time.isoDate(sale.SaleDate)}`, 48, 98, { size: 10 });
   doc.line(48, 128, 547, 128, 1.2);
 }
 
@@ -741,7 +742,7 @@ function buildTaxInvoicePdf(sale, tax) {
   doc.text(`Commercial register ${tax.CommercialRegister}`, 48, 137, { size: 9 });
   doc.right('TAX INVOICE', 547, 62, { size: 18, bold: true });
   doc.right(`No. ${documentNumber('T', sale)}`, 547, 84, { size: 10 });
-  doc.right(`Date ${String(sale.SaleDate).slice(0, 10)}`, 547, 98, { size: 10 });
+  doc.right(`Date ${time.isoDate(sale.SaleDate)}`, 547, 98, { size: 10 });
   doc.line(48, 150, 547, 150, 1.2);
 
   doc.text('Buyer', 48, 176, { size: 11, bold: true });
@@ -836,7 +837,7 @@ function historyPdf(ctx) {
   doc.text(car.BranchLocation || '', 48, 96, { size: 10 });
   doc.right('SERVICE HISTORY', 547, 62, { size: 16, bold: true });
   doc.right(`Stock number AH-${String(car.CarID).padStart(4, '0')}`, 547, 84, { size: 10 });
-  doc.right(`Printed ${new Date().toISOString().slice(0, 10)}`, 547, 98, { size: 10 });
+  doc.right(`Printed ${time.today()}`, 547, 98, { size: 10 });
   doc.line(48, 118, 547, 118, 1.2);
 
   doc.text(`${car.Brand} ${car.Model} ${car.Year} - ${car.Color}`, 48, 144, { size: 13, bold: true });
@@ -861,7 +862,7 @@ function historyPdf(ctx) {
   let total = 0;
   for (const record of records.slice(0, 22)) {
     const description = String(record.Description);
-    doc.text(String(record.ServiceDate).slice(0, 10), 56, y, { size: 9 });
+    doc.text(time.wallDay(record.ServiceDate), 56, y, { size: 9 });
     doc.text(doc.fit(description, 250, { size: 9 }), 150, y, { size: 9 });
     doc.text(doc.fit(record.ServiceStatus, 100, { size: 9 }), 420, y, { size: 9 });
     doc.right(egp(record.Cost), histCols[0].right, y, { size: 9 });
@@ -1065,7 +1066,7 @@ function paymentReceiptPdf(ctx) {
 
   doc.text(W.title, LEFT, 62, { size: 18, bold: true });
   doc.text(`${W.number} ${receiptNumber(payment)}`, LEFT, 86, { size: 10 });
-  doc.text(`${W.date} ${String(payment.CreatedAt || '').slice(0, 10)}`, LEFT, 100, { size: 10 });
+  doc.text(`${W.date} ${time.isoDate(payment.CreatedAt)}`, LEFT, 100, { size: 10 });
   doc.line(48, 128, 547, 128, 1.2);
 
   doc.right(W.from, RIGHT, 158, { size: 11, bold: true });
