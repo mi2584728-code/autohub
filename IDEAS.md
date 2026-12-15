@@ -211,9 +211,9 @@ money or publish anything without the owner's yes.
 [x] 158. A daily takings figure
 [x] 159. A monthly takings figure per branch
 [x] 160. A breakdown by car type
-[ ] 161. An export of sales as CSV
-[ ] 162. An export of sales as PDF
-[ ] 163. A sales funnel count (enquiries, drives, sales)
+[x] 161. An export of sales as CSV
+[x] 162. An export of sales as PDF
+[x] 163. A sales funnel count (enquiries, drives, sales)
 [ ] 164. A note when a sale is below the asking price, with the difference
 [ ] 165. A manager approval step for a discount over a set amount
 
