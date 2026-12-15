@@ -2731,7 +2731,7 @@ function inventory(ctx) {
     <p class="muted small">A car stays on the sending branch's books until the branch it is going to signs for it. Press Arrived when it is there.</p>
     ${
       inTransit.length
-        ? `<div class="table-wrap"><table class="data" style="min-width:720px">
+        ? `<div class="table-wrap"><table class="data">
       <thead><tr><th>The car</th><th>From</th><th>To</th><th>Sent by</th><th>Sent</th><th></th></tr></thead>
       <tbody>${transitRows}</tbody>
     </table></div>`
@@ -2743,7 +2743,7 @@ function inventory(ctx) {
     <p class="muted small">Where each car came from, where it went, who moved it and when. Times are Cairo time.</p>
     ${
       moves.length
-        ? `<div class="table-wrap"><table class="data" style="min-width:660px">
+        ? `<div class="table-wrap"><table class="data">
       <thead><tr><th>The car</th><th>From</th><th>To</th><th>Who</th><th>When</th><th>Ended</th></tr></thead>
       <tbody>${moveRows}</tbody>
     </table></div>`
