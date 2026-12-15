@@ -1721,15 +1721,15 @@ function saleList(ctx) {
         .map(
           (sale) => `<tr>
             <td>${h(fmtDateTime(sale.SaleDate))}</td>
-            <td><a href="/staff/sales/${sale.SaleID}"><strong>${h(sale.Brand)} ${h(sale.Model)}</strong></a><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}${sale.VoidedAt ? ' &middot; <span class="pill pill-cancelled">Voided</span>' : ''}</div>${
+            <td><a href="/staff/sales/${sale.SaleID}"><strong>${h(sale.Brand)} ${h(sale.Model)}</strong></a><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}${sale.VoidedAt ? ' &middot; <span class="pill pill-cancelled">Voided</span>' : ''}</div></td>
+            <td>${h(sale.CustomerName)}${sale.TradeBrand ? `<div class="muted small">Trade-in: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}</div>` : ''}</td>
+            <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
+            <td>${h(sale.PaymentMethod)}</td>
+            <td class="num amount-cell">${money(sale.Amount)}${
               !sale.VoidedAt && belowAsking(sale) > 0.5
                 ? `<div class="below-note">Below asking price by ${money(belowAsking(sale))}</div>`
                 : ''
             }</td>
-            <td>${h(sale.CustomerName)}${sale.TradeBrand ? `<div class="muted small">Trade-in: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}</div>` : ''}</td>
-            <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
-            <td>${h(sale.PaymentMethod)}</td>
-            <td class="num">${money(sale.Amount)}</td>
             ${
               commissionColumn
                 ? `<td class="num commission">${showsCommission(sale) ? money(growth.commissionFor(sale.Amount)) : '<span class="muted">-</span>'}</td>`
