@@ -363,7 +363,7 @@ function addInteraction(ctx) {
   }
   db.prepare('INSERT INTO InteractionLog (CustomerID, EmployeeID, Kind, Note, CreatedAt) VALUES (?, ?, ?, ?, ?)').run(
     id,
-    ctx.user.employeeId || null,
+    ctx.user.id,
     kind,
     note,
     nowString(),
@@ -594,6 +594,12 @@ function notifications(db, branchId) {
   return items;
 }
 
+/** 149: what a single sale pays the person who made it. The same rate as the
+ * monthly summary, so a line and the total on the dashboard cannot disagree. */
+function commissionFor(amount) {
+  return Math.round(Number(amount) * COMMISSION_RATE);
+}
+
 function commissionSummary(db, employeeId) {
   const monthStart = `${todayString().slice(0, 7)}-01 00:00`;
   const row = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(Amount), 0) AS total FROM Sale WHERE EmployeeID = ? AND SaleDate >= ?').get(employeeId, monthStart);
@@ -623,4 +629,5 @@ module.exports = function registerGrowth(app) {
 
 module.exports.notifications = notifications;
 module.exports.commissionSummary = commissionSummary;
+module.exports.commissionFor = commissionFor;
 module.exports.COMMISSION_RATE = COMMISSION_RATE;

@@ -351,6 +351,9 @@ const EXACT = {
   Invoice: 'الفاتورة',
   'My cars': 'سياراتي',
   'Sold by': 'البائع',
+  Commission: 'العمولة',
+  'Commission is 1.5% of the sale value. The owner sees every line; a salesperson sees only their own.':
+    'العمولة 1.5% من قيمة البيع. صاحب المعرض بيشوف كل سطر، والبائع بيشوف سطوره بس.',
   Payment: 'الدفع',
   Amount: 'المبلغ',
   'Service status': 'حالة الصيانة',

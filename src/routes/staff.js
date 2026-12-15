@@ -1196,7 +1196,7 @@ function carBulkUpdate(ctx) {
       if (next !== Number(car.Price) && next >= 0) {
         db.prepare(
           'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
-        ).run(car.CarID, car.Price, next, priceMode === 'set' ? 'Bulk edit' : `Bulk edit, ${amount > 0 ? '+' : ''}${amount}%`, ctx.user.employeeId || null, changedAt);
+        ).run(car.CarID, car.Price, next, priceMode === 'set' ? 'Bulk edit' : `Bulk edit, ${amount > 0 ? '+' : ''}${amount}%`, ctx.user.id, changedAt);
         db.prepare('UPDATE Car SET Price = ? WHERE CarID = ?').run(next, car.CarID);
         priced += 1;
       }
@@ -1230,7 +1230,7 @@ function carUpdate(ctx) {
   if (Number(car.Price) !== Number(values.price)) {
     db.prepare(
       'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(car.CarID, car.Price, values.price, 'Edited on the car form', ctx.user.employeeId || null, new Date().toISOString().slice(0, 16).replace('T', ' '));
+    ).run(car.CarID, car.Price, values.price, 'Edited on the car form', ctx.user.id, new Date().toISOString().slice(0, 16).replace('T', ' '));
   }
   db.prepare('UPDATE Car SET Brand = ?, Model = ?, Year = ?, Color = ?, Price = ?, BranchID = ?, VIN = ?, Mileage = ? WHERE CarID = ?').run(
     values.brand,
@@ -1627,7 +1627,7 @@ function addDriveNote(ctx) {
   }
   db.prepare('INSERT INTO TestDriveNote (TestDriveID, EmployeeID, Note, CreatedAt) VALUES (?, ?, ?, ?)').run(
     drive.TestDriveID,
-    ctx.user.employeeId || null,
+    ctx.user.id,
     note,
     nowString(),
   );
@@ -1700,6 +1700,14 @@ function saleList(ctx) {
     )
     .join('');
 
+  // 149: commission is pay, so the column only appears for the owner and for
+  // the salesperson whose own line it is. Everyone else gets a dash, and a
+  // branch with nothing to show gets no column at all.
+  const seesEveryCommission = ctx.user.role === 'admin';
+  const myEmployeeId = Number(ctx.user.id) || 0;
+  const showsCommission = (sale) => seesEveryCommission || Number(sale.EmployeeID) === myEmployeeId;
+  const commissionColumn = sales.some(showsCommission);
+
   const saleRows = sales.length
     ? sales
         .map(
@@ -1710,6 +1718,11 @@ function saleList(ctx) {
             <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
             <td>${h(sale.PaymentMethod)}</td>
             <td class="num">${money(sale.Amount)}</td>
+            ${
+              commissionColumn
+                ? `<td class="num commission">${showsCommission(sale) ? money(growth.commissionFor(sale.Amount)) : '<span class="muted">-</span>'}</td>`
+                : ''
+            }
             <td class="row-actions">
               <a class="btn btn-ghost btn-sm" href="/staff/sales/${sale.SaleID}/contract">Contract</a>
               <a class="btn btn-ghost btn-sm" href="/staff/sales/${sale.SaleID}/invoice">Invoice</a>
@@ -1717,7 +1730,7 @@ function saleList(ctx) {
           </tr>`,
         )
         .join('')
-    : `<tr><td colspan="7" class="muted">No sales recorded.</td></tr>`;
+    : `<tr><td colspan="${commissionColumn ? 8 : 7}" class="muted">No sales recorded.</td></tr>`;
 
   const body = `
   ${
@@ -1738,10 +1751,15 @@ function saleList(ctx) {
     <h2>Sales</h2>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>Date</th><th>Car</th><th>Customer</th><th>Sold by</th><th>Payment</th><th class="num">Amount</th><th></th></tr></thead>
+        <thead><tr><th>Date</th><th>Car</th><th>Customer</th><th>Sold by</th><th>Payment</th><th class="num">Amount</th>${commissionColumn ? '<th class="num">Commission</th>' : ''}<th></th></tr></thead>
         <tbody>${saleRows}</tbody>
       </table>
     </div>
+    ${
+      commissionColumn
+        ? `<p class="field-hint">Commission is 1.5% of the sale value. The owner sees every line; a salesperson sees only their own.</p>`
+        : ''
+    }
   </div>`;
 
   return ctx.html(

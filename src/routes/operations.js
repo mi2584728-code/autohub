@@ -263,7 +263,7 @@ function purchaseOrderCreate(ctx) {
   }
   const result = db
     .prepare('INSERT INTO PurchaseOrder (SupplierID, BranchID, OrderDate, ExpectedDate, Status, TotalAmount, Notes, CreatedBy) VALUES (?, ?, ?, ?, ?, 0, ?, ?)')
-    .run(supplierId, branchId, todayString(), expectedDate || null, 'Ordered', notes, ctx.user.employeeId || null);
+    .run(supplierId, branchId, todayString(), expectedDate || null, 'Ordered', notes, ctx.user.id);
   const orderId = Number(result.lastInsertRowid);
   db.prepare('INSERT INTO PurchaseOrderItem (PurchaseOrderID, Description, Quantity, UnitCost) VALUES (?, ?, ?, ?)').run(
     orderId,
@@ -819,7 +819,7 @@ function cancellationCreate(ctx) {
     sale.Amount,
     reason,
     note,
-    ctx.user.employeeId || null,
+    ctx.user.id,
     nowString(),
   );
   db.prepare('DELETE FROM Sale WHERE SaleID = ?').run(saleId);

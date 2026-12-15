@@ -199,7 +199,7 @@ money or publish anything without the owner's yes.
 [x] 146. A sale that cannot complete without the car being available
 [x] 147. A refund path with a reason
 [x] 148. A trade-in section on the sale
-[ ] 149. A commission line per sale, hidden from most roles
+[x] 149. A commission line per sale, hidden from most roles
 [ ] 150. A customer record that lists their cars and services
 [ ] 151. A search by customer phone
 [ ] 152. A duplicate customer check on phone number
