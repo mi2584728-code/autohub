@@ -2959,6 +2959,7 @@ Object.assign(EXACT, {
   'Add part': 'أضف قطعة',
   Remove: 'شيل',
   'No parts on this job yet.': 'مفيش قطع على أمر الشغل ده لسه.',
+  'No parts on this job.': 'مفيش قطع على أمر الشغل ده.',
   'Part added to the job card.': 'القطعة اتضافت على أمر الشغل.',
   'Part removed from the job card.': 'القطعة اتشالت من أمر الشغل.',
   'Job part added': 'قطعة اتضافت لأمر شغل',

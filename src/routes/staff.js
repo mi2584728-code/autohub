@@ -2650,7 +2650,7 @@ function jobCard(ctx) {
       <p class="sheet-job-text">${h(job.Description)}</p>
     </div>
     <dl class="sheet-grid">${rows}</dl>
-    ${partsTable(ctx, job.MaintenanceID)}
+    ${partsTable(ctx, job.MaintenanceID, job.ServiceStatus)}
     <div class="sheet-sign">
       <div>Technician</div>
       <div>Customer signature</div>
@@ -2679,7 +2679,7 @@ function jobCard(ctx) {
 }
 
 /** The parts a job used, as a table on the card, with the line totals and the sum. */
-function partsTable(ctx, jobId) {
+function partsTable(ctx, jobId, status) {
   const db = ctx.db;
   const parts = db.prepare('SELECT * FROM JobPart WHERE MaintenanceID = ? ORDER BY PartID').all(jobId);
   const total = parts.reduce((sum, part) => sum + Number(part.Quantity) * Number(part.UnitPrice), 0);
@@ -2705,7 +2705,9 @@ function partsTable(ctx, jobId) {
       <tbody>${rows}</tbody>
       <tfoot><tr><td colspan="3">Parts total (within the cost)</td><td class="num">${money(total)}</td><td class="no-print"></td></tr></tfoot>
     </table>`
-        : '<p class="muted small">No parts on this job yet.</p>'
+        // «لسه» means "not yet", which is true of a job that will still be worked on
+        // and false of one that was cancelled: that job will never have parts fitted.
+        : `<p class="muted small">${status === 'Cancelled' ? 'No parts on this job.' : 'No parts on this job yet.'}</p>`
     }
   </div>`;
 }
