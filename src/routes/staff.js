@@ -73,7 +73,7 @@ function dashboard(ctx) {
   const branchId = scopeBranch(ctx);
   const scope = branchId ? ' AND c.BranchID = ?' : '';
   const params = branchId ? [branchId] : [];
-  const monthStart = `${nowString().slice(0, 7)}-01 00:00`;
+  const thisMonth = time.monthWindow(time.monthOf(new Date()));
 
   const countCars = (status) =>
     db.prepare(`SELECT COUNT(*) AS n FROM Car c WHERE c.Status = ? AND c.DeletedAt IS NULL${scope}`).get(status, ...params).n;
@@ -82,9 +82,9 @@ function dashboard(ctx) {
     .prepare(
       `SELECT COUNT(*) AS n, COALESCE(SUM(s.Amount), 0) AS total
        FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
-       WHERE s.SaleDate >= ?${scope}`,
+       WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}`,
     )
-    .get(monthStart, ...params);
+    .get(thisMonth.start, thisMonth.end, ...params);
 
   const pendingRequests = db
     .prepare(
@@ -149,11 +149,6 @@ function dashboard(ctx) {
   /* -------------------------------------------------------------------------
    * Chart data for the dashboard. Each chart is a list of { label, value }.
    * ---------------------------------------------------------------------- */
-  const monthsAgo = (back) => {
-    const date = new Date();
-    date.setMonth(date.getMonth() - back, 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  };
   const branchFilter = branchId ? 'WHERE b.BranchID = ?' : '';
 
   const salesByBranch = db
@@ -167,14 +162,18 @@ function dashboard(ctx) {
     )
     .all(...params);
 
-  const salesByMonth = db
-    .prepare(
-      `SELECT substr(s.SaleDate, 1, 7) AS label, COUNT(*) AS value
-       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
-       WHERE s.SaleDate >= ?${scope}
-       GROUP BY label ORDER BY label`,
-    )
-    .all(`${monthsAgo(5)}-01 00:00`, ...params);
+  /* A month bucket is a Cairo month: the stored value is UTC, so a sale at
+     00:30 on the 1st belongs to the new month, not the one before (idea 502). */
+  const salesByMonth = time.monthWindows(6).map((window) => ({
+    label: window.key,
+    value: db
+      .prepare(
+        `SELECT COUNT(*) AS value
+         FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+         WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}`,
+      )
+      .get(window.start, window.end, ...params).value,
+  }));
 
   const topModels = db
     .prepare(
@@ -197,14 +196,16 @@ function dashboard(ctx) {
     )
     .all(...params);
 
-  const maintByMonth = db
-    .prepare(
-      `SELECT substr(m.ServiceDate, 1, 7) AS label, COALESCE(SUM(m.Cost), 0) AS value
-       FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
-       WHERE m.ServiceDate >= ?${scope}
-       GROUP BY label ORDER BY label`,
-    )
-    .all(`${monthsAgo(5)}-01 00:00`, ...params);
+  const maintByMonth = time.monthWindows(6).map((window) => ({
+    label: window.key,
+    value: db
+      .prepare(
+        `SELECT COALESCE(SUM(m.Cost), 0) AS value
+         FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+         WHERE m.ServiceDate >= ? AND m.ServiceDate < ?${scope}`,
+      )
+      .get(window.start, window.end, ...params).value,
+  }));
 
   const chartOne = branchId
     ? { title: 'Sales by month', rows: salesByMonth }
@@ -2799,15 +2800,18 @@ function reports(ctx) {
 
   // 158: the day's takings, in the local day rather than a UTC one, split by
   // how the money came in and by branch. LiveSale, so a voided sale is out.
-  const today = dayString(0);
+  /* The day is a Cairo day, bounds and all: a sale at 00:30 belongs to today,
+     not to the UTC day that is still yesterday (idea 502). */
+  const today = time.today();
+  const todayWindow = time.dayWindow(today);
   const todayRows = db
     .prepare(
       `SELECT s.PaymentMethod, COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Taken
        FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
-       WHERE substr(s.SaleDate, 1, 10) = ?${scope}
+       WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}
        GROUP BY s.PaymentMethod ORDER BY Taken DESC`,
     )
-    .all(today, ...params);
+    .all(todayWindow.start, todayWindow.end, ...params);
   const todayTotal = todayRows.reduce((sum, row) => sum + Number(row.Taken || 0), 0);
   const todayCount = todayRows.reduce((sum, row) => sum + Number(row.Sales || 0), 0);
   const todayByBranch = db
@@ -2815,20 +2819,27 @@ function reports(ctx) {
       `SELECT b.Name, COUNT(s.SaleID) AS Sales, COALESCE(SUM(s.Amount), 0) AS Taken
        FROM Branch b
        LEFT JOIN Car c ON c.BranchID = b.BranchID
-       LEFT JOIN LiveSale s ON s.CarID = c.CarID AND substr(s.SaleDate, 1, 10) = ?
+       LEFT JOIN LiveSale s ON s.CarID = c.CarID AND s.SaleDate >= ? AND s.SaleDate < ?
        ${branchId ? 'WHERE b.BranchID = ?' : ''}
        GROUP BY b.BranchID, b.Name ORDER BY Taken DESC`,
     )
-    .all(today, ...params);
+    .all(todayWindow.start, todayWindow.end, ...params);
 
-  const byMonth = db
-    .prepare(
-      `SELECT substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
-       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
-       WHERE 1 = 1${scope}
-       GROUP BY Month ORDER BY Month DESC LIMIT 6`,
-    )
-    .all(...params);
+  /* Money is counted in Cairo months (idea 502): the stored time is UTC, so a
+     sale at 00:30 on the 1st is in the new month, not the one before. */
+  const byMonth = time
+    .monthWindows(6)
+    .reverse()
+    .map((window) => {
+      const row = db
+        .prepare(
+          `SELECT COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
+           FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+           WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}`,
+        )
+        .get(window.start, window.end, ...params);
+      return { Month: window.key, Sales: row.Sales, Revenue: row.Revenue };
+    });
 
   const byBranch = db
     .prepare(
@@ -2924,20 +2935,19 @@ function reports(ctx) {
        GROUP BY cu.CustomerID, cu.Name ORDER BY Spent DESC LIMIT 1`,
     )
     .get(...params);
-  const monthsAgo = (back) => {
-    const date = new Date();
-    date.setMonth(date.getMonth() - back, 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  };
-  const branchMonths = db
-    .prepare(
-      `SELECT b.Name, substr(s.SaleDate, 1, 7) AS Month, COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Taken
-       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
-       WHERE s.SaleDate >= ?${scope}
-       GROUP BY b.Name, Month ORDER BY Month`,
-    )
-    .all(`${monthsAgo(5)}-01 00:00`, ...params);
-  const monthKeys = [...new Set(branchMonths.map((row) => row.Month))].sort();
+  /* Six Cairo months, each counted inside its own bounds (idea 502). */
+  const windows = time.monthWindows(6);
+  const branchMonths = windows.flatMap((window) =>
+    db
+      .prepare(
+        `SELECT b.Name, ? AS Month, COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Taken
+         FROM LiveSale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
+         WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}
+         GROUP BY b.Name ORDER BY b.Name`,
+      )
+      .all(window.key, window.start, window.end, ...params),
+  );
+  const monthKeys = windows.map((window) => window.key);
   // Every branch gets a row, including the ones that sold nothing: a grid that
   // hides two of five branches reads as if they had no takings to report.
   const branchNames = db
@@ -3445,13 +3455,13 @@ function profilePage(ctx) {
     .get(wanted);
   if (!person) return ctx.notFound();
 
-  const monthStart = `${nowString().slice(0, 7)}-01 00:00`;
+  const month = time.monthWindow(time.monthOf(new Date()));
   const sold = db
     .prepare(
       `SELECT COUNT(*) AS n, COALESCE(SUM(s.Amount), 0) AS total
-         FROM LiveSale s WHERE s.EmployeeID = ? AND s.SaleDate >= ?`,
+         FROM LiveSale s WHERE s.EmployeeID = ? AND s.SaleDate >= ? AND s.SaleDate < ?`,
     )
-    .get(wanted, monthStart);
+    .get(wanted, month.start, month.end);
   const waiting = db
     .prepare("SELECT COUNT(*) AS n FROM DiscountApproval WHERE EmployeeID = ? AND Status = 'Pending'")
     .get(wanted).n;

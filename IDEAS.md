@@ -596,4 +596,4 @@ money or publish anything without the owner's yes.
 [ ] 500. A handover note that lists what is unfinished
 
 [x] 501. Every time in the console reads in Cairo time, not the server UTC (src/time.js: stored values are UTC, shown in Africa/Cairo through Intl; a typed appointment is printed as written)
-[ ] 502. Report buckets group by the UTC month, so a sale just after midnight on the 1st still counts in the month before
+[x] 502. Report buckets group by the UTC month, so a sale just after midnight on the 1st still counts in the month before (src/time.js monthWindow/dayWindow; the revenue report, the dashboard charts, the branch grid, the profile month and the commission now count inside Cairo month bounds, tested at the month edge, the year edge and the summer hour)

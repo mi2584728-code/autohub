@@ -175,6 +175,90 @@ function wallDay(value) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }
 
+
+/* ---------------------------------------------------------------------------
+ * Month and day windows, in Cairo.
+ *
+ * A report that groups by month has to group by the Cairo month: a sale at
+ * 00:30 on the 1st is stored as 22:30 on the last day of the month before, and
+ * a plain substr() on the stored string files it in the wrong month - which is
+ * money in the wrong bucket. These helpers give the UTC bounds of a Cairo month
+ * (or day), DST and all, so a query can ask ">= start AND < end".
+ */
+function offsetMinutesAt(date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONE,
+      hour12: false,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  const asIfUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour) % 24,
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return (asIfUtc - date.getTime()) / 60000;
+}
+
+/** The instant of a Cairo wall clock, as a Date. */
+function zonedToUtc(year, month, day, hour = 0, minute = 0) {
+  const naive = Date.UTC(year, month - 1, day, hour, minute);
+  let stamp = naive;
+  for (let pass = 0; pass < 2; pass += 1) stamp = naive - offsetMinutesAt(new Date(stamp)) * 60000;
+  return new Date(stamp);
+}
+
+/** A Date as the app stores it: 'YYYY-MM-DD HH:MM' in UTC. */
+function stored(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(
+    date.getUTCHours(),
+  )}:${pad(date.getUTCMinutes())}`;
+}
+
+/** 'YYYY-MM' to the stored UTC bounds of that Cairo month: start included, end excluded. */
+function monthWindow(monthKey) {
+  const [year, month] = String(monthKey).split('-').map(Number);
+  const next = month === 12 ? [year + 1, 1] : [year, month + 1];
+  return { start: stored(zonedToUtc(year, month, 1)), end: stored(zonedToUtc(next[0], next[1], 1)) };
+}
+
+/** 'YYYY-MM-DD' to the stored UTC bounds of that Cairo day. */
+function dayWindow(dayKey) {
+  const [year, month, day] = String(dayKey).split('-').map(Number);
+  const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+  return {
+    start: stored(zonedToUtc(year, month, day)),
+    end: stored(zonedToUtc(nextDay.getUTCFullYear(), nextDay.getUTCMonth() + 1, nextDay.getUTCDate())),
+  };
+}
+
+/** The last `count` Cairo months, oldest first, as windows with their key. */
+function monthWindows(count, now = new Date()) {
+  const current = monthOf(now);
+  const [year, month] = current.split('-').map(Number);
+  const windows = [];
+  for (let back = count - 1; back >= 0; back -= 1) {
+    const index = month - 1 - back;
+    const y = year + Math.floor(index / 12);
+    const m = ((index % 12) + 12) % 12 + 1;
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    windows.push({ key, ...monthWindow(key) });
+  }
+  return windows;
+}
+
 module.exports = {
   ZONE,
   asDate,
@@ -189,4 +273,9 @@ module.exports = {
   wallDay,
   today,
   monthOf,
+  monthWindow,
+  dayWindow,
+  monthWindows,
+  stored,
+  zonedToUtc,
 };

@@ -690,8 +690,10 @@ function commissionFor(amount) {
 }
 
 function commissionSummary(db, employeeId) {
-  const monthStart = `${todayString().slice(0, 7)}-01 00:00`;
-  const row = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(Amount), 0) AS total FROM LiveSale WHERE EmployeeID = ? AND SaleDate >= ?').get(employeeId, monthStart);
+  const month = time.monthWindow(time.monthOf(new Date()));
+  const row = db
+    .prepare('SELECT COUNT(*) AS n, COALESCE(SUM(Amount), 0) AS total FROM LiveSale WHERE EmployeeID = ? AND SaleDate >= ? AND SaleDate < ?')
+    .get(employeeId, month.start, month.end);
   return { sales: row.n, total: row.total, commission: Math.round(row.total * COMMISSION_RATE) };
 }
 
