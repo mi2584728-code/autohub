@@ -2208,7 +2208,7 @@ function saleCreate(ctx) {
     if (discount.mode === 'refuse') {
       ctx.flash(
         'error',
-        `الخصم أكبر من الحد المسموح (${money(discount.limit)}). قلّل الخصم، أو خلي المدير يسجل البيع بنفسه.`,
+        `The discount is above the limit (${money(discount.limit)}). Lower it, or have a manager record the sale themselves.`,
       );
       return ctx.redirect(`/staff/sales/new?car=${carId}`);
     }
@@ -2226,7 +2226,7 @@ function saleCreate(ctx) {
     );
     ctx.flash(
       'success',
-      `البيعة اتبعتت لموافقة المدير (خصم ${money(discount.gap)}). مش هتتحسب في المبيعات غير لما يوافق.`,
+      `The sale went to a manager for approval (a discount of ${money(discount.gap)}). It does not count as a sale until they approve it.`,
     );
     void approval;
     return ctx.redirect('/staff/sales');

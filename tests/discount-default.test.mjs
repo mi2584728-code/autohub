@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import { translateText } from '../src/i18n.js';
 
 /**
  * The shop ships with the discount rule already on: 5,000 EGP, waiting for a
@@ -66,7 +67,12 @@ test('the shop ships with a 5,000 EGP limit that needs no setup', async (t) => {
   const page = await (await sales.request('/staff/sales')).text();
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM DiscountApproval WHERE CarID = ?').get(over.CarID).n, 1, 'one EGP more and it waits');
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ? AND VoidedAt IS NULL').get(over.CarID).n, 0, 'no sale is written yet');
-  assert.ok(page.includes('موافقة المدير'), 'the cashier is told it went for approval, not refused');
+  // The whole sentence, amount included, has to read in Arabic: a flash built
+  // from a template never passes through the dictionary on its own.
+  const said = /البيعة اتبعتت لموافقة المدير \(خصم ([\d,]+) ج\.م\)/.exec(page);
+  assert.ok(said, 'the cashier is told it went for approval, not refused, and the money reads ج.م');
+  assert.equal(said[1], '5,001', 'with the discount that was offered');
+  assert.ok(!page.includes('EGP'), 'and no Latin currency left in the sentence');
 
   const queue = await (await admin.request('/staff/sales')).text();
   assert.ok(queue.includes('خصومات مستنية موافقتك'), 'the manager sees the queue, in Arabic');
@@ -75,4 +81,10 @@ test('the shop ships with a 5,000 EGP limit that needs no setup', async (t) => {
     .prepare('SELECT Name FROM Employee WHERE EmployeeID = (SELECT EmployeeID FROM DiscountApproval WHERE CarID = ?)')
     .get(over.CarID).Name;
   assert.ok(queue.includes(seller), 'and the name of whoever asked');
+});
+
+test('the refusal message reads in Arabic too, money and all', () => {
+  const said = translateText('The discount is above the limit (EGP 5,000). Lower it, or have a manager record the sale themselves.');
+  assert.equal(said, 'الخصم أكبر من الحد المسموح (5,000 ج.م). قلّل الخصم، أو خلي المدير يسجل البيع بنفسه.');
+  assert.ok(!said.includes('EGP'), 'no Latin currency left');
 });
