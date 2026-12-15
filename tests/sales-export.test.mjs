@@ -28,7 +28,7 @@ test('the sales CSV carries every live sale, with a BOM for Excel', async (t) =>
   assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'it starts with a byte-order mark so Excel reads Arabic');
   const lines = bytes.toString('utf8').replace(/^\uFEFF/, '').trim().split('\r\n');
   assert.equal(lines.length, live + 1, 'a header and one line per live sale');
-  assert.match(lines[0], /Sale #,Date,Car,Customer,Sales employee,Branch,Amount \(EGP\),Payment/, 'the columns are named');
+  assert.equal(lines[0], 'رقم البيع,التاريخ,السيارة,عميل,موظف مبيعات,الفرع,المبلغ (ج.م),الدفع', 'the columns are named in Arabic');
 });
 
 test('a voided sale is not in the export', async (t) => {

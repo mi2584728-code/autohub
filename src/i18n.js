@@ -2202,6 +2202,24 @@ Object.assign(EXACT, SERVICE_WORK, {
   'Donut chart': 'رسم بياني دائري',
   'Misr Insurance': 'مصر للتأمين',
   'No customer has bought a car yet.': 'مفيش عميل اشترى عربية لسه.',
+
+  // The headings of the reports, in the print view and in the Excel and CSV
+  // files. A file never passes through the page translator, so each heading
+  // needs its own word here.
+  'Sale #': 'رقم البيع',
+  'Car #': 'رقم العربية',
+  'Drive #': 'رقم التجربة',
+  Arrived: 'تاريخ الوصول',
+  'Sale price (EGP)': 'سعر البيع (ج.م)',
+  'Cost (EGP)': 'التكلفة (ج.م)',
+  'Profit (EGP)': 'الربح (ج.م)',
+  'Margin %': 'نسبة الربح %',
+  'Sold (12 months)': 'اتباعت (١٢ شهر)',
+  'Turnover ratio': 'معدل الدوران',
+  Type: 'النوع',
+  Detail: 'التفاصيل',
+  'Profit per car': 'الربح لكل عربية',
+  'Inventory turnover': 'دوران المخزون',
 });
 
 /* These run after every other pattern: each one only answers when it can say

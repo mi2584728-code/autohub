@@ -22,6 +22,7 @@ const { Form } = require('../validate');
 const ui = require('../ui');
 const documents = require('../documents');
 const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, emptyState, textField, selectField } = ui;
+const { translateText } = require('../i18n');
 const reports = require('../reports');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'public', 'uploads', 'receipts');
@@ -323,8 +324,14 @@ function exportReport(ctx) {
   if (!report) return ctx.notFound();
   const stamp = new Date().toISOString().slice(0, 10);
   const base = `autohub-${report.key}-${stamp}`;
+  // A file leaves the page, so the dictionary never reaches it: the headings are
+  // translated here, while the rows keep the values as they are. An Arabic shop
+  // opening its own sales sheet in Excel should not find English headings over
+  // Arabic customers.
+  const isAr = ctx.session && ctx.session.lang === 'ar';
+  const titled = isAr ? { ...report, title: translateText(report.title), columns: report.columns.map((column) => translateText(column)) } : report;
   if (format === 'xlsx') {
-    const body = reports.toXlsx(report);
+    const body = reports.toXlsx(titled);
     return {
       kind: 'binary',
       body,
@@ -338,7 +345,7 @@ function exportReport(ctx) {
       const text = String(value === null || value === undefined ? '' : value);
       return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
     };
-    const lines = [report.columns.map(cell).join(',')]
+    const lines = [titled.columns.map(cell).join(',')]
       .concat(report.rows.map((row) => row.map(cell).join(',')));
     return {
       kind: 'binary',
