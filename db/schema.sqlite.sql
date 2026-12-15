@@ -552,6 +552,18 @@ CREATE TABLE ShiftNote (
 
 CREATE UNIQUE INDEX idx_shiftnote_branch_day ON ShiftNote (BranchID, Day);
 
+DROP TABLE IF EXISTS ShiftDuty;
+
+CREATE TABLE ShiftDuty (
+  DutyID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  StaffID   INTEGER NOT NULL REFERENCES Employee (EmployeeID),
+  BranchID  INTEGER NOT NULL REFERENCES Branch (BranchID),
+  StartedAt TEXT NOT NULL,
+  EndedAt   TEXT NULL
+);
+
+CREATE INDEX idx_duty_open ON ShiftDuty (BranchID, EndedAt);
+
 DROP TABLE IF EXISTS LoginAttempt;
 
 CREATE TABLE LoginAttempt (

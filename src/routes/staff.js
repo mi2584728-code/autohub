@@ -21,6 +21,14 @@ const savedSearches = require('../saved-searches');
 const charts = require('../charts');
 const discounts = require('../discounts');
 
+/* 185: a shift starts at a time of day, not a date, so the line reads
+   "on duty since 1:05 pm" and not a whole timestamp. */
+function fmtTime(value) {
+  const date = new Date(String(value || '').replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
 const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
 const { CAR_STATUSES, DRIVE_STATUSES, driveStatusLabel } = require('../statuses');
 
@@ -294,8 +302,40 @@ function dashboard(ctx) {
     ? db.prepare('SELECT * FROM ShiftNote WHERE BranchID = ? AND Day = ?').get(branchId, nowString().slice(0, 10))
     : null;
   const commission = ctx.user.role === 'employee' ? growth.commissionSummary(db, ctx.user.id) : null;
+  /* 185: who is on duty. One open row per person, so the line answers "who is
+     here now" without anybody having to keep a rota up to date by hand. An
+     admin looking at every branch sees the branch name beside the person. */
+  const onDuty = db
+    .prepare(
+      `SELECT d.*, e.Name AS StaffName, b.Name AS BranchName
+         FROM ShiftDuty d
+         JOIN Employee e ON e.EmployeeID = d.StaffID
+         JOIN Branch b ON b.BranchID = d.BranchID
+        WHERE d.EndedAt IS NULL${branchId ? ' AND d.BranchID = ?' : ''}
+        ORDER BY d.StartedAt`,
+    )
+    .all(...params);
+  const myDuty = onDuty.find((row) => row.StaffID === ctx.user.id);
+  const dutyList = onDuty
+    .map(
+      (row) => `<li class="duty-person"><strong>${h(row.StaffName)}</strong>
+        <span class="muted small">on duty since ${h(fmtTime(row.StartedAt))}</span>${
+          branchId ? '' : ` <span class="muted small">${h(row.BranchName)}</span>`
+        }</li>`,
+    )
+    .join('');
 
   const body = `
+  <section class="card duty-card">
+    <div class="card-head"><h2>On duty now</h2>
+      <form method="post" action="/staff/duty" class="inline">${csrfField(ctx)}<button class="btn ${myDuty ? 'btn-ghost' : 'btn-primary'} btn-sm" type="submit">${myDuty ? 'End my shift' : 'I am on duty'}</button></form>
+    </div>
+    ${
+      onDuty.length
+        ? `<ul class="duty-list">${dutyList}</ul>`
+        : '<p class="muted">Nobody is on duty right now. The button above puts your name here.</p>'
+    }
+  </section>
   ${
     todayNote
       ? `<section class="card"><div class="card-head"><h2>Today's shift note</h2><span class="muted small">Left for you</span></div>
@@ -3632,6 +3672,28 @@ function handoverDone(ctx) {
   return ctx.redirect('/staff/shift-note');
 }
 
+/* 185: the button says who is at the desk. Pressing it again closes the shift
+   rather than piling up rows, and one person can only be on duty once. */
+function dutyToggle(ctx) {
+  const db = ctx.db;
+  const branchId = branchFor(ctx);
+  const open = db.prepare('SELECT * FROM ShiftDuty WHERE StaffID = ? AND EndedAt IS NULL').get(ctx.user.id);
+  if (open) {
+    db.prepare('UPDATE ShiftDuty SET EndedAt = ? WHERE DutyID = ?').run(nowString(), open.DutyID);
+    logUserActivity(db, ctx.user, 'Shift closed', '');
+    ctx.flash('success', 'Your shift is closed.');
+  } else {
+    db.prepare('INSERT INTO ShiftDuty (StaffID, BranchID, StartedAt, EndedAt) VALUES (?, ?, ?, NULL)').run(
+      ctx.user.id,
+      branchId,
+      nowString(),
+    );
+    logUserActivity(db, ctx.user, 'On duty', '');
+    ctx.flash('success', 'On duty now.');
+  }
+  return ctx.redirect('/staff');
+}
+
 function shiftNoteSave(ctx) {
   const db = ctx.db;
   const branchId = branchFor(ctx);
@@ -3660,6 +3722,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/shift-note', requireStaff(shiftNoteSave));
   app.post('/staff/handover', requireStaff(handoverAdd));
   app.post('/staff/handover/:id/done', requireStaff(handoverDone));
+  app.post('/staff/duty', requireStaff(dutyToggle));
   app.get('/staff/profile', requireStaff(profilePage));
   app.get('/staff/profile/:id', requireStaff(profilePage));
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));

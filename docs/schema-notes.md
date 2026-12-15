@@ -197,6 +197,16 @@ visible as extra tables.
 | `AuthorID` | INT | foreign key to Employee |
 | `UpdatedAt` | DATETIME | not null |
 
+### ShiftDuty
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `DutyID` | INT | primary key |
+| `StaffID` | INT | foreign key to Employee |
+| `BranchID` | INT | foreign key to Branch |
+| `StartedAt` | DATETIME | not null |
+| `EndedAt` | DATETIME |  |
+
 ### LoginAttempt
 
 | Attribute | Type | Role |
@@ -647,6 +657,8 @@ visible as extra tables.
 | Employee | ShiftHandover | one to many | `ShiftHandover.DoneBy` |
 | Branch | ShiftNote | one to many | `ShiftNote.BranchID` |
 | Employee | ShiftNote | one to many | `ShiftNote.AuthorID` |
+| Employee | ShiftDuty | one to many | `ShiftDuty.StaffID` |
+| Branch | ShiftDuty | one to many | `ShiftDuty.BranchID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |

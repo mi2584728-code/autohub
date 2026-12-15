@@ -100,6 +100,13 @@ erDiagram
     int AuthorID FK
     datetime UpdatedAt
   }
+  ShiftDuty {
+    int DutyID PK
+    int StaffID FK
+    int BranchID FK
+    datetime StartedAt
+    datetime EndedAt
+  }
   LoginAttempt {
     varchar190 Email PK
     int Fails
@@ -458,6 +465,8 @@ erDiagram
   Employee ||--o{ ShiftHandover : "DoneBy"
   Branch ||--o{ ShiftNote : "BranchID"
   Employee ||--o{ ShiftNote : "AuthorID"
+  Employee ||--o{ ShiftDuty : "StaffID"
+  Branch ||--o{ ShiftDuty : "BranchID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"
   TestDrive ||--o{ TestDriveNote : "TestDriveID"

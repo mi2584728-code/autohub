@@ -2567,6 +2567,23 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 185: who is on duty.
+Object.assign(EXACT, {
+  'On duty now': 'مين في الخدمة دلوقتي',
+  'I am on duty': 'أنا في الخدمة',
+  'End my shift': 'خلصت ورديتي',
+  'Nobody is on duty right now. The button above puts your name here.':
+    'مفيش حد في الخدمة دلوقتي. الزرار اللي فوق بيحط اسمك هنا.',
+  'On duty now.': 'انت في الخدمة دلوقتي.',
+  'Your shift is closed.': 'قفلت ورديتك.',
+});
+
+// "on duty since 1:05 pm" under a name on the dashboard.
+PATTERNS.push([
+  /^on duty since (\d{1,2}):(\d{2}) (am|pm)$/,
+  (m) => `في الخدمة من ${arNum(m[1])}:${arNum(m[2])} ${m[3] === 'am' ? 'ص' : 'م'}`,
+]);
+
 // 184: the handover list between shifts.
 Object.assign(EXACT, {
   'Handover list': 'قائمة التسليم',

@@ -185,6 +185,17 @@ CREATE TABLE ShiftNote (
   CONSTRAINT fk_shiftnote_author FOREIGN KEY (AuthorID) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
 
+-- 185: who is on duty. One open row per person; closing it sets EndedAt.
+CREATE TABLE ShiftDuty (
+  DutyID    INT AUTO_INCREMENT PRIMARY KEY,
+  StaffID   INT NOT NULL,
+  BranchID  INT NOT NULL,
+  StartedAt DATETIME NOT NULL,
+  EndedAt   DATETIME NULL,
+  CONSTRAINT fk_duty_staff FOREIGN KEY (StaffID) REFERENCES Employee (EmployeeID),
+  CONSTRAINT fk_duty_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID)
+) ENGINE = InnoDB;
+
 -- 179: five wrong passwords lock an email for a while.
 CREATE TABLE LoginAttempt (
   Email       VARCHAR(190) PRIMARY KEY,
