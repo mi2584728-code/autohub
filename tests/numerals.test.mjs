@@ -102,3 +102,20 @@ test('no figure a person reads is set below 14px', () => {
     assert.ok(size >= 14, `${selector} carries a figure and is ${size}px, below the 14px floor`);
   }
 });
+
+/**
+ * 504: a label inside a scaled drawing is not the size it says.
+ *
+ * The chart is drawn 520 units wide and the card used to scale it down to about
+ * 308 on a phone, so a 14px value rendered at roughly 8px. Below 620px the
+ * drawing now keeps its own width and the card scrolls, which keeps every value
+ * at the size the stylesheet promises.
+ */
+test('the chart keeps its own width on a phone instead of shrinking its figures', () => {
+  const css = fs.readFileSync(path.join(root, 'public', 'styles.css'), 'utf8');
+  const media = /@media \(max-width: 620px\) \{([\s\S]*?)\n\}/.exec(css);
+  assert.ok(media, 'the narrow-screen chart rule exists');
+  assert.match(media[1], /\.chart \{[^}]*overflow-x: auto/, 'the card scrolls sideways');
+  assert.match(media[1], /\.chart svg \{[^}]*width: 520px/, 'and the drawing is not scaled down');
+  assert.match(css, /\.car-card-foot \{[^}]*flex-wrap: wrap/, 'a card footer wraps rather than pushing a button out of the card');
+});

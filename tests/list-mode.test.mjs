@@ -24,7 +24,9 @@ test('the choice is remembered, and applied on the next visit', () => {
 test('a list is one car per row', () => {
   const js = script();
   assert.match(js, /body\.ah-list \.car-grid\{grid-template-columns:1fr/, 'the grid collapses to a single column');
-  assert.match(js, /body\.ah-list \.car-card\{display:grid;grid-template-columns:200px 1fr/, 'and the card lays its picture beside its text');
+  /* 504: the picture column is a range and the text column may shrink, so a
+     phone-width card does not push its own footer button out of the card. */
+  assert.match(js, /body\.ah-list \.car-card\{display:grid;grid-template-columns:minmax\(120px,200px\) minmax\(0,1fr\)/, 'and the card lays its picture beside its text');
 });
 
 test('the catalogue has the chips to switch with', async (t) => {

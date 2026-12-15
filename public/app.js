@@ -260,7 +260,7 @@ if ('serviceWorker' in navigator) {
        restyling the card alone still left two cars side by side and read as a
        tighter grid rather than a list. */
     'body.ah-list .car-grid{grid-template-columns:1fr!important}' +
-    'body.ah-list .car-card{display:grid;grid-template-columns:200px 1fr;gap:14px;margin-bottom:12px;align-items:start}' +
+    'body.ah-list .car-card{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:14px;margin-bottom:12px;align-items:start}' +
     'body.ah-list .car-card-media img{height:120px;object-fit:cover}' +
     '.ah-compare-box{display:flex;gap:6px;align-items:center;font:12px system-ui;color:#33475b;margin-top:6px}' +
     '#ah-tray{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0f1b28;color:#eaf2fb;' +

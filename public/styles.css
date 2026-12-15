@@ -335,7 +335,7 @@ ul { margin: 0; padding: 0; }
   vertical-align: -1px;
 }
 
-.car-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 12px; }
+.car-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; }
 .car-card-foot strong { font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- pills */
@@ -1018,7 +1018,15 @@ figure.chart-card { margin: 0 0 20px; }
 .chart-card .card-head h2 { font-size: 15px; }
 .chart svg { width: 100%; height: auto; display: block; }
 .chart-value { font-size: 14px; font-weight: 700; fill: var(--ink); }
-.chart-label { font-size: 10px; fill: var(--muted); }
+.chart-label { font-size: 12px; fill: var(--muted); }
+/* 504: the drawing is 520 units wide and the card scaled it down to 308 on a
+   phone, so a 14px value rendered at about 8px. Below this width the chart
+   keeps its own size and the card scrolls sideways instead of shrinking the
+   numbers. */
+@media (max-width: 620px) {
+  .chart { overflow-x: auto; }
+  .chart svg { width: 520px; height: auto; }
+}
 .chart-axis { stroke: var(--line); stroke-width: 1; }
 
 .donut { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
