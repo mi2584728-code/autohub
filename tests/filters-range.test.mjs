@@ -27,7 +27,7 @@ test('the body type filter lists only that body type', async (t) => {
     assert.equal(body, 'SUV', 'every card on the page is an SUV');
   }
   assert.ok(/<select[^>]*name="body"><option value="">أي نوع<\/option>/.test(html), 'the body filter is in the Arabic form');
-  assert.ok(html.includes('>دفع رباعي<'), 'SUV reads in Arabic on the menu');
+  assert.ok(html.includes('>إس يو في<'), 'SUV reads in Arabic on the menu, as the body type it is rather than as a drivetrain');
 });
 
 test('the year range keeps the cars between the two years', async (t) => {
