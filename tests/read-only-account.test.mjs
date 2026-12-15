@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { startApp, login, client, ACCOUNTS, toNumber } from './helpers.mjs';
 import { isWriteTarget } from '../src/read-only-view.js';
 
@@ -205,4 +206,71 @@ test('the car count is readable in full, at every width', async (t) => {
   assert.ok(size >= 16, `the count is big enough for the zero to read (got ${size}px)`);
   assert.match(css, /\.btn-primary\[disabled\]\s*\{[^}]*background/, 'a disabled primary button stops looking blue');
   assert.match(css, /\.btn\[disabled\]\s*\{[^}]*grayscale/, 'every disabled button loses its colour');
+});
+
+/* 199: the buttons the read-only pages hide are refused, one by one, by the
+   server. 198 proves the page does not offer them; this proves that hiding
+   them is not the only thing standing between the tour login and the data.
+   The routes are collected from the pages an admin sees, collapsed to their
+   shape (/staff/cars/:id/delete) so a form per car is one check, and each one
+   is posted as the read-only login with the page's own token. */
+const WRITE_SHAPE = (action) => String(action).replace(/\/\d+(?=\/|$)/g, '/:id');
+
+const CONSOLE_PAGES = [
+  '/staff', '/staff/cars', '/staff/inventory', '/staff/sales', '/staff/customers',
+  '/staff/test-drives', '/staff/requests', '/staff/suppliers', '/staff/purchase-orders',
+  '/staff/maintenance', '/admin/users',
+];
+
+const KEPT_FORMS = ['/logout', '/language', '/theme', '/branch', '/staff/branch'];
+
+function dbFingerprint(db) {
+  const tables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+    .all()
+    .map((row) => row.name);
+  const hash = createHash('sha1');
+  for (const table of tables) {
+    const rows = db.prepare(`SELECT * FROM "${table}" ORDER BY rowid`).all();
+    hash.update(table).update(JSON.stringify(rows));
+  }
+  return hash.digest('hex');
+}
+
+test('every write the read-only pages hide is refused by the server', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  /* What an admin is offered, by route shape. */
+  const shapes = new Map();
+  for (const path of CONSOLE_PAGES) {
+    const response = await admin.request(path);
+    if (response.status !== 200) continue;
+    const html = await response.text();
+    for (const match of html.matchAll(/<form[^>]*method="post"[^>]*action="([^"]+)"/gi)) {
+      const action = match[1];
+      if (KEPT_FORMS.includes(action.split('?')[0])) continue;
+      const shape = WRITE_SHAPE(action);
+      if (!shapes.has(shape)) shapes.set(shape, action);
+    }
+  }
+  assert.ok(shapes.size >= 12, `the console offers real writes to check (found ${shapes.size})`);
+  for (const shape of ['/staff/cars/:id/delete', '/staff/cars/bulk', '/staff/inventory/import', '/admin/users/:id/deactivate']) {
+    assert.ok(shapes.has(shape), `${shape} is among the writes an admin is offered`);
+  }
+
+  /* The same routes, posted as the read-only tour. */
+  const tour = client(app.base);
+  const loginPage = await (await tour.request('/login')).text();
+  await tour.request('/demo-login/viewer', { method: 'POST', body: new URLSearchParams({ _csrf: csrfOf(loginPage) }) });
+  const page = await (await tour.request('/staff/cars')).text();
+  const token = csrfOf(page);
+
+  const before = dbFingerprint(app.db);
+  for (const [shape, action] of shapes) {
+    const response = await tour.request(action, { method: 'POST', body: new URLSearchParams({ _csrf: token }) });
+    assert.equal(response.status, 303, `${shape} is refused, not carried out`);
+  }
+  assert.equal(dbFingerprint(app.db), before, 'and not one row of the database changed');
 });
