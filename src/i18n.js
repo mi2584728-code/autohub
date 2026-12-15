@@ -2369,7 +2369,12 @@ const arabicDigits = (text) => {
   if (/[A-Za-z]/.test(value)) return value;
   // A quantity on its own: "100%", "1,350,000", "10:00". A phone number, a plate
   // and an id never look like this - they carry a +, a letter or a dash.
-  if (/^[0-9][0-9,.:%\s]*$/.test(value.trim())) return arNum(value);
+  // A change carries a sign: "+200%", "-5%". It is still a quantity - unless it
+  // is long enough to be a phone number, which is a value to copy, not to read.
+  const trimmed = value.trim();
+  if (/^[+\-−]?[0-9][0-9,.:%\s]*$/.test(trimmed) && (trimmed.match(/[0-9]/g) || []).length <= 6) {
+    return arNum(value);
+  }
   if (!/[\u0600-\u06FF]/.test(value)) return value;
   return arNum(value);
 };

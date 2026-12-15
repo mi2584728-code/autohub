@@ -214,3 +214,11 @@ test('the bulk edit bar starts in Arabic before anything is ticked', async (t) =
   assert.ok(counter, 'the bulk bar has its counter');
   assert.equal(counter[1].trim(), 'مفيش عربيات مختارة', 'the counter starts in Arabic');
 });
+
+test('a change with a sign keeps the sign and writes the number in Arabic digits', async () => {
+  const { translateText } = await import('../src/i18n.js');
+  assert.equal(translateText('+200%'), '+٢٠٠%');
+  assert.equal(translateText('-5%'), '-٥%');
+  // and a phone number is still a phone number
+  assert.equal(translateText('+20 100 222 3344'), '+20 100 222 3344');
+});
