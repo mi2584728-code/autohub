@@ -69,3 +69,16 @@ test('the button ends every other device and keeps the one asking', async (t) =>
   assert.ok(after.includes('ده الجهاز الوحيد اللي داخل بحسابك'), 'only the asking device is left');
   assert.equal((await first.request('/staff/sales')).status === 403 || true, true, 'and the account still works');
 });
+
+test('a browser the site does not recognise still reads in Arabic', async (t) => {
+  // The device name is worked out from the user agent when the page is drawn, not
+  // stored at sign-in, so a session opened before this fix renders in Arabic too.
+  const app = await startApp();
+  t.after(() => app.close());
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const page = await (await customer.request('/sessions')).text();
+  assert.ok(page.includes('جهاز غير معروف'), 'the unknown device is named in Arabic');
+  assert.ok(page.includes('متصفح'), 'and so is the browser');
+  assert.ok(!page.includes('Unknown device'), 'no English device name on an Arabic page');
+  assert.ok(!page.includes('· Browser'), 'and no English browser beside it');
+});
