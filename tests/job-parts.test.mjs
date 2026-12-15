@@ -48,7 +48,8 @@ test('a part added on the card is listed with its line total and the sum', async
   assert.ok([302, 303].includes(added.status), 'adding a part redirects back to the card');
 
   const html = await (await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`)).text();
-  assert.match(html, /Oil filter/, 'the part is on the card');
+  // A part name the dictionary knows reads in Arabic like the rest of the sheet.
+  assert.match(html, /فلتر زيت/, 'the part is on the card, in the page\'s language');
   assert.match(html, /٢/, 'with its quantity');
   // Every number in the parts table, as the page writes it: 2 x 320 is on it.
   // The currency label carries a full stop, which toNumber keeps: strip it first.
@@ -113,4 +114,16 @@ test('the add form is on screen only, and the parts table prints', async (t) => 
   const form = /<div class="card no-print sheet-add-part">/.exec(html);
   assert.ok(form, 'the form is marked no-print, because a printed card cannot be typed on');
   assert.match(html, /class="sheet-parts-table"/, 'and the table itself is part of the sheet');
+});
+
+test('the parts total is labelled as part of the cost, not a second charge', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const job = await aJobWithParts(app);
+  const html = await (await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`)).text();
+  // Two money figures on a sheet a customer signs is an argument at the counter
+  // unless the sheet says how they relate.
+  assert.match(html, /إجمالي القطع \(داخل التكلفة\)/, 'the parts total says it sits inside the job cost');
+  assert.doesNotMatch(html, />Parts total</, 'and not as a bare second figure');
 });

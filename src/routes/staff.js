@@ -2623,6 +2623,10 @@ function jobCard(ctx) {
     // The header already says which branch this came from; on one side of A4 the
     // row was saying it twice and taking space from the parts list.
     ['Cost', money(job.Cost)],
+    // Two money figures on one sheet is an argument at the counter: the parts total
+    // is labelled as part of the cost, not as a second charge on top of it. 206
+    // replaces both with one total once labour has its own figure.
+    
   ]
     .filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
@@ -2697,7 +2701,7 @@ function partsTable(ctx, jobId) {
         ? `<table class="sheet-parts-table">
       <thead><tr><th>Part</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">Line total</th><th class="no-print"></th></tr></thead>
       <tbody>${rows}</tbody>
-      <tfoot><tr><td colspan="3">Parts total</td><td class="num">${money(total)}</td><td class="no-print"></td></tr></tfoot>
+      <tfoot><tr><td colspan="3">Parts total (within the cost)</td><td class="num">${money(total)}</td><td class="no-print"></td></tr></tfoot>
     </table>`
         : '<p class="muted small">No parts on this job yet.</p>'
     }
