@@ -353,6 +353,12 @@ const EXACT = {
   'Sold by': 'البائع',
   Commission: 'العمولة',
   'Cars and services': 'العربيات والخدمات',
+  'Every step': 'كل خطوة',
+  'Purchase request': 'طلب شراء',
+  'Trade-in received': 'استبدال مستلم',
+  'Nothing recorded yet.': 'مفيش حاجة متسجلة لسه.',
+  'What happened on this sale, in order, and whose name is on each step.':
+    'اللي حصل في البيع ده بالترتيب، واسم مين على كل خطوة.',
   'Search by phone number': 'ابحث برقم التليفون',
   'An account with this email already exists. Try logging in.':
     'في حساب بالإيميل ده بالفعل. جرّب تسجيل الدخول.',

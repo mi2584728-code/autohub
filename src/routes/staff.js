@@ -1713,7 +1713,7 @@ function saleList(ctx) {
         .map(
           (sale) => `<tr>
             <td>${h(fmtDateTime(sale.SaleDate))}</td>
-            <td><strong>${h(sale.Brand)} ${h(sale.Model)}</strong><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}</div></td>
+            <td><a href="/staff/sales/${sale.SaleID}"><strong>${h(sale.Brand)} ${h(sale.Model)}</strong></a><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}</div></td>
             <td>${h(sale.CustomerName)}${sale.TradeBrand ? `<div class="muted small">Trade-in: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}</div>` : ''}</td>
             <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
             <td>${h(sale.PaymentMethod)}</td>
@@ -1769,6 +1769,134 @@ function saleList(ctx) {
       body,
       active: '/staff/sales',
       actions: `<a class="btn btn-primary" href="/staff/sales/new">${icon('plus')} Record a sale</a>`,
+    }),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * 153: the sale timeline
+ *
+ * Every step of one sale in the order it happened - the test drive, the
+ * request, the sale itself, the car taken in, the money - each with the person
+ * whose name is on that row, not a guess from a log line.
+ * ------------------------------------------------------------------------- */
+
+function salePage(ctx) {
+  const db = ctx.db;
+  const sale = db
+    .prepare(
+      `SELECT s.*, c.Brand, c.Model, c.Year, c.Color, c.VIN, b.Name AS BranchName,
+              cu.Name AS CustomerName, cu.Phone AS CustomerPhone, cu.Email AS CustomerEmail,
+              e.Name AS EmployeeName, t.Brand AS TradeBrand, t.Model AS TradeModel,
+              t.ModelYear AS TradeYear, t.Value AS TradeValue, t.Plate AS TradePlate
+       FROM Sale s
+       JOIN Car c ON c.CarID = s.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       JOIN Customer cu ON cu.CustomerID = s.CustomerID
+       JOIN Employee e ON e.EmployeeID = s.EmployeeID
+       LEFT JOIN SaleTradeIn t ON t.SaleID = s.SaleID
+       WHERE s.SaleID = ?`,
+    )
+    .get(Number(ctx.params.id));
+  if (!sale) return ctx.notFound();
+  if (!findCarInScope(ctx, sale.CarID)) return ctx.forbidden();
+
+  const steps = [];
+  const add = (at, title, who, parts) => {
+    if (at) steps.push({ at: String(at), title, who: who || '', parts: (parts || []).filter(Boolean) });
+  };
+
+  const drives = db
+    .prepare(
+      `SELECT * FROM TestDrive WHERE CarID = ? AND CustomerID = ? ORDER BY DriveDate`,
+    )
+    .all(sale.CarID, sale.CustomerID);
+  for (const drive of drives) {
+    add(drive.DriveDate, 'Test drive', sale.CustomerName, [driveStatusLabel(drive.Status)]);
+  }
+
+  const requests = db
+    .prepare(
+      `SELECT r.*, e.Name AS EmployeeName FROM PurchaseRequest r
+       LEFT JOIN Employee e ON e.EmployeeID = r.EmployeeID
+       WHERE r.CarID = ? AND r.CustomerID = ? ORDER BY r.RequestedAt`,
+    )
+    .all(sale.CarID, sale.CustomerID);
+  for (const request of requests) {
+    add(request.RequestedAt, 'Purchase request', request.EmployeeName, [request.Status, money(request.Amount)]);
+  }
+
+  add(sale.SaleDate, 'Sale recorded', sale.EmployeeName, [money(sale.Amount), sale.PaymentMethod]);
+
+  if (sale.TradeBrand) {
+    add(sale.SaleDate, 'Trade-in received', sale.EmployeeName, [
+      `${sale.TradeBrand} ${sale.TradeModel} ${sale.TradeYear}`,
+      sale.TradePlate,
+      money(sale.TradeValue),
+    ]);
+  }
+
+  const payments = db
+    .prepare(
+      `SELECT p.*, e.Name AS ReviewerName FROM Payment p
+       LEFT JOIN Employee e ON e.EmployeeID = p.ReviewedBy
+       WHERE p.SaleID = ? ORDER BY p.CreatedAt`,
+    )
+    .all(sale.SaleID);
+  for (const payment of payments) {
+    add(payment.CreatedAt, 'Payment', payment.ReviewerName, [payment.Method, money(payment.Amount), payment.Status]);
+  }
+
+  const cancelled = db
+    .prepare(
+      `SELECT c.*, e.Name AS CancelledByName FROM SaleCancellation c
+       LEFT JOIN Employee e ON e.EmployeeID = c.CancelledBy
+       WHERE c.CarID = ? AND c.CustomerID = ? ORDER BY c.CancelledAt DESC LIMIT 1`,
+    )
+    .get(sale.CarID, sale.CustomerID);
+  if (cancelled) {
+    add(cancelled.CancelledAt, 'Sale cancelled', cancelled.CancelledByName, [cancelled.Reason, cancelled.Note]);
+  }
+
+  steps.sort((a, b) => a.at.localeCompare(b.at));
+  const items = steps
+    .map(
+      (step) => `<li class="timeline-item">
+        <span class="timeline-dot"></span>
+        <div>
+          <p><strong>${h(step.title)}</strong> <span class="muted small">${fmtDateTime(step.at)}${step.who ? ` &middot; ${h(step.who)}` : ''}</span></p>
+          ${step.parts.length ? `<p class="muted">${step.parts.map((part) => `<span>${h(part)}</span>`).join(' &middot; ')}</p>` : ''}
+        </div>
+      </li>`,
+    )
+    .join('');
+
+  const body = `
+  <div class="stat-row">
+    <div class="stat"><span class="stat-label">Amount</span><strong>${money(sale.Amount)}</strong></div>
+    <div class="stat"><span class="stat-label">Sold by</span><strong>${h(sale.EmployeeName)}</strong></div>
+    <div class="stat"><span class="stat-label">Branch</span><strong>${h(sale.BranchName)}</strong></div>
+  </div>
+  <div class="card">
+    <h2>${h(sale.Brand)} ${h(sale.Model)} ${sale.Year}</h2>
+    <p class="muted">${h(sale.Color)} &middot; AH-${String(sale.CarID).padStart(4, '0')}${sale.VIN ? ` &middot; ${h(sale.VIN)}` : ''}</p>
+    <p>${h(sale.CustomerName)} &middot; ${h(sale.CustomerPhone)} &middot; ${h(sale.CustomerEmail)}</p>
+  </div>
+  <div class="card">
+    <h2>Every step</h2>
+    <p class="muted small">What happened on this sale, in order, and whose name is on each step.</p>
+    <ul class="timeline">${items || '<li class="muted">Nothing recorded yet.</li>'}</ul>
+  </div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: `Sale #${sale.SaleID}`,
+      subtitle: `${sale.Brand} ${sale.Model} - ${sale.CustomerName}`,
+      body,
+      active: '/staff/sales',
+      actions: `<a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/contract">Contract</a>
+        <a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/invoice">Invoice</a>
+        <a class="btn btn-ghost" href="/staff/sales">All sales</a>`,
     }),
   );
 }
@@ -2946,6 +3074,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/test-drives/:id/note', requireStaff(addDriveNote));
   app.get('/staff/sales', requireStaff(saleList));
   app.get('/staff/sales/new', requireStaff(saleNew));
+  app.get('/staff/sales/:id', requireStaff(salePage));
   app.post('/staff/sales', requireStaff(saleCreate));
   app.post('/staff/requests/:id/status', requireStaff(requestStatus));
   app.get('/staff/sales/:id/contract', requireStaff(documents.contract));
