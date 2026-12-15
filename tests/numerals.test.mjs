@@ -72,6 +72,15 @@ test('the font is served with a font content type and cached offline', async (t)
  * are held at 14px or more here. The list is the point: a new small rule that
  * carries a number is meant to be added to it.
  */
+test('the catalogue count chip writes its digits the way the line above it does', () => {
+  // «٣,٠٢٨ سيارة في المخزون» sat directly above «3,028 عربية مطابقة»: the server
+  // writes Arabic digits and the chip is built in the browser, so it kept Latin.
+  // Two numeral systems on one screen is the mixed page the whole rule is about.
+  const app = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /count\.textContent = arDigits\(total\.toLocaleString\('en-US'\)\)/, 'the chip passes its number through the Arabic digit mapping');
+  assert.match(app, /function arDigits\(/, 'and that mapping exists');
+});
+
 const NUMERIC_SELECTORS = [
   '.toolbar-count',
   '.page-info',

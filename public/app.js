@@ -1,5 +1,14 @@
 /* Small progressive enhancements. The site works without JavaScript. */
 var AR = document.documentElement.lang === 'ar';
+
+/* Arabic writes its numbers with its own digits. The server does this for
+   everything it renders; a figure this file works out itself - a count, a
+   total - has to say it the same way, or the page reads «٣,٠٢٨ سيارة في المخزون»
+   on one line and «3,028 عربية مطابقة» on the next. */
+function arDigits(text) {
+  if (!AR) return String(text);
+  return String(text).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; });
+}
 document.addEventListener('click', function (event) {
   var toggle = event.target.closest('[data-menu-toggle]');
   if (toggle) {
@@ -460,7 +469,7 @@ if ('serviceWorker' in navigator) {
     var grid = main.querySelector('[data-total]');
     var total = grid ? Number(grid.getAttribute('data-total')) : NaN;
     if (!isFinite(total)) total = main.querySelectorAll('.car-card').length;
-    count.textContent = total.toLocaleString('en-US') + ' ' + T.count;
+    count.textContent = arDigits(total.toLocaleString('en-US')) + ' ' + T.count;
     applyMode(ls('ah-mode') === 'list' ? 'list' : 'grid');
 
 
