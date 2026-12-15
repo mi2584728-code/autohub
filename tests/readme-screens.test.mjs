@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import nodePath from 'node:path';
-import { startApp, root } from './helpers.mjs';
+import { startApp, client, root } from './helpers.mjs';
 
 /**
  * Idea 76: the README maps each screen to the requirement it answers.
@@ -48,6 +48,40 @@ test('the table covers every screen the app has an audience for', () => {
   }
   for (const audience of ['Anyone', 'customer', 'Staff', 'owner']) {
     assert.ok(text.includes(audience), `the table has no section for ${audience}`);
+  }
+});
+
+test('the README explains the role model, and its demo accounts really log in', async (t) => {
+  // Idea 200. The README listed the sales accounts and the customer, and never
+  // mentioned the branch manager or the read-only viewer - the two logins a
+  // reviewer is most likely to be handed, and the two that behave least like the
+  // rest. A role table that drifts from the seed is worse than none, so the
+  // passwords in it are tried against the running app.
+  const readme = fs.readFileSync(nodePath.join(root, 'README.md'), 'utf8');
+  const start = readme.indexOf('### The role model');
+  assert.ok(start > -1, 'the README has no role model section');
+  const body = readme.slice(start);
+  for (const role of ['`admin`', '`manager`', '`employee`', '`customer`']) {
+    assert.ok(body.includes(role), `the role model names ${role}`);
+  }
+  assert.match(body, /reads and does not change/i, 'it says what a manager may not do');
+  assert.match(body, /src\/permissions\.js/, 'and points at the one list that enforces it');
+
+  const app = await startApp();
+  t.after(() => app.close());
+  const rows = [...readme.matchAll(/\| `([a-z.]+@autohub\.eg)` \| `([^`]+)` \|/g)];
+  assert.ok(rows.length >= 4, 'the README lists demo accounts');
+  for (const [, email, password] of rows) {
+    const session = client(app.base);
+    const page = await session.request('/login');
+    const token = /name="_csrf" value="([^"]+)"/.exec(await page.text())[1];
+    assert.ok(token, 'the login page carries a token');
+    const posted = await session.request('/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ email, password, _csrf: token }),
+    });
+    assert.ok([302, 303].includes(posted.status), `${email} logs in with the password the README prints`);
   }
 });
 

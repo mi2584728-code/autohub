@@ -79,6 +79,41 @@ notes behind the recording, and what each part of it shows, are in
 Other customers (`mona.khaled@example.com`, `hassan.ali@example.com`, …) use the same
 customer password. Customers can also register their own account from the home page.
 
+Two more accounts are there to be looked through rather than used:
+
+| Role | Email | Password | What they can do |
+| --- | --- | --- | --- |
+| Branch manager | `manager@autohub.eg` | `Manager@123` | Every staff screen for **Auto Hub Alexandria**, read-only: nothing can be changed |
+| Demo viewer | `demo@autohub.eg` | `Demo@123` | The whole staff dashboard, every branch, read-only |
+
+### The role model
+
+Four roles, and one list that says what each may do: `src/permissions.js`. The page at
+`/staff/roles` draws that same list, and the training notes read it too, so the page a
+person reads and the guard that refuses them cannot drift apart — if a route's guard
+changes, the row is wrong and a test fails.
+
+| Role | Who it is | What it reaches |
+| --- | --- | --- |
+| `admin` | The owner | Everything: every branch, staff accounts, branches, reports, the activity log |
+| `manager` | A branch manager who reports to the owner | Every staff screen for reading — stock and its ageing, sales, maintenance, reports, the activity log — and no write at all |
+| `employee` | A salesperson at one branch | Cars, test drives, sales, invoices and maintenance for their own branch |
+| `customer` | A buyer | The catalogue, their own bookings, cars and documents |
+
+Two rules hold it together:
+
+- **A manager reads and does not change.** The account is loaded read-only, and the
+  gate that protects the demo account refuses any POST from it. The page itself still
+  opens, because a manager needs the numbers, so the refusal sits on the action rather
+  than the page — and the read-only view takes away the buttons the server would
+  refuse instead of showing a control that fails.
+- **A customer sees their own rows.** The catalogue is public; bookings, cars, service
+  history and documents are read back through the signed-in customer's own id, so one
+  customer never sees another's file.
+
+The demo viewer is an admin-shaped account marked read-only: the whole dashboard is
+open to look at, and nothing in it can be changed.
+
 ## 3. A five-minute tour
 
 1. **Home page** — live stock count, branch list, and a search box that jumps into the
