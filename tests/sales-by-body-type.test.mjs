@@ -33,6 +33,7 @@ test('sales are broken down by body type with a share', async (t) => {
     assert.ok(section.includes(`${row.n}`), `the ${row.BodyType} row carries its count`);
   }
   assert.match(section, /%/, 'and each type has a share of the money');
+  assert.ok(section.includes('نوع العربية'), 'the column is the car type, not the body');
   assert.ok(!page.includes('EGP'), 'no money left in English');
 });
 

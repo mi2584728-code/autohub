@@ -358,6 +358,7 @@ const EXACT = {
   "Today's takings": 'إجمالي اليوم',
   'Every report as a file': 'كل تقرير كملف',
   'Sales by body type': 'المبيعات حسب نوع العربية',
+  'Car type': 'نوع العربية',
   Unknown: 'غير معروف',
   'Takings by branch, month by month': 'التحصيل لكل فرع، شهر بشهر',
   'Each report leaves as Excel, CSV or a print view you can save as PDF.':

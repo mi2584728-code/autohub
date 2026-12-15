@@ -2754,7 +2754,7 @@ function reports(ctx) {
     'No sales yet.',
   );
   const bodyTypeTable = table(
-    ['Body type', 'Sales', 'Revenue', 'Share'],
+    ['Car type', 'Sales', 'Revenue', 'Share'],
     byBodyType.map(
       (row) =>
         `<tr><td>${h(row.BodyType)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td><td class="num">${bodyTotal ? `${Math.round((Number(row.Revenue) / bodyTotal) * 100)}%` : '-'}</td></tr>`,
