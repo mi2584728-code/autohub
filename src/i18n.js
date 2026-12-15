@@ -354,6 +354,7 @@ const EXACT = {
   Commission: 'العمولة',
   'Cars and services': 'العربيات والخدمات',
   'Every step': 'كل خطوة',
+  'All sales': 'كل المبيعات',
   'Purchase request': 'طلب شراء',
   'Trade-in received': 'استبدال مستلم',
   'Nothing recorded yet.': 'مفيش حاجة متسجلة لسه.',
@@ -1230,6 +1231,8 @@ const PATTERNS = [
 
   // 141: the plan's own count line, "60 instalments." The number is the live one.
   [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
+  // 153: the heading of a sale's own page, "Sale #1".
+  [/^Sale #(\d+)$/, (m) => `بيعة #${m[1]}`],
   // 151: the count above the customer list once a phone number is typed. A
   // count-and-of line has no plural agreement to get wrong in either language.
   [/^Matching customers: (\d+) of (\d+)$/, (m) => `عدد العملاء المطابقين: ${m[1]} من ${m[2]}`],
