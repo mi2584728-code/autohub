@@ -299,8 +299,10 @@ CREATE TABLE Maintenance (
   CustomerID    INT NOT NULL,
   ServiceDate   DATETIME NOT NULL,
   Description   VARCHAR(300) NOT NULL,
-  Cost          DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  Cost          DECIMAL(12, 2) NOT NULL DEFAULT 0, -- 205: the sum of the job's lines
   Mileage       INT NULL, -- 202: the odometer at this visit, when the workshop recorded it
+  LabourHours   DECIMAL(6, 2) NOT NULL DEFAULT 0, -- 205: hours charged, at LabourRate
+  LabourRate    DECIMAL(12, 2) NOT NULL DEFAULT 0,
   CONSTRAINT fk_maintenance_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_maintenance_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;
@@ -315,6 +317,17 @@ CREATE TABLE JobPart (
   UnitPrice     DECIMAL(12, 2) NOT NULL DEFAULT 0,
   CONSTRAINT fk_jobpart_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
   INDEX idx_jobpart_job (MaintenanceID)
+) ENGINE = InnoDB;
+
+-- 205: a charge that is neither hours nor parts - a diagnostic fee, a callout, a
+-- discount for a regular. Signed, and with a required reason.
+CREATE TABLE JobAdjustment (
+  AdjustmentID  INT AUTO_INCREMENT PRIMARY KEY,
+  MaintenanceID INT            NOT NULL,
+  Amount        DECIMAL(12, 2) NOT NULL,
+  Reason        VARCHAR(200)   NOT NULL,
+  CONSTRAINT fk_jobadjustment_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  INDEX idx_jobadjustment_job (MaintenanceID)
 ) ENGINE = InnoDB;
 
 -- ===================== PART 2: supporting tables ===========================

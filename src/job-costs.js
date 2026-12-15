@@ -1,0 +1,80 @@
+'use strict';
+/**
+ * 205: what a job costs is the sum of its lines.
+ *
+ * A job used to carry one number somebody typed. A workshop charges for hours
+ * at a rate, for parts it fitted, and for the things that are neither - a
+ * diagnostic fee, a callout, a discount for a regular. The total is those three
+ * added up, so nobody has to make the typed number agree with the lines.
+ *
+ * Maintenance.Cost stays the stored total because five reports sum it for
+ * service revenue; it is written by this module and never typed again.
+ */
+
+/** The reason a job's old typed total carries when it has no lines of its own. */
+const CARRIED_OVER = 'Carried over from the previous record';
+
+/** Two decimals, because money in this app is REAL and sums drift. */
+function round2(value) {
+  return Math.round(Number(value || 0) * 100) / 100;
+}
+
+/** The three lines of a job and what they add up to. */
+function jobLines(db, maintenanceId) {
+  const job = db
+    .prepare('SELECT LabourHours, LabourRate FROM Maintenance WHERE MaintenanceID = ?')
+    .get(maintenanceId);
+  const labour = round2(Number(job ? job.LabourHours : 0) * Number(job ? job.LabourRate : 0));
+  const parts = round2(
+    db
+      .prepare('SELECT COALESCE(SUM(Quantity * UnitPrice), 0) AS value FROM JobPart WHERE MaintenanceID = ?')
+      .get(maintenanceId).value,
+  );
+  const adjustments = round2(
+    db
+      .prepare('SELECT COALESCE(SUM(Amount), 0) AS value FROM JobAdjustment WHERE MaintenanceID = ?')
+      .get(maintenanceId).value,
+  );
+  return { labour, parts, adjustments, total: round2(labour + parts + adjustments) };
+}
+
+/** Write the total back onto the job. Call this after any line changes. */
+function recomputeJobCost(db, maintenanceId) {
+  const lines = jobLines(db, maintenanceId);
+  db.prepare('UPDATE Maintenance SET Cost = ? WHERE MaintenanceID = ?').run(lines.total, maintenanceId);
+  return lines;
+}
+
+/**
+ * Give every job that has a typed total and no lines of its own one line that
+ * reproduces that total, then write the total back. A database that predates
+ * 205 keeps every figure it had: the difference between the old total and what
+ * its parts already account for becomes one adjustment, labelled so a reader
+ * knows where it came from. No hours are invented, because none were recorded.
+ */
+function backfillJobCosts(db, { reason = CARRIED_OVER } = {}) {
+  const jobs = db
+    .prepare(
+      `SELECT m.MaintenanceID AS id, m.Cost AS cost,
+              COALESCE((SELECT SUM(p.Quantity * p.UnitPrice) FROM JobPart p WHERE p.MaintenanceID = m.MaintenanceID), 0) AS parts,
+              COALESCE((SELECT COUNT(*) FROM JobAdjustment a WHERE a.MaintenanceID = m.MaintenanceID), 0) AS adjustments
+       FROM Maintenance m
+       ORDER BY m.MaintenanceID`,
+    )
+    .all();
+  const insert = db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)');
+  let carried = 0;
+  for (const job of jobs) {
+    if (Number(job.adjustments) > 0) continue;
+    const lines = jobLines(db, job.id);
+    const gap = round2(Number(job.cost) - lines.total);
+    if (gap !== 0) {
+      insert.run(job.id, gap, reason);
+      carried += 1;
+    }
+    recomputeJobCost(db, job.id);
+  }
+  return { carried };
+}
+
+module.exports = { CARRIED_OVER, jobLines, recomputeJobCost, backfillJobCosts, round2 };

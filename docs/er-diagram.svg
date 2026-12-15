@@ -165,7 +165,7 @@
 <text x="360" y="830" font-size="11" fill="#0f172a">Status</text>
 <text x="554" y="830" font-size="10" fill="#64748b" text-anchor="end">enum</text>
 </g>
-<g><rect x="622" y="720" width="236" height="157" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+<g><rect x="622" y="720" width="236" height="191" rx="9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
 <path d="M 622 750 h 236" stroke="#1d4ed8" stroke-width="1"/>
 <text x="634" y="740" font-size="13" font-weight="600" fill="#1e3a8a">Maintenance</text>
 <text x="632" y="762" font-size="8.5" font-weight="700" fill="#b45309">PK</text>
@@ -185,6 +185,10 @@
 <text x="848" y="847" font-size="10" fill="#64748b" text-anchor="end">decimal(12, 2)</text>
 <text x="654" y="864" font-size="11" fill="#0f172a">Mileage</text>
 <text x="848" y="864" font-size="10" fill="#64748b" text-anchor="end">int</text>
+<text x="654" y="881" font-size="11" fill="#0f172a">LabourHours</text>
+<text x="848" y="881" font-size="10" fill="#64748b" text-anchor="end">decimal(6, 2)</text>
+<text x="654" y="898" font-size="11" fill="#0f172a">LabourRate</text>
+<text x="848" y="898" font-size="10" fill="#64748b" text-anchor="end">decimal(12, 2)</text>
 </g>
 <text x="34" y="967" font-size="10.5" fill="#64748b">One line to many: the crow's foot marks the table that holds the foreign key. Blue boxes are the seven entities of the assignment diagram.</text>
 </svg>

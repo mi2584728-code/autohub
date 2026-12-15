@@ -109,6 +109,8 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Description` | VARCHAR(300) | not null |
 | `Cost` | DECIMAL(12, 2) | not null |
 | `Mileage` | INT |  |
+| `LabourHours` | DECIMAL(6, 2) | not null |
+| `LabourRate` | DECIMAL(12, 2) | not null |
 
 ## 2. The relationships of the diagram
 
@@ -288,6 +290,15 @@ visible as extra tables.
 | `Description` | VARCHAR(200) | not null |
 | `Quantity` | INT | not null |
 | `UnitPrice` | DECIMAL(12, 2) | not null |
+
+### JobAdjustment
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `AdjustmentID` | INT | primary key |
+| `MaintenanceID` | INT | foreign key to Maintenance |
+| `Amount` | DECIMAL(12, 2) | not null |
+| `Reason` | VARCHAR(200) | not null |
 
 ### StaffAccount
 
@@ -737,6 +748,7 @@ visible as extra tables.
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Maintenance | JobPart | one to many | `JobPart.MaintenanceID` |
+| Maintenance | JobAdjustment | one to many | `JobAdjustment.MaintenanceID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |
 | Customer | PurchaseRequest | one to many | `PurchaseRequest.CustomerID` |

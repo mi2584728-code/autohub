@@ -12,6 +12,7 @@ const time = require('../time');
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
+const { jobLines, recomputeJobCost, round2 } = require('../job-costs');
 const { requireStaff } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
 const { logUserActivity } = require('../activity');
@@ -2756,6 +2757,8 @@ function jobPartAdd(ctx) {
     unitPrice,
   );
   logUserActivity(db, ctx.user, 'Job part added', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${description}`);
+  // 205: the job's total is its lines added up, so a part changes it.
+  recomputeJobCost(db, job.MaintenanceID);
   ctx.flash('success', 'Part added to the job card.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
@@ -2772,6 +2775,7 @@ function jobPartRemove(ctx) {
   if (!part) return ctx.notFound();
   db.prepare('DELETE FROM JobPart WHERE PartID = ?').run(part.PartID);
   logUserActivity(db, ctx.user, 'Job part removed', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${part.Description}`);
+  recomputeJobCost(db, job.MaintenanceID);
   ctx.flash('success', 'Part removed from the job card.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
@@ -2801,7 +2805,20 @@ function maintenanceStatus(ctx) {
       ctx.flash('error', firstErrors(form.errors));
       return ctx.redirect('/staff/maintenance');
     }
-    db.prepare('UPDATE Maintenance SET Cost = ?, Mileage = ? WHERE MaintenanceID = ?').run(cost, mileage, job.MaintenanceID);
+    /* 205: the total is the job's lines added up, so a figure typed here is
+       recorded as a line of its own - with a reason a reader can see - rather
+       than as a number that would disagree with the parts and hours beside it. */
+    const derived = jobLines(db, job.MaintenanceID).total;
+    const typed = round2(cost - derived);
+    if (typed !== 0) {
+      db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)').run(
+        job.MaintenanceID,
+        typed,
+        'Entered when the job was completed',
+      );
+    }
+    recomputeJobCost(db, job.MaintenanceID);
+    db.prepare('UPDATE Maintenance SET Mileage = ? WHERE MaintenanceID = ?').run(mileage, job.MaintenanceID);
     if (mileage) db.prepare('UPDATE Car SET Mileage = ? WHERE CarID = ? AND (Mileage IS NULL OR Mileage < ?)').run(mileage, job.CarID, mileage);
   }
 

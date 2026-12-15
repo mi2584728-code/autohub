@@ -175,6 +175,8 @@ erDiagram
     varchar300 Description
     decimal12 2 Cost
     int Mileage
+    decimal6 2 LabourHours
+    decimal12 2 LabourRate
   }
   JobPart {
     int PartID PK
@@ -182,6 +184,12 @@ erDiagram
     varchar200 Description
     int Quantity
     decimal12 2 UnitPrice
+  }
+  JobAdjustment {
+    int AdjustmentID PK
+    int MaintenanceID FK
+    decimal12 2 Amount
+    varchar200 Reason
   }
   StaffAccount {
     int EmployeeID PK FK
@@ -534,6 +542,7 @@ erDiagram
   Car ||--o{ Maintenance : "CarID"
   Customer ||--o{ Maintenance : "CustomerID"
   Maintenance ||--o{ JobPart : "MaintenanceID"
+  Maintenance ||--o{ JobAdjustment : "MaintenanceID"
   Employee ||--o{ StaffAccount : "EmployeeID"
   Car ||--o{ PurchaseRequest : "CarID"
   Customer ||--o{ PurchaseRequest : "CustomerID"

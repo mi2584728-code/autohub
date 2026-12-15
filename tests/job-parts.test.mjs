@@ -62,9 +62,10 @@ test('a part added on the card is listed with its line total and the sum', async
   assert.ok(cells.includes(320), 'the unit price is on it');
   assert.ok(cells.includes(640), 'and the line total is quantity times price');
 
-  // The parts are the workshop's record of what it used, not a second cost figure:
-  // the job's own cost is untouched by adding them.
-  assert.equal(app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.MaintenanceID).Cost, job.Cost, 'the job cost is unchanged');
+  // 205: the job's total is its lines added up, so adding a part raises it by the
+  // part's line total - the figure and the sheet can no longer disagree.
+  const cost = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.MaintenanceID).Cost;
+  assert.equal(Number(cost), Number(job.Cost) + 640, 'the job total moved by the part line');
 });
 
 test('a part can be taken off the card again', async (t) => {

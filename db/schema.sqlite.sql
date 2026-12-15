@@ -157,7 +157,9 @@ CREATE TABLE Maintenance (
   ServiceDate   TEXT NOT NULL,
   Description   TEXT NOT NULL,
   Mileage       INT NULL, -- 202: the odometer at this visit
-  Cost          REAL NOT NULL DEFAULT 0
+  Cost          REAL NOT NULL DEFAULT 0, -- 205: the sum of the job's lines, written by src/job-costs.js
+  LabourHours   REAL NOT NULL DEFAULT 0, -- 205: hours charged, at LabourRate
+  LabourRate    REAL NOT NULL DEFAULT 0
 );
 
 -- 204: the parts a job used. A job card lists them, and their line totals are what
@@ -171,6 +173,17 @@ CREATE TABLE JobPart (
 );
 
 CREATE INDEX idx_jobpart_job ON JobPart (MaintenanceID);
+
+-- 205: a charge that is neither hours nor parts - a diagnostic fee, a callout, a
+-- discount for a regular. Signed, and with a required reason.
+CREATE TABLE JobAdjustment (
+  AdjustmentID  INTEGER PRIMARY KEY AUTOINCREMENT,
+  MaintenanceID INTEGER NOT NULL REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  Amount        REAL    NOT NULL,
+  Reason        TEXT    NOT NULL
+);
+
+CREATE INDEX idx_jobadjustment_job ON JobAdjustment (MaintenanceID);
 
 -- ------------------------- supporting tables -------------------------------
 CREATE TABLE StaffAccount (

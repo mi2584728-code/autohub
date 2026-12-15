@@ -797,6 +797,11 @@ function seed(db) {
     // Derive every car status from the records above.
     refreshAllCarStatuses(db);
 
+    /* 205: a job's total is the sum of its lines from here on. The demo's jobs
+       were written with a typed cost, so each one gets the carried-over line
+       that keeps its figure exactly where it was. */
+    require('./job-costs').backfillJobCosts(db);
+
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
