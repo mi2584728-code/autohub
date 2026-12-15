@@ -12,6 +12,11 @@ import { startApp, client, login, ACCOUNTS, root } from './helpers.mjs';
  * every width, in the reader's language, and it does not depend on JavaScript.
  */
 
+/* The banner shows only when the deployment is marked as a demo; the flag has
+   its own test in demo-banner-flag.test.mjs. These tests are about what it says
+   when it is on, so the demo is declared here. */
+process.env.AUTOHUB_DEMO = '1';
+
 const banner = /<div class="demo-banner"[^>]*>([\s\S]*?)<\/div>/;
 
 test('every page says the data is sample data, without JavaScript', async (t) => {

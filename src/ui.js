@@ -606,7 +606,7 @@ ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 </head>
 <body class="site">
 <a class="skip-link" href="#main">Skip to content</a>
-<div class="demo-banner" role="note"><span>Demo build: every car, price and name here is sample data.</span> <a href="/tour">See what to click</a></div>
+${demoBanner()}
 ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just woke up, so this page may have taken a moment. Everything is quick from here.</span></div>' : ''}
 <header class="topbar">
   <div class="wrap topbar-inner">
@@ -709,6 +709,14 @@ const ADMIN_NAV = [
   { href: '/admin/settings', label: 'Settings', icon: 'cog' },
 ];
 
+/* The demo banner is a claim about the data on the page, so it is never on by
+   default: a deployment that sets nothing is the honest shop site, and only one
+   explicitly marked as a demo says "every price here is fake". */
+function demoBanner() {
+  if (process.env.AUTOHUB_DEMO !== '1') return '';
+  return '<div class="demo-banner" role="note"><span>Demo build: every car, price and name here is sample data.</span> <a href="/tour">See what to click</a></div>';
+}
+
 function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '' }) {
   const user = ctx.user;
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
@@ -742,7 +750,7 @@ ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })
 </head>
 <body class="app">
 <a class="skip-link" href="#main">Skip to content</a>
-<div class="demo-banner" role="note"><span>Demo build: every car, price and name here is sample data.</span> <a href="/tour">See what to click</a></div>
+${demoBanner()}
 ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just woke up, so this page may have taken a moment. Everything is quick from here.</span></div>' : ''}
 <div class="shell">
   <aside class="sidebar">
