@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { startApp, client, login, ACCOUNTS } from './helpers.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { startApp, client, login, ACCOUNTS, root } from './helpers.mjs';
+
+const require = createRequire(import.meta.url);
+const { translateText } = require('../src/i18n.js');
 
 /**
  * The showroom opens in Arabic, so an Arabic screen with an English label in the
@@ -179,6 +185,50 @@ test('no Latin letter is left in the text of a page that carries no car names', 
     // called Mohamed Ibrahem and that is how the header greets them.
     const latin = (text.replace(/Mohamed Ibrahem/g, ' ').match(/[A-Za-z]{3,}/g)) || [];
     assert.deepEqual(latin, [], `${path} shows no Latin word in its text (found ${latin.slice(0, 5).join(', ')})`);
+  }
+});
+
+test('every table heading and card label has an Arabic word', async () => {
+  // The stock-by-branch table on the dashboard read "Workshop" and "Total" above
+  // an otherwise Arabic page, and the phone card headings read the same way
+  // because data-label was never translated at all. Checking one page missed
+  // them, so this walks the source: every heading a person can read - a <th> on
+  // a wide screen, a data-label once the row becomes a card - has to translate.
+  // CSV, Excel and VIN stay Latin on purpose: they are a file format and a
+  // chassis number, and an Egyptian showroom writes them that way.
+  const allowed = new Set(['CSV', 'Excel', 'VIN']);
+  const headings = new Set();
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (file.endsWith('.js')) {
+        const source = readFileSync(file, 'utf8');
+        for (const m of source.matchAll(/data-label="([^"$]*?)"/g)) if (m[1].trim()) headings.add(m[1].trim());
+        for (const m of source.matchAll(/<th[^>]*>([^<$]*?)<\/th>/g)) if (m[1].trim()) headings.add(m[1].trim());
+      }
+    }
+  };
+  walk(`${root}/src`);
+  const left = [...headings]
+    .filter((word) => /[A-Za-z]/.test(word) && !allowed.has(word))
+    .filter((word) => translateText(word) === word);
+  assert.deepEqual(left, [], `headings with no Arabic word: ${left.join(', ')}`);
+});
+
+test('the dashboard stock table reads in Arabic, heading and card label alike', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const html = await (await manager.request('/staff')).text();
+  const table = /<h2>المخزون حسب الفرع<\/h2>[\s\S]*?<\/table>/.exec(html);
+  assert.ok(table, 'the stock table is on the dashboard and its title is Arabic');
+  const latin = (table[0].match(/[A-Za-z]{3,}/g) || []).filter(
+    (w) => !['class', 'data', 'label', 'num', 'span', 'table', 'thead', 'tbody', 'section', 'card'].includes(w),
+  );
+  assert.deepEqual(latin, [], `no English word is left in the stock table (found ${latin.slice(0, 5).join(', ')})`);
+  for (const label of ['الفرع', 'متاحة', 'محجوزة', 'الورشة', 'الإجمالي']) {
+    assert.ok(table[0].includes(`data-label="${label}"`), `the phone card heading is ${label}`);
   }
 });
 

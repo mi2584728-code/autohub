@@ -1530,6 +1530,12 @@ Object.assign(EXACT, {
   'Payment method': 'طريقة الدفع',
   Description: 'البيان',
   Qty: 'الكمية',
+  // Column headings on the purchasing and customer-payments tables. They were
+  // the last Latin words left in a table header, so a phone card and a printed
+  // sheet both read half English.
+  'Unit cost': 'تكلفة الوحدة',
+  'Line total': 'إجمالي البند',
+  Remaining: 'الباقي',
   Amount: 'القيمة',
   'Unit price (excl. VAT)': 'سعر الوحدة (بدون ضريبة)',
   'Billed to': 'فاتورة إلى',
@@ -1604,7 +1610,10 @@ function translatePage(html) {
         // data-confirm carries the question a dialog will show, and content
         // carries the card a shared link shows, so both are text a person
         // reads even though they never sit between two tags.
-        .replace(/(title|placeholder|aria-label|alt|data-confirm|content)="([^"]*)"/g, (whole, attr, value) =>
+        /* data-label is the heading a table cell shows once the table becomes a
+           card on a phone; it was left in English while the header row above it
+           read in Arabic. */
+        .replace(/(title|placeholder|aria-label|alt|data-confirm|content|data-label)="([^"]*)"/g, (whole, attr, value) =>
           `${attr}="${translateText(value)}"`)
         .replace(/>([^<>]+)</g, (whole, text) => `>${translateText(text)}<`);
     })

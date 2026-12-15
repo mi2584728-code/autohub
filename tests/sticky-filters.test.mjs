@@ -29,6 +29,19 @@ test('a phone drops the sticky panel back into the page', () => {
   assert.ok(narrow, 'the narrow layout sets it back to static');
 });
 
+test('on a phone the collapse caret sits beside the word, not alone at the far end', () => {
+  // The heading spanned the whole width, so its caret was pushed to the far end
+  // and read as a stray mark above the breadcrumb with nothing to belong to.
+  // The heading is now the control: caret next to the word, drawn as a bar.
+  const sheet = css();
+  const rule = /\.filters\.js \.filters-title\s*\{([^}]*)\}/.exec(sheet);
+  assert.ok(rule, 'the phone heading has its own rule');
+  assert.match(rule[1], /gap:\s*8px/, 'the caret keeps its distance from the word');
+  assert.doesNotMatch(rule[1], /space-between/, 'nothing pushes the caret to the far edge');
+  assert.match(rule[1], /border:\s*1px solid var\(--line\)/, 'and the heading looks like the control it is');
+  assert.match(rule[1], /cursor:\s*pointer/, 'with a pointer, since it opens the panel');
+});
+
 test('the catalogue still renders the filter form with its Apply button', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
