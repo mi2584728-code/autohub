@@ -24,6 +24,7 @@ const documents = require('../documents');
 const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, emptyState, textField, selectField } = ui;
 const { translateText } = require('../i18n');
 const reports = require('../reports');
+const { requireStaff, requireAdmin } = require('../auth');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'public', 'uploads', 'receipts');
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
@@ -710,18 +711,22 @@ function settingsSave(ctx) {
 module.exports = function registerCommerce(app) {
   app.get('/account/deposit/:carId', (ctx) => depositPage(ctx));
   app.post('/account/deposit/:carId', depositSubmit);
-  app.get('/staff/payments', staffPayments);
+  /* 170: the guard sits on the route, not only inside the handler. A handler
+     that answers ctx.forbidden() when nobody is signed in turns away a visitor
+     who should have been sent to the login page, and a page that is protected
+     only from the inside is one refactor away from being open. */
+  app.get('/staff/payments', requireStaff(staffPayments));
   // A receipt for one part payment, for the customer who sent it and for staff.
   app.get('/receipts/:id', documents.paymentReceipt);
   app.get('/receipts/:id/receipt.pdf', documents.paymentReceiptPdf);
-  app.post('/staff/payments/:id', staffPaymentDecision);
-  app.get('/staff/export/:key.:format', exportReport);
-  app.get('/staff/reports/:key/print', reportPrint);
-  app.get('/staff/owner', ownerDashboard);
-  app.get('/staff/integrations', integrationsPage);
-  app.get('/staff/messages', messagesPage);
-  app.get('/admin/settings', (ctx) => settingsPage(ctx));
-  app.post('/admin/settings', settingsSave);
+  app.post('/staff/payments/:id', requireStaff(staffPaymentDecision));
+  app.get('/staff/export/:key.:format', requireStaff(exportReport));
+  app.get('/staff/reports/:key/print', requireStaff(reportPrint));
+  app.get('/staff/owner', requireStaff(ownerDashboard));
+  app.get('/staff/integrations', requireStaff(integrationsPage));
+  app.get('/staff/messages', requireStaff(messagesPage));
+  app.get('/admin/settings', requireAdmin((ctx) => settingsPage(ctx)));
+  app.post('/admin/settings', requireAdmin(settingsSave));
 };
 
 module.exports.getSetting = getSetting;

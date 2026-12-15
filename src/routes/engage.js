@@ -16,6 +16,7 @@
  * involved, so it works the moment the demo starts.
  */
 const { Form } = require('../validate');
+const { requireStaff } = require('../auth');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, emptyState, textField, selectField, textArea } = ui;
 const bot = require('../bot');
@@ -745,11 +746,13 @@ module.exports = function registerEngage(app) {
   app.get('/account/requests', myRequests);
   app.get('/chat', chatPage);
   app.post('/chat/messages', chatSend);
-  app.get('/staff/requests', staffRequests);
-  app.post('/staff/requests/:kind/:id', staffRequestUpdate);
-  app.get('/staff/chat', staffChat);
-  app.get('/staff/chat/:id', staffChatThread);
-  app.post('/staff/chat/:id', staffChatReply);
+  // 170: the guard sits on the route, so a visitor who is not signed in is sent
+  // to the login page instead of a 403 they cannot act on.
+  app.get('/staff/requests', requireStaff(staffRequests));
+  app.post('/staff/requests/:kind/:id', requireStaff(staffRequestUpdate));
+  app.get('/staff/chat', requireStaff(staffChat));
+  app.get('/staff/chat/:id', requireStaff(staffChatThread));
+  app.post('/staff/chat/:id', requireStaff(staffChatReply));
 };
 
 module.exports.REQUEST_TABLES = REQUEST_TABLES;

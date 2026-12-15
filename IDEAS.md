@@ -224,7 +224,7 @@ money or publish anything without the owner's yes.
 [x] 167. A per-branch stock count on the dashboard
 [x] 168. A per-branch revenue split
 [x] 169. A role matrix page that lists what each role may do
-[ ] 170. A check on the server, not only in the page, for every permission
+[x] 170. A check on the server, not only in the page, for every permission
 [ ] 171. An audit line on every edit: who, when, what changed
 [ ] 172. A staff activity feed for the last day
 [ ] 173. A soft delete for a car with a restore
