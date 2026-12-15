@@ -565,6 +565,21 @@ CREATE TABLE ShiftDuty (
 
 CREATE INDEX idx_duty_open ON ShiftDuty (BranchID, EndedAt);
 
+DROP TABLE IF EXISTS ExportLog;
+
+CREATE TABLE ExportLog (
+  ExportID   INTEGER PRIMARY KEY AUTOINCREMENT,
+  StaffID    INTEGER NULL REFERENCES Employee (EmployeeID),
+  StaffName  TEXT NOT NULL,
+  ReportKey  TEXT NOT NULL,
+  ReportName TEXT NOT NULL,
+  Format     TEXT NOT NULL,
+  Rows       INTEGER NOT NULL DEFAULT 0,
+  At         TEXT NOT NULL
+);
+
+CREATE INDEX idx_exportlog_at ON ExportLog (At);
+
 DROP TABLE IF EXISTS LoginAttempt;
 
 CREATE TABLE LoginAttempt (

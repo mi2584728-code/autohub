@@ -353,6 +353,12 @@ function exportReport(ctx) {
   const titled = isAr ? { ...report, title: translateText(report.title), columns: report.columns.map((column) => translateText(column)) } : report;
   if (format === 'xlsx') {
     const body = reports.toXlsx(titled);
+    exportPolicy.record(ctx.db, ctx.user, {
+      reportKey: report.key,
+      reportName: report.title,
+      format,
+      rows: report.rows.length,
+    });
     return {
       kind: 'binary',
       body,
@@ -368,6 +374,12 @@ function exportReport(ctx) {
     };
     const lines = [titled.columns.map(cell).join(',')]
       .concat(report.rows.map((row) => row.map(cell).join(',')));
+    exportPolicy.record(ctx.db, ctx.user, {
+      reportKey: report.key,
+      reportName: report.title,
+      format,
+      rows: report.rows.length,
+    });
     return {
       kind: 'binary',
       body: '\uFEFF' + lines.join('\r\n') + '\r\n',
@@ -392,8 +404,17 @@ function exportReport(ctx) {
  */
 function reportPrint(ctx) {
   if (!isStaff(ctx)) return ctx.forbidden();
+  if (!exportPolicy.mayExport(ctx.db, ctx.user)) return exportsRefused(ctx);
   const report = reports.getReport(ctx.db, String(ctx.params.key));
   if (!report) return ctx.notFound();
+  /* The print view is the PDF route: the browser prints it, and the file that
+     comes out is a copy of the books like any other (189). */
+  exportPolicy.record(ctx.db, ctx.user, {
+    reportKey: report.key,
+    reportName: report.title,
+    format: 'print',
+    rows: report.rows.length,
+  });
   const isAr = ctx.session && ctx.session.lang === 'ar';
   const head = report.columns.map((column) => `<th>${h(column)}</th>`).join('');
   const rows = report.rows
@@ -684,6 +705,41 @@ function messagesPage(ctx) {
  * Settings page (admin)
  * ------------------------------------------------------------------------- */
 
+/* 189: the page the owner reads when the question is "who took a copy of the
+   books, and when". Every file route writes a row here before it answers. */
+function exportsPage(ctx) {
+  const db = ctx.db;
+  const rows = exportPolicy.recent(db, 100);
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>Every file that left the shop</h2><span class="muted small">${rows.length ? `${rows.length} on record` : 'Nothing yet'}</span></div>
+    <p class="muted small">Reading a report leaves no trace, and taking it out as a file does: who, what, how many rows and when. Times are Cairo time.</p>
+    ${
+      rows.length
+        ? `<div class="table-wrap"><table class="data">
+      <thead><tr><th>When</th><th>Who</th><th>What</th><th>Format</th><th>Rows</th></tr></thead>
+      <tbody>
+        ${rows
+          .map(
+            (row) => `<tr>
+          <td data-label="When">${h(ui.fmtDateTime(row.At))}</td>
+          <td data-label="Who">${h(row.StaffName)}</td>
+          <td data-label="What">${h(row.ReportName)}</td>
+          <td data-label="Format">${h(row.Format)}</td>
+          <td data-label="Rows" class="num">${Number(row.Rows || 0)}</td>
+        </tr>`,
+          )
+          .join('')}
+      </tbody>
+    </table></div>`
+        : '<p class="muted">No file has been taken out of this shop yet.</p>'
+    }
+  </section>`;
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Exports', subtitle: 'Who took a copy, and when.', active: '/admin/exports', body }),
+  );
+}
+
 function settingsPage(ctx, { errors = {}, values = {} } = {}) {
   if (!isAdmin(ctx)) return ctx.forbidden();
   const db = ctx.db;
@@ -742,6 +798,7 @@ module.exports = function registerCommerce(app) {
   app.get('/staff/integrations', requireStaff(integrationsPage));
   app.get('/staff/messages', requireStaff(messagesPage));
   app.get('/admin/settings', requireAdmin((ctx) => settingsPage(ctx)));
+  app.get('/admin/exports', requireAdmin((ctx) => exportsPage(ctx)));
   app.post('/admin/settings', requireAdmin(settingsSave));
 };
 

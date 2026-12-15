@@ -207,6 +207,19 @@ visible as extra tables.
 | `StartedAt` | DATETIME | not null |
 | `EndedAt` | DATETIME |  |
 
+### ExportLog
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `ExportID` | INT | primary key |
+| `StaffID` | INT | foreign key to Employee |
+| `StaffName` | VARCHAR(100) | not null |
+| `ReportKey` | VARCHAR(60) | not null |
+| `ReportName` | VARCHAR(160) | not null |
+| `Format` | VARCHAR(10) | not null |
+| `Rows` | INT | not null |
+| `At` | DATETIME | not null |
+
 ### LoginAttempt
 
 | Attribute | Type | Role |
@@ -660,6 +673,7 @@ visible as extra tables.
 | Employee | ShiftNote | one to many | `ShiftNote.AuthorID` |
 | Employee | ShiftDuty | one to many | `ShiftDuty.StaffID` |
 | Branch | ShiftDuty | one to many | `ShiftDuty.BranchID` |
+| Employee | ExportLog | one to many | `ExportLog.StaffID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |

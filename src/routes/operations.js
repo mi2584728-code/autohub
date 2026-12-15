@@ -435,6 +435,7 @@ function inventoryExport(ctx) {
   // The BOM makes Excel open the file as UTF-8, so Arabic text survives.
   const body = Buffer.from('\uFEFF' + lines.join('\r\n') + '\r\n', 'utf8');
   logUserActivity(db, ctx.user, 'Inventory exported', `${cars.length} cars to CSV`);
+  exportPolicy.record(db, ctx.user, { reportKey: 'inventory', reportName: 'Inventory', format: 'csv', rows: cars.length });
   return {
     kind: 'binary',
     status: 200,

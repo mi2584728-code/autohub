@@ -107,6 +107,16 @@ erDiagram
     datetime StartedAt
     datetime EndedAt
   }
+  ExportLog {
+    int ExportID PK
+    int StaffID FK
+    varchar100 StaffName
+    varchar60 ReportKey
+    varchar160 ReportName
+    varchar10 Format
+    int Rows
+    datetime At
+  }
   LoginAttempt {
     varchar190 Email PK
     int Fails
@@ -468,6 +478,7 @@ erDiagram
   Employee ||--o{ ShiftNote : "AuthorID"
   Employee ||--o{ ShiftDuty : "StaffID"
   Branch ||--o{ ShiftDuty : "BranchID"
+  Employee ||--o{ ExportLog : "StaffID"
   Car ||--o{ TestDrive : "CarID"
   Customer ||--o{ TestDrive : "CustomerID"
   TestDrive ||--o{ TestDriveNote : "TestDriveID"

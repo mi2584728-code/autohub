@@ -243,7 +243,7 @@ money or publish anything without the owner's yes.
 [x] 186. A demo account that cannot change data (StaffAccount.ReadOnly, one seeded login demo@autohub.eg, a guard before every route refuses any non-GET, the login page offers it as a read-only tour, and the console says so)
 [x] 187. A read-only manager view for reports (a Manager role that reads the reports, the money, the stock and the activity, is refused on every write by the same guard as the demo tour, and cannot open the staff admin pages or a colleague's salary)
 [x] 188. A permission for exports, separate from viewing (a reports.exportRoles setting the owner edits; src/exports.js reads it at request time; the three file routes refuse a role that is not listed, the report page hides the buttons, and the demo tour never exports)
-[ ] 189. A log of every export, with who took it
+[x] 189. A log of every export, with who took it (ExportLog table, a row written by each file route and by the print/PDF view, and /admin/exports listing who, what, format, rows and the Cairo time)
 [ ] 190. A branch that can be closed without deleting its data
 [ ] 191. A move of a car between branches, with a record
 [ ] 192. A transfer list showing cars in transit

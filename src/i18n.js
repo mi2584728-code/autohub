@@ -2571,6 +2571,16 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 189: the export log.
+Object.assign(EXACT, {
+  Exports: 'التصدير',
+  'Who took a copy, and when.': 'مين خد نسخة، وامتى.',
+  'Every file that left the shop': 'كل ملف خرج من المعرض',
+  'Reading a report leaves no trace, and taking it out as a file does: who, what, how many rows and when. Times are Cairo time.':
+    'قراية التقرير مابتسيبش أثر، لكن تنزيله في ملف بيسيب: مين، وإيه، وكام سطر، وامتى. الأوقات بتوقيت القاهرة.',
+  'No file has been taken out of this shop yet.': 'مفيش ملف خرج من المعرض لسه.',
+});
+
 // 188: exporting is its own permission.
 Object.assign(EXACT, {
   'Exports are not open to this account': 'التصدير مش متاح للحساب ده',

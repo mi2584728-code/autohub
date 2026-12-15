@@ -34,4 +34,33 @@ function mayExport(db, user) {
   return exportRoles(db).includes(String(user.role || '').toLowerCase());
 }
 
-module.exports = { exportRoles, mayExport, DEFAULT_ROLES };
+/**
+ * 189: a file that leaves the shop leaves a line behind.
+ *
+ * The activity log records writes, and an export is a read, so without this the
+ * one act that copies the books out of the building would be the only one with
+ * no record of it. Called by each file route once the file is built.
+ */
+function record(db, user, { reportKey, reportName, format, rows = 0, at }) {
+  const stamp = at || require('./time').stored(new Date());
+  db.prepare(
+    'INSERT INTO ExportLog (StaffID, StaffName, ReportKey, ReportName, Format, Rows, At) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  ).run(
+    user && user.id ? user.id : null,
+    (user && user.name) || 'unknown',
+    String(reportKey || ''),
+    String(reportName || reportKey || ''),
+    String(format || ''),
+    Number(rows) || 0,
+    stamp,
+  );
+}
+
+/** The last exports, newest first, for the page the owner reads. */
+function recent(db, limit = 100) {
+  return db
+    .prepare('SELECT * FROM ExportLog ORDER BY At DESC, ExportID DESC LIMIT ?')
+    .all(Number(limit) || 100);
+}
+
+module.exports = { exportRoles, mayExport, record, recent, DEFAULT_ROLES };

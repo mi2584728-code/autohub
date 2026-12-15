@@ -196,6 +196,19 @@ CREATE TABLE ShiftDuty (
   CONSTRAINT fk_duty_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID)
 ) ENGINE = InnoDB;
 
+-- 189: every file that leaves the shop, with who took it.
+CREATE TABLE ExportLog (
+  ExportID   INT AUTO_INCREMENT PRIMARY KEY,
+  StaffID    INT NULL,
+  StaffName  VARCHAR(100) NOT NULL,
+  ReportKey  VARCHAR(60) NOT NULL,
+  ReportName VARCHAR(160) NOT NULL,
+  Format     VARCHAR(10) NOT NULL,
+  Rows       INT NOT NULL DEFAULT 0,
+  At         DATETIME NOT NULL,
+  CONSTRAINT fk_exportlog_staff FOREIGN KEY (StaffID) REFERENCES Employee (EmployeeID)
+) ENGINE = InnoDB;
+
 -- 179: five wrong passwords lock an email for a while.
 CREATE TABLE LoginAttempt (
   Email       VARCHAR(190) PRIMARY KEY,

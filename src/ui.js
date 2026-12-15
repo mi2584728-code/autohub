@@ -704,6 +704,7 @@ const ADMIN_NAV = [
   { href: '/admin/users', label: 'Users', icon: 'users' },
   { href: '/admin/branches', label: 'Branches', icon: 'pin' },
   { href: '/admin/activity', label: 'Activity log', icon: 'list' },
+  { href: '/admin/exports', label: 'Exports', icon: 'list' },
   { href: '/admin/backups', label: 'Backups', icon: 'box' },
   { href: '/admin/demo', label: 'Demo data', icon: 'list' },
   { href: '/admin/settings', label: 'Settings', icon: 'cog' },

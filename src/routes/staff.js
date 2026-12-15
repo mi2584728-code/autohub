@@ -859,6 +859,7 @@ function carListExport(ctx) {
   const body = Buffer.from('\uFEFF' + lines.join('\r\n') + '\r\n', 'utf8');
   const what = [status || 'all statuses', search ? `search "${search}"` : ''].filter(Boolean).join(', ');
   logUserActivity(ctx.db, ctx.user, 'Stock exported', `${cars.length} car(s), ${what}`);
+  exportPolicy.record(ctx.db, ctx.user, { reportKey: 'stock', reportName: 'Stock list', format: 'csv', rows: cars.length });
   return {
     kind: 'binary',
     status: 200,
