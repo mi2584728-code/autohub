@@ -23,7 +23,10 @@ function short(label, max = 14) {
 function barChart(rows, { format = (value) => String(value), height = 190 } = {}) {
   if (!rows.length) return '<p class="muted small">No data yet.</p>';
   const width = 520;
-  const pad = { top: 22, right: 6, bottom: 36, left: 6 };
+  /* 504: the value label divides by the scale the card applies, so on a phone it
+     is drawn at about 24 units. The top band has to be tall enough to hold it,
+     and the label is kept inside the drawing rather than above the bar top. */
+  const pad = { top: 34, right: 6, bottom: 36, left: 6 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
   const max = Math.max(1, ...rows.map((row) => row.value));
@@ -38,7 +41,7 @@ function barChart(rows, { format = (value) => String(value), height = 190 } = {}
       const opacity = 0.5 + 0.5 * (row.value / max);
       return `<g>
         <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="5" fill="var(--accent)" opacity="${opacity.toFixed(2)}"></rect>
-        <text class="chart-value" x="${(x + barWidth / 2).toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle">${escape(format(row.value))}</text>
+        <text class="chart-value" x="${(x + barWidth / 2).toFixed(1)}" y="${Math.max(y - 7, pad.top - 8).toFixed(1)}" text-anchor="middle">${escape(format(row.value))}</text>
         <text class="chart-label" x="${(x + barWidth / 2).toFixed(1)}" y="${height - 12}" text-anchor="middle">${escape(short(row.label))}</text>
       </g>`;
     })
