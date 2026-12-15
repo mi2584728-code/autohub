@@ -354,6 +354,13 @@ const EXACT = {
   Commission: 'العمولة',
   'Cars and services': 'العربيات والخدمات',
   'Every step': 'كل خطوة',
+  'Receipt no.': 'رقم الإيصال',
+  'Received from': 'مستلم من',
+  'Paid in full': 'مدفوع بالكامل',
+  'PAID IN FULL': 'مدفوع بالكامل',
+  'Total received': 'إجمالي المستلم',
+  'Thank you for choosing Auto Hub. This receipt confirms the payment above; keep it with your invoice and your contract.':
+    'شكرًا لاختيارك أوتو هوب. الإيصال ده بيأكد الدفع اللي فوق، احتفظ بيه مع الفاتورة والعقد.',
   'All sales': 'كل المبيعات',
   'Purchase request': 'طلب شراء',
   'Trade-in received': 'استبدال مستلم',

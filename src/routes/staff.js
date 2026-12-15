@@ -1896,6 +1896,7 @@ function salePage(ctx) {
       active: '/staff/sales',
       actions: `<a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/contract">Contract</a>
         <a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/invoice">Invoice</a>
+        <a class="btn btn-ghost" href="/staff/sales/${sale.SaleID}/receipt">Receipt</a>
         <a class="btn btn-ghost" href="/staff/sales">All sales</a>`,
     }),
   );
@@ -3079,6 +3080,8 @@ module.exports = function registerStaff(app) {
   app.post('/staff/requests/:id/status', requireStaff(requestStatus));
   app.get('/staff/sales/:id/contract', requireStaff(documents.contract));
   app.get('/staff/sales/:id/invoice', requireStaff(documents.invoice));
+  app.get('/staff/sales/:id/receipt', requireStaff(documents.saleReceipt));
+  app.get('/staff/sales/:id/receipt.pdf', requireStaff(documents.saleReceiptPdf));
   app.get('/staff/sales/:id/contract.pdf', requireStaff(documents.contractPdf));
   app.get('/staff/sales/:id/invoice.pdf', requireStaff(documents.invoicePdf));
   app.get('/staff/sales/:id/tax-invoice', requireStaff(documents.taxInvoice));

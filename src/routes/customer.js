@@ -295,6 +295,7 @@ function accountPage(ctx) {
         <td class="row-actions">
           <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/contract">Contract</a>
           <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/invoice">Invoice</a>
+          <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/receipt">Receipt</a>
         </td>
       </tr>`,
         )
@@ -806,6 +807,8 @@ module.exports = function registerCustomer(app) {
   app.post('/maintenance', requireCustomer(bookMaintenance));
   app.get('/account/sales/:id/contract', requireCustomer(documents.contract));
   app.get('/account/sales/:id/invoice', requireCustomer(documents.invoice));
+  app.get('/account/sales/:id/receipt', requireCustomer(documents.saleReceipt));
+  app.get('/account/sales/:id/receipt.pdf', requireCustomer(documents.saleReceiptPdf));
   app.get('/account/sales/:id/contract.pdf', requireCustomer(documents.contractPdf));
   app.get('/account/sales/:id/invoice.pdf', requireCustomer(documents.invoicePdf));
   app.get('/account/sales/:id/tax-invoice', requireCustomer(documents.taxInvoice));

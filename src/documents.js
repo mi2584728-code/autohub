@@ -289,6 +289,74 @@ function invoice(ctx) {
 }
 
 /* ---------------------------------------------------------------------------
+ * 154: the receipt the customer takes home
+ *
+ * Shorter than the invoice and the contract: one page that says what was paid,
+ * for which car, by which method and on what date, with a number of its own so
+ * it can be found again in the books.
+ * ------------------------------------------------------------------------- */
+
+function saleReceipt(ctx) {
+  const sale = loadSale(ctx.db, Number(ctx.params.id));
+  if (!sale) return ctx.notFound();
+  if (!canView(ctx, sale)) return ctx.forbidden();
+
+  const body = `
+  <article class="doc">
+    <header class="doc-head">
+      <div>
+        <p class="doc-brand">Auto Hub</p>
+        <p class="muted small"><span>${h(sale.BranchName)}</span> &middot; <bdi class="doc-address">${h(sale.BranchLocation)}</bdi> &middot; <bdi class="doc-phone">${h(sale.BranchPhone)}</bdi></p>
+      </div>
+      <div class="doc-meta">
+        <p class="doc-title">Receipt</p>
+        <p class="muted small">Receipt no. ${h(documentNumber('R', sale))}</p>
+        <p class="muted small">Date ${h(fmtDateTime(sale.SaleDate))}</p>
+        <p class="doc-paid">PAID IN FULL</p>
+      </div>
+    </header>
+
+    <section class="doc-section">
+      <div class="doc-two">
+        <div>
+          <p class="doc-label">Received from</p>
+          <p><strong>${h(sale.CustomerName)}</strong></p>
+          <p class="muted small">${h(sale.CustomerEmail)}</p>
+          <p class="muted small"><bdi class="doc-phone">${h(sale.CustomerPhone)}</bdi></p>
+        </div>
+        <div>
+          <p class="doc-label">Received by</p>
+          <p><strong>${h(sale.EmployeeName)}</strong></p>
+          <p class="muted small">${h(sale.BranchName)}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc-section">
+      <table class="doc-table doc-items">
+        <thead><tr><th>Description</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>${h(sale.Brand)} ${h(sale.Model)} ${sale.Year} &middot; ${h(sale.Color)}<br>
+              <span class="muted small">Stock number <bdi>AH-${String(sale.CarID).padStart(4, '0')}</bdi></span></td>
+            <td class="num">${money(sale.Amount)}</td>
+          </tr>
+          ${sale.TradeBrand ? `<tr><td>Trade-in taken: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}${sale.TradePlate ? ` &middot; ${h(sale.TradePlate)}` : ''}</td><td class="num">- ${money(sale.TradeValue)}</td></tr>` : ''}
+        </tbody>
+        <tfoot>
+          <tr><td>Total received</td><td class="num"><strong>${money(sale.Amount)}</strong></td></tr>
+          <tr><td>Payment method</td><td class="num">${h(sale.PaymentMethod)}</td></tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <p class="muted small">Thank you for choosing Auto Hub. This receipt confirms the payment above; keep it with your invoice and your contract.</p>
+    <p><a class="btn btn-ghost btn-sm" href="${h(ctx.path.replace(/\/receipt$/, '/invoice'))}">Invoice</a></p>
+  </article>`;
+  return docShell(ctx, 'Receipt', body, `${ctx.path}.pdf`);
+}
+
+/* ---------------------------------------------------------------------------
  * PDF versions of the two documents
  * ------------------------------------------------------------------------- */
 
@@ -445,6 +513,32 @@ function buildInvoicePdfArabic(sale) {
   return doc.build();
 }
 
+function buildReceiptPdf(sale) {
+  const doc = new PdfDoc(arabicFace());
+  pdfHeader(doc, sale, 'Receipt', documentNumber('R', sale));
+  pdfParties(doc, sale, 160);
+  let y = pdfLineItem(doc, sale, 236);
+  y += 30;
+  doc.text('Paid in full', 48, y, { size: 12, bold: true });
+  doc.text(`Payment method: ${sale.PaymentMethod}`, 48, y + 18, { size: 10 });
+  doc.text('Thank you for choosing Auto Hub. This receipt confirms the payment above.', 48, y + 44, { size: 10 });
+  doc.text('Auto Hub - car showroom management system', 48, 800, { size: 8 });
+  return doc.build();
+}
+
+function buildReceiptPdfArabic(sale) {
+  const doc = new PdfDoc(arabicFace());
+  arHeader(doc, sale, 'إيصال', documentNumber('R', sale));
+  arParties(doc, sale, 160, { buyer: 'مستلم من', seller: 'مستلم بواسطة' });
+  let y = arLineItem(doc, sale, 236);
+  y += 30;
+  doc.right('مدفوع بالكامل', 547, y, { size: 12, bold: true });
+  doc.right(`طريقة الدفع: ${ar(sale.PaymentMethod)}`, 547, y + 18, { size: 10 });
+  doc.right('شكرًا لاختيارك أوتو هوب. الإيصال ده بيأكد الدفع اللي فوق.', 547, y + 44, { size: 10 });
+  doc.right('أوتو هوب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
+  return doc.build();
+}
+
 function buildContractPdf(sale) {
   const doc = new PdfDoc(arabicFace());
   pdfHeader(doc, sale, 'Sales contract', documentNumber('C', sale));
@@ -518,22 +612,21 @@ function buildContractPdfArabic(sale) {
 }
 
 function sendPdf(ctx, sale, kind) {
-  const isContract = kind === 'contract';
   const arabic = ctx.session && ctx.session.lang === 'ar';
-  const body = isContract
-    ? arabic
-      ? buildContractPdfArabic(sale)
-      : buildContractPdf(sale)
-    : arabic
-      ? buildInvoicePdfArabic(sale)
-      : buildInvoicePdf(sale);
-  const name = `${isContract ? 'contract' : 'invoice'}-${documentNumber(isContract ? 'C' : 'I', sale)}.pdf`;
+  const builders = {
+    contract: [buildContractPdf, buildContractPdfArabic, 'C', 'contract'],
+    invoice: [buildInvoicePdf, buildInvoicePdfArabic, 'I', 'invoice'],
+    receipt: [buildReceiptPdf, buildReceiptPdfArabic, 'R', 'receipt'],
+  };
+  const [english, arabicPdf, prefix, name] = builders[kind] || builders.invoice;
+  const body = arabic ? arabicPdf(sale) : english(sale);
+  const fileName = `${name}-${documentNumber(prefix, sale)}.pdf`;
   return {
     kind: 'binary',
     status: 200,
     body,
     contentType: 'application/pdf',
-    headers: { 'Content-Disposition': `attachment; filename="${name}"` },
+    headers: { 'Content-Disposition': `attachment; filename="${fileName}"` },
   };
 }
 
@@ -556,6 +649,13 @@ function invoicePdf(ctx) {
  * ------------------------------------------------------------------------- */
 
 const VAT_RATE = 0.14;
+
+function saleReceiptPdf(ctx) {
+  const sale = loadSale(ctx.db, Number(ctx.params.id));
+  if (!sale) return ctx.notFound();
+  if (!canView(ctx, sale)) return ctx.forbidden();
+  return sendPdf(ctx, sale, 'receipt');
+}
 
 function taxNumbers(sale) {
   const total = Number(sale.Amount);
@@ -1030,4 +1130,4 @@ function paymentReceiptPdf(ctx) {
   };
 }
 
-module.exports = { requestNumber, contract, invoice, contractPdf, invoicePdf, taxInvoice, taxInvoicePdf, historyPdf, loadSale, paymentReceipt, paymentReceiptPdf, loadPayment, canSeePayment };
+module.exports = { requestNumber, contract, invoice, contractPdf, invoicePdf, saleReceipt, saleReceiptPdf, taxInvoice, taxInvoicePdf, historyPdf, loadSale, paymentReceipt, paymentReceiptPdf, loadPayment, canSeePayment };

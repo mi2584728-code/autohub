@@ -204,7 +204,7 @@ money or publish anything without the owner's yes.
 [x] 151. A search by customer phone
 [x] 152. A duplicate customer check on phone number
 [x] 153. A sale timeline that shows every step and who did it
-[ ] 154. A printed receipt for the customer
+[x] 154. A printed receipt for the customer
 [ ] 155. A 'sale voided' state instead of a delete
 [ ] 156. A reason field on every void
 [ ] 157. A count of voids per staff member, for the audit
