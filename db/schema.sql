@@ -157,6 +157,21 @@ CREATE TABLE DiscountApproval (
   CONSTRAINT fk_approval_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID)
 ) ENGINE = InnoDB;
 
+-- 184: the handover list between shifts.
+CREATE TABLE ShiftHandover (
+  ItemID    INT AUTO_INCREMENT PRIMARY KEY,
+  BranchID  INT NOT NULL,
+  Text      VARCHAR(300) NOT NULL,
+  AddedBy   INT NULL,
+  AddedAt   DATETIME NOT NULL,
+  DoneBy    INT NULL,
+  DoneAt    DATETIME NULL,
+  INDEX idx_handover_branch (BranchID, DoneAt),
+  CONSTRAINT fk_handover_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID),
+  CONSTRAINT fk_handover_added FOREIGN KEY (AddedBy) REFERENCES Employee (EmployeeID),
+  CONSTRAINT fk_handover_done FOREIGN KEY (DoneBy) REFERENCES Employee (EmployeeID)
+) ENGINE = InnoDB;
+
 -- 183: one shift note a day, per branch.
 CREATE TABLE ShiftNote (
   NoteID    INT AUTO_INCREMENT PRIMARY KEY,

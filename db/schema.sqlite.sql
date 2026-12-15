@@ -525,6 +525,20 @@ CREATE TABLE Setting (
   UpdatedAt TEXT NOT NULL
 );
 
+DROP TABLE IF EXISTS ShiftHandover;
+
+CREATE TABLE ShiftHandover (
+  ItemID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  BranchID  INTEGER NOT NULL REFERENCES Branch (BranchID),
+  Text      TEXT NOT NULL,
+  AddedBy   INTEGER NULL REFERENCES Employee (EmployeeID),
+  AddedAt   TEXT NOT NULL,
+  DoneBy    INTEGER NULL REFERENCES Employee (EmployeeID),
+  DoneAt    TEXT NULL
+);
+
+CREATE INDEX idx_handover_branch ON ShiftHandover (BranchID, DoneAt);
+
 DROP TABLE IF EXISTS ShiftNote;
 
 CREATE TABLE ShiftNote (

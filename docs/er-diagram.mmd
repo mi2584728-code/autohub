@@ -83,6 +83,15 @@ erDiagram
     varchar300 Note
     int SaleID
   }
+  ShiftHandover {
+    int ItemID PK
+    int BranchID FK
+    varchar300 Text
+    int AddedBy FK
+    datetime AddedAt
+    int DoneBy FK
+    datetime DoneAt
+  }
   ShiftNote {
     int NoteID PK
     int BranchID FK
@@ -444,6 +453,9 @@ erDiagram
   Car ||--o{ DiscountApproval : "CarID"
   Customer ||--o{ DiscountApproval : "CustomerID"
   Employee ||--o{ DiscountApproval : "EmployeeID"
+  Branch ||--o{ ShiftHandover : "BranchID"
+  Employee ||--o{ ShiftHandover : "AddedBy"
+  Employee ||--o{ ShiftHandover : "DoneBy"
   Branch ||--o{ ShiftNote : "BranchID"
   Employee ||--o{ ShiftNote : "AuthorID"
   Car ||--o{ TestDrive : "CarID"

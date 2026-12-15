@@ -2529,4 +2529,26 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 184: the handover list between shifts.
+Object.assign(EXACT, {
+  'Handover list': 'قائمة التسليم',
+  'Nothing open': 'مفيش حاجة مفتوحة',
+  'The note is what happened today. This is what still has to happen: an item stays here, shift after shift, until somebody ticks it off.':
+    'الملاحظة هي اللي حصل النهاردة. دي اللي لسه لازم يحصل: البند يفضل هنا شيفت ورا شيفت لحد ما حد يعلّمه خلص.',
+  'Add something the next shift has to do': 'ضيف حاجة الشيفت اللي بعده لازم يعملها',
+  'Call the customer about the missing spare part': 'كلّم العميل بخصوص قطعة الغيار الناقصة',
+  'Add to the list': 'ضيف للقائمة',
+  'What': 'إيه',
+  'Added by': 'ضافها',
+  'Ticked off': 'علّمها خلصت',
+  'Ticked off lately': 'اتعلّم عليها خلصت قريب',
+  'The last few': 'آخر كام واحدة',
+  'Ticked off by': 'علّمها',
+  'Day': 'اليوم',
+});
+
+PATTERNS.push([/^(\d+) still open$/, (m) => `فاضل ${m[1]} مفتوحين`]);
+PATTERNS.push([/^Added to the handover list\.$/, () => 'اتضافت لقائمة التسليم.']);
+PATTERNS.push([/^Ticked off\.$/, () => 'اتعلّم عليها خلصت.']);
+
 module.exports = { LANGUAGES, translatePage, translateText };

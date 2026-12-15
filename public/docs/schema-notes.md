@@ -174,6 +174,18 @@ visible as extra tables.
 | `Note` | VARCHAR(300) |  |
 | `SaleID` | INT |  |
 
+### ShiftHandover
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `ItemID` | INT | primary key |
+| `BranchID` | INT | foreign key to Branch |
+| `Text` | VARCHAR(300) | not null |
+| `AddedBy` | INT | foreign key to Employee |
+| `AddedAt` | DATETIME | not null |
+| `DoneBy` | INT | foreign key to Employee |
+| `DoneAt` | DATETIME |  |
+
 ### ShiftNote
 
 | Attribute | Type | Role |
@@ -630,6 +642,9 @@ visible as extra tables.
 | Car | DiscountApproval | one to many | `DiscountApproval.CarID` |
 | Customer | DiscountApproval | one to many | `DiscountApproval.CustomerID` |
 | Employee | DiscountApproval | one to many | `DiscountApproval.EmployeeID` |
+| Branch | ShiftHandover | one to many | `ShiftHandover.BranchID` |
+| Employee | ShiftHandover | one to many | `ShiftHandover.AddedBy` |
+| Employee | ShiftHandover | one to many | `ShiftHandover.DoneBy` |
 | Branch | ShiftNote | one to many | `ShiftNote.BranchID` |
 | Employee | ShiftNote | one to many | `ShiftNote.AuthorID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |

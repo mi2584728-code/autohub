@@ -3481,12 +3481,16 @@ function profilePage(ctx) {
 /* 183: the note the person on the desk leaves for the next one.
    One per branch per day, written on a page of its own and shown on the
    dashboard, so it is in front of whoever opens the console next. */
-function shiftNotePage(ctx) {
-  const db = ctx.db;
-  const fallback = db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID LIMIT 1').get();
-  const branchId = ctx.user.role === 'admin'
+function branchFor(ctx) {
+  const fallback = ctx.db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID LIMIT 1').get();
+  return ctx.user.role === 'admin'
     ? (scopeBranch(ctx) || Number(ctx.user.branchId) || (fallback && fallback.BranchID))
     : Number(ctx.user.branchId);
+}
+
+function shiftNotePage(ctx) {
+  const db = ctx.db;
+  const branchId = branchFor(ctx);
   const branch = db.prepare('SELECT * FROM Branch WHERE BranchID = ?').get(branchId);
   if (!branch) return ctx.notFound();
   const today = nowString().slice(0, 10);
@@ -3498,6 +3502,35 @@ function shiftNotePage(ctx) {
     )
     .all(branchId);
   const todays = rows.find((row) => row.Day === today);
+  /* 184: the handover list. Open items carry over from shift to shift until
+     somebody ticks them off; the last few done ones stay visible so the next
+     person can see what was closed and by whom. */
+  const open = db
+    .prepare(
+      `SELECT h.*, e.Name AS AddedName FROM ShiftHandover h
+         LEFT JOIN Employee e ON e.EmployeeID = h.AddedBy
+        WHERE h.BranchID = ? AND h.DoneAt IS NULL ORDER BY h.AddedAt`,
+    )
+    .all(branchId);
+  const done = db
+    .prepare(
+      `SELECT h.*, e.Name AS DoneName FROM ShiftHandover h
+         LEFT JOIN Employee e ON e.EmployeeID = h.DoneBy
+        WHERE h.BranchID = ? AND h.DoneAt IS NOT NULL ORDER BY h.DoneAt DESC LIMIT 5`,
+    )
+    .all(branchId);
+  const handoverRows = open
+    .map(
+      (item) => `<tr>
+        <td>${h(item.Text)}</td>
+        <td class="muted small">${h(item.AddedName || '')}</td>
+        <td class="num"><form method="post" action="/staff/handover/${item.ItemID}/done" class="inline">${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Ticked off</button></form></td>
+      </tr>`,
+    )
+    .join('');
+  const doneRows = done
+    .map((item) => `<tr><td>${h(item.Text)}</td><td class="muted small">${h(item.DoneName || '')}</td><td class="muted small">${h(String(item.DoneAt || '').slice(0, 10))}</td></tr>`)
+    .join('');
   const history = rows
     .filter((row) => row.Day !== today)
     .map((row) => `<tr><td>${h(row.Day)}</td><td>${h(row.Note)}</td><td class="muted small">${h(row.AuthorName || '')}</td></tr>`)
@@ -3515,6 +3548,37 @@ function shiftNotePage(ctx) {
       <div class="form-actions"><button class="btn btn-primary" type="submit">${todays ? 'Save the note' : 'Write the note'}</button></div>
     </form>
   </section>
+  <section class="card">
+    <div class="card-head"><h2>Handover list</h2><span class="muted small">${open.length ? `${open.length} still open` : 'Nothing open'}</span></div>
+    <p class="muted small">The note is what happened today. This is what still has to happen: an item stays here, shift after shift, until somebody ticks it off.</p>
+    ${
+      open.length
+        ? `<div class="table-wrap"><table class="data">
+      <thead><tr><th>What</th><th>Added by</th><th></th></tr></thead>
+      <tbody>${handoverRows}</tbody>
+    </table></div>`
+        : ''
+    }
+    <form method="post" action="/staff/handover" class="form-card">
+      ${csrfField(ctx)}
+      <label class="field">
+        <span class="field-label">Add something the next shift has to do</span>
+        <input class="input" name="text" maxlength="300" placeholder="Call the customer about the missing spare part">
+      </label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Add to the list</button></div>
+    </form>
+  </section>
+  ${
+    doneRows
+      ? `<section class="card">
+    <div class="card-head"><h2>Ticked off lately</h2><span class="muted small">The last few</span></div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>What</th><th>Ticked off by</th><th>Day</th></tr></thead>
+      <tbody>${doneRows}</tbody>
+    </table></div>
+  </section>`
+      : ''
+  }
   ${
     history
       ? `<section class="card">
@@ -3537,12 +3601,40 @@ function shiftNotePage(ctx) {
   );
 }
 
+function handoverAdd(ctx) {
+  const db = ctx.db;
+  const branchId = branchFor(ctx);
+  const form = new Form(ctx.body);
+  const text = form.text('text', 'What has to happen', { max: 300 });
+  if (!form.valid() || !text) {
+    ctx.flash('error', firstErrors(form.errors) || 'Write what has to happen first.');
+    return ctx.redirect('/staff/shift-note');
+  }
+  db.prepare('INSERT INTO ShiftHandover (BranchID, Text, AddedBy, AddedAt) VALUES (?, ?, ?, ?)').run(
+    branchId,
+    text,
+    ctx.user.id,
+    nowString(),
+  );
+  logUserActivity(db, ctx.user, 'Handover item added', text.slice(0, 60));
+  ctx.flash('success', 'Added to the handover list.');
+  return ctx.redirect('/staff/shift-note');
+}
+
+function handoverDone(ctx) {
+  const db = ctx.db;
+  const branchId = branchFor(ctx);
+  const item = db.prepare('SELECT * FROM ShiftHandover WHERE ItemID = ?').get(Number(ctx.params.id));
+  if (!item || item.BranchID !== branchId) return ctx.notFound();
+  db.prepare('UPDATE ShiftHandover SET DoneAt = ?, DoneBy = ? WHERE ItemID = ?').run(nowString(), ctx.user.id, item.ItemID);
+  logUserActivity(db, ctx.user, 'Handover item ticked off', item.Text.slice(0, 60));
+  ctx.flash('success', 'Ticked off.');
+  return ctx.redirect('/staff/shift-note');
+}
+
 function shiftNoteSave(ctx) {
   const db = ctx.db;
-  const fallback = db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID LIMIT 1').get();
-  const branchId = ctx.user.role === 'admin'
-    ? (scopeBranch(ctx) || Number(ctx.user.branchId) || (fallback && fallback.BranchID))
-    : Number(ctx.user.branchId);
+  const branchId = branchFor(ctx);
   const form = new Form(ctx.body);
   const note = form.text('note', 'The note', { required: false, max: 1000 });
   const today = nowString().slice(0, 10);
@@ -3566,6 +3658,8 @@ module.exports = function registerStaff(app) {
   app.get('/staff/roles', requireStaff(roleMatrix));
   app.get('/staff/shift-note', requireStaff(shiftNotePage));
   app.post('/staff/shift-note', requireStaff(shiftNoteSave));
+  app.post('/staff/handover', requireStaff(handoverAdd));
+  app.post('/staff/handover/:id/done', requireStaff(handoverDone));
   app.get('/staff/profile', requireStaff(profilePage));
   app.get('/staff/profile/:id', requireStaff(profilePage));
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));
