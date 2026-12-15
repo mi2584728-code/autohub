@@ -220,7 +220,7 @@ money or publish anything without the owner's yes.
 
 ## Staff, branches and permissions
 
-[ ] 166. A branch switcher that keeps the choice between pages
+[x] 166. A branch switcher that keeps the choice between pages
 [ ] 167. A per-branch stock count on the dashboard
 [ ] 168. A per-branch revenue split
 [ ] 169. A role matrix page that lists what each role may do

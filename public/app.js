@@ -1415,3 +1415,17 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
     form.submit();
   });
 })();
+
+/* 166: a branch picker that acts on the choice instead of waiting for a button.
+   Both the site's picker and the console's carry data-branch-pick; without this
+   the select looked live and changed nothing until the reader found the button
+   that only appears with JavaScript off. */
+(function () {
+  'use strict';
+  var picks = document.querySelectorAll('[data-branch-pick]');
+  Array.prototype.forEach.call(picks, function (select) {
+    select.addEventListener('change', function () {
+      if (select.form) select.form.submit();
+    });
+  });
+})();

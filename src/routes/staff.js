@@ -25,9 +25,15 @@ const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
 const { CAR_STATUSES, DRIVE_STATUSES, driveStatusLabel } = require('../statuses');
 
 
-/** null = every branch (admin), otherwise the employee's branch. */
+/** null = every branch (admin), otherwise the employee's branch. An admin who
+ * picked a branch from the console's own switcher (idea 166) sees that branch
+ * until they switch back to every branch. */
 function scopeBranch(ctx) {
-  return ctx.user.role === 'admin' ? null : ctx.user.branchId;
+  if (ctx.user.role !== 'admin') return ctx.user.branchId;
+  const chosen = ctx.session && ctx.session.staffBranch ? Number(ctx.session.staffBranch) : 0;
+  if (!chosen) return null;
+  const exists = ctx.db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(chosen);
+  return exists ? chosen : null;
 }
 
 function branches(db) {
@@ -1647,6 +1653,23 @@ function addDriveNote(ctx) {
  * wants to see next to the money. */
 function belowAsking(sale) {
   return Number(sale.AskingPrice || 0) - Number(sale.Amount || 0);
+}
+
+/* ---------------------------------------------------------------------------
+ * 166: the branch the console is looking at
+ *
+ * The public site already keeps a visitor's branch in the session; the console
+ * keeps its own, so an admin can look at Giza without a visitor's browsing
+ * changing what the books show.
+ * ------------------------------------------------------------------------- */
+function staffBranchSwitch(ctx) {
+  if (ctx.user.role !== 'admin') return ctx.forbidden();
+  const value = Number(ctx.query.branch);
+  ctx.session.staffBranch = Number.isFinite(value) && value > 0 ? value : null;
+  const next = typeof ctx.query.next === 'string' && ctx.query.next.startsWith('/staff') && !ctx.query.next.startsWith('//')
+    ? ctx.query.next
+    : '/staff';
+  return ctx.redirect(next);
 }
 
 function saleList(ctx) {
@@ -3381,6 +3404,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/test-drives/:id/status', requireStaff(testDriveStatus));
   app.post('/staff/test-drives/:id/note', requireStaff(addDriveNote));
   app.get('/staff/sales', requireStaff(saleList));
+  app.get('/staff/branch', requireStaff(staffBranchSwitch));
   app.get('/staff/sales/new', requireStaff(saleNew));
   app.get('/staff/sales/:id', requireStaff(salePage));
   app.post('/staff/sales', requireStaff(saleCreate));

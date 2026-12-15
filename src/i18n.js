@@ -2241,6 +2241,8 @@ Object.assign(EXACT, SERVICE_WORK, {
   Discount: 'الخصم',
   Approve: 'موافق',
   Reject: 'رفض',
+  // 166: the button that shows a branch when JavaScript is off.
+  Show: 'اعرض',
 });
 
 /* These run after every other pattern: each one only answers when it can say

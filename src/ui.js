@@ -450,6 +450,36 @@ function branchPill(ctx) {
     </form>`;
 }
 
+/** 166: the console's own branch switcher. Only an admin sees it, and the choice
+ * is kept in the session so it survives the next page. */
+function staffBranchPick(ctx) {
+  const db = ctx.db;
+  let branches = [];
+  try {
+    branches = db.prepare('SELECT BranchID, Name FROM Branch ORDER BY Name').all();
+  } catch (err) {
+    return '';
+  }
+  if (!branches.length) return '';
+  const stored = ctx.session && ctx.session.staffBranch ? Number(ctx.session.staffBranch) : 0;
+  // A branch that no longer exists is not a filter: the pages show everything,
+  // so the picker has to say "All branches" rather than leave nothing selected.
+  const chosen = branches.some((branch) => Number(branch.BranchID) === stored) ? stored : 0;
+  const options = [`<option value=""${chosen ? '' : ' selected'}>All branches</option>`]
+    .concat(
+      branches.map(
+        (branch) =>
+          `<option value="${branch.BranchID}"${Number(branch.BranchID) === chosen ? ' selected' : ''}>${h(branch.Name)}</option>`,
+      ),
+    )
+    .join('');
+  return `<form class="branch-pick staff-branch-pick" method="get" action="/staff/branch">
+      <input type="hidden" name="next" value="${h((ctx && ctx.path) || '/staff')}">
+      <select name="branch" aria-label="Branch to work in" data-branch-pick>${options}</select>
+      <noscript><button class="pref-btn" type="submit">Show</button></noscript>
+    </form>`;
+}
+
 /** Language and theme switches. Kept in the session, so they survive navigation. */
 function prefsLinks(ctx) {
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
@@ -699,6 +729,10 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
       ? `<p class="side-title">Administration</p>${ADMIN_NAV.map(link).join('')}`
       : '';
   const reportSection = `<p class="side-title">For the assignment report</p>${REPORT_NAV.map(link).join('')}`;
+  /* 166: an admin works in one branch for a while and the choice should not
+     evaporate on the next page. It lives in the session, next to the language
+     and the theme, and the console reads it through scopeBranch. */
+  const branchPick = user && user.role === 'admin' ? staffBranchPick(ctx) : '';
   return `<!doctype html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="${theme}">
 <head>
@@ -748,7 +782,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
         <h1>${h(title)}</h1>
         ${subtitle ? `<p class="muted">${h(subtitle)}</p>` : ''}
       </div>
-      <div class="main-actions">${actions}</div>
+      <div class="main-actions">${branchPick}${actions}</div>
     </header>
     ${flashBlock(ctx.takeFlash())}
     ${body}
@@ -901,6 +935,7 @@ module.exports = {
   carCard,
   carGallery,
   prefsLinks,
+  staffBranchPick,
   flashBlock,
   emptyState,
   csrfField,
