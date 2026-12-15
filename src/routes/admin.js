@@ -42,7 +42,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   const employeeRows = employees
     .map(
       (employee) => `<tr>
-        <td><strong>${h(employee.Name)}</strong>${employee.DeactivatedAt ? '<div><span class="pill pill-warn">Deactivated</span></div>' : ''}<div class="muted small">${h(employee.Email)}</div></td>
+        <td><strong>${h(employee.Name)}</strong>${employee.DeactivatedAt ? '<div><span class="pill pill-warn">Deactivated</span></div>' : ''}<div class="muted small email-line" title="${h(employee.Email)}">${h(employee.Email)}</div></td>
         <td>${h(employee.Role)}</td>
         <td>${h(employee.BranchName)}</td>
         <td><span class="num-ltr" dir="ltr">${h(employee.Phone)}</span></td>
@@ -68,7 +68,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   const customerTable = customerRows
     .map(
       (customer) => `<tr>
-        <td><strong>${h(customer.Name)}</strong><div class="muted small">${h(customer.Email)}</div></td>
+        <td><strong>${h(customer.Name)}</strong><div class="muted small email-line" title="${h(customer.Email)}">${h(customer.Email)}</div></td>
         <td><span class="num-ltr" dir="ltr">${h(customer.Phone)}</span></td>
         <td class="num">${customer.Purchases}</td>
         <td class="row-actions">

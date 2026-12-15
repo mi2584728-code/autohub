@@ -92,7 +92,8 @@ test('the phone numbers in the staff list keep their own direction', async (t) =
   const { admin } = await ready(t);
   const page = await (await admin.request('/admin/users')).text();
   assert.ok(page.includes('class="num-ltr" dir="ltr"'), 'each number is isolated from the Arabic around it');
-  assert.ok(page.includes('users-table'), 'and the list keeps a readable width on a phone instead of breaking words');
+  assert.ok(page.includes('users-table'), 'the list carries the class its phone rules hang on');
+  assert.ok(page.includes('class="muted small email-line" title="'), 'and an email that does not fit ends in an ellipsis rather than mid-word');
 });
 
 test('the page says what happens to a switched-off account and its sales', async (t) => {

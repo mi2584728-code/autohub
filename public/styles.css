@@ -1690,6 +1690,15 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
    width every cell breaks mid-word - a name over three lines, an email as
    "sales@exa / mple.co / m". The table keeps a readable width and the wrapper
    scrolls sideways instead. */
-@media (max-width: 640px) {
-  .users-table { min-width: 720px; }
+/* The staff and customer lists are seven columns wide. On a phone the columns
+   are narrow, and the table's "break anywhere" rule cut a name over three lines
+   and an email as "sales@exa / mple.co / m". Words break at spaces now, and an
+   address that does not fit ends in an ellipsis with the full one in its title. */
+.users-table td, .users-table th { overflow-wrap: normal; }
+.users-table .email-line {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
