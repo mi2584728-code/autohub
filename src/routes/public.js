@@ -760,8 +760,8 @@ function carDetail(ctx) {
  <form method="post" action="/maintenance" class="stack">
  ${csrfField(ctx)}
  <input type="hidden" name="carId" value="${car.CarID}">
- ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(1), attrs: `min="${minDate}" max="${maxDate}"` })}
- ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: '10:00' })}
+ ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(1), attrs: `min="${minDate}" max="${maxDate}" data-when` })}
+ ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: '10:00', attrs: 'min="08:00" max="17:30" data-when' })}
  ${ui.textField({ label: 'What needs doing?', name: 'description', placeholder: 'Periodic maintenance at 20,000 km' })}
  <button class="btn btn-primary" type="submit">Book appointment</button>
  </form>
@@ -845,8 +845,8 @@ function carDetail(ctx) {
  return `<p class="hours-note"><span class="hours-label">Open</span> <strong>${h(opens)}–${h(closes)}</strong>
  <span class="muted small">Pick a time inside the branch hours. A drive takes an hour, so the last one starts at ${h(lastStart)}.</span>
  ${fridayNote}</p>
- ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(2), attrs: `min="${minDate}" max="${maxDate}"` })}
- ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(lastStart)}"` })}`;
+ ${ui.textField({ label: 'Date', name: 'date', type: 'date', value: offsetDate(2), attrs: `min="${minDate}" max="${maxDate}" data-when` })}
+ ${ui.textField({ label: 'Time', name: 'time', type: 'time', value: opens, attrs: `min="${h(opens)}" max="${h(lastStart)}" data-when` })}`;
  })()}
  <button class="btn btn-primary" type="submit">Request test drive</button>
  <p class="muted small">The branch confirms your slot. We will show it in your account.</p>

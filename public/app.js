@@ -9,6 +9,137 @@ function arDigits(text) {
   if (!AR) return String(text);
   return String(text).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; });
 }
+/* The date and time a customer books with.
+ *
+ * A native <input type="date"> formats itself from the browser's locale, never
+ * from the page: on an Arabic page in an English browser the booking form asked
+ * for 12/16/2026 and 10:00 AM while every other figure around it was ٠-٩. The
+ * `lang` attribute does not change that - it was tried. So the fields marked
+ * data-when get controls the page formats itself, and the native input stays in
+ * the form as the value carrier the server already reads. If any of this fails,
+ * the native input is left exactly as it was: the form never loses its field.
+ */
+(function () {
+  var DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  var MONTHS = AR
+    ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+    : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function digits(value) {
+    var text = String(value);
+    return AR ? text.replace(/[0-9]/g, function (d) { return DIGITS[Number(d)]; }) : text;
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function select(options, current, label) {
+    var el = document.createElement('select');
+    el.className = 'input when-part';
+    el.setAttribute('aria-label', label);
+    options.forEach(function (option) {
+      var item = document.createElement('option');
+      item.value = option.value;
+      item.textContent = option.text;
+      if (option.value === current) item.selected = true;
+      el.appendChild(item);
+    });
+    return el;
+  }
+
+  function wrap(input, parts) {
+    var box = document.createElement('span');
+    box.className = 'when-parts';
+    parts.forEach(function (part) { box.appendChild(part); });
+    input.parentNode.insertBefore(box, input.nextSibling);
+    input.classList.add('when-native');
+    input.setAttribute('tabindex', '-1');
+  }
+
+  function upgradeDate(input) {
+    var value = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
+    if (!value) return;
+    var min = /^\d{4}-\d{2}-\d{2}$/.test(input.min || '') ? input.min : null;
+    var max = /^\d{4}-\d{2}-\d{2}$/.test(input.max || '') ? input.max : null;
+    var year = Number(value[1]);
+    var month = Number(value[2]);
+    var day = Number(value[3]);
+
+    var days = [];
+    for (var d = 1; d <= 31; d += 1) days.push({ value: String(d), text: digits(d) });
+    var months = MONTHS.map(function (name, index) { return { value: String(index + 1), text: name }; });
+    var years = [];
+    for (var y = year - 1; y <= year + 2; y += 1) years.push({ value: String(y), text: digits(y) });
+
+    var dayEl = select(days, String(day), AR ? 'اليوم' : 'Day');
+    var monthEl = select(months, String(month), AR ? 'الشهر' : 'Month');
+    var yearEl = select(years, String(year), AR ? 'السنة' : 'Year');
+
+    function sync() {
+      var iso = yearEl.value + '-' + pad(Number(monthEl.value)) + '-' + pad(Number(dayEl.value));
+      var date = new Date(iso + 'T12:00:00');
+      /* A day the month does not have (31 February) is pulled back to its last
+         day rather than silently rolling into the next month. */
+      if (date.getMonth() + 1 !== Number(monthEl.value)) {
+        var last = new Date(Number(yearEl.value), Number(monthEl.value), 0).getDate();
+        dayEl.value = String(last);
+        return sync();
+      }
+      if ((min && iso < min) || (max && iso > max)) {
+        input.setCustomValidity(AR ? 'اختار تاريخ داخل المدة المسموحة.' : 'Choose a date inside the allowed range.');
+      } else {
+        input.setCustomValidity('');
+      }
+      input.value = iso;
+    }
+
+    [dayEl, monthEl, yearEl].forEach(function (el) { el.addEventListener('change', sync); });
+    wrap(input, [dayEl, monthEl, yearEl]);
+    sync();
+  }
+
+  function upgradeTime(input) {
+    var value = /^(\d{2}):(\d{2})/.exec(input.value || '');
+    if (!value) return;
+    var min = /^(\d{2}):(\d{2})/.exec(input.min || '');
+    var max = /^(\d{2}):(\d{2})/.exec(input.max || '');
+    var from = min ? Number(min[1]) * 60 + Number(min[2]) : 0;
+    var to = max ? Number(max[1]) * 60 + Number(max[2]) : 24 * 60 - 1;
+
+    var options = [];
+    for (var minutes = 0; minutes < 24 * 60; minutes += 30) {
+      if (minutes < from || minutes > to) continue;
+      var hour = Math.floor(minutes / 60);
+      var minute = minutes % 60;
+      var shown = (hour % 12 === 0 ? 12 : hour % 12) + ':' + pad(minute);
+      var suffix = AR ? (hour < 12 ? 'ص' : 'م') : hour < 12 ? 'am' : 'pm';
+      options.push({ value: pad(hour) + ':' + pad(minute), text: digits(shown) + ' ' + suffix });
+    }
+    if (!options.length) return;
+
+    var current = value[1] + ':' + value[2];
+    var el = select(options, current, AR ? 'الوقت' : 'Time');
+    if (!el.value) el.value = options[0].value;
+    el.addEventListener('change', function () {
+      input.value = el.value;
+      input.setCustomValidity('');
+    });
+    wrap(input, [el]);
+    input.value = el.value;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-when]'), function (input) {
+    try {
+      if (input.type === 'date') upgradeDate(input);
+      else if (input.type === 'time') upgradeTime(input);
+    } catch (e) {
+      /* Half a control is worse than the browser's own: put it back. */
+      var parts = input.parentNode.querySelector('.when-parts');
+      if (parts) parts.parentNode.removeChild(parts);
+      input.classList.remove('when-native');
+      input.removeAttribute('tabindex');
+    }
+  });
+})();
+
 document.addEventListener('click', function (event) {
   var toggle = event.target.closest('[data-menu-toggle]');
   if (toggle) {

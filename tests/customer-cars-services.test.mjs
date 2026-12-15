@@ -71,6 +71,30 @@ test('the car page shows the last visits as a timeline, newest first', async (t)
   assert.doesNotMatch(rule[1], /border-left/, 'and is not pinned to the left');
 });
 
+test('the booking date and time are built by the page, not by the browser locale', async (t) => {
+  // A native date input formats itself from the browser's locale: on an Arabic page
+  // in an English browser the booking form asked for 12/16/2026 and 10:00 AM while
+  // every other figure on the page was ٠-٩. The `lang` attribute does not change it
+  // (tried in the browser), so the page builds its own controls.
+  const app = await startApp();
+  t.after(() => app.close());
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const html = await (await customer.request('/cars/14')).text();
+  const dates = [...html.matchAll(/<input[^>]*type="date"[^>]*>/g)].map((m) => m[0]);
+  const times = [...html.matchAll(/<input[^>]*type="time"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(dates.some((tag) => tag.includes('data-when')), 'the booking date is marked for the page control');
+  assert.ok(times.some((tag) => tag.includes('data-when')), 'and so is the time');
+  assert.ok(times.some((tag) => /min="08:00"/.test(tag)), 'the workshop hours bound the choices');
+
+  const app_js = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app_js, /input\[data-when\]/, 'the page script picks up those fields');
+  assert.match(app_js, /var DIGITS = '٠١٢٣٤٥٦٧٨٩'/, 'and writes the figures in Arabic digits');
+  assert.match(app_js, /input\.classList\.add\('when-native'\)/, 'the native input stays as the value carrier');
+  // The fallback matters more than the feature: if building the control throws,
+  // the browser's own field has to come back.
+  assert.match(app_js, /catch \(e\) \{[\s\S]{0,200}input\.classList\.remove\('when-native'\)/, 'a failure puts the native field back');
+});
+
 test('a car brought in only for service is on the file too', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

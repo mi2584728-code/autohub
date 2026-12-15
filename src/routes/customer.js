@@ -153,8 +153,8 @@ function driveActions(ctx, drive) {
   const time = when.slice(11, 16) || '11:00';
   return `<form method="post" action="/test-drives/${drive.TestDriveID}/reschedule" class="drive-form">
       ${csrfField({ csrf: ctx.csrf })}
-      <input class="input input-sm" type="date" name="date" value="${h(date)}" required aria-label="New date">
-      <input class="input input-sm" type="time" name="time" value="${h(time)}" min="09:00" max="19:00" required aria-label="New time">
+      <input class="input input-sm" type="date" name="date" value="${h(date)}" required aria-label="New date" data-when>
+      <input class="input input-sm" type="time" name="time" value="${h(time)}" min="09:00" max="19:00" required aria-label="New time" data-when>
       <button class="btn btn-ghost btn-sm" type="submit">Move</button>
     </form>
     <form method="post" action="/test-drives/${drive.TestDriveID}/cancel" class="inline">

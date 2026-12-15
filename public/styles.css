@@ -1580,6 +1580,13 @@ html, body { overflow-x: clip; }
   .filters.js:not(.open) > *:not(.filters-title) { display: none; }
 }
 
+/* The booking date and time, built by the page rather than by the browser: three
+   parts for a day-first date, one for the time. The native input stays in the form
+   as the value carrier, so the form still submits what the server reads. */
+.when-parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.when-part { flex: 1 1 auto; min-width: 74px; font-size: 14px; }
+.when-native { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
 /* The one action a message can carry: "Undo" next to what was just done. */
 .flash-action{background:none;border:0;padding:0;margin-inline-start:6px;font:inherit;
 font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
