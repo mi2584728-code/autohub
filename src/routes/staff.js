@@ -2735,9 +2735,30 @@ function reports(ctx) {
     ),
     'No sales yet.',
   );
+  // 160: what kind of car actually sells - the catalogue carries the body type
+  // in CarSpec, and a brand table does not answer it.
+  const byBodyType = db
+    .prepare(
+      `SELECT COALESCE(sp.BodyType, 'Unknown') AS BodyType, COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+       LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+       WHERE 1 = 1${scope}
+       GROUP BY BodyType ORDER BY Revenue DESC`,
+    )
+    .all(...params);
+  const bodyTotal = byBodyType.reduce((sum, row) => sum + Number(row.Revenue || 0), 0);
+
   const brandTable = table(
     ['Brand', 'Sales', 'Revenue'],
     byBrand.map((row) => `<tr><td>${h(row.Brand)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
+    'No sales yet.',
+  );
+  const bodyTypeTable = table(
+    ['Body type', 'Sales', 'Revenue', 'Share'],
+    byBodyType.map(
+      (row) =>
+        `<tr><td>${h(row.BodyType)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td><td class="num">${bodyTotal ? `${Math.round((Number(row.Revenue) / bodyTotal) * 100)}%` : '-'}</td></tr>`,
+    ),
     'No sales yet.',
   );
   const employeeTable = table(
@@ -2868,6 +2889,7 @@ function reports(ctx) {
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
   <section class="card"><h2>Takings by branch, month by month</h2>${monthBranchMoneyTable}</section>
   <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
+  <section class="card"><h2>Sales by body type</h2>${bodyTypeTable}</section>
   <section class="card"><h2>Employee performance</h2>${employeeTable}</section>
   <div class="grid-2">
     <section class="card"><h2>Maintenance cost by branch</h2>${maintenanceBranchTable}</section>

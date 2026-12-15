@@ -210,7 +210,7 @@ money or publish anything without the owner's yes.
 [x] 157. A count of voids per staff member, for the audit
 [x] 158. A daily takings figure
 [x] 159. A monthly takings figure per branch
-[ ] 160. A breakdown by car type
+[x] 160. A breakdown by car type
 [ ] 161. An export of sales as CSV
 [ ] 162. An export of sales as PDF
 [ ] 163. A sales funnel count (enquiries, drives, sales)
