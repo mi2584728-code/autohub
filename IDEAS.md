@@ -600,3 +600,6 @@ money or publish anything without the owner's yes.
 
 
 [ ] 503. No figure a person has to read is set below 14px (the Arabic-Indic zero is a dot, so at small sizes ٣٠٤٦ reads as ٣٤٦ - the count chip was the first case and now has its own size; this is the sweep: every numeric element on the console and the site that carries a figure a staff member or a client has to read - counts, badges, totals, dates in small text - gets a floor of 14px, with a test that reads the stylesheet and fails on a numeric rule below it)
+
+
+[ ] 504. The chart labels are smaller than they say they are (the value labels on the dashboard charts are set at 14px, but they live inside an SVG that is scaled down to the card - at 390 the scale is 0.59, so a label renders at about 8px and the 14px floor means nothing there; size the labels in rendered pixels, or draw them as HTML over the chart, and test the rendered size rather than the declared one)
