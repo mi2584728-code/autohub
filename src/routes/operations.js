@@ -235,7 +235,7 @@ function purchaseOrdersPage(ctx, errors = {}, values = {}) {
       ${csrfField(ctx)}
       ${ui.selectField({ label: 'Supplier', name: 'supplierId', value: values.supplierId || '', options: supplierOptions, error: errors.supplierId })}
       ${ui.selectField({ label: 'Deliver to', name: 'branchId', value: values.branchId || '', options: branchOptions, error: errors.branchId })}
-      ${ui.textField({ label: 'Expected date', name: 'expectedDate', value: values.expectedDate || todayString(), type: 'date', error: errors.expectedDate })}
+      ${ui.textField({ label: 'Expected date', name: 'expectedDate', value: values.expectedDate || todayString(), type: 'date', error: errors.expectedDate, attrs: 'data-when' })}
       ${ui.textField({ label: 'First line: description', name: 'description', value: values.description || '', error: errors.description })}
       ${ui.textField({ label: 'Quantity', name: 'quantity', value: values.quantity || '1', type: 'number', error: errors.quantity })}
       ${ui.textField({ label: 'Unit cost (EGP)', name: 'unitCost', value: values.unitCost || '', type: 'number', error: errors.unitCost })}
@@ -646,8 +646,8 @@ function compliancePage(ctx) {
       ${csrfField(ctx)}
       ${ui.textField({ label: 'Insurance provider', name: 'provider', value: editing.InsuranceProvider || '' })}
       ${ui.textField({ label: 'Policy number', name: 'policy', value: editing.PolicyNumber || '' })}
-      ${ui.textField({ label: 'Insurance expiry', name: 'insuranceExpiry', value: editing.InsuranceExpiry || '', type: 'date' })}
-      ${ui.textField({ label: 'Licence expiry', name: 'licenceExpiry', value: editing.LicenceExpiry || '', type: 'date' })}
+      ${ui.textField({ label: 'Insurance expiry', name: 'insuranceExpiry', value: editing.InsuranceExpiry || '', type: 'date', attrs: 'data-when' })}
+      ${ui.textField({ label: 'Licence expiry', name: 'licenceExpiry', value: editing.LicenceExpiry || '', type: 'date', attrs: 'data-when' })}
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">Save dates</button>
         <a class="btn btn-ghost" href="/staff/compliance">Cancel</a>

@@ -95,6 +95,30 @@ test('the booking date and time are built by the page, not by the browser locale
   assert.match(app_js, /catch \(e\) \{[\s\S]{0,200}input\.classList\.remove\('when-native'\)/, 'a failure puts the native field back');
 });
 
+test('the staff console gets the same date control, not the browser one', async (t) => {
+  // A staff member reading 12/16/2026 is the same defect as a customer reading it,
+  // and the staff screens are the ones that get shown to people.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  /* The compliance form opens on the same page once a car is picked, so the
+     purchase form is the one to read here; both come from the same text field. */
+  for (const page of ['/staff/purchase-orders']) {
+    const response = await admin.request(page);
+    assert.equal(response.status, 200, `${page} answers`);
+    const html = await response.text();
+    const dates = [...html.matchAll(/<input[^>]*type="date"[^>]*>/g)].map((m) => m[0]);
+    assert.ok(dates.length > 0, `${page} has a date field`);
+    for (const tag of dates) assert.ok(tag.includes('data-when'), `${page}: every date field is marked for the page control`);
+  }
+
+  const app_js = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
+  // The order the selects are read in is the page's own direction, and the
+  // container says so rather than inheriting one.
+  assert.match(app_js, /box\.setAttribute\('dir', AR \? 'rtl' : 'ltr'\)/, 'the parts state their direction');
+  assert.match(app_js, /wrap\(input, \[dayEl, monthEl, yearEl\]\)/, 'day first in the reading order');
+});
+
 test('a car brought in only for service is on the file too', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

@@ -48,6 +48,10 @@ function arDigits(text) {
   function wrap(input, parts) {
     var box = document.createElement('span');
     box.className = 'when-parts';
+    /* The order is the reading order: day, month, year from the inline start. The
+       container says its own direction rather than inheriting one, so an Arabic
+       page reads ١٦ ديسمبر ٢٠٢٦ and an English page 16 December 2026. */
+    box.setAttribute('dir', AR ? 'rtl' : 'ltr');
     parts.forEach(function (part) { box.appendChild(part); });
     input.parentNode.insertBefore(box, input.nextSibling);
     input.classList.add('when-native');

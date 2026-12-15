@@ -1582,7 +1582,7 @@ function testDriveList(ctx) {
   const body = `
   <form class="toolbar" method="get" action="/staff/test-drives">
     <a class="btn btn-ghost" href="${h(dayHref(prevDay))}" aria-label="The day before">&lsaquo;</a>
-    <input class="input" type="date" name="day" value="${h(day)}" dir="ltr" aria-label="The day">
+    <input class="input" type="date" name="day" value="${h(day)}" aria-label="The day" data-when>
     <a class="btn btn-ghost" href="${h(dayHref(nextDay))}" aria-label="The day after">&rsaquo;</a>
     <select class="input" name="status">
       <option value="">All statuses</option>
