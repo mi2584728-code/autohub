@@ -53,7 +53,7 @@ function loadSale(db, saleId) {
 
 function canView(ctx, sale) {
   if (!ctx.user) return false;
-  if (ctx.user.role === 'admin' || ctx.user.role === 'employee') return true;
+  if (ctx.user.role === 'admin' || ctx.user.role === 'employee' || ctx.user.role === 'manager') return true;
   return ctx.user.role === 'customer' && sale.CustomerID === ctx.user.id;
 }
 
@@ -823,7 +823,7 @@ function historyPdf(ctx) {
   if (!car) return ctx.notFound();
 
   const user = ctx.user;
-  const isStaff = user && (user.role === 'admin' || user.role === 'employee');
+  const isStaff = user && (user.role === 'admin' || user.role === 'employee' || user.role === 'manager');
   const sale = db.prepare('SELECT * FROM LiveSale WHERE CarID = ?').get(car.CarID);
   const isOwner = user && user.role === 'customer' && sale && sale.CustomerID === user.id;
   if (!isStaff && !isOwner) return ctx.forbidden();

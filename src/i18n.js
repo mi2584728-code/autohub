@@ -2571,6 +2571,13 @@ PATTERNS.push([
   () => 'اتحفظت. اللي هيفتح اللوحة بعدك هيشوفها.',
 ]);
 
+// 188: exporting is its own permission.
+Object.assign(EXACT, {
+  'Exports are not open to this account': 'التصدير مش متاح للحساب ده',
+  'You can read the reports, but taking one out as a file is a separate permission. An admin turns it on for a role on the settings page.':
+    'تقدر تقرا التقارير، لكن تنزيلها في ملف صلاحية لوحدها. المدير بيشغّلها لدور معين من صفحة الإعدادات.',
+});
+
 // 187: the manager role.
 Object.assign(EXACT, {
   Manager: 'مدير فرع',

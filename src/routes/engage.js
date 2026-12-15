@@ -30,7 +30,7 @@ function nowString(date = new Date()) {
 }
 
 function isStaff(ctx) {
-  return Boolean(ctx.user && (ctx.user.role === 'admin' || ctx.user.role === 'employee'));
+  return Boolean(ctx.user && (ctx.user.role === 'admin' || ctx.user.role === 'employee' || ctx.user.role === 'manager'));
 }
 
 function isCustomer(ctx) {

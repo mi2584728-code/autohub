@@ -557,6 +557,8 @@ function seed(db) {
       ['site.publicUrl', 'http://localhost:3000', 'The address customers use. Set this when the site goes live.'],
       ['payment.enabled', '1', 'Accept deposit transfers to the receiving number below.'],
       ['payment.handle', '01223291624', 'The InstaPay address / wallet number a customer transfers the deposit to.'],
+      // 188: reading a report and taking a file out of the shop are separate.
+      ['reports.exportRoles', 'admin,employee', 'Which roles may export a report: a comma list of admin, employee, manager.'],
       ['payment.bankName', '', 'Optional: the bank name shown next to the transfer instructions.'],
       ['whatsapp.connected', '0', 'Set to 1 only after a WhatsApp Business account is connected.'],
       ['whatsapp.businessNumber', '201223291624', 'The number messages would be sent from.'],

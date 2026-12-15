@@ -21,6 +21,7 @@ const photos = require('../photos');
 const savedSearches = require('../saved-searches');
 const charts = require('../charts');
 const discounts = require('../discounts');
+const exportPolicy = require('../exports');
 
 /* 185: a shift starts at a time of day, not a date, so the line reads
    "on duty since 1:05 pm" and not a whole timestamp. */
@@ -831,6 +832,8 @@ function stockQuery(ctx) {
  * change prices in a spreadsheet and bring the file back.
  */
 function carListExport(ctx) {
+  /* 188: the stock file is an export like any other. */
+  if (!exportPolicy.mayExport(ctx.db, ctx.user)) return ctx.forbidden();
   const { sql, params, status, search } = stockQuery(ctx);
   const cars = ctx.db.prepare(sql).all(...params);
 
@@ -3084,7 +3087,7 @@ function reports(ctx) {
     ['deadstock', 'Slow movers'],
     ['requests', 'Purchase requests'],
   ];
-  const exportRow = `
+  const exportRow = exportPolicy.mayExport(db, ctx.user) ? `
   <section class="card">
     <h2>Every report as a file</h2>
     <p class="muted small">Each report leaves as Excel, CSV or a print view you can save as PDF.</p>
@@ -3103,7 +3106,7 @@ function reports(ctx) {
           .join('')}
       </tbody>
     </table>
-  </section>`;
+  </section>` : '';
 
   // 158: the day's takings, built before the body so it can sit at the top.
   const methodRows = todayRows.length

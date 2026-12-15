@@ -688,7 +688,7 @@ function carDetail(ctx) {
 
  const carPhotos = photos.photosForCar(db, car.CarID);
  const user = ctx.user;
- const isStaff = user && (user.role === 'admin' || user.role === 'employee');
+ const isStaff = user && (user.role === 'admin' || user.role === 'employee' || user.role === 'manager');
  const owns =
  user &&
  user.role === 'customer' &&
@@ -1031,7 +1031,7 @@ function carHistory(ctx) {
  if (!car) return ctx.notFound();
 
  const user = ctx.user;
- const isStaff = user && (user.role === 'admin' || user.role === 'employee');
+ const isStaff = user && (user.role === 'admin' || user.role === 'employee' || user.role === 'manager');
  const sale = db
  .prepare('SELECT * FROM LiveSale WHERE CarID = ?')
  .get(car.CarID);

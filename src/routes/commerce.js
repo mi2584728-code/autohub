@@ -18,6 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const exportPolicy = require('../exports');
 const { Form } = require('../validate');
 const ui = require('../ui');
 const documents = require('../documents');
@@ -41,7 +42,7 @@ function nowString(date = new Date()) {
 }
 
 function isStaff(ctx) {
-  return Boolean(ctx.user && (ctx.user.role === 'admin' || ctx.user.role === 'employee'));
+  return Boolean(ctx.user && (ctx.user.role === 'admin' || ctx.user.role === 'employee' || ctx.user.role === 'manager'));
 }
 
 function isAdmin(ctx) {
@@ -65,6 +66,8 @@ const SETTING_LABELS = {
   // sale that goes over it.
   'discount.approvalLimit': 'Discount over this amount needs a manager (EGP, empty = no limit)',
   'discount.overLimit': 'A discount over the limit: approval (waits for a manager) or refuse (blocked)',
+  // 188: who may download a report, as a comma list of roles.
+  'reports.exportRoles': 'Who may export a report (comma list: admin, employee, manager)',
 };
 
 function getSetting(db, key, fallback = '') {
@@ -317,8 +320,21 @@ function staffPaymentDecision(ctx) {
  * Exports
  * ------------------------------------------------------------------------- */
 
+/* 188: a role that may read a report is not automatically allowed to take it
+   away as a file. The page says who decides, instead of a bare refusal. */
+function exportsRefused(ctx) {
+  const page = ui.errorPage(
+    ctx,
+    403,
+    'Exports are not open to this account',
+    'You can read the reports, but taking one out as a file is a separate permission. An admin turns it on for a role on the settings page.',
+  );
+  return { kind: 'html', status: 403, body: page };
+}
+
 function exportReport(ctx) {
   if (!isStaff(ctx)) return ctx.forbidden();
+  if (!exportPolicy.mayExport(ctx.db, ctx.user)) return exportsRefused(ctx);
   // The router hands ":key.:format" back as one parameter, so the file name is
   // split here: the last dot separates the report from the format.
   const raw = String((ctx.params && (ctx.params['key.:format'] || ctx.params.key)) || '');

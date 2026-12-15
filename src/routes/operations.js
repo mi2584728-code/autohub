@@ -10,6 +10,7 @@ const time = require('../time');
  */
 const fs = require('node:fs');
 const { Form } = require('../validate');
+const exportPolicy = require('../exports');
 const ui = require('../ui');
 const { h, money, fmtDate, statusPill, csrfField } = ui;
 const { requireStaff, requireAdmin } = require('../auth');
@@ -405,6 +406,8 @@ function csvCell(value) {
 
 function inventoryExport(ctx) {
   const db = ctx.db;
+  /* 188: the stock file is an export like any other. */
+  if (!exportPolicy.mayExport(db, ctx.user)) return ctx.forbidden();
   const cars = db
     .prepare(
       `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Color, c.Price, c.Status, b.Name AS BranchName

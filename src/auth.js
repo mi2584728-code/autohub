@@ -64,7 +64,10 @@ function loadUser(db, session) {
     id: row.EmployeeID,
     role: roleFromEmployee(row),
     /* 186: a demo login that may read every page and change nothing. 187: a
-       manager is read-only by role, so the same guard covers them. */
+       manager is read-only by role, so the same guard covers them. The demo flag
+       is kept apart because it means something more: a tour does not take files
+       out either (188). */
+    demo: Boolean(row.ReadOnly),
     readOnly: Boolean(row.ReadOnly) || roleFromEmployee(row) === ROLES.MANAGER,
     name: row.Name,
     email: row.LoginEmail,
