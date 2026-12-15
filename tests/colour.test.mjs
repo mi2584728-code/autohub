@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { startApp, client } from './helpers.mjs';
+import { startApp, client, root } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const { translateText } = require('../src/i18n.js');
@@ -72,4 +73,20 @@ test('picking a colour narrows the list, and the chip drops it again', async (t)
   assert.ok(chip, 'the colour shows as a chip, in Arabic');
   assert.ok(!chip[1].includes('color='), 'the chip link drops the colour');
   assert.ok(red.includes('أي لون'), 'the menu still offers every colour');
+});
+
+test('the spec line breaks between its parts, never inside one', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const html = await (await client(app.base).request('/cars')).text();
+
+  const spec = /<p class="muted car-card-spec">([\s\S]*?)<\/p>/.exec(html);
+  assert.ok(spec, 'the card carries the spec line');
+  // Body type, year, colour and branch, each one unbreakable. Before this a paint
+  // name broke across two lines at 390 and read as two colours.
+  const parts = (spec[1].match(/class="nowrap"/g) || []).length;
+  assert.ok(parts >= 3, `the parts are separate and unbreakable (found ${parts})`);
+
+  const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
+  assert.match(css, /\.car-card-spec \.nowrap \{ white-space: nowrap; \}/, 'and the rule that holds them together is there');
 });

@@ -1854,3 +1854,7 @@ input.tick-box:checked::after { content: "✓"; color: #fff; font-size: 12px; li
 .car-card-notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
 .car-card-note { font-size: 11px; padding: 2px 9px; border-radius: 999px; background: #eef2f7; color: #334155; white-space: nowrap; }
 [data-theme="dark"] .car-card-note { background: #16203a; color: #cbd5e1; }
+
+/* A part of a card's spec line that must not break in half: a paint name or a
+   branch name split across two lines reads as two different values. */
+.car-card-spec .nowrap { white-space: nowrap; }

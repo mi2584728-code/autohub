@@ -224,6 +224,23 @@ function daysInStock(car) {
   return Math.round((today.getTime() - start.getTime()) / 86400000);
 }
 
+/**
+ * The one line under a card's name, in parts that cannot break in half.
+ *
+ * At 390 the paint names and the branch names are long enough that the line was
+ * breaking inside them: "أسود / أوبسيديان" reads as two colours, and "أوتو / هب
+ * الإسكندرية" as two branches. Each part is now unbreakable and the line breaks
+ * only between parts.
+ */
+function specParts(car) {
+  return [
+    car.BodyType ? `<span class="nowrap">${h(car.BodyType)}</span>` : '',
+    `<span class="nowrap">${h(car.Year)}</span>`,
+    car.Color ? `<span class="nowrap">${colourSwatch(car.Color)}${h(car.Color)}</span>` : '',
+    car.BranchName ? `<span class="nowrap">${h(car.BranchName)}</span>` : '',
+  ].filter(Boolean);
+}
+
 function carCard(car, { eager = false } = {}) {
   // The first cards of a page are the ones a visitor waits for, so they load
   // straight away; the rest can wait until they are scrolled to.
@@ -246,7 +263,7 @@ function carCard(car, { eager = false } = {}) {
       <div class="car-card-body">
         <h3><a href="/cars/${h(car.CarID)}">${h(car.Brand)} ${h(car.Model)}</a></h3>
         ${notes.length ? `<p class="car-card-notes">${notes.join('')}</p>` : ''}
-        <p class="muted">${colourSwatch(car.Color)}${h(car.BodyType ? `${car.BodyType} · ` : '')}${h(car.Year)} &middot; ${h(car.Color ? `${car.Color} · ` : '')}${h(car.BranchName || '')}</p>
+        <p class="muted car-card-spec">${specParts(car).join(' &middot; ')}</p>
         <div class="car-card-foot">
           <strong>${money(car.Price)}</strong>
           <a class="btn btn-ghost btn-sm" href="/cars/${h(car.CarID)}">View details</a>
