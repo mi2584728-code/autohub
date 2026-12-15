@@ -135,6 +135,28 @@ CREATE TABLE SaleTradeIn (
   CONSTRAINT fk_tradein_sale FOREIGN KEY (SaleID) REFERENCES Sale (SaleID) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+-- 165: a discount over the shop's limit waits here for a manager.
+CREATE TABLE DiscountApproval (
+  ApprovalID    INT AUTO_INCREMENT PRIMARY KEY,
+  CarID         INT NOT NULL,
+  CustomerID    INT NOT NULL,
+  EmployeeID    INT NOT NULL,
+  AskingPrice   DECIMAL(12, 2) NOT NULL,
+  Amount        DECIMAL(12, 2) NOT NULL,
+  PaymentMethod VARCHAR(30) NOT NULL,
+  TradeIn       TEXT NULL,
+  Status        VARCHAR(12) NOT NULL DEFAULT 'Pending',
+  RequestedAt   DATETIME NOT NULL,
+  DecidedBy     INT NULL,
+  DecidedAt     DATETIME NULL,
+  Note          VARCHAR(300) NULL,
+  SaleID        INT NULL,
+  INDEX idx_discount_approval_status (Status),
+  CONSTRAINT fk_approval_car FOREIGN KEY (CarID) REFERENCES Car (CarID),
+  CONSTRAINT fk_approval_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID),
+  CONSTRAINT fk_approval_employee FOREIGN KEY (EmployeeID) REFERENCES Employee (EmployeeID)
+) ENGINE = InnoDB;
+
 CREATE TABLE TestDrive (
   TestDriveID INT AUTO_INCREMENT PRIMARY KEY,
   CarID       INT NOT NULL,

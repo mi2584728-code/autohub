@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startApp, login, ACCOUNTS } from './helpers.mjs';
+
+/**
+ * 165: a discount past the shop's limit needs a manager.
+ *
+ * The limit and what happens over it are two settings the owner edits. Under the
+ * limit a salesperson sells as usual. Over it, the sale either waits as an
+ * approval the manager can say yes to, or is refused outright, depending on the
+ * second setting. The manager's yes writes the sale with the numbers the
+ * salesperson offered, and a refusal leaves the car on the lot.
+ */
+
+const csrfOf = (html) => /name="_csrf" value="([^"]+)"/.exec(html)[1];
+
+async function ready(t) {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  return { app, admin, sales };
+}
+
+function setSetting(app, key, value) {
+  app.db
+    .prepare(
+      `INSERT INTO Setting (Key, Value, UpdatedAt) VALUES (?, ?, '2026-12-15 08:00:00')
+       ON CONFLICT (Key) DO UPDATE SET Value = excluded.Value`,
+    )
+    .run(key, String(value));
+}
+
+/** A car in the salesperson's branch, available, with a price we can discount from. */
+function sellableCar(app) {
+  const branch = app.db
+    .prepare('SELECT e.BranchID FROM StaffAccount s JOIN Employee e ON e.EmployeeID = s.EmployeeID WHERE s.Email = ?')
+    .get(ACCOUNTS.sales.email).BranchID;
+  return app.db
+    .prepare(
+      `SELECT * FROM Car WHERE BranchID = ? AND Status = 'Available'
+         AND CarID NOT IN (SELECT CarID FROM DiscountApproval)
+       ORDER BY CarID LIMIT 1`,
+    )
+    .get(branch);
+}
+
+async function propose(sales, app, car, amount) {
+  const customer = app.db.prepare('SELECT CustomerID FROM Customer ORDER BY CustomerID LIMIT 1').get();
+  const form = await (await sales.request('/staff/sales/new')).text();
+  return sales.request('/staff/sales', {
+    method: 'POST',
+    body: new URLSearchParams({
+      _csrf: csrfOf(form),
+      carId: String(car.CarID),
+      customerId: String(customer.CustomerID),
+      amount: String(amount),
+      paymentMethod: 'Cash',
+    }),
+  });
+}
+
+test('a discount under the limit still sells', async (t) => {
+  const { app, sales } = await ready(t);
+  setSetting(app, 'discount.approvalLimit', '50000');
+  const car = sellableCar(app);
+  await propose(sales, app, car, Number(car.Price) - 20000);
+  const sale = app.db.prepare('SELECT * FROM Sale WHERE CarID = ? AND VoidedAt IS NULL').get(car.CarID);
+  assert.ok(sale, 'the sale was recorded without a manager');
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM DiscountApproval WHERE CarID = ?').get(car.CarID).n, 0, 'and nothing was queued');
+});
+
+test('a discount over the limit waits for the manager instead of selling', async (t) => {
+  const { app, sales, admin } = await ready(t);
+  setSetting(app, 'discount.approvalLimit', '25000');
+  const car = sellableCar(app);
+  const amount = Number(car.Price) - 60000;
+  await propose(sales, app, car, amount);
+
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ?').get(car.CarID).n, 0, 'no sale was written');
+  const approval = app.db.prepare('SELECT * FROM DiscountApproval WHERE CarID = ?').get(car.CarID);
+  assert.ok(approval, 'the deal waits as an approval');
+  assert.equal(approval.Status, 'Pending');
+  assert.equal(Number(approval.Amount), amount, 'with the amount that was offered');
+  assert.equal(Number(approval.AskingPrice), Number(car.Price), 'and the price it was measured against');
+  assert.equal(app.db.prepare('SELECT Status FROM Car WHERE CarID = ?').get(car.CarID).Status, 'Available', 'the car stays on the lot');
+
+  const queue = await (await admin.request('/staff/sales')).text();
+  assert.ok(queue.includes('خصومات مستنية موافقتك'), 'the manager sees the queue in Arabic');
+  assert.ok(queue.includes('موافق'), 'with a way to say yes');
+});
+
+test('the manager approves and the sale is written with the offered numbers', async (t) => {
+  const { app, sales, admin } = await ready(t);
+  setSetting(app, 'discount.approvalLimit', '25000');
+  const car = sellableCar(app);
+  const amount = Number(car.Price) - 60000;
+  await propose(sales, app, car, amount);
+  const approval = app.db.prepare('SELECT * FROM DiscountApproval WHERE CarID = ?').get(car.CarID);
+
+  const page = await (await admin.request('/staff/sales')).text();
+  await admin.request(`/staff/approvals/${approval.ApprovalID}/approve`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), decision: 'approve' }),
+  });
+
+  const sale = app.db.prepare('SELECT * FROM Sale WHERE CarID = ? AND VoidedAt IS NULL').get(car.CarID);
+  assert.ok(sale, 'the sale exists after the approval');
+  assert.equal(Number(sale.Amount), amount, 'at the amount the salesperson offered');
+  const after = app.db.prepare('SELECT * FROM DiscountApproval WHERE ApprovalID = ?').get(approval.ApprovalID);
+  assert.equal(after.Status, 'Approved');
+  assert.equal(Number(after.SaleID), Number(sale.SaleID), 'and the approval points at the sale it became');
+});
+
+test('a rejection leaves the car where it is', async (t) => {
+  const { app, sales, admin } = await ready(t);
+  setSetting(app, 'discount.approvalLimit', '25000');
+  const car = sellableCar(app);
+  await propose(sales, app, car, Number(car.Price) - 60000);
+  const approval = app.db.prepare('SELECT * FROM DiscountApproval WHERE CarID = ?').get(car.CarID);
+
+  const page = await (await admin.request('/staff/sales')).text();
+  await admin.request(`/staff/approvals/${approval.ApprovalID}/reject`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), decision: 'reject', note: 'الخصم كبير' }),
+  });
+
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ?').get(car.CarID).n, 0, 'no sale');
+  const after = app.db.prepare('SELECT * FROM DiscountApproval WHERE ApprovalID = ?').get(approval.ApprovalID);
+  assert.equal(after.Status, 'Rejected');
+  assert.equal(after.Note, 'الخصم كبير', 'and the reason is kept');
+  assert.equal(app.db.prepare('SELECT Status FROM Car WHERE CarID = ?').get(car.CarID).Status, 'Available');
+});
+
+test('with the setting on refuse, an over-limit discount is blocked outright', async (t) => {
+  const { app, sales } = await ready(t);
+  setSetting(app, 'discount.approvalLimit', '25000');
+  setSetting(app, 'discount.overLimit', 'refuse');
+  const car = sellableCar(app);
+  await propose(sales, app, car, Number(car.Price) - 60000);
+
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ?').get(car.CarID).n, 0, 'no sale');
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM DiscountApproval WHERE CarID = ?').get(car.CarID).n, 0, 'and nothing was queued');
+  assert.equal(app.db.prepare('SELECT Status FROM Car WHERE CarID = ?').get(car.CarID).Status, 'Available');
+});
+
+test('an employee cannot approve a discount, and the owner does not need to ask', async (t) => {
+  const { app, sales, admin } = await ready(t);
+  setSetting(app, 'discount.approvalLimit', '25000');
+
+  // A deal already waiting, written straight in, so this test is about who may
+  // say yes rather than about how the queue got there.
+  const car = app.db.prepare("SELECT * FROM Car WHERE Status = 'Available' ORDER BY CarID LIMIT 1").get();
+  const customer = app.db.prepare('SELECT CustomerID FROM Customer ORDER BY CustomerID LIMIT 1').get();
+  const employee = app.db.prepare('SELECT EmployeeID FROM StaffAccount WHERE Email = ?').get(ACCOUNTS.sales.email).EmployeeID;
+  const inserted = app.db
+    .prepare(
+      `INSERT INTO DiscountApproval (CarID, CustomerID, EmployeeID, AskingPrice, Amount, PaymentMethod, Status, RequestedAt)
+       VALUES (?, ?, ?, ?, ?, 'Cash', 'Pending', '2026-12-15 08:00')`,
+    )
+    .run(car.CarID, customer.CustomerID, employee, Number(car.Price), Number(car.Price) - 60000);
+  const approvalId = Number(inserted.lastInsertRowid);
+
+  const page = await (await sales.request('/staff/sales')).text();
+  assert.ok(!page.includes('خصومات مستنية موافقتك'), 'the queue is not the salesperson\'s');
+  await sales.request(`/staff/approvals/${approvalId}/approve`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), decision: 'approve' }),
+  });
+  assert.equal(
+    app.db.prepare('SELECT Status FROM DiscountApproval WHERE ApprovalID = ?').get(approvalId).Status,
+    'Pending',
+    'the employee could not approve it',
+  );
+
+  // The owner selling the same car himself is not stopped by the limit.
+  const adminForm = await (await admin.request('/staff/sales/new')).text();
+  await admin.request('/staff/sales', {
+    method: 'POST',
+    body: new URLSearchParams({
+      _csrf: csrfOf(adminForm),
+      carId: String(car.CarID),
+      customerId: String(customer.CustomerID),
+      amount: String(Number(car.Price) - 60000),
+      paymentMethod: 'Cash',
+    }),
+  });
+  assert.ok(
+    app.db.prepare('SELECT * FROM Sale WHERE CarID = ? AND VoidedAt IS NULL').get(car.CarID),
+    'the owner sells without asking himself',
+  );
+});

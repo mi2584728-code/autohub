@@ -553,6 +553,10 @@ function seed(db) {
       ['whatsapp.businessNumber', '201223291624', 'The number messages would be sent from.'],
       ['signature.provider', 'local', 'local = the drawn signature we ship; a certified provider would replace it.'],
       ['app.version', '2.0', 'Shown in the footer and in the API response headers.'],
+      // 165: the owner sets the discount limit and what happens over it. Empty
+      // means no limit, so the feature is off until the shop decides a number.
+      ['discount.approvalLimit', '', 'A discount above this many EGP needs a manager. Empty = no limit.'],
+      ['discount.overLimit', 'approval', 'approval = the sale waits for a manager; refuse = the sale is blocked.'],
     ];
     const insertSetting = db.prepare('INSERT INTO Setting (Key, Value, UpdatedAt) VALUES (?, ?, ?)');
     for (const [key, value] of SETTINGS) insertSetting.run(key, value, at(-40, 9));

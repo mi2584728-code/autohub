@@ -215,7 +215,7 @@ money or publish anything without the owner's yes.
 [x] 162. An export of sales as PDF
 [x] 163. A sales funnel count (enquiries, drives, sales)
 [x] 164. A note when a sale is below the asking price, with the difference
-[ ] 165. A manager approval step for a discount over a set amount
+[x] 165. A manager approval step for a discount over a set amount
 
 
 ## Staff, branches and permissions

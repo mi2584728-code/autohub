@@ -60,6 +60,10 @@ const SETTING_LABELS = {
   'whatsapp.connected': 'WhatsApp Business connected (1 = yes, 0 = no)',
   'whatsapp.businessNumber': 'WhatsApp Business number',
   'app.version': 'Version shown in the footer',
+  // 165: what counts as a discount that needs a manager, and what happens to a
+  // sale that goes over it.
+  'discount.approvalLimit': 'Discount over this amount needs a manager (EGP, empty = no limit)',
+  'discount.overLimit': 'A discount over the limit: approval (waits for a manager) or refuse (blocked)',
 };
 
 function getSetting(db, key, fallback = '') {

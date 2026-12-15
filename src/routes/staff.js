@@ -19,6 +19,7 @@ const growth = require('./growth');
 const photos = require('../photos');
 const savedSearches = require('../saved-searches');
 const charts = require('../charts');
+const discounts = require('../discounts');
 
 const PAYMENT_METHODS = ['Cash', 'Card', 'Bank Transfer', 'Installments'];
 const { CAR_STATUSES, DRIVE_STATUSES, driveStatusLabel } = require('../statuses');
@@ -1744,7 +1745,60 @@ function saleList(ctx) {
         .join('')
     : `<tr><td colspan="${commissionColumn ? 8 : 7}" class="muted">No sales recorded.</td></tr>`;
 
+  /* 165: the manager's queue, on the page where sales happen. Only an admin sees
+     it, because only an admin can say yes. */
+  const approvals =
+    ctx.user.role === 'admin'
+      ? db
+          .prepare(
+            `SELECT a.*, c.Brand, c.Model, cu.Name AS CustomerName, e.Name AS EmployeeName
+             FROM DiscountApproval a
+             JOIN Car c ON c.CarID = a.CarID
+             JOIN Customer cu ON cu.CustomerID = a.CustomerID
+             JOIN Employee e ON e.EmployeeID = a.EmployeeID
+             WHERE a.Status = 'Pending' ORDER BY a.RequestedAt`,
+          )
+          .all()
+      : [];
+  const approvalRows = approvals
+    .map(
+      (row) => `<tr>
+        <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">AH-${String(row.CarID).padStart(4, '0')}</div></td>
+        <td>${h(row.CustomerName)}</td>
+        <td>${h(row.EmployeeName)}</td>
+        <td class="num">${money(row.AskingPrice)}</td>
+        <td class="num">${money(row.Amount)}</td>
+        <td class="num">${money(Number(row.AskingPrice) - Number(row.Amount))}</td>
+        <td class="row-actions">
+          <form method="post" action="/staff/approvals/${row.ApprovalID}/approve" class="inline">
+            ${csrfField(ctx)}
+            <input type="hidden" name="decision" value="approve">
+            <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+          </form>
+          <form method="post" action="/staff/approvals/${row.ApprovalID}/reject" class="inline">
+            ${csrfField(ctx)}
+            <input type="hidden" name="decision" value="reject">
+            <button class="btn btn-danger btn-sm" type="submit">Reject</button>
+          </form>
+        </td>
+      </tr>`,
+    )
+    .join('');
+  const approvalCard = approvals.length
+    ? `<section class="card">
+        <div class="card-head"><h2>Discounts waiting for you</h2><span class="muted small">${approvals.length}</span></div>
+        <p class="muted small">A sale whose discount went past the limit waits here. Approving writes the sale with the numbers the salesperson offered.</p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Car</th><th>Customer</th><th>Salesperson</th><th class="num">Asking price</th><th class="num">Offered</th><th class="num">Discount</th><th></th></tr></thead>
+            <tbody>${approvalRows}</tbody>
+          </table>
+        </div>
+      </section>`
+    : '';
+
   const body = `
+  ${approvalCard}
   ${
     requests.length
       ? `<section class="card">
@@ -2122,6 +2176,39 @@ function saleCreate(ctx) {
     return ctx.redirect('/staff/sales/new');
   }
 
+  /* 165: a discount past the shop's limit is not the salesperson's to give. The
+     manager decides, on the numbers that were actually offered, so the deal is
+     stored as proposed and only becomes a sale when someone approves it. The
+     owner does not need to approve his own sale. */
+  const discount = discounts.checkDiscount(db, car.Price, amount);
+  if (discount.over && ctx.user.role !== 'admin') {
+    if (discount.mode === 'refuse') {
+      ctx.flash(
+        'error',
+        `الخصم أكبر من الحد المسموح (${money(discount.limit)}). قلّل الخصم، أو خلي المدير يسجل البيع بنفسه.`,
+      );
+      return ctx.redirect(`/staff/sales/new?car=${carId}`);
+    }
+    const approval = db
+      .prepare(
+        `INSERT INTO DiscountApproval (CarID, CustomerID, EmployeeID, AskingPrice, Amount, PaymentMethod, TradeIn, Status, RequestedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?)`,
+      )
+      .run(carId, customerId, ctx.user.id, Number(car.Price), amount, paymentMethod, tradeIn ? JSON.stringify(tradeIn) : null, nowString());
+    logUserActivity(
+      db,
+      ctx.user,
+      'Discount sent for approval',
+      `Car #${carId} at EGP ${Number(amount).toLocaleString('en-US')} against a price of EGP ${Number(car.Price).toLocaleString('en-US')}`,
+    );
+    ctx.flash(
+      'success',
+      `البيعة اتبعتت لموافقة المدير (خصم ${money(discount.gap)}). مش هتتحسب في المبيعات غير لما يوافق.`,
+    );
+    void approval;
+    return ctx.redirect('/staff/sales');
+  }
+
   // Take the car before writing the sale: the update only lands while the car
   // is still sellable, so a second submit for the same car changes nothing.
   const taken = db
@@ -2157,6 +2244,85 @@ function saleCreate(ctx) {
   );
   ctx.flash('success', 'Sale recorded. The contract and the invoice are ready.');
   return ctx.redirect('/staff/sales');
+}
+
+/* ---------------------------------------------------------------------------
+ * 165: the manager's yes
+ *
+ * A sale whose discount went past the shop's limit waits here. Approving writes
+ * the sale with the numbers that were proposed, so nothing is retyped; rejecting
+ * leaves the car where it is and keeps the reason on the record.
+ * ------------------------------------------------------------------------- */
+function approvalDecide(ctx) {
+  const db = ctx.db;
+  if (ctx.user.role !== 'admin') {
+    ctx.flash('error', 'الموافقة على الخصم شغل المدير.');
+    return ctx.redirect('/staff/sales');
+  }
+  const approval = db.prepare('SELECT * FROM DiscountApproval WHERE ApprovalID = ?').get(Number(ctx.params.id));
+  if (!approval) return ctx.notFound();
+  if (approval.Status !== 'Pending') {
+    ctx.flash('error', 'الطلب ده اتحسم قبل كده.');
+    return ctx.redirect('/staff/sales');
+  }
+  const decision = String((ctx.body && ctx.body.decision) || '').toLowerCase() === 'reject' ? 'reject' : 'approve';
+  const note = String((ctx.body && ctx.body.note) || '').slice(0, 300);
+
+  if (decision === 'reject') {
+    db.prepare("UPDATE DiscountApproval SET Status = 'Rejected', DecidedBy = ?, DecidedAt = ?, Note = ? WHERE ApprovalID = ?").run(
+      ctx.user.id,
+      nowString(),
+      note || null,
+      approval.ApprovalID,
+    );
+    logUserActivity(db, ctx.user, 'Discount rejected', `Approval #${approval.ApprovalID}, car #${approval.CarID}`);
+    ctx.flash('success', 'الخصم اترفض، والعربية رجعت متاحة زي ما كانت.');
+    return ctx.redirect('/staff/sales');
+  }
+
+  // The car has to still be sellable: someone else may have sold it while the
+  // manager was thinking, and an approved discount is not a claim on a car.
+  const taken = db
+    .prepare("UPDATE Car SET Status = 'Sold' WHERE CarID = ? AND Status IN ('Available', 'Reserved')")
+    .run(approval.CarID);
+  if (taken.changes !== 1) {
+    ctx.flash('error', 'العربية دي مش متاحة للبيع دلوقتي، فمينفعش نوافق على الخصم.');
+    return ctx.redirect('/staff/sales');
+  }
+
+  const sale = db
+    .prepare('INSERT INTO Sale (CarID, CustomerID, EmployeeID, SaleDate, Amount, PaymentMethod) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(approval.CarID, approval.CustomerID, approval.EmployeeID, nowString(), approval.Amount, approval.PaymentMethod);
+  const saleId = Number(sale.lastInsertRowid);
+
+  if (approval.TradeIn) {
+    let tradeIn = null;
+    try {
+      tradeIn = JSON.parse(approval.TradeIn);
+    } catch {
+      tradeIn = null;
+    }
+    if (tradeIn && tradeIn.brand) {
+      db.prepare(
+        'INSERT INTO SaleTradeIn (SaleID, Brand, Model, ModelYear, Plate, Mileage, Value, Note, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(saleId, tradeIn.brand, tradeIn.model, tradeIn.modelYear, tradeIn.plate || null, tradeIn.mileage || 0, tradeIn.value, tradeIn.note || null, nowString());
+    }
+  }
+
+  db.prepare("UPDATE TestDrive SET Status = 'Cancelled' WHERE CarID = ? AND Status IN ('Pending', 'Confirmed')").run(approval.CarID);
+  db.prepare("UPDATE PurchaseRequest SET Status = 'Cancelled' WHERE CarID = ? AND Status = 'Pending'").run(approval.CarID);
+  db.prepare('UPDATE Car SET HoldUntil = NULL, HoldCustomerID = NULL WHERE CarID = ?').run(approval.CarID);
+  refreshCarStatus(db, approval.CarID);
+  db.prepare("UPDATE DiscountApproval SET Status = 'Approved', DecidedBy = ?, DecidedAt = ?, Note = ?, SaleID = ? WHERE ApprovalID = ?").run(
+    ctx.user.id,
+    nowString(),
+    note || null,
+    saleId,
+    approval.ApprovalID,
+  );
+  logUserActivity(db, ctx.user, 'Discount approved', `Approval #${approval.ApprovalID} became sale #${saleId}`);
+  ctx.flash('success', 'الموافقة اتسجلت، والبيعة اتحولت لعقد وفاتورة.');
+  return ctx.redirect(`/staff/sales/${saleId}`);
 }
 
 function requestStatus(ctx) {
@@ -3218,7 +3384,8 @@ module.exports = function registerStaff(app) {
   app.get('/staff/sales/new', requireStaff(saleNew));
   app.get('/staff/sales/:id', requireStaff(salePage));
   app.post('/staff/sales', requireStaff(saleCreate));
-  app.post('/staff/requests/:id/status', requireStaff(requestStatus));
+  app.post('/staff/approvals/:id/approve', requireStaff(approvalDecide));
+  app.post('/staff/approvals/:id/reject', requireStaff(approvalDecide));  app.post('/staff/requests/:id/status', requireStaff(requestStatus));
   app.get('/staff/sales/:id/contract', requireStaff(documents.contract));
   app.get('/staff/sales/:id/invoice', requireStaff(documents.invoice));
   app.get('/staff/sales/:id/receipt', requireStaff(documents.saleReceipt));

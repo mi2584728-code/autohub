@@ -2230,6 +2230,17 @@ Object.assign(EXACT, SERVICE_WORK, {
 
   // 164: a sale under the asking price.
   'Sold below the asking price': 'اتبيع أقل من سعر الطلب',
+
+  // 165: the manager's queue for a discount past the limit.
+  'Discounts waiting for you': 'خصومات مستنية موافقتك',
+  'A sale whose discount went past the limit waits here. Approving writes the sale with the numbers the salesperson offered.':
+    'البيعة اللي خصمها عدّى الحد بتستنى هنا. لو وافقت، بتتسجل بالأسعار اللي الموظف عرضها بالظبط.',
+  Salesperson: 'موظف المبيعات',
+  'Asking price': 'سعر الطلب',
+  Offered: 'المعروض',
+  Discount: 'الخصم',
+  Approve: 'موافق',
+  Reject: 'رفض',
 });
 
 /* These run after every other pattern: each one only answers when it can say
