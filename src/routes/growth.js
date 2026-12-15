@@ -221,9 +221,18 @@ function rateService(ctx) {
 
 const INTERACTION_KINDS = ['Phone call', 'WhatsApp', 'Showroom visit', 'Email', 'Test drive', 'After-sales follow-up', 'Complaint'];
 
+/** 151: the digits of a phone number, so 0100 111 2233, +20 100 111 2233 and
+ * 01001112233 all find the same customer. */
+function phoneDigits(value) {
+  const digits = String(value || '').replace(/[^0-9]/g, '');
+  return digits.replace(/^00/, '').replace(/^20/, '').replace(/^0/, '');
+}
+
 function customersPage(ctx) {
   const db = ctx.db;
-  const rows = db
+  const typed = String(ctx.query.phone || '').trim();
+  const wanted = phoneDigits(typed);
+  const all = db
     .prepare(
       `SELECT cu.*,
               (SELECT COUNT(*) FROM Sale s WHERE s.CustomerID = cu.CustomerID) AS Purchases,
@@ -232,6 +241,9 @@ function customersPage(ctx) {
        FROM Customer cu ORDER BY cu.Name`,
     )
     .all();
+  // A pasted number is often a fragment of the stored one, so either side may
+  // be the shorter: the search looks for the typed digits inside the stored ones.
+  const rows = wanted ? all.filter((row) => phoneDigits(row.Phone).includes(wanted)) : all;
 
   const table = rows
     .map(
@@ -248,13 +260,22 @@ function customersPage(ctx) {
     .join('');
 
   const body = `
+  <form class="toolbar" method="get" action="/staff/customers">
+    <input class="input" type="search" name="phone" value="${h(typed)}" placeholder="Search by phone number">
+    <button class="btn btn-ghost" type="submit">Search</button>
+    ${typed ? '<a class="btn btn-ghost" href="/staff/customers">Show everyone</a>' : ''}
+  </form>
   <div class="card">
-    <h2>Customers</h2>
-    <p class="muted small">Every customer, what they bought, and how many notes the team has written about them.</p>
+    <h2>${typed ? 'Matching customers' : 'Customers'}</h2>
+    <p class="muted small">${
+      typed
+        ? `${rows.length} of ${all.length} customers match ${h(typed)}.`
+        : 'Every customer, what they bought, and how many notes the team has written about them.'
+    }</p>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Customer</th><th>Phone</th><th class="num">Purchases</th><th class="num">Saved cars</th><th class="num">Notes</th><th></th></tr></thead>
-        <tbody>${table}</tbody>
+        <tbody>${rows.length ? table : `<tr><td colspan="6" class="muted">No customer has that number.</td></tr>`}</tbody>
       </table>
     </div>
   </div>`;

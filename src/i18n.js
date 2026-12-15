@@ -353,6 +353,10 @@ const EXACT = {
   'Sold by': 'البائع',
   Commission: 'العمولة',
   'Cars and services': 'العربيات والخدمات',
+  'Search by phone number': 'ابحث برقم التليفون',
+  'Show everyone': 'اعرض الكل',
+  'Matching customers': 'العملاء المطابقين',
+  'No customer has that number.': 'مفيش عميل بالرقم ده.',
   'Every car this customer has, what we sold it for, and the work we have done on it.':
     'كل عربية عند العميل، بعناها بكام، والشغل اللي اتعمل فيها.',
   'What was done': 'اللي اتعمل',
@@ -1216,6 +1220,8 @@ const PATTERNS = [
 
   // 141: the plan's own count line, "60 instalments." The number is the live one.
   [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
+  // 151: the count above the customer list once a phone number is typed.
+  [/^(\d+) of (\d+) customers match (.+)\.$/, (m) => `${m[1]} من ${m[2]} عميل يطابقون ${m[3]}.`],
   // 148: the small line under a customer's name on the sales list.
   [/^Trade-in: (.+)$/, (m) => `استبدال: ${m[1]}`],
   // 147: an option in the cancel-a-sale list. An <option> holds one string, so

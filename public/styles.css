@@ -372,6 +372,7 @@ ul { margin: 0; padding: 0; }
 .car-service { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
 .car-service:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
 .car-service tfoot th { text-align: start; font-weight: 600; color: var(--muted); }
+.car-service tfoot td.num { white-space: nowrap; }
 
 .table-wrap { overflow-x: auto; margin: 0 -6px; }
 table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
