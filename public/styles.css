@@ -180,7 +180,11 @@ ul { margin: 0; padding: 0; }
 .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
 .btn-lg { padding: 13px 22px; font-size: 15px; }
 .btn-block { width: 100%; }
-.btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+.btn[disabled] { opacity: 0.55; cursor: not-allowed; filter: grayscale(0.85); box-shadow: none; }
+/* A read-only page keeps its buttons, greyed: a disabled primary button that
+   still looks blue invites a press that can only fail. */
+.btn-primary[disabled] { background: #ccd5e1; color: #64748b; }
+.btn-danger[disabled] { background: #f1f2f4; color: #94a3b8; border-color: #e2e6ec; }
 .topbar .btn-ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.25); }
 .topbar .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
 .topbar .btn-link { color: rgba(255, 255, 255, 0.7); }
@@ -534,7 +538,9 @@ textarea.input { resize: vertical; min-height: 76px; }
    small text, where the Arabic zero - a dot at that size - made ٣٠٤٦ read as
    ٣٤٦. It gets its own size, never shrinks, and takes a line of its own on a
    phone rather than being squeezed. */
-.toolbar-count { flex: 0 0 auto; white-space: nowrap; font-size: 13.5px; font-weight: 600; color: var(--ink, #12202e); background: #eef2f8; border-radius: 999px; padding: 4px 10px; }
+/* The count is read, not skimmed: the Arabic-Indic zero is a dot, and at 13.5px
+   ٣٠٤٦ reads as ٣٤٦. Its own size, weight and spacing keep every digit visible. */
+.toolbar-count { flex: 0 0 auto; white-space: nowrap; font-size: 17px; font-weight: 700; letter-spacing: 0.03em; color: var(--ink, #12202e); background: #eef2f8; border-radius: 999px; padding: 5px 14px; }
 @media (max-width: 520px) { .toolbar-count { flex-basis: 100%; text-align: center; } }
 
 /* ---------------------------------------------------------------- auth */

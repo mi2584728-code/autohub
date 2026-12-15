@@ -194,4 +194,15 @@ test('the car count is readable in full, at every width', async (t) => {
     .get().n;
   const branchShown = /<span class="toolbar-count">([٠-٩]+)\s*\S*<\/span>/.exec(branchPage);
   assert.equal(toNumber(branchShown[1]), branchTotal, "the manager's count is their own branch");
+
+  /* The text can be complete and still unreadable. The Arabic-Indic zero is a
+     dot: at 13.5px the page said ٣٠٤٦ and the screen read ٣٤٦. The chip keeps a
+     size of its own, and a disabled button is not left looking pressable. */
+  const css = await (await admin.request('/assets/styles.css')).text();
+  const chip = /\.toolbar-count\s*\{([^}]*)\}/.exec(css);
+  assert.ok(chip, 'the count chip has its own rule');
+  const size = Number((/font-size:\s*([\d.]+)px/.exec(chip[1]) || [])[1]);
+  assert.ok(size >= 16, `the count is big enough for the zero to read (got ${size}px)`);
+  assert.match(css, /\.btn-primary\[disabled\]\s*\{[^}]*background/, 'a disabled primary button stops looking blue');
+  assert.match(css, /\.btn\[disabled\]\s*\{[^}]*grayscale/, 'every disabled button loses its colour');
 });
