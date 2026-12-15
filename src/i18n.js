@@ -138,6 +138,7 @@ const EXACT = {
   When: 'الموعد',
   Cost: 'التكلفة',
   'No charge': 'بدون تكلفة',
+  'Total cost (parts included)': 'التكلفة الإجمالية (القطع محسوبة)',
   Back: 'رجوع',
   Work: 'العمل',
   'Price (EGP)': 'السعر (ج.م)',

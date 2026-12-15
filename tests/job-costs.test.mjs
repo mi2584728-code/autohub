@@ -141,3 +141,27 @@ test('a part added on the card moves the total by its line, and removing it puts
   after = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
   assert.equal(Number(after.Cost), Number(job.cost), 'and removing it puts the total back');
 });
+
+test('hours replace a carried-over line instead of sitting beside it', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const { setJobLabour, CARRIED_OVER } = require('../src/job-costs.js');
+  // A job whose total is explained by a carried-over line, because it predates
+  // labour. Recording its hours must replace that line: the same work cannot be
+  // charged twice, once as "carried over" and once as hours.
+  const job = app.db
+    .prepare('SELECT MaintenanceID AS id FROM JobAdjustment WHERE Reason = ? LIMIT 1')
+    .get(CARRIED_OVER);
+  assert.ok(job, 'the seed has a carried-over line');
+  const parts = Number(
+    app.db.prepare('SELECT COALESCE(SUM(Quantity * UnitPrice), 0) AS v FROM JobPart WHERE MaintenanceID = ?').get(job.id).v,
+  );
+
+  const lines = setJobLabour(app.db, job.id, 3.5, 800);
+  const carried = app.db.prepare('SELECT COUNT(*) AS n FROM JobAdjustment WHERE MaintenanceID = ? AND Reason = ?').get(job.id, CARRIED_OVER);
+  assert.equal(Number(carried.n), 0, 'the carried-over line is gone');
+  assert.equal(lines.labour, 2800, 'three and a half hours at 800');
+  assert.equal(lines.total, parts + 2800, 'and the total is labour plus parts');
+  const stored = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
+  assert.equal(Number(stored.Cost), parts + 2800, 'the stored total follows the lines');
+});

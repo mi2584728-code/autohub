@@ -77,4 +77,23 @@ function backfillJobCosts(db, { reason = CARRIED_OVER } = {}) {
   return { carried };
 }
 
-module.exports = { CARRIED_OVER, jobLines, recomputeJobCost, backfillJobCosts, round2 };
+/**
+ * Record a job's hours and rate. Hours are the job's own labour record, so a
+ * carried-over line - which exists only because a job had a total and no lines -
+ * is dropped in the same step: a job must never show both for the same work.
+ */
+function setJobLabour(db, maintenanceId, hours, rate) {
+  const cleanHours = round2(hours);
+  const cleanRate = round2(rate);
+  db.prepare('UPDATE Maintenance SET LabourHours = ?, LabourRate = ? WHERE MaintenanceID = ?').run(
+    cleanHours,
+    cleanRate,
+    maintenanceId,
+  );
+  if (cleanHours > 0 && cleanRate > 0) {
+    db.prepare('DELETE FROM JobAdjustment WHERE MaintenanceID = ? AND Reason = ?').run(maintenanceId, CARRIED_OVER);
+  }
+  return recomputeJobCost(db, maintenanceId);
+}
+
+module.exports = { CARRIED_OVER, jobLines, recomputeJobCost, backfillJobCosts, setJobLabour, round2 };
