@@ -79,4 +79,3 @@ test('every address in the table is a real route', async (t) => {
     assert.ok(response.status < 500, `${pathname} answered ${response.status}`);
   }
 });
-`

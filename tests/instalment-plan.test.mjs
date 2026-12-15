@@ -39,7 +39,7 @@ test('the plan writes out every month, and the last one clears the balance', asy
   const plan = require('../src/instalments').plan({ price: car.Price, downPercent: 20, years: 5 });
   assert.ok(html.includes(toArabicDigits(egp(Math.round(plan.deposit)))), 'the deposit is the fifth of the price, in Arabic digits');
   assert.ok(html.includes(toArabicDigits(egp(Math.round(plan.monthly)))), 'the monthly instalment is on the page, in Arabic digits');
-  assert.ok(html.includes(egp(Math.round(plan.total))), 'and so is the total over the term');
+  assert.ok(html.includes(toArabicDigits(egp(Math.round(plan.total)))), 'and so is the total over the term, in Arabic digits');
   assert.ok(plan.total > plan.price, 'the term costs more than the cash price');
   assert.ok(plan.rows[plan.rows.length - 1].remaining < 1, 'the last instalment leaves nothing owed');
   assert.ok(plan.rows[0].interest > plan.rows[plan.rows.length - 1].interest, 'the interest falls as the balance does');

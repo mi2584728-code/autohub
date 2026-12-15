@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, login, ACCOUNTS } from './helpers.mjs';
+/** The digits an Arabic page writes. */
+const toArabicDigits = (text) => String(text).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
 
 /**
  * 139 and 140: a deposit that records the amount and the balance, and a receipt
@@ -47,12 +50,12 @@ test('the deposit page records what was paid and what is left', async (t) => {
   const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
 
   const page = await (await customer.request(`/account/deposit/${car.CarID}`)).text();
-  assert.ok(page.includes(egp(car.Price)), 'the price of the car is on the page');
-  assert.ok(page.includes(egp(300000)), 'the confirmed deposit is on the page');
+  assert.ok(page.includes(toArabicDigits(egp(car.Price))), 'the price of the car is on the page, in Arabic digits');
+  assert.ok(page.includes(toArabicDigits(egp(300000))), 'the confirmed deposit is on the page');
   assert.ok(page.includes('المتبقي'), 'and the balance has its own line');
-  assert.ok(page.includes(egp(car.Price - 300000)), 'the balance is the price less what the branch confirmed');
-  assert.ok(page.includes(egp(50000)), 'the transfer still being checked is shown too');
-  assert.ok(!page.includes(egp(car.Price - 350000)), 'but it is not subtracted from the balance yet');
+  assert.ok(page.includes(toArabicDigits(egp(car.Price - 300000))), 'the balance is the price less what the branch confirmed');
+  assert.ok(page.includes(toArabicDigits(egp(50000))), 'the transfer still being checked is shown too');
+  assert.ok(!page.includes(toArabicDigits(egp(car.Price - 350000))), 'but it is not subtracted from the balance yet');
 });
 
 test('a part payment gets a receipt, and nobody else can open it', async (t) => {
@@ -67,7 +70,7 @@ test('a part payment gets a receipt, and nobody else can open it', async (t) => 
   const html = await page.text();
   assert.ok(html.includes('إيصال'), 'the page is a receipt, in Arabic');
   assert.match(html, /RC-\d{4}-\d{4}/, 'with a receipt number');
-  assert.ok(html.includes(egpDoc(300000)), 'the amount of this payment');
+  assert.ok(html.includes(toArabicDigits(egpDoc(300000))), 'the amount of this payment, in Arabic digits');
   assert.ok(html.includes('مدفوع ومؤكد حتى الآن'), 'and what has been paid so far');
   assert.ok(html.includes('المتبقي'), 'with the balance after it');
 
@@ -90,7 +93,7 @@ test('the desk confirms a transfer, and the balance moves with it', async (t) =>
   const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
 
   const list = await (await staff.request('/staff/payments')).text();
-  assert.ok(list.includes(egp(50000)), 'the transfer waiting to be checked is on the desk’s list');
+  assert.ok(list.includes(toArabicDigits(egp(50000))), 'the transfer waiting to be checked is on the desk’s list');
   const csrf = csrfOf(list);
 
   const done = await staff.request(`/staff/payments/${waiting}`, {
@@ -101,7 +104,7 @@ test('the desk confirms a transfer, and the balance moves with it', async (t) =>
   assert.equal(app.db.prepare('SELECT Status FROM Payment WHERE PaymentID = ?').get(waiting).Status, 'Confirmed');
 
   const after = await (await customer.request(`/account/deposit/${car.CarID}`)).text();
-  assert.ok(after.includes(egp(car.Price - 350000)), 'the balance drops by the confirmed amount');
+  assert.ok(after.includes(toArabicDigits(egp(car.Price - 350000))), 'the balance drops by the confirmed amount');
   assert.ok(!after.includes('لسه بيتأكد'), 'and nothing is left waiting');
 });
 
@@ -124,7 +127,7 @@ test('the deposit page reads in Arabic, labels and all', async (t) => {
   assert.ok(page.includes('حوّل المقدم على'), 'the receiving line is Arabic');
   assert.ok(page.includes('المبلغ اللي حوّلته'), 'the amount label is Arabic');
   assert.ok(page.includes('ابعت الإيصال'), 'the button is Arabic');
-  assert.match(page, /اكتب رقم العربية \d+ في ملاحظة التحويل/, 'the car-number line is Arabic, number and all');
+  assert.match(page, /اكتب رقم العربية [٠-٩]+ في ملاحظة التحويل/, 'the car-number line is Arabic, number and all');
   assert.ok(!page.includes('Pay a deposit'), 'no English heading left');
   assert.ok(!page.includes('Send the receipt'), 'no English button left');
   assert.ok(!page.includes('Put the car number'), 'no English instruction left');

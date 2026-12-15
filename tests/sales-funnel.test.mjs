@@ -47,7 +47,9 @@ test('the two rates between the steps follow the counts', async (t) => {
   const enquiries = countIn('SELECT COUNT(*) AS n FROM PurchaseRequest');
   const drives = countIn('SELECT COUNT(*) AS n FROM TestDrive');
   const sales = countIn('SELECT COUNT(*) AS n FROM LiveSale');
-  const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
+  // The page writes the percentage in Arabic digits.
+  const ar = (text) => String(text).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  const pct = (part, whole) => (whole ? ar(`${Math.round((part / whole) * 100)}%`) : '—');
 
   const html = await (await admin.request('/staff')).text();
   const funnel = funnelOf(html);
