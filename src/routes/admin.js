@@ -42,7 +42,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   const employeeRows = employees
     .map(
       (employee) => `<tr>
-        <td><strong>${h(employee.Name)}</strong>${employee.DeactivatedAt ? ' <span class="pill pill-warn">Deactivated</span>' : ''}<div class="muted small">${h(employee.Email)}</div></td>
+        <td><strong>${h(employee.Name)}</strong>${employee.DeactivatedAt ? '<div><span class="pill pill-warn">Deactivated</span></div>' : ''}<div class="muted small">${h(employee.Email)}</div></td>
         <td>${h(employee.Role)}</td>
         <td>${h(employee.BranchName)}</td>
         <td><span class="num-ltr" dir="ltr">${h(employee.Phone)}</span></td>
