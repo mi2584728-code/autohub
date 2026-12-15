@@ -50,7 +50,7 @@ test('the sheet is Arabic on the Arabic site, and the print rules are there', as
   const car = app.db.prepare('SELECT CarID FROM Car WHERE DeletedAt IS NULL LIMIT 1').get();
   const html = await (await client(app.base).request(`/cars/${car.CarID}/spec-sheet`)).text();
   assert.match(html, /اطبع الورقة دي/, 'the print button is Arabic');
-  assert.match(html, /اطبعت في/, 'and so is the printed-on line');
+  assert.match(html, /اتطبع في/, 'and so is the printed-on line, in the passive');
   assert.ok(!html.includes('Print this sheet'), 'with no English left behind');
 
   const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');

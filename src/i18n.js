@@ -280,7 +280,7 @@ const EXACT = {
   'See everything in stock': 'شوف كل اللي في المخزن',
   'Printable spec sheet': 'ورقة مواصفات للطباعة',
   'Print this sheet': 'اطبع الورقة دي',
-  'Printed on': 'اطبعت في',
+  'Printed on': 'اتطبع في',
   'Sample data: this sheet is a demo.': 'بيانات تجريبية: الورقة دي ديمو.',
   'Stock': 'رقم المخزون',
   'Side by side, the facts that decide it.': 'جنب بعض، الحقائق اللي بتحسم القرار.',
@@ -2904,7 +2904,7 @@ Object.assign(EXACT, {
   'Window sticker': 'استيكر الفاترينة',
   'Print this sticker': 'اطبع الاستيكر',
   'Scan for the specs and price': 'امسح الكود تشوف المواصفات والسعر',
-  'Scan for this car online': 'امسح الكود تفتح العربية أونلاين',
+  'Scan for this car online': 'امسح الكود تشوف العربية أونلاين',
   VIN: 'الشاسيه',
 });
 // A mileage reads in Arabic units. "21,200 km" was the one line on the printed

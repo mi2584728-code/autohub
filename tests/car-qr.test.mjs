@@ -59,7 +59,7 @@ test('the printable sheet carries the code', async (t) => {
   const car = app.db.prepare('SELECT CarID FROM Car WHERE DeletedAt IS NULL LIMIT 1').get();
   const html = await (await client(app.base).request(`/cars/${car.CarID}/spec-sheet`)).text();
   assert.match(html, new RegExp(`/cars/${car.CarID}/qr\\.svg`), 'the sheet shows the code');
-  assert.match(html, /امسح الكود تفتح العربية أونلاين/, 'with a line in Arabic saying what it does');
+  assert.match(html, /امسح الكود تشوف العربية أونلاين/, 'with a line in Arabic saying what it does');
 });
 
 test('the window sticker prints one card: the car, the price, the code', async (t) => {

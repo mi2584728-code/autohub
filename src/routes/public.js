@@ -672,6 +672,66 @@ function carGalleryBlock(ctx, car, carPhotos) {
  return `${gallery}${ui.carSpin(frames, `${car.Brand} ${car.Model}`)}${videos}${share}`;
 }
 
+/**
+ * What a search engine reads about one car.
+ *
+ * The page itself is written for a person. This is the same car said in the
+ * language a crawler understands: a description that names the model and its
+ * price instead of the site's generic line, the page's canonical address, and a
+ * schema.org Car with the price, the currency, the mileage and whether the car
+ * can still be bought. The model pages already carried this; the car page - the
+ * address a printed QR code opens - carried none of it.
+ */
+function carMeta(ctx, car) {
+  const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+  const price = Number(car.Price).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const specs = [car.BodyType, car.Fuel, car.Transmission].filter(Boolean).join(', ');
+  const english = `${car.Brand} ${car.Model} ${car.Year}${specs ? `, ${specs}` : ''} - EGP ${price} at Auto Hub ${car.BranchName}. Photographs, the full specification, the instalment calculator and a test drive on the car's page.`;
+  const arabic = `${car.Brand} ${car.Model} ${car.Year}${specs ? `، ${specs}` : ''} بسعر ${price} جنيه في أوتو هب ${car.BranchName}. الصور والمواصفات الكاملة وحاسبة التقسيط وحجز تجربة قيادة على صفحة العربية.`;
+  const url = `${publicBase(ctx)}/cars/${car.CarID}`;
+  const availability =
+    car.Status === 'Available'
+      ? 'https://schema.org/InStock'
+      : car.Status === 'Reserved'
+        ? 'https://schema.org/LimitedAvailability'
+        : 'https://schema.org/SoldOut';
+  const structured = {
+    '@context': 'https://schema.org',
+    '@type': 'Car',
+    name: `${car.Brand} ${car.Model}`,
+    brand: { '@type': 'Brand', name: car.Brand },
+    model: car.Model,
+    vehicleModelDate: String(car.Year),
+    bodyType: car.BodyType || undefined,
+    fuelType: car.Fuel || undefined,
+    vehicleTransmission: car.Transmission || undefined,
+    seatingCapacity: car.Seats || undefined,
+    color: car.Color || undefined,
+    vehicleIdentificationNumber: car.VIN || undefined,
+    mileageFromOdometer:
+      car.Mileage === null || car.Mileage === undefined
+        ? undefined
+        : { '@type': 'QuantitativeValue', value: Number(car.Mileage), unitCode: 'KMT' },
+    sku: `AH-${String(car.CarID).padStart(4, '0')}`,
+    url,
+    offers: {
+      '@type': 'Offer',
+      price: Number(car.Price),
+      priceCurrency: 'EGP',
+      availability,
+      url,
+      seller: { '@type': 'AutoDealer', name: `Auto Hub ${car.BranchName}` },
+    },
+  };
+  // The page's own language goes first, because that is the one a crawler reads;
+  // the other language sits beside it for anyone the page is not written for.
+  const primary = lang === 'ar' ? arabic : english;
+  const secondary = lang === 'ar' ? english : arabic;
+  return `${ui.socialMeta(ctx, { title: `${car.Brand} ${car.Model}`, description: primary, lang })}
+<meta name="description" lang="${lang === 'ar' ? 'en' : 'ar'}" content="${h(secondary)}">
+<script type="application/ld+json">${JSON.stringify(structured)}</script>`;
+}
+
 function carDetail(ctx) {
  const db = ctx.db;
  carState.releaseExpiredHolds(db);
@@ -1019,7 +1079,7 @@ function carDetail(ctx) {
  }
  `;
 
- return ctx.html(ui.layout(ctx, { title: `${car.Brand} ${car.Model}`, body }));
+ return ctx.html(ui.layout(ctx, { title: `${car.Brand} ${car.Model}`, body, meta: carMeta(ctx, car) }));
 }
 
 /**
@@ -1921,7 +1981,7 @@ function specSheet(ctx) {
  </div>
  <div class="sheet-stock"><span>Stock</span> <strong dir="ltr">AH-${String(car.CarID).padStart(4, '0')}</strong></div>
  </header>
- <h1 class="sheet-title">${h(car.Brand)} ${h(car.Model)} ${h(String(car.Year))}</h1>
+ <h1 class="sheet-title">${h(car.Brand)} ${h(car.Model)}</h1>
  <div class="sheet-top">
  <p class="sheet-price">${money(car.Price)}</p>
  <div class="sheet-qr">
