@@ -61,3 +61,44 @@ test('the font is served with a font content type and cached offline', async (t)
     assert.ok(worker.includes(`/assets/fonts/${name}`), `${name} must be cached for offline use`);
   }
 });
+
+/**
+ * 503: no figure a person has to read is set below 14px.
+ *
+ * The Arabic-Indic zero is a dot. At 13.5px the car count said ٣٠٤٦ and read as
+ * ٣٤٦ - the digits were all there and the number was still wrong to the eye.
+ * Size is the lever, so the elements that carry a figure - counts, ages, page
+ * positions, a money difference under a price, the value labels on a chart -
+ * are held at 14px or more here. The list is the point: a new small rule that
+ * carries a number is meant to be added to it.
+ */
+const NUMERIC_SELECTORS = [
+  '.toolbar-count',
+  '.page-info',
+  '.car-card-age',
+  '.car-spin-count',
+  '.below-note',
+  '.chart-value',
+  '.small',
+];
+
+function fontSizeOf(css, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = new RegExp(`(^|\\n)\\s*${escaped}\\s*(,[^{]*)?\\{([^}]*)\\}`, 'g');
+  let size = null;
+  let match;
+  while ((match = rule.exec(css))) {
+    const found = /font-size:\s*([\d.]+)px/.exec(match[3]);
+    if (found) size = Number(found[1]);
+  }
+  return size;
+}
+
+test('no figure a person reads is set below 14px', () => {
+  const css = fs.readFileSync(path.join(root, 'public', 'styles.css'), 'utf8');
+  for (const selector of NUMERIC_SELECTORS) {
+    const size = fontSizeOf(css, selector);
+    assert.ok(size !== null, `${selector} has a size to check`);
+    assert.ok(size >= 14, `${selector} carries a figure and is ${size}px, below the 14px floor`);
+  }
+});
