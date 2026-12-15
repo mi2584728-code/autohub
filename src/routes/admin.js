@@ -45,7 +45,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
         <td><strong>${h(employee.Name)}</strong>${employee.DeactivatedAt ? ' <span class="pill pill-warn">Deactivated</span>' : ''}<div class="muted small">${h(employee.Email)}</div></td>
         <td>${h(employee.Role)}</td>
         <td>${h(employee.BranchName)}</td>
-        <td>${h(employee.Phone)}</td>
+        <td><span class="num-ltr" dir="ltr">${h(employee.Phone)}</span></td>
         <td class="num">${money(employee.Salary)}</td>
         <td class="num">${employee.Sales}</td>
         <td class="row-actions">
@@ -69,7 +69,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
     .map(
       (customer) => `<tr>
         <td><strong>${h(customer.Name)}</strong><div class="muted small">${h(customer.Email)}</div></td>
-        <td>${h(customer.Phone)}</td>
+        <td><span class="num-ltr" dir="ltr">${h(customer.Phone)}</span></td>
         <td class="num">${customer.Purchases}</td>
         <td class="row-actions">
           <form method="post" action="/admin/customers/${customer.CustomerID}/delete" class="inline" data-confirm="Delete this customer?">

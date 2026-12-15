@@ -87,3 +87,9 @@ test('an admin cannot switch off their own account', async (t) => {
   await admin.request(`/admin/users/${own}/deactivate`, { method: 'POST', body: new URLSearchParams({ _csrf: csrfOf(list) }) });
   assert.equal(app.db.prepare('SELECT DeactivatedAt FROM StaffAccount WHERE EmployeeID = ?').get(own).DeactivatedAt, null, 'refused');
 });
+
+test('the phone numbers in the staff list keep their own direction', async (t) => {
+  const { admin } = await ready(t);
+  const page = await (await admin.request('/admin/users')).text();
+  assert.ok(page.includes('class="num-ltr" dir="ltr"'), 'each number is isolated from the Arabic around it');
+});
