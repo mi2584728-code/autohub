@@ -333,6 +333,19 @@ ul { margin: 0; padding: 0; }
 .car-card-foot strong { font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- pills */
+/* 164: the line under a car in the sales list that says the sale went under
+   the asking price. It sits under the car name, not under the amount, because
+   at 390 the amount column is too narrow and the number itself was breaking in
+   two. The line never wraps: a money figure split across two lines reads as two
+   figures. */
+.below-note {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--warning);
+  white-space: nowrap;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
