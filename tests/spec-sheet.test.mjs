@@ -96,3 +96,23 @@ test('a row with no value is left out, and the body type says what it is', async
   assert.match(suvHtml, /إس يو في/, 'the body type reads as the category it is');
   assert.doesNotMatch(suvHtml, /دفع رباعي/, 'and no sheet calls an SUV all-wheel drive');
 });
+
+test('a count of seats is a word, because ٥ prints like a zero', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const car = app.db
+    .prepare('SELECT c.CarID FROM Car c JOIN CarSpec sp ON sp.CarID = c.CarID WHERE c.DeletedAt IS NULL AND sp.Seats = 7 LIMIT 1')
+    .get();
+
+  const arabic = await (await client(app.base).request(`/cars/${car.CarID}/spec-sheet`)).text();
+  assert.match(arabic, /سبعة/, 'seven seats reads as a word on the Arabic sheet');
+  assert.doesNotMatch(arabic, /<dt>المقاعد<\/dt><dd>٧<\/dd>/, 'not as a digit that can be misread');
+
+  const session = await useEnglish(client(app.base));
+  const english = await (await session.request(`/cars/${car.CarID}/spec-sheet`)).text();
+  assert.match(english, /seven/, 'and as a word in English');
+
+  // A quantity is not a count: the year and the power stay numeric.
+  assert.match(arabic, /<dt>السنة<\/dt>/, 'the year row is still there');
+  assert.match(arabic, /حصان/, 'and the power is still a number with its unit');
+});

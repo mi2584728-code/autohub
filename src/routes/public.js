@@ -451,7 +451,10 @@ function browse(ctx) {
  const page = Math.min(pages, Math.max(1, Number(q.page) || 1));
  const cars = db
  .prepare(
- `SELECT c.*, b.Name AS BranchName, sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.Power
+ `SELECT c.*, b.Name AS BranchName, sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.Power,
+ (SELECT COUNT(*) FROM Maintenance m WHERE m.CarID = c.CarID) AS ServiceVisits,
+ (SELECT b2.Name FROM CarTransfer t JOIN Branch b2 ON b2.BranchID = t.FromBranchID
+ WHERE t.CarID = c.CarID ORDER BY t.At DESC, t.TransferID DESC LIMIT 1) AS CameFrom
  ${FROM} ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`,
  )
  .all(...params, ...orderParams, PER_PAGE, (page - 1) * PER_PAGE);
@@ -1940,6 +1943,26 @@ function instalmentPlan(ctx) {
   return ctx.html(ui.layout(ctx, { title: 'Instalment plan', body }));
 }
 
+/**
+ * A small count as a word, for the printed sheet only.
+ *
+ * ٥ prints as a closed ring that reads as a Latin zero at the size a sheet is
+ * read at - the owner of this project misread his own sheet that way - and the
+ * seats row is the one number on it that counts something you can point at. A
+ * count nobody can misread is worth more than a digit that matches the others;
+ * the price, the power and the year stay numeric because they are quantities,
+ * not counts.
+ */
+const SEAT_WORDS = {
+ en: { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' },
+ ar: { 1: 'واحد', 2: 'اثنين', 3: 'ثلاثة', 4: 'أربعة', 5: 'خمسة', 6: 'ستة', 7: 'سبعة', 8: 'ثمانية' },
+};
+
+function seatWord(count, lang) {
+ const words = SEAT_WORDS[lang === 'ar' ? 'ar' : 'en'];
+ return words[Number(count)] || String(count);
+}
+
 function specSheet(ctx) {
  const db = ctx.db;
  const car = db
@@ -1954,6 +1977,7 @@ function specSheet(ctx) {
  .get(Number(ctx.params.id));
  if (!car) return ctx.notFound();
 
+ const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
  const photo = photos.photosForCar(db, car.CarID)[0];
  // A row with no value is left out rather than printed as a dash. Three dashes
  // down a printed sheet read as a broken page, and a customer cannot tell a
@@ -1969,7 +1993,7 @@ function specSheet(ctx) {
  ['Gearbox', car.Transmission ? h(car.Transmission) : null],
  ['Engine', car.EngineCC ? `${h(String(car.EngineCC))} cc` : 'Electric'],
  ['Power', car.Power ? `${h(String(car.Power))} hp` : null],
- ['Seats', car.Seats ? h(String(car.Seats)) : null],
+ ['Seats', car.Seats ? h(seatWord(car.Seats, lang)) : null],
  ['Origin', car.Origin ? h(car.Origin) : null],
  ['VIN', car.VIN ? `<span dir="ltr">${h(car.VIN)}</span>` : null],
  ['Status', statusPill(car.Status)],

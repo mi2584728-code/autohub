@@ -362,6 +362,23 @@ function seed(db) {
       insertSpec.run(carId, 'SUV', 'Electric', 'Automatic', 5, 0, 402, 'Vietnam');
     }
 
+    // Two cars that arrived from another branch, so the card's From note has
+    // something to say on a fresh install (idea 130). The car does not move: the
+    // record says where it came from, and its stock count at this branch is
+    // untouched.
+    const insertTransfer = db.prepare(
+      "INSERT INTO CarTransfer (CarID, FromBranchID, ToBranchID, ByStaffID, At, Status, ArrivedAt) VALUES (?, ?, ?, NULL, ?, 'Arrived', ?)",
+    );
+    // The last cars in the list, not the first: the transfer tests pick the first
+    // available car they find, and a seeded record on that car would be theirs.
+    for (const [fromEnd, fromBranch] of [[2, 1], [4, 3]]) {
+      const carId = carIds[carIds.length - 1 - fromEnd];
+      if (!carId) continue;
+      const here = db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(carId).BranchID;
+      if (Number(here) === fromBranch) continue;
+      insertTransfer.run(carId, fromBranch, here, at(-45, 10), at(-44, 9));
+    }
+
     // One photo per car. The Corolla also gets a rear and an interior shot so the
     // gallery on the car page has more than one picture to switch between.
     carIds.forEach((carId, index) => {

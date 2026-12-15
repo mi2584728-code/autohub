@@ -1847,3 +1847,10 @@ input.tick-box:checked::after { content: "✓"; color: #fff; font-size: 12px; li
 .guide-sheet h2 { margin: 18px 0 0; font-size: 16px; }
 .guide-watch { margin-top: 18px; padding: 10px 12px; border-inline-start: 3px solid #1f4ea8; background: #f4f7fc; }
 @media print { .guide-watch { background: none; } }
+
+/* 129 and 130: the notes a card can carry under the car's name. They sit in the
+   body rather than over the picture, where the status pill and the age chip
+   already live. */
+.car-card-notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.car-card-note { font-size: 11px; padding: 2px 9px; border-radius: 999px; background: #eef2f7; color: #334155; white-space: nowrap; }
+[data-theme="dark"] .car-card-note { background: #16203a; color: #cbd5e1; }

@@ -227,6 +227,15 @@ function daysInStock(car) {
 function carCard(car, { eager = false } = {}) {
   // The first cards of a page are the ones a visitor waits for, so they load
   // straight away; the rest can wait until they are scrolled to.
+  const notes = [];
+  // 129: a car that has been through the workshop is a different proposition from
+  // one that has not, and the card is where a buyer decides whether to open it.
+  if (Number(car.ServiceVisits) > 0) notes.push('<span class="car-card-note">Service history</span>');
+  // 130: a car that came from another branch is worth saying, because it explains
+  // its mileage and its price against the branch it is sitting in now.
+  if (car.CameFrom) {
+    notes.push(`<span class="car-card-note"><span>From</span> <span>${h(car.CameFrom)}</span></span>`);
+  }
   return `
     <article class="car-card">
       <a class="car-card-media" href="/cars/${h(car.CarID)}">
@@ -236,6 +245,7 @@ function carCard(car, { eager = false } = {}) {
       </a>
       <div class="car-card-body">
         <h3><a href="/cars/${h(car.CarID)}">${h(car.Brand)} ${h(car.Model)}</a></h3>
+        ${notes.length ? `<p class="car-card-notes">${notes.join('')}</p>` : ''}
         <p class="muted">${colourSwatch(car.Color)}${h(car.BodyType ? `${car.BodyType} · ` : '')}${h(car.Year)} &middot; ${h(car.Color ? `${car.Color} · ` : '')}${h(car.BranchName || '')}</p>
         <div class="car-card-foot">
           <strong>${money(car.Price)}</strong>

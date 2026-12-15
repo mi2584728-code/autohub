@@ -175,8 +175,8 @@ money or publish anything without the owner's yes.
 [x] 126. A photo size check with a clear message
 [x] 127. A lazy load for the grid so a slow connection still works
 [x] 128. A placeholder image for a car with no photo
-[ ] 129. A note on the card when the car has a service history
-[ ] 130. A note on the card when the car came from another branch
+[x] 129. A note on the card when the car has a service history
+[x] 130. A note on the card when the car came from another branch
 
 
 ## Test drives and sales
