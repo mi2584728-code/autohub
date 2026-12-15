@@ -1335,6 +1335,8 @@ const PATTERNS = [
   [/^That is (\d+)% off the asking price$/, (m) => `يعني خصم ${m[1]}% من سعر الطلب`],
   [/^(\d+)% off$/, (m) => `خصم ${m[1]}%`],
   [/^Below asking price by EGP ([\d,]+)$/, (m) => `أقل من سعر الطلب بـ ${m[1]} ج.م`],
+  // 171: the line a write leaves when the handler had nothing to say about it.
+  [/^Edited (\/.*)$/, (m) => `عدّل ${m[1]}`],
   // "Reports · Auto Hub" and other page titles (the entity form is what the
   // templates emit, the character form is what a browser hands back).
   [/^(.*?)\s*(?:·|&middot;)\s*Auto Hub$/, (m) => `${translateText(m[1])} · أوتو هب`],

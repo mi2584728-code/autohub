@@ -225,7 +225,7 @@ money or publish anything without the owner's yes.
 [x] 168. A per-branch revenue split
 [x] 169. A role matrix page that lists what each role may do
 [x] 170. A check on the server, not only in the page, for every permission
-[ ] 171. An audit line on every edit: who, when, what changed
+[x] 171. An audit line on every edit: who, when, what changed
 [ ] 172. A staff activity feed for the last day
 [ ] 173. A soft delete for a car with a restore
 [ ] 174. A guard so a staff account cannot delete a sale

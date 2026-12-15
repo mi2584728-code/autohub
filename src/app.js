@@ -384,6 +384,45 @@ class App {
     this.routes.push({ method, pattern, handler, regex, keys });
   }
 
+  /** The newest ActivityLog id, or 0 on a fresh database. */
+  lastActivityId() {
+    try {
+      const row = this.db.prepare('SELECT COALESCE(MAX(LogID), 0) AS id FROM ActivityLog').get();
+      return Number(row.id || 0);
+    } catch (err) {
+      return 0;
+    }
+  }
+
+  /**
+   * 171: a write that left no line of its own gets one here.
+   *
+   * Only a request that went through - a redirect back to a page, or a 2xx
+   * answer - counts as an edit: a form refused for a missing field changed
+   * nothing. The preference switches are not edits to the books either.
+   */
+  recordSilentEdit(ctx, match, result, floor) {
+    const quiet = new Set(['/logout', '/language', '/theme', '/branch', '/staff/branch']);
+    if (quiet.has(match.pattern)) return;
+    const status = Number(result.status || (result.kind === 'redirect' ? 303 : 200));
+    if (status >= 400) return;
+    // A form the app refused flashes an error and redirects back; that is a
+    // message to the person, not a change to the books.
+    const flash = ctx.session && ctx.session.flash;
+    if (flash && flash.type === 'error') return;
+    if (this.lastActivityId() > floor) return;
+    try {
+      require('./activity').logUserActivity(
+        this.db,
+        ctx.user,
+        `Edited ${match.pattern}`,
+        `${ctx.path || match.pattern} answered ${status}`,
+      );
+    } catch (err) {
+      // A log that cannot be written must not break the edit it describes.
+    }
+  }
+
   match(method, pathname) {
     for (const route of this.routes) {
       if (route.method !== method) continue;
@@ -393,7 +432,7 @@ class App {
       route.keys.forEach((key, index) => {
         params[key] = decodeURIComponent(found[index + 1]);
       });
-      return { handler: route.handler, params };
+      return { handler: route.handler, params, pattern: route.pattern };
     }
     return null;
   }
@@ -528,7 +567,20 @@ class App {
 
       ctx.params = match.params;
       carPhotos.resetUsed();
+      /* 171: every edit leaves a line, with the person's name on it.
+
+         A handler that says what changed (a sale recorded, a car edited) writes
+         its own line, and that is the better line. This is the floor under it:
+         a request that changes something and writes nothing still gets a row, so
+         an edit can never be silent because someone forgot the call. The count
+         before and after is what tells the two apart, which is why it works for
+         handlers that were written years apart. */
+      const auditFloor =
+        req.method !== 'GET' && ctx.user ? this.lastActivityId() : null;
       const result = await match.handler(ctx);
+      if (auditFloor !== null) {
+        this.recordSilentEdit(ctx, match, result, auditFloor);
+      }
       if (!result) {
         throw new Error(`Handler for ${req.method} ${pathname} returned no response`);
       }
