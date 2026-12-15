@@ -1664,3 +1664,8 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .photo-tile { cursor: grab; }
 .photo-tile.is-dragging { opacity: 0.45; cursor: grabbing; }
 .photo-order-form { display: none; }
+
+/* 169: the route a capability is enforced on. A path is one word: at 390 the
+   cell was narrow enough to break /cars into "car" and "s", which reads like
+   a different route. */
+.role-matrix code { white-space: nowrap; }
