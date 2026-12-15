@@ -1872,3 +1872,14 @@ input.tick-box:checked::after { content: "✓"; color: #fff; font-size: 12px; li
 /* A printed address is one value: its street number belongs to it and must not
    float to the other end of the line in a right-to-left paragraph. */
 .sheet-foot .sheet-address { unicode-bidi: isolate; }
+
+/* 204: the parts list on a printed job card. Compact, because it shares one side
+   of A4 with the job itself and the signature lines. */
+.sheet-parts { margin-top: 14px; }
+.sheet-parts-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sheet-parts-table th { text-align: start; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #475569; border-bottom: 1px solid #cbd5e1; padding: 4px 6px; }
+.sheet-parts-table td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; }
+.sheet-parts-table .num { text-align: end; white-space: nowrap; }
+.sheet-parts-table tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid #0f172a; }
+.sheet-add-part { max-width: 210mm; margin: 16px auto 0; }
+@media print { .sheet-parts { break-inside: avoid; } }

@@ -305,6 +305,18 @@ CREATE TABLE Maintenance (
   CONSTRAINT fk_maintenance_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;
 
+-- 204: the parts a job used, each with its own price, so a job card can list them
+-- and add them up without the labour figure being touched.
+CREATE TABLE JobPart (
+  PartID        INT AUTO_INCREMENT PRIMARY KEY,
+  MaintenanceID INT           NOT NULL,
+  Description   VARCHAR(200)  NOT NULL,
+  Quantity      INT           NOT NULL DEFAULT 1,
+  UnitPrice     DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  CONSTRAINT fk_jobpart_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  INDEX idx_jobpart_job (MaintenanceID)
+) ENGINE = InnoDB;
+
 -- ===================== PART 2: supporting tables ===========================
 
 -- Staff login. The diagram stores a password only for Customer, so employee

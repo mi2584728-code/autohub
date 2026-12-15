@@ -2620,7 +2620,8 @@ function jobCard(ctx) {
     // one, and a printed zero is a claim, so an unknown odometer has no row.
     ['Odometer', job.Mileage ? `${h(Number(job.Mileage).toLocaleString('en-US'))} km` : null],
     ['Status', statusPill(job.ServiceStatus)],
-    ['Branch', h(job.BranchName)],
+    // The header already says which branch this came from; on one side of A4 the
+    // row was saying it twice and taking space from the parts list.
     ['Cost', money(job.Cost)],
   ]
     .filter(([, value]) => value !== null && value !== undefined && value !== '')
@@ -2643,6 +2644,7 @@ function jobCard(ctx) {
       <p class="sheet-job-text">${h(job.Description)}</p>
     </div>
     <dl class="sheet-grid">${rows}</dl>
+    ${partsTable(ctx, job.MaintenanceID)}
     <div class="sheet-sign">
       <div>Technician</div>
       <div>Customer signature</div>
@@ -2652,7 +2654,8 @@ function jobCard(ctx) {
       <p class="muted small"><span>Printed on</span> <span class="sheet-date">${h(fmtDate(new Date()))}</span></p>
     </footer>
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
-  </div>`;
+  </div>
+  ${partsForm(ctx, job.MaintenanceID)}`;
 
   return ctx.html(`<!doctype html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
@@ -2667,6 +2670,96 @@ function jobCard(ctx) {
 <script src="/assets/app.js?v=${ui.assetVersion}" defer></script>
 </body>
 </html>`);
+}
+
+/** The parts a job used, as a table on the card, with the line totals and the sum. */
+function partsTable(ctx, jobId) {
+  const db = ctx.db;
+  const parts = db.prepare('SELECT * FROM JobPart WHERE MaintenanceID = ? ORDER BY PartID').all(jobId);
+  const total = parts.reduce((sum, part) => sum + Number(part.Quantity) * Number(part.UnitPrice), 0);
+  const rows = parts
+    .map(
+      (part) => `<tr>
+        <td>${h(part.Description)}</td>
+        <td class="num">${h(String(part.Quantity))}</td>
+        <td class="num">${money(part.UnitPrice)}</td>
+        <td class="num">${money(Number(part.Quantity) * Number(part.UnitPrice))}</td>
+        <td class="no-print"><form method="post" action="/staff/maintenance/${jobId}/parts/${part.PartID}/remove" class="inline">
+          ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Remove</button>
+        </form></td>
+      </tr>`,
+    )
+    .join('');
+  return `<div class="sheet-parts">
+    <h2 class="sheet-job-title">Parts</h2>
+    ${
+      parts.length
+        ? `<table class="sheet-parts-table">
+      <thead><tr><th>Part</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">Line total</th><th class="no-print"></th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="3">Parts total</td><td class="num">${money(total)}</td><td class="no-print"></td></tr></tfoot>
+    </table>`
+        : '<p class="muted small">No parts on this job yet.</p>'
+    }
+  </div>`;
+}
+
+/** The form that adds a part. It is on screen only: a printed card cannot be typed on. */
+function partsForm(ctx, jobId) {
+  return `<div class="card no-print sheet-add-part">
+    <h2 class="card-title">Add part</h2>
+    <form method="post" action="/staff/maintenance/${jobId}/parts" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Part</span><input class="input" type="text" name="description" maxlength="200" required></label>
+      <label class="field"><span>Quantity</span><input class="input" type="text" inputmode="numeric" data-number name="quantity" value="1" required></label>
+      <label class="field"><span>Unit price (EGP)</span><input class="input" type="text" inputmode="numeric" data-number name="unitPrice" required></label>
+      <button class="btn btn-primary" type="submit">Add part</button>
+    </form>
+  </div>`;
+}
+
+function jobPartAdd(ctx) {
+  const db = ctx.db;
+  const job = db
+    .prepare('SELECT m.MaintenanceID, c.BranchID FROM Maintenance m JOIN Car c ON c.CarID = m.CarID WHERE m.MaintenanceID = ?')
+    .get(Number(ctx.params.id));
+  if (!job) return ctx.notFound();
+  const branchId = scopeBranch(ctx);
+  if (branchId && Number(branchId) !== Number(job.BranchID)) return ctx.notFound();
+
+  const form = new Form(ctx.body);
+  const description = form.text('description', 'Part', { max: 200 });
+  const quantity = form.int('quantity', 'Quantity', { min: 1, max: 100 });
+  const unitPrice = form.money('unitPrice', 'Unit price', { min: 0 });
+  if (!form.valid()) {
+    ctx.flash('error', Object.values(form.errors).join(' '));
+    return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+  }
+  db.prepare('INSERT INTO JobPart (MaintenanceID, Description, Quantity, UnitPrice) VALUES (?, ?, ?, ?)').run(
+    job.MaintenanceID,
+    description,
+    quantity,
+    unitPrice,
+  );
+  logUserActivity(db, ctx.user, 'Job part added', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${description}`);
+  ctx.flash('success', 'Part added to the job card.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobPartRemove(ctx) {
+  const db = ctx.db;
+  const job = db
+    .prepare('SELECT m.MaintenanceID, c.BranchID FROM Maintenance m JOIN Car c ON c.CarID = m.CarID WHERE m.MaintenanceID = ?')
+    .get(Number(ctx.params.id));
+  if (!job) return ctx.notFound();
+  const branchId = scopeBranch(ctx);
+  if (branchId && Number(branchId) !== Number(job.BranchID)) return ctx.notFound();
+  const part = db.prepare('SELECT * FROM JobPart WHERE PartID = ? AND MaintenanceID = ?').get(Number(ctx.params.partId), job.MaintenanceID);
+  if (!part) return ctx.notFound();
+  db.prepare('DELETE FROM JobPart WHERE PartID = ?').run(part.PartID);
+  logUserActivity(db, ctx.user, 'Job part removed', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${part.Description}`);
+  ctx.flash('success', 'Part removed from the job card.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
 function maintenanceStatus(ctx) {
@@ -4319,6 +4412,8 @@ module.exports = function registerStaff(app) {
   app.get('/staff/sales/:id/tax-invoice.pdf', requireStaff(documents.taxInvoicePdf));
   app.get('/staff/maintenance', requireStaff(maintenanceList));
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
+  app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));
+  app.post('/staff/maintenance/:id/parts/:partId/remove', requireStaff(jobPartRemove));
   app.post('/staff/maintenance/:id/status', requireStaff(maintenanceStatus));
   app.get('/staff/inventory', requireStaff(inventory));
   app.post('/staff/inventory/transfer', requireStaff(inventoryTransfer));

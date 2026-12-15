@@ -176,6 +176,13 @@ erDiagram
     decimal12 2 Cost
     int Mileage
   }
+  JobPart {
+    int PartID PK
+    int MaintenanceID FK
+    varchar200 Description
+    int Quantity
+    decimal12 2 UnitPrice
+  }
   StaffAccount {
     int EmployeeID PK FK
     varchar150 Email
@@ -526,6 +533,7 @@ erDiagram
   Employee ||--o{ TestDriveNote : "EmployeeID"
   Car ||--o{ Maintenance : "CarID"
   Customer ||--o{ Maintenance : "CustomerID"
+  Maintenance ||--o{ JobPart : "MaintenanceID"
   Employee ||--o{ StaffAccount : "EmployeeID"
   Car ||--o{ PurchaseRequest : "CarID"
   Customer ||--o{ PurchaseRequest : "CustomerID"

@@ -262,7 +262,7 @@ money or publish anything without the owner's yes.
 [x] 201. A service history timeline on the car page (done: the last five visits, newest first, with the date, the work, its status and the cost, drawn with the timeline the customer notes already use - and that one timeline now follows the reading direction, so on an Arabic page the line is on the right and the dots inside the card)
 [x] 202. A service reminder by date or mileage (done: two clocks - six months since the last completed visit, or ten thousand kilometres since the odometer reading taken at that visit. The reading is a new nullable column on Maintenance, filled on the Complete form by the workshop, and the distance rule stays silent when there is no reading. The reminder sits on the car in the customer's own garage, in Arabic digits)
 [x] 203. A job card that can be printed
-[ ] 204. A parts list on a job
+[x] 204. A parts list on a job
 [ ] 205. A labour time field with a rate
 [ ] 206. A total that adds parts and labour
 [ ] 207. A service status flow (booked, in the bay, waiting for parts, done)

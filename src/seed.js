@@ -446,10 +446,22 @@ function seed(db) {
     // demo data has to contain it or the button has nothing to point at.
     MAINTENANCE.push([carIds[12] || carIds[0], 4, -16, 9, 'Air conditioning service and gas refill', 0, 'Cancelled']);
 
+    const insertJobPart = db.prepare('INSERT INTO JobPart (MaintenanceID, Description, Quantity, UnitPrice) VALUES (?, ?, ?, ?)');
     for (const [carId, customerId, dayOffset, hour, description, cost, status] of MAINTENANCE) {
       const when = at(dayOffset, hour);
       const result = insertMaintenance.run(carId, customerId, when, description, cost);
-      insertServiceStatus.run(Number(result.lastInsertRowid), status, when);
+      const jobId = Number(result.lastInsertRowid);
+      insertServiceStatus.run(jobId, status, when);
+      // 204: two jobs carry the parts they used, so the card has a parts list on a
+      // fresh install and the total on it is a real sum.
+      if (description === 'Brake pads and discs replacement') {
+        insertJobPart.run(jobId, 'Brake pads, front axle', 1, 1450);
+        insertJobPart.run(jobId, 'Brake discs, front pair', 1, 3200);
+      }
+      if (description === 'Oil change') {
+        insertJobPart.run(jobId, 'Engine oil, 5W-30', 1, 850);
+        insertJobPart.run(jobId, 'Oil filter', 1, 320);
+      }
       if (status === 'Completed') {
         insertLog.run(
           'employee',

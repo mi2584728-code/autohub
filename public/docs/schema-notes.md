@@ -279,6 +279,16 @@ visible as extra tables.
 | `Note` | VARCHAR(400) | not null |
 | `CreatedAt` | DATETIME | not null |
 
+### JobPart
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `PartID` | INT | primary key |
+| `MaintenanceID` | INT | foreign key to Maintenance |
+| `Description` | VARCHAR(200) | not null |
+| `Quantity` | INT | not null |
+| `UnitPrice` | DECIMAL(12, 2) | not null |
+
 ### StaffAccount
 
 | Attribute | Type | Role |
@@ -726,6 +736,7 @@ visible as extra tables.
 | Employee | ExportLog | one to many | `ExportLog.StaffID` |
 | TestDrive | TestDriveNote | one to many | `TestDriveNote.TestDriveID` |
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
+| Maintenance | JobPart | one to many | `JobPart.MaintenanceID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |
 | Customer | PurchaseRequest | one to many | `PurchaseRequest.CustomerID` |

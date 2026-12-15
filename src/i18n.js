@@ -2943,4 +2943,20 @@ Object.assign(EXACT, {
   'Full periodic service': 'صيانة دورية كاملة',
 });
 
+/* ---- 204: the parts a job used ---- */
+Object.assign(EXACT, {
+  Part: 'قطعة',
+  'Unit price': 'سعر الوحدة',
+  'Unit price (EGP)': 'سعر الوحدة (ج.م)',
+  Parts: 'القطع',
+  'Parts total': 'إجمالي القطع',
+  'Add part': 'أضف قطعة',
+  Remove: 'شيل',
+  'No parts on this job yet.': 'مفيش قطع على أمر الشغل ده لسه.',
+  'Part added to the job card.': 'القطعة اتضافت على أمر الشغل.',
+  'Part removed from the job card.': 'القطعة اتشالت من أمر الشغل.',
+  'Job part added': 'قطعة اتضافت لأمر شغل',
+  'Job part removed': 'قطعة اتشالت من أمر شغل',
+});
+
 module.exports = { LANGUAGES, translatePage, translateText };

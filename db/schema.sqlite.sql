@@ -160,6 +160,18 @@ CREATE TABLE Maintenance (
   Cost          REAL NOT NULL DEFAULT 0
 );
 
+-- 204: the parts a job used. A job card lists them, and their line totals are what
+-- the customer is paying for beyond the labour the job was booked at.
+CREATE TABLE JobPart (
+  PartID        INTEGER PRIMARY KEY AUTOINCREMENT,
+  MaintenanceID INTEGER NOT NULL REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  Description   TEXT NOT NULL,
+  Quantity      INTEGER NOT NULL DEFAULT 1,
+  UnitPrice     REAL NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_jobpart_job ON JobPart (MaintenanceID);
+
 -- ------------------------- supporting tables -------------------------------
 CREATE TABLE StaffAccount (
   EmployeeID    INTEGER PRIMARY KEY REFERENCES Employee (EmployeeID) ON DELETE CASCADE,
