@@ -571,7 +571,7 @@ function carList(ctx) {
       return text ? `?${text}` : '';
     })()}">Download these cars (CSV)</a>
     <a class="btn btn-ghost" href="/staff/cars/featured">Order the featured cars</a>
-    <span class="muted small">${cars.length} cars</span>
+    <span class="toolbar-count">${cars.length} cars</span>
   </form>
   <form method="post" action="/staff/cars/bulk" class="card bulk-card" id="bulk-form">
     ${csrfField(ctx)}

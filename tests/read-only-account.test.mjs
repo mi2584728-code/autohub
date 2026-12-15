@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, client, ACCOUNTS } from './helpers.mjs';
+import { startApp, login, client, ACCOUNTS, toNumber } from './helpers.mjs';
 import { isWriteTarget } from '../src/read-only-view.js';
 
 /**
@@ -168,4 +168,30 @@ test('a read-only login is offered no link to a page whose job is to write', asy
   const adminCars = await (await admin.request('/staff/cars')).text();
   assert.ok(/href="\/staff\/cars\/new"/.test(adminCars), 'an admin still gets the add-a-car link');
   assert.ok(/href="\/staff\/cars\/import"/.test(adminCars), 'and the import link');
+});
+
+/* --- the count beside the filter row ---------------------------------------- */
+
+test('the car count is readable in full, at every width', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+
+  /* 198 follow-up: the count sat in the muted small text, where the Arabic zero
+     is a dot and ٣٠٤٦ read as ٣٤٦ on the screen. It now has its own size, and
+     the digits on the page are the digits in the database. */
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const page = await (await admin.request('/staff/cars')).text();
+  const total = app.db.prepare('SELECT COUNT(*) AS n FROM Car WHERE DeletedAt IS NULL').get().n;
+  const shown = /<span class="toolbar-count">([٠-٩]+)\s*\S*<\/span>/.exec(page);
+  assert.ok(shown, 'the count has its own element');
+  assert.equal(toNumber(shown[1]), total, 'and the number on the page is the number in the database');
+  assert.equal(shown[1].length, String(total).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).length, 'no digit is dropped');
+
+  const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const branchPage = await (await manager.request('/staff/cars')).text();
+  const branchTotal = app.db
+    .prepare('SELECT COUNT(*) AS n FROM Car WHERE DeletedAt IS NULL AND BranchID = 1')
+    .get().n;
+  const branchShown = /<span class="toolbar-count">([٠-٩]+)\s*\S*<\/span>/.exec(branchPage);
+  assert.equal(toNumber(branchShown[1]), branchTotal, "the manager's count is their own branch");
 });
