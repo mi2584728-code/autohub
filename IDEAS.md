@@ -195,8 +195,8 @@ money or publish anything without the owner's yes.
 [x] 142. An instalment calculator that shows the total paid over the term
 [x] 143. A printable invoice with the branch stamp area
 [x] 144. A printable contract page
-[ ] 145. A queue so two staff cannot sell the same car at once
-[ ] 146. A sale that cannot complete without the car being available
+[x] 145. A queue so two staff cannot sell the same car at once
+[x] 146. A sale that cannot complete without the car being available
 [ ] 147. A refund path with a reason
 [ ] 148. A trade-in section on the sale
 [ ] 149. A commission line per sale, hidden from most roles
