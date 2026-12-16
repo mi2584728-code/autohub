@@ -483,6 +483,12 @@ class App {
 
   async handle(req, res) {
     const started = Date.now();
+    /* 326: every request carries an id, echoed in the response header and in the
+       log line, so a person reporting a problem can point at one request instead
+       of a time of day. */
+    const requestId = crypto.randomUUID();
+    req.requestId = requestId;
+    res.setHeader('X-Request-Id', requestId);
     const parsed = new URL(req.url, 'http://localhost');
     let pathname = parsed.pathname;
     try {
@@ -619,7 +625,19 @@ class App {
     } finally {
       const ms = Date.now() - started;
       if (process.env.AUTOHUB_LOG !== 'off') {
-        console.log(`${req.method} ${pathname} ${ms}ms`);
+        /* 327: one line per request, as JSON, so a log can be read by a machine
+           as well as a person: when, which request, what was asked, what came
+           back and how long it took. */
+        console.log(
+          JSON.stringify({
+            t: new Date().toISOString(),
+            id: req.requestId,
+            method: req.method,
+            path: pathname,
+            status: res.statusCode,
+            ms,
+          }),
+        );
       }
     }
   }

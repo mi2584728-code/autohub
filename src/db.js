@@ -52,6 +52,38 @@ function createSchema(db) {
   require('./migrations').applyMigrations(db);
 }
 
+/* 325: in development, any statement that takes longer than this is printed
+   with the time it took and the first part of the SQL. A page that feels slow
+   says which query is to blame instead of leaving it to guesswork. Off in
+   production, where the log belongs to the platform, and switchable with
+   AUTOHUB_SLOW_QUERIES=off. */
+const SLOW_QUERY_MS = Number(process.env.AUTOHUB_SLOW_QUERY_MS || 50);
+
+function instrumentSlowQueries(db, limitMs = SLOW_QUERY_MS) {
+  const prepare = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    const statement = prepare(sql);
+    for (const method of ['all', 'get', 'run']) {
+      const original = statement[method].bind(statement);
+      statement[method] = (...args) => {
+        const started = process.hrtime.bigint();
+        try {
+          return original(...args);
+        } finally {
+          const ms = Number(process.hrtime.bigint() - started) / 1e6;
+          if (ms >= limitMs) {
+            console.warn(
+              JSON.stringify({ slowQueryMs: Number(ms.toFixed(1)), sql: String(sql).replace(/\s+/g, ' ').trim().slice(0, 160) }),
+            );
+          }
+        }
+      };
+    }
+    return statement;
+  };
+  return db;
+}
+
 function openDatabase({ quiet = false } = {}) {
   const Database = loadDriver();
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
@@ -68,6 +100,9 @@ function openDatabase({ quiet = false } = {}) {
     const { seed } = require('./seed');
     seed(db);
     if (!quiet) console.log(`Created a fresh database with demo data: ${DB_PATH}`);
+  }
+  if (process.env.NODE_ENV !== 'production' && process.env.AUTOHUB_SLOW_QUERIES !== 'off') {
+    instrumentSlowQueries(db);
   }
   return db;
 }
@@ -127,4 +162,4 @@ function reseedDatabase(db) {
   return db;
 }
 
-module.exports = { openDatabase, resetDatabase, reseedDatabase, DB_PATH };
+module.exports = { openDatabase, resetDatabase, reseedDatabase, DB_PATH, instrumentSlowQueries };

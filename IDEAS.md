@@ -393,11 +393,11 @@ money or publish anything without the owner's yes.
 [x] 321. A seed script that can be run twice without duplicating rows (already there: tests/seed-idempotent.test.mjs seeds an already-seeded database and asserts no table changes, seeds an empty one and asserts the data lands once, and holds that the seed runs in one transaction so a failure leaves an empty database; scripts/seed-twice.mjs is the command-line check, wired into package.json)
 [x] 322. An index review on the queries the reports page runs (already there: tests/report-indexes.test.mjs proves the date-ordered reports walk an index instead of sorting in memory, and that both indexes exist in the live database and in both schema files)
 [x] 323. A cache header on the static files (already there: a versioned photo or icon may be kept for a month as immutable, the stylesheet for an hour, a generated car drawing for an hour rather than a month - each held by tests/cache-headers.test.mjs against the running app)
-[ ] 324. A health endpoint that also reports the database state
-[ ] 325. A slow query log in development
-[ ] 326. A request id on every response, for support
-[ ] 327. A structured log line per request
-[ ] 328. A note about the CSRF exemption on the API and why it is safe
+[x] 324. A health endpoint that also reports the database state (already there: /health answers JSON with the car and staff counts, a latency and the uptime, and returns 503 when it cannot read the database - held by tests/health.test.mjs)
+[x] 325. A slow query log in development (done: src/db.js wraps prepare in development and prints a JSON line with the time and the first 160 characters of any statement over 50ms, so a page that feels slow names its query instead of leaving it to guesswork. Off in production, tunable with AUTOHUB_SLOW_QUERY_MS and switchable with AUTOHUB_SLOW_QUERIES=off)
+[x] 326. A request id on every response, for support (done: a uuid per request, echoed in the X-Request-Id header and in the log line, so a person reporting a problem can point at one request instead of a time of day)
+[x] 327. A structured log line per request (done: one JSON object per request with the time, the request id, the method, the path, the status and the milliseconds, replacing the plain "GET /path 12ms" line; AUTOHUB_LOG=off still silences it)
+[x] 328. A note about the CSRF exemption on the API and why it is safe (already there: docs/api.md has a section that explains the API is exempt because it takes a bearer token rather than a cookie, so a browser has nothing to send on another site's behalf)
 [ ] 329. A token expiry that is short enough to matter
 [ ] 330. A refresh path for the API token
 [ ] 331. A check that no secret is in the repository
