@@ -4883,7 +4883,7 @@ function reports(ctx) {
   </div>
 
   <div class="grid-2">
-    <section class="card"><h2>Sales by month</h2>${revenueChart}${monthTable}</section>
+    <section class="card"><h2>Sales by month</h2>${revenueChart}${monthTable}<p class="muted small">Each month counts the sales dated inside it, in Cairo months.</p></section>
     <section class="card"><h2>Sales by branch</h2>${branchChart}${branchTable}</section>
   </div>
   <section class="card">
@@ -4896,11 +4896,17 @@ function reports(ctx) {
       </div>
       <p class="muted small">${topCustomer ? `Top customer: <strong>${h(topCustomer.Name)}</strong> - ${topCustomer.Purchases} purchase${topCustomer.Purchases === 1 ? '' : 's'}, ${money(topCustomer.Spent)} in total.` : 'No customer has bought a car yet.'}</p>
   </section>
-  <section class="card"><h2>This month against last month</h2>${monthCompare}</section>
+  <section class="card"><h2>This month against last month</h2>${monthCompare}<p class="muted small">The change is the difference between the two columns as a share of last month.</p></section>
 
-  <section class="card"><h2>This year so far</h2><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}</section>
+  <section class="card"><h2>This year so far</h2><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}<p class="muted small">Every live sale dated this year, added up. A voided sale is not counted.</p></section>
 
-  <section class="card"><h2>Averages</h2><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}</section>
+  <section class="card"><h2>Averages</h2><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}
+    <ul class="muted small notes">
+      <li>Average days in stock: the days from each car's arrival to today, averaged over the cars for sale now.</li>
+      <li>Average sale price: the mean of every live sale, all time.</li>
+      <li>Test drives per sale: completed test drives divided by live sales.</li>
+    </ul>
+  </section>
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
   <section class="card"><h2>Takings by branch, month by month</h2>${monthBranchMoneyTable}</section>
   <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
