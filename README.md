@@ -446,7 +446,8 @@ holds no keys, and a login lives in the database.
 A value that is wrong fails at start-up with the name of the variable, rather
 than a strange failure on a page later.
 
-**Dependencies: none.** `package.json` has no `dependencies` and no
+**Dependencies: none.** `npm run deps:check` says the same thing by asking npm
+for anything out of date and finding nothing to ask about. `package.json` has no `dependencies` and no
 `devDependencies`. The database driver is Node's own `node:sqlite` (Node 22.13
 or newer), the web server is Node's `http`, the PDFs are printed by the browser,
 the icons are drawn by Chrome through a script, and the tests are

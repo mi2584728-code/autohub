@@ -411,7 +411,7 @@ money or publish anything without the owner's yes.
 [x] 339. A comment at the top of each file saying what it owns (already there, and now held: a test walks every file in src, src/routes and server.js and fails when one opens with code instead of a sentence saying what it is for)
 [ ] 340. A lint pass with no unused variables
 [x] 341. A dependency list with a reason for each package (there are none, and the README says so with the reason: node:sqlite for the database, node:http for the server, Chrome for the PDFs and icons, node --test for the tests, so the install step is a clone)
-[ ] 342. A check for outdated packages, without upgrading blindly
+[x] 342. A check for outdated packages, without upgrading blindly (done: the project has no packages, so the honest check is to keep it that way. npm run deps:check asks npm for anything out of date and finds nothing to ask about, and a test holds that package.json stays free of dependencies and that the README says so with the command)
 [ ] 343. A single date format used everywhere
 [ ] 344. A single currency format used everywhere
 [ ] 345. A check that a number is never shown with the wrong currency
