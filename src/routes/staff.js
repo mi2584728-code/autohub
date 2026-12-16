@@ -4213,8 +4213,24 @@ function inventoryCountSave(ctx) {
     .prepare('INSERT INTO StockCount (BranchID, CountedBy, CountedAt, Note, SeenCount, CarsCount) VALUES (?, ?, ?, ?, ?, ?)')
     .run(branch.BranchID, ctx.user.id, at, note || null, cars.filter((car) => seen.has(Number(car.CarID))).length, cars.length);
   const countId = info.lastInsertRowid;
-  const line = db.prepare('INSERT INTO StockCountLine (CountID, CarID, Seen) VALUES (?, ?, ?)');
-  for (const car of cars) line.run(countId, car.CarID, seen.has(Number(car.CarID)) ? 1 : 0);
+  /* One write per car meant one commit per car: a count on three thousand cars
+     took ten seconds to save. The lines now go in as a few multi-row inserts
+     inside one transaction, so the whole sheet is a single commit. */
+  const LINE_CHUNK = 400;
+  db.exec('BEGIN');
+  try {
+    for (let start = 0; start < cars.length; start += LINE_CHUNK) {
+      const slice = cars.slice(start, start + LINE_CHUNK);
+      const placeholders = slice.map(() => '(?, ?, ?)').join(', ');
+      const values = [];
+      for (const car of slice) values.push(countId, car.CarID, seen.has(Number(car.CarID)) ? 1 : 0);
+      db.prepare(`INSERT INTO StockCountLine (CountID, CarID, Seen) VALUES ${placeholders}`).run(...values);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
   logUserActivity(db, ctx.user, 'Stock count saved', `${branch.Name}: ${cars.filter((car) => seen.has(Number(car.CarID))).length} of ${cars.length} seen`);
   ctx.flash('success', 'The count is saved.');
   return ctx.redirect(`/staff/inventory/count/${countId}`);

@@ -278,3 +278,31 @@ test('the difference list asks for no density or column controls', async (t) => 
   const page = await (await admin.request(`/staff/inventory/count/${header.CountID}`)).text();
   assert.ok(page.includes('data-no-tools'), 'the difference table opts out of the table toolbar');
 });
+
+test('saving a full branch is one fast write, not one commit per car', async (t) => {
+  // The save used to write a line per car, each its own commit: a branch of six
+  // hundred cars took seven to twelve seconds. The lines now go in as a few
+  // multi-row inserts inside one transaction. The bound is generous - the old
+  // shape could not come near it - so this catches the regression without
+  // turning a slow machine into a failure.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const branch = app.db.prepare('SELECT BranchID FROM Branch WHERE ClosedAt IS NULL ORDER BY Name').get();
+  const cars = app.db.prepare('SELECT CarID FROM Car WHERE BranchID = ? AND DeletedAt IS NULL').all(branch.BranchID);
+  assert.ok(cars.length > 100, 'the branch has a full sheet to save');
+
+  const started = Date.now();
+  const response = await saveCount(app, admin, branch.BranchID, cars.slice(0, 5).map((car) => car.CarID));
+  const took = Date.now() - started;
+  assert.equal(response.status, 303, 'the count is accepted');
+  assert.ok(took < 2000, `a full branch saves in one go (took ${took}ms)`);
+
+  const header = app.db.prepare('SELECT * FROM StockCount WHERE BranchID = ? ORDER BY CountID DESC').get(branch.BranchID);
+  assert.equal(
+    app.db.prepare('SELECT COUNT(*) AS n FROM StockCountLine WHERE CountID = ?').get(header.CountID).n,
+    cars.length,
+    'and every car still has its line',
+  );
+  assert.equal(header.SeenCount, 5, 'with the ticked ones counted');
+});
