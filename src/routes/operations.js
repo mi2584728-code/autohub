@@ -97,7 +97,14 @@ function suppliersPage(ctx, errors = {}, values = {}) {
         .map(
           (row) => `<tr>
         <td><strong>${h(row.Name)}</strong><div class="muted small">${h(row.Category || '')}</div></td>
-        <td>${h(row.ContactPerson || '-')}<div class="muted small">${h(row.Phone || '')}</div></td>
+        <td>${h(row.ContactPerson || '-')}</td>
+        <td>${
+          // 230: the phone number is the reason this list exists, so it is its own
+          // column and it can be dialled rather than copied out by hand.
+          row.Phone
+            ? `<a href="tel:${h(String(row.Phone).replace(/\s+/g, ''))}" dir="ltr">${h(row.Phone)}</a>`
+            : '-'
+        }</td>
         <td>${h(row.Email || '-')}<div class="muted small">${h(row.Address || '')}</div></td>
         <td class="num">${row.Orders}</td>
         <td class="num">${money(row.Spent)}</td>
@@ -109,7 +116,7 @@ function suppliersPage(ctx, errors = {}, values = {}) {
       </tr>`,
         )
         .join('')
-    : '<tr><td colspan="6" class="muted">No suppliers yet. Add the first one below.</td></tr>';
+    : '<tr><td colspan="7" class="muted">No suppliers yet. Add the first one below.</td></tr>';
 
   const body = `
   <div class="card">
@@ -117,7 +124,7 @@ function suppliersPage(ctx, errors = {}, values = {}) {
     <p class="muted small">Where the showroom buys stock: cars from dealers, parts and consumables from local suppliers.</p>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>Supplier</th><th>Contact</th><th>Email and address</th><th class="num">Orders</th><th class="num">Total ordered</th><th></th></tr></thead>
+        <thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email and address</th><th class="num">Orders</th><th class="num">Total ordered</th><th></th></tr></thead>
         <tbody>${table}</tbody>
       </table>
     </div>
