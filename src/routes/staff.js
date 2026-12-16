@@ -15,7 +15,7 @@ const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrf
 const { CARRIED_OVER, jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
 const { serviceDue } = require('../service-due');
 const { checkPlate } = require('../plate');
-const { requireStaff } = require('../auth');
+const { requireStaff, readNamedPreference, saveNamedPreference } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor, backFromService } = require('../cars');
 const { logUserActivity } = require('../activity');
 const documents = require('../documents');
@@ -4935,16 +4935,44 @@ function reports(ctx) {
 function activityFeed(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
-  const hours = 24;
-  const rows = db
-    .prepare(
-      `SELECT l.LogID, l.ActorType, l.ActorName, l.Action, l.Details, l.CreatedAt
-       FROM ActivityLog l
-       WHERE l.CreatedAt >= datetime('now', '-${hours} hours')
-       ORDER BY l.CreatedAt DESC, l.LogID DESC
-       LIMIT 200`,
-    )
-    .all();
+  /* 250: a date range, remembered for the person who set it. The page used to
+     show a fixed 24 hours. A range typed here is saved against the user, so the
+     next visit opens on the same days instead of resetting; asking for the last
+     day again clears it. The stored dates are Cairo days, converted to the
+     stored UTC bounds so a late-evening entry lands on the right day. */
+  const isDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const wanted = { from: ctx.query.from, to: ctx.query.to };
+  const savedRow = readNamedPreference(db, ctx.user, 'activity.range');
+  let saved = savedRow && savedRow.Theme ? savedRow.Theme : null;
+  if (ctx.query.reset === '1') {
+    saved = null;
+    saveNamedPreference(db, ctx.user, 'activity.range', '');
+  } else if (isDate(wanted.from) && isDate(wanted.to)) {
+    saved = `${wanted.from}..${wanted.to}`;
+    saveNamedPreference(db, ctx.user, 'activity.range', saved);
+  }
+  const remembered = typeof saved === 'string' && saved.includes('..') ? saved.split('..') : null;
+  const range = remembered && isDate(remembered[0]) && isDate(remembered[1]) ? { from: remembered[0], to: remembered[1] } : null;
+
+  const rows = range
+    ? db
+        .prepare(
+          `SELECT l.LogID, l.ActorType, l.ActorName, l.Action, l.Details, l.CreatedAt
+           FROM ActivityLog l
+           WHERE l.CreatedAt >= ? AND l.CreatedAt < ?
+           ORDER BY l.CreatedAt DESC, l.LogID DESC
+           LIMIT 200`,
+        )
+        .all(time.dayWindow(range.from).start, time.dayWindow(range.to).end)
+    : db
+        .prepare(
+          `SELECT l.LogID, l.ActorType, l.ActorName, l.Action, l.Details, l.CreatedAt
+           FROM ActivityLog l
+           WHERE l.CreatedAt >= datetime('now', '-24 hours')
+           ORDER BY l.CreatedAt DESC, l.LogID DESC
+           LIMIT 200`,
+        )
+        .all();
 
   const counts = rows.reduce((tally, row) => {
     tally[row.Action] = (tally[row.Action] || 0) + 1;
@@ -4957,7 +4985,15 @@ function activityFeed(ctx) {
     .join(' ');
 
   const body = `
-  <p class="muted">Everything recorded in the last 24 hours, newest first.</p>
+  <form class="toolbar" method="get" action="/staff/activity">
+    <label class="muted small">From <input class="input input-sm" type="date" name="from" value="${range ? h(range.from) : ''}"></label>
+    <label class="muted small">To <input class="input input-sm" type="date" name="to" value="${range ? h(range.to) : ''}"></label>
+    <button class="btn btn-sm" type="submit">Show</button>
+    ${range ? '<a class="btn btn-ghost btn-sm" href="/staff/activity?reset=1">Last 24 hours</a>' : ''}
+  </form>
+  ${range
+    ? `<p class="muted"><span>Showing</span> <strong>${h(time.formatDate(range.from))}</strong> <span>to</span> <strong>${h(time.formatDate(range.to))}</strong></p>`
+    : '<p class="muted">Everything recorded in the last 24 hours, newest first.</p>'}
   <div class="pill-row">${summary || '<span class="muted">Nothing has been changed yet today.</span>'}</div>
   <div class="table-wrap"><table class="data">
     <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>

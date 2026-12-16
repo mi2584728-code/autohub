@@ -131,8 +131,27 @@ function preferenceKind(user) {
 
 /** Read a saved preference, or null when the person has never chosen one. */
 function readPreference(db, user) {
+  return readNamedPreference(db, user, preferenceKind(user));
+}
+
+/**
+ * 250: a saved choice under its own name, so a date range can follow the
+ * person without taking the theme's row. The table keys on (Kind, UserID) and
+ * the value column is called Theme, which is a name from the first preference
+ * rather than a limit on what can be stored.
+ */
+function readNamedPreference(db, user, kind) {
   if (!user) return null;
-  return db.prepare('SELECT Theme FROM UserPreference WHERE Kind = ? AND UserID = ?').get(preferenceKind(user), user.id) || null;
+  return db.prepare('SELECT Theme FROM UserPreference WHERE Kind = ? AND UserID = ?').get(kind, user.id) || null;
+}
+
+/** Remember a named choice on the server, so it follows the person. */
+function saveNamedPreference(db, user, kind, value) {
+  if (!user) return;
+  db.prepare(
+    `INSERT INTO UserPreference (Kind, UserID, Theme) VALUES (?, ?, ?)
+     ON CONFLICT (Kind, UserID) DO UPDATE SET Theme = excluded.Theme`,
+  ).run(kind, user.id, value);
 }
 
 /** Remember a preference on the server, so it follows the person. */
@@ -182,6 +201,8 @@ module.exports = {
   startSession,
   readPreference,
   savePreference,
+  readNamedPreference,
+  saveNamedPreference,
   guard,
   requireAnyUser,
   requireCustomer,
