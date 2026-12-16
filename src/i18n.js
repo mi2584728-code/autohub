@@ -631,6 +631,8 @@ const EXACT = {
   Owners: 'الملاك',
   Reopen: 'إعادة الفتح',
   'Parts stock': 'مخزون قطع الغيار',
+  Low: 'قليل',
+  'Reorder at': 'إعادة الطلب عند',
   Parts: 'القطع',
   'In stock': 'المتاح',
   'Save count': 'حفظ العدد',
@@ -2619,6 +2621,11 @@ Object.assign(EXACT, {
 });
 
 PATTERNS.push(
+  // 229: how many parts are short.
+  [
+    /^(\d+) parts? at or below the reorder level$/,
+    (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'قطعة' : 'قطع'} عند حد إعادة الطلب أو أقل`,
+  ],
   // 225: a car back from the workshop.
   [/^Back from service on (.+)$/, (m) => `رجعت من الصيانة في ${translateText(m[1])}`],
   // 220: the reminder list, and the window it covers.

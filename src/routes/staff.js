@@ -2700,23 +2700,31 @@ function partsStock(ctx) {
   const branchId = scopeBranch(ctx);
   const rows = db
     .prepare(
-      `SELECT p.PartID, p.Name, p.Stock, p.UnitPrice, b.Name AS BranchName
+      `SELECT p.PartID, p.Name, p.Stock, p.UnitPrice, p.ReorderLevel, b.Name AS BranchName
        FROM Part p JOIN Branch b ON b.BranchID = p.BranchID
        ${branchId ? 'WHERE p.BranchID = ?' : ''}
-       ORDER BY p.Stock ASC, p.Name`,
+       ORDER BY (p.Stock <= p.ReorderLevel) DESC, p.Stock ASC, p.Name`,
     )
     .all(...(branchId ? [branchId] : []));
   const total = rows.reduce((sum, row) => sum + Number(row.Stock), 0);
+  /* 229: a part at or under its reorder level is a part somebody has to order. The
+     list puts them first, and the count of them sits above the table so the page
+     answers "is anything short?" before it answers anything else. */
+  const low = rows.filter((row) => Number(row.Stock) <= Number(row.ReorderLevel));
+  const lowNote = low.length
+    ? `<p class="due-note">${h(`${low.length} part${low.length === 1 ? '' : 's'} at or below the reorder level`)}</p>`
+    : '';
   const table = `<div class="table-wrap"><table class="data">
-    <thead><tr><th>Part</th><th>Branch</th><th class="num">In stock</th><th class="num">Unit price</th><th></th></tr></thead>
+    <thead><tr><th>Part</th><th>Branch</th><th class="num">In stock</th><th class="num">Reorder at</th><th class="num">Unit price</th><th></th></tr></thead>
     <tbody>${
       rows.length
         ? rows
             .map(
               (row) => `<tr>
-        <td>${h(row.Name)}</td>
+        <td>${h(row.Name)}${Number(row.Stock) <= Number(row.ReorderLevel) ? ` <span class="pill">${h('Low')}</span>` : ''}</td>
         <td>${h(row.BranchName)}</td>
         <td class="num">${row.Stock}</td>
+        <td class="num">${row.ReorderLevel}</td>
         <td class="num">${money(row.UnitPrice)}</td>
         <td class="row-actions"><form method="post" action="/staff/parts/${row.PartID}/stock" class="inline">
           ${csrfField(ctx)}
@@ -2726,22 +2734,23 @@ function partsStock(ctx) {
       </tr>`,
             )
             .join('')
-        : '<tr><td colspan="5">No parts on the shelf yet.</td></tr>'
+        : '<tr><td colspan="6">No parts on the shelf yet.</td></tr>'
     }</tbody>
-    ${rows.length ? `<tfoot><tr><td colspan="2">Parts on the shelf</td><td class="num"><strong>${total}</strong></td><td colspan="2"></td></tr></tfoot>` : ''}
+    ${rows.length ? `<tfoot><tr><td colspan="2">Parts on the shelf</td><td class="num"><strong>${total}</strong></td><td colspan="3"></td></tr></tfoot>` : ''}
   </table></div>`;
 
   return ctx.html(
     ui.staffLayout(ctx, {
       title: 'Parts stock',
       subtitle: 'What the shelf holds, and what it is worth',
-      body: `<section class="card"><h2>Parts</h2>${table}</section>
+      body: `<section class="card"><h2>Parts</h2>${lowNote}${table}</section>
       <section class="card"><h2>Add a part</h2>
         <form method="post" action="/staff/parts" class="form-row">
           ${csrfField(ctx)}
           <label class="field"><span>Part</span><input class="input" type="text" name="name" maxlength="120" required></label>
           <label class="field"><span>In stock</span><input class="input" type="text" inputmode="numeric" data-number name="stock" value="0" required></label>
           <label class="field"><span>Unit price</span><input class="input" type="text" inputmode="numeric" data-number name="unitPrice" value="0" required></label>
+          <label class="field"><span>Reorder at</span><input class="input" type="text" inputmode="numeric" data-number name="reorderLevel" value="3" required></label>
           <button class="btn btn-primary" type="submit">Add the part</button>
         </form>
       </section>`,
@@ -2779,12 +2788,10 @@ function partAdd(ctx) {
     ctx.flash('error', 'A part needs a name, a whole count and a price.');
     return ctx.redirect('/staff/parts');
   }
-  db.prepare('INSERT INTO Part (BranchID, Name, Stock, UnitPrice) VALUES (?, ?, ?, ?) ON CONFLICT (BranchID, Name) DO UPDATE SET Stock = excluded.Stock, UnitPrice = excluded.UnitPrice').run(
-    branch,
-    name,
-    stock,
-    unitPrice,
-  );
+  const reorderLevel = Number(String(ctx.body.reorderLevel || '3').trim());
+  db.prepare(
+    'INSERT INTO Part (BranchID, Name, Stock, UnitPrice, ReorderLevel) VALUES (?, ?, ?, ?, ?) ON CONFLICT (BranchID, Name) DO UPDATE SET Stock = excluded.Stock, UnitPrice = excluded.UnitPrice, ReorderLevel = excluded.ReorderLevel',
+  ).run(branch, name, stock, unitPrice, Number.isInteger(reorderLevel) && reorderLevel >= 0 ? reorderLevel : 3);
   logUserActivity(db, ctx.user, 'Part added to the shelf', `${name}: ${stock} at branch #${branch}`);
   ctx.flash('success', 'The part is on the shelf.');
   return ctx.redirect('/staff/parts');

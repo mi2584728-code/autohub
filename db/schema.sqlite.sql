@@ -237,6 +237,7 @@ CREATE TABLE Part (
   Name       TEXT    NOT NULL,
   Stock      INTEGER NOT NULL DEFAULT 0,
   UnitPrice  REAL    NOT NULL DEFAULT 0,
+  ReorderLevel INTEGER NOT NULL DEFAULT 3, -- 229: below this, the shelf wants ordering
   UNIQUE (BranchID, Name)
 );
 

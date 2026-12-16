@@ -378,6 +378,7 @@ CREATE TABLE Part (
   Name      VARCHAR(120) NOT NULL,
   Stock     INT NOT NULL DEFAULT 0,
   UnitPrice DECIMAL(12,2) NOT NULL DEFAULT 0,
+  ReorderLevel INT NOT NULL DEFAULT 3, -- 229: below this, the shelf wants ordering
   UNIQUE KEY uq_part_branch (BranchID, Name),
   CONSTRAINT fk_part_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID) ON DELETE CASCADE,
   INDEX idx_part_branch (BranchID)

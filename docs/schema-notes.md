@@ -346,6 +346,7 @@ visible as extra tables.
 | `Name` | VARCHAR(120) | not null |
 | `Stock` | INT | not null |
 | `UnitPrice` | DECIMAL(12,2) | not null |
+| `ReorderLevel` | INT | not null |
 
 ### JobReopen
 
