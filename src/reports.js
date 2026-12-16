@@ -80,13 +80,18 @@ const REPORTS = {
   },
   profit: {
     title: 'Profit per car',
-    description: 'Sale price against what the car cost the showroom, with the margin.',
+    description: 'Sale price against what the car cost the showroom. A car with no recorded cost shows no profit rather than a guess.',
     columns: ['Sale #', 'Car', 'Branch', 'Sold', 'Sale price (EGP)', 'Cost (EGP)', 'Profit (EGP)', 'Margin %'],
+    /* 238 and 239: the cost has to be a recorded figure. This report used to
+       fall back to 88% of the list price when no intake cost existed, which
+       printed a confident profit for a car whose cost nobody knew. A missing
+       cost now prints as "not recorded" and the two derived columns stay
+       empty, because a margin on an invented cost is worse than a blank. */
     query: (db) =>
       db
         .prepare(
           `SELECT s.SaleID, c.Brand || ' ' || c.Model AS Car, b.Name AS Branch, s.SaleDate, s.Amount,
-                  COALESCE(i.Cost, c.Price * 0.88) AS Cost
+                  i.Cost AS Cost
            FROM Sale s
            JOIN Car c ON c.CarID = s.CarID
            JOIN Branch b ON b.BranchID = c.BranchID
@@ -96,16 +101,21 @@ const REPORTS = {
         )
         .all()
         .map((row) => {
-          const profit = Number(row.Amount) - Number(row.Cost);
+          const amount = Math.round(Number(row.Amount));
+          if (row.Cost === null || row.Cost === undefined) {
+            return [row.SaleID, row.Car, row.Branch, String(row.SaleDate).slice(0, 10), amount, 'Not recorded', '', ''];
+          }
+          const cost = Math.round(Number(row.Cost));
+          const profit = amount - cost;
           return [
             row.SaleID,
             row.Car,
             row.Branch,
             String(row.SaleDate).slice(0, 10),
-            Math.round(Number(row.Amount)),
-            Math.round(Number(row.Cost)),
-            Math.round(profit),
-            Number(((profit / Number(row.Amount || 1)) * 100).toFixed(1)),
+            amount,
+            cost,
+            profit,
+            Number(((profit / (amount || 1)) * 100).toFixed(1)),
           ];
         }),
   },
