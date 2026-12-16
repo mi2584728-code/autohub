@@ -155,6 +155,35 @@ function reservedFor(db, carId) {
   return null;
 }
 
+/**
+ * 225: a car that has just come back from the workshop. A finished job puts the
+ * car back on the floor, and the desk needs to know it was in the shop - the work
+ * is fresh, the sheet is in the glovebox, and somebody may have looked at it while
+ * it was away. Only a job that finished recently counts: a car serviced last year
+ * is not "just back".
+ */
+const BACK_FROM_SERVICE_DAYS = 14;
+
+function backFromService(db, carId, today = new Date()) {
+  const last = db
+    .prepare(
+      `SELECT m.ServiceDate, m.MaintenanceID AS id
+       FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE m.CarID = ? AND s.Status = 'Completed'
+       ORDER BY s.UpdatedAt DESC LIMIT 1`,
+    )
+    .get(carId);
+  if (!last) return null;
+  const finished = new Date(String(last.ServiceDate).slice(0, 10) + 'T00:00:00Z');
+  if (Number.isNaN(finished.getTime())) return null;
+  const days = Math.floor((today.getTime() - finished.getTime()) / (24 * 3600 * 1000));
+  if (days < 0 || days > BACK_FROM_SERVICE_DAYS) return null;
+  // A car that is back in the shop, or sold, is not "back on the floor".
+  const status = deriveCarStatus(db, carId);
+  if (status !== 'Available' && status !== 'Reserved') return null;
+  return { days, since: last.ServiceDate, jobId: last.id };
+}
+
 function refreshCarStatus(db, carId) {
   const status = deriveCarStatus(db, carId);
   db.prepare('UPDATE Car SET Status = ? WHERE CarID = ?').run(status, carId);
@@ -211,6 +240,8 @@ module.exports = {
   holdRemaining,
   holdLeftText,
   reservedFor,
+  backFromService,
+  BACK_FROM_SERVICE_DAYS,
   holdUntilFromNow,
   HOLD_HOURS,
   openJob,

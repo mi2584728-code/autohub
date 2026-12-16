@@ -16,7 +16,7 @@ const { CARRIED_OVER, jobLines, recomputeJobCost, setJobLabour, round2 } = requi
 const { serviceDue } = require('../service-due');
 const { checkPlate } = require('../plate');
 const { requireStaff } = require('../auth');
-const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
+const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor, backFromService } = require('../cars');
 const { logUserActivity } = require('../activity');
 const documents = require('../documents');
 const growth = require('./growth');
@@ -765,6 +765,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
       <a class="btn btn-ghost" href="/staff/cars">Cancel</a>
     </div>
   </form>
+  ${car ? backFromServiceNote(ctx.db, car) : ''}
   ${car ? ownerHistoryCard(ctx, car) : ''}
   ${car ? photoManager(ctx, car) : ''}`;
 
@@ -776,6 +777,15 @@ function carForm(ctx, car, errors = {}, values = {}) {
       active: '/staff/cars',
     }),
   );
+}
+
+/* 225: a car that has just come back from the workshop says so, with the day and
+   a link to the sheet, so the desk knows the work is fresh. */
+function backFromServiceNote(db, car) {
+  const back = backFromService(db, car.CarID);
+  if (!back) return '';
+  const when = fmtWallDate(back.since);
+  return `<p class="due-note">${h(`Back from service on ${when}`)} <a href="/staff/maintenance/${back.jobId}/card">${h('Job card')}</a></p>`;
 }
 
 /* 224: who has owned this car, newest first. A car can pass through the showroom

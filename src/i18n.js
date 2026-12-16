@@ -629,6 +629,7 @@ const EXACT = {
   Interval: 'المدة',
   Plate: 'رقم اللوحة',
   Owners: 'الملاك',
+  'Job card': 'أمر شغل',
   'The main photo is the one customers see on the car cards and at the top of the car page. Drag a photo to change the order, or use Earlier and Later.':
     'الصورة الرئيسية هي اللي العملاء بيشوفوها على كروت العربيات وفي أول صفحة العربية. اسحب الصورة لتغيير الترتيب، أو استخدم «قدّم» و«أخّر».',
   Owner: 'المالك',
@@ -2598,6 +2599,8 @@ Object.assign(EXACT, {
 });
 
 PATTERNS.push(
+  // 225: a car back from the workshop.
+  [/^Back from service on (.+)$/, (m) => `رجعت من الصيانة في ${translateText(m[1])}`],
   // 220: the reminder list, and the window it covers.
   [/^Cars due in the next (\d+) days$/, (m) => `عربيات مستحقة في الـ ${arNum(m[1])} يوم الجايين`],
   [/^Due in the next (\d+) days$/, (m) => `مستحقة في الـ ${arNum(m[1])} يوم الجايين`],
