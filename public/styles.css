@@ -25,6 +25,36 @@ iOS. It is asked for by code point only, so it never touches a letter. */
   unicode-range: U+0030-0039;
 }
 
+/* --------------------------------------------------------------------------
+   The palette, in one place (285).
+
+   Every colour the site uses has a name here, and a rule should use the name,
+   never a literal. What each one is for:
+
+     --ink, --ink-2      text: headings and body, then a second weight for
+                         numbers and titles that need to sit back
+     --muted             secondary text: captions, hints, table footnotes
+     --line, --line-strong  hairlines between rows, then the heavier border of
+                         an input or a card edge
+     --bg, --card        the page behind everything, and the surface a card sits
+                         on
+     --accent, --accent-dark, --accent-soft   the racing blue: links and the
+                         primary button, its pressed state, and the pale wash
+                         behind a selected row or an info note
+     --success, --success-soft   money in, a saved state
+     --warning, --warning-soft   something to look at soon
+     --danger, --danger-soft     a loss, a refusal, a deletion
+     --purple, --purple-soft     the one accent kept for "new" and for the
+                         maintenance side of the console
+     --radius, --radius-sm, --shadow-sm, --shadow-md   shape, not colour: card
+                         corners, control corners, resting and raised shadow
+     --font              the stack, which starts with the numeral face so a
+                         price looks the same on every system
+
+   A colour written straight into a rule is a colour nobody can change in one
+   place. The test in tests/palette.test.mjs counts them and only lets the count
+   fall.
+   -------------------------------------------------------------------------- */
 :root {
   --ink: #0d1b2a;
   --ink-2: #16263a;
