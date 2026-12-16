@@ -4832,6 +4832,8 @@ function reports(ctx) {
     ['nophoto', 'Cars with no photo'],
     ['noprice', 'Cars with no price'],
     ['nophone', 'Customers with no phone'],
+    ['staffactivity', 'Staff activity per day'],
+    ['failedlogins', 'Failed logins'],
   ];
   const exportRow = exportPolicy.mayExport(db, ctx.user) ? `
   <section class="card">

@@ -15,6 +15,7 @@
 const { PdfDoc } = require('./pdf');
 const { buildWorkbook } = require('./xlsx');
 const { driveStatusLabel } = require('./statuses');
+const time = require('./time');
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -210,6 +211,58 @@ const REPORTS = {
         )
         .all()
         .map((row) => [row.CustomerID, row.Name, row.Email]),
+  },
+  /* 256: what each member of staff did on each day. The log stores a UTC time,
+     so the day is worked out in Cairo before grouping - a save at 00:30 belongs
+     to the new day, which is the one the manager reading it counts. */
+  staffactivity: {
+    title: 'Staff activity per day',
+    description: 'How many actions each member of staff recorded on each day, newest first, over the last 90 days.',
+    columns: ['Day', 'Staff member', 'Actions', 'What they did'],
+    query: (db) => {
+      const rows = db
+        .prepare(
+          `SELECT ActorName, Action, CreatedAt
+           FROM ActivityLog
+           WHERE ActorType = 'employee' AND CreatedAt >= datetime('now', '-90 day')
+           ORDER BY CreatedAt DESC`,
+        )
+        .all();
+      const byDay = new Map();
+      for (const row of rows) {
+        const day = time.isoDate(row.CreatedAt);
+        const who = row.ActorName || 'System';
+        const key = `${day}|${who}`;
+        const entry = byDay.get(key) || { day, who, actions: 0, what: new Set() };
+        entry.actions += 1;
+        entry.what.add(row.Action);
+        byDay.set(key, entry);
+      }
+      return [...byDay.values()]
+        .sort((a, b) => (a.day === b.day ? b.actions - a.actions : a.day < b.day ? 1 : -1))
+        .slice(0, 500)
+        .map((entry) => [entry.day, entry.who, entry.actions, [...entry.what].sort().join(', ')]);
+    },
+  },
+  /* 258: the emails that have failed to log in. The table keeps a counter per
+     email rather than a list of attempts, so this report can say how many times
+     and since when, and whether the door is shut - not which password was
+     tried. An email that has never failed is left out. */
+  failedlogins: {
+    title: 'Failed logins',
+    description: 'Emails that have failed to sign in, most failures first, with the time the first one came and whether the door is shut.',
+    columns: ['Email', 'Failures', 'First failure', 'Locked until'],
+    query: (db) =>
+      db
+        .prepare(
+          `SELECT Email, Fails, FirstAt, LockedUntil
+           FROM LoginAttempt
+           WHERE Fails > 0
+           ORDER BY Fails DESC, FirstAt DESC
+           LIMIT 500`,
+        )
+        .all()
+        .map((row) => [row.Email, Number(row.Fails), String(row.FirstAt).slice(0, 16), row.LockedUntil ? String(row.LockedUntil).slice(0, 16) : 'Not locked']),
   },
   requests: {
     title: 'Customer requests',
