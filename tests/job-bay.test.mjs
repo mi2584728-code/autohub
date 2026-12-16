@@ -48,7 +48,10 @@ test('a bay can be given to a job and shows on its card', async (t) => {
   assert.equal(Number(stored.BayID), Number(bay.BayID), 'the job is in that bay');
   const html = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
   assert.match(html, /الخليّة/, 'the card has a bay row');
-  assert.ok(html.includes(bay.Name), 'with the bay name on it');
+  // The bay name is a phrase the dictionary knows, so an Arabic sheet prints it
+  // in Arabic rather than leaving «Bay 2» in the middle of the page.
+  const { translateText } = await import('../src/i18n.js');
+  assert.ok(html.includes(translateText(bay.Name)), 'with the bay name on it, in the page\'s language');
 });
 
 test('a bay can be cleared again', async (t) => {
