@@ -616,6 +616,7 @@ const EXACT = {
   'Photo of the fault': 'صورة العيب',
   'Attach photo': 'إضافة صورة',
   Caption: 'تعليق',
+  Photo: 'صورة',
   'Photo attached to the job.': 'تمت إضافة الصورة على أمر الشغل.',
   'Photo removed from the job.': 'تم حذف الصورة من أمر الشغل.',
   'Bay 1': 'خليّة ١',
