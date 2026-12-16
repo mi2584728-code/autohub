@@ -361,7 +361,7 @@ money or publish anything without the owner's yes.
 [x] 293. A page title that says where the user is (done: the tab used to say the page and the brand, so a sales employee's catalogue and a shopper's catalogue were the same tab and nothing said which half of the site you were in. Every console page now carries its section - «السيارات · لوحة الموظفين · أوتو هب» - and a new test walks fifteen routes asserting each tab names its page, ends with the site name, and that no two of them read the same, so a new page cannot ship with a borrowed title. Seen at 1440 and 390)
 [x] 294. A back button that returns to the filtered list
 [x] 295. A keep-filter when coming back from a car page
-[ ] 296. A search box that searches plates, models and customers
+[x] 296. A search box that searches plates, models and customers (done: one box in the console sidebar, on every console page, and a /staff/search page that answers with three cards - cars found by plate, VIN, brand, model or their AH number, customers by name, phone or email, parts by name - each row linking to the record. A sales employee only reaches their own branch's cars and parts; a customer belongs to no branch, so the team can find one. The card head counts what it found, and a search that finds nothing offers the whole stock list. Seen at 1440 and 390)
 [x] 297. A search that shows what it matched
 [x] 298. A keyboard shortcut to jump to search
 [x] 299. A print button on every page that makes sense

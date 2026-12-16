@@ -655,6 +655,15 @@ textarea.input { resize: vertical; min-height: 76px; }
 }
 .logo-light { margin-bottom: 22px; padding-left: 6px; }
 .side-title { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.38); font-weight: 700; margin: 16px 0 6px; padding-left: 10px; }
+/* 296: the console search sits above the menu on every console page, so it is
+   reachable from wherever the person already is. It wears the sidebar's own
+   colours rather than the page's white field. */
+.side-search { display: flex; gap: 8px; margin: 6px 0 10px; }
+.side-search .input { flex: 1; min-width: 0; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); color: inherit; }
+.side-search .input::placeholder { color: rgba(255, 255, 255, 0.6); }
+.side-search .btn { background: rgba(255, 255, 255, 0.16); color: inherit; border: 0; }
+.side-search .btn:hover { background: rgba(255, 255, 255, 0.24); }
+
 .side-link {
   display: flex;
   align-items: center;

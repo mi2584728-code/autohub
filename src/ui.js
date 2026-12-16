@@ -824,6 +824,10 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
       <span class="logo-mark">AH</span>
       <span class="logo-text"><span class="logo-name">Auto<span>Hub</span></span><small>Staff console</small></span>
     </a>
+    <form class="side-search" method="get" action="/staff/search" role="search">
+      <input class="input input-sm" type="search" name="q" value="${h((ctx.query && ctx.query.q) || '')}" placeholder="Plate, model or phone" aria-label="Search cars, customers and parts">
+      <button class="btn btn-sm" type="submit">Search</button>
+    </form>
     <button class="side-toggle" type="button" data-side-toggle aria-expanded="false" aria-controls="side-nav">Menu</button>
     <div class="side-nav" id="side-nav">
       <p class="side-title">Workspace</p>

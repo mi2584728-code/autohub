@@ -5762,9 +5762,129 @@ function shiftNoteSave(ctx) {
   return ctx.redirect('/staff/shift-note');
 }
 
+/* 296: one box that finds a car by the number on its plate, a model by name, or
+   a customer by the number they call from. A sales employee only sees their own
+   branch's cars and parts; a customer belongs to no branch, so anyone on the
+   team can find one by name, phone or email. */
+function consoleSearch(ctx) {
+  const db = ctx.db;
+  const raw = String(ctx.query.q || '').trim().slice(0, 60);
+  const branchId = scopeBranch(ctx);
+  const escaped = raw.toLowerCase().replace(/[\\%_]/g, (ch) => `\\${ch}`);
+  const like = `%${escaped}%`;
+  const digits = raw.replace(/[^0-9]/g, '');
+
+  const cars = raw
+    ? db
+        .prepare(
+          `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Plate, c.VIN, c.Status, b.Name AS BranchName
+           FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+           WHERE c.DeletedAt IS NULL
+             AND (? IS NULL OR c.BranchID = ?)
+             AND (lower(coalesce(c.Plate, '')) LIKE ? ESCAPE '\\'
+               OR lower(coalesce(c.VIN, '')) LIKE ? ESCAPE '\\'
+               OR lower(c.Brand) LIKE ? ESCAPE '\\'
+               OR lower(c.Model) LIKE ? ESCAPE '\\'
+               OR lower(c.Brand || ' ' || c.Model) LIKE ? ESCAPE '\\'
+               OR lower('AH-' || substr('0000' || c.CarID, -4)) LIKE ? ESCAPE '\\')
+           ORDER BY c.Brand, c.Model, c.Year LIMIT 25`,
+        )
+        .all(branchId, branchId, like, like, like, like, like, like)
+    : [];
+
+  const customers = raw
+    ? db
+        .prepare(
+          `SELECT cu.CustomerID, cu.Name, cu.Phone, cu.Email FROM Customer cu
+           WHERE lower(cu.Name) LIKE ? ESCAPE '\\'
+              OR lower(cu.Email) LIKE ? ESCAPE '\\'
+              OR lower(replace(replace(replace(coalesce(cu.Phone, ''), ' ', ''), '-', ''), '+', '')) LIKE ? ESCAPE '\\'
+           ORDER BY cu.Name LIMIT 25`,
+        )
+        .all(like, like, digits ? `%${digits}%` : like)
+    : [];
+
+  const parts = raw
+    ? db
+        .prepare(
+          `SELECT p.PartID, p.Name, p.Stock, p.UnitPrice, b.Name AS BranchName
+           FROM Part p JOIN Branch b ON b.BranchID = p.BranchID
+           WHERE (? IS NULL OR p.BranchID = ?) AND lower(p.Name) LIKE ? ESCAPE '\\'
+           ORDER BY p.Name LIMIT 25`,
+        )
+        .all(branchId, branchId, like)
+    : [];
+
+  const carRows = cars
+    .map(
+      (car) => `<tr>
+        <td><a href="/staff/cars/${car.CarID}/edit"><strong>${h(car.Brand)} ${h(car.Model)}</strong></a>
+          <div class="muted small">AH-${String(car.CarID).padStart(4, '0')}${car.Plate ? ` &middot; ${h(car.Plate)}` : ''}</div></td>
+        <td>${h(car.Year)}</td>
+        <td>${h(car.BranchName)}</td>
+        <td>${statusPill(car.Status)}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const customerRows = customers
+    .map(
+      (customer) => `<tr>
+        <td><a href="/staff/customers/${customer.CustomerID}"><strong>${h(customer.Name)}</strong></a>
+          <div class="muted small">${h(customer.Email)}</div></td>
+        <td dir="ltr">${h(customer.Phone)}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const partRows = parts
+    .map(
+      (part) => `<tr>
+        <td><strong>${h(part.Name)}</strong><div class="muted small">${h(part.BranchName)}</div></td>
+        <td class="num">${part.Stock}</td>
+        <td class="num">${money(part.UnitPrice)}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const group = (heading, rows, count, head) =>
+    rows
+      ? `<section class="card">
+      <div class="card-head"><h2>${heading}</h2><span class="muted small">${count}</span></div>
+      <div class="table-wrap"><table class="data"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    </section>`
+      : '';
+
+  const found = cars.length + customers.length + parts.length;
+  const body = `
+  <form class="toolbar" method="get" action="/staff/search">
+    <input class="input" type="search" name="q" value="${h(raw)}" placeholder="Plate, model, phone or part" aria-label="Search cars, customers and parts">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+  ${
+    !raw
+      ? ui.emptyState('Search the console', 'A plate, a model, a customer name or phone number, or a part. Cars, customers and parts come back in one page.')
+      : found
+        ? `${group('Cars', carRows, cars.length, '<th>The car</th><th>Year</th><th>Branch</th><th>Status</th>')}
+           ${group('Customers', customerRows, customers.length, '<th>Customer</th><th>Phone</th>')}
+           ${group('Parts', partRows, parts.length, '<th>Part</th><th class="num">In stock</th><th class="num">Unit price</th>')}`
+        : ui.emptyState('Nothing matched that search', 'Try the number on the plate without spaces, the model on its own, or the last four digits of a phone number.', '<a class="btn btn-primary" href="/staff/cars">See every car in stock</a>')
+  }`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Search',
+      subtitle: 'Cars, customers and parts in one place',
+      body,
+      active: '/staff/search',
+    }),
+  );
+}
+
 module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
   app.get('/staff/activity', requireStaff(activityFeed));
+  app.get('/staff/search', requireStaff(consoleSearch));
   app.get('/staff/roles', requireStaff(roleMatrix));
   app.get('/staff/guide', requireStaff(trainingIndex));
   app.get('/staff/guide/:role', requireStaff(trainingNote));

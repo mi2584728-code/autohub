@@ -2298,6 +2298,15 @@ Object.assign(EXACT, {
 
 Object.assign(EXACT, {
   'Search': 'بحث',
+  'Search the console': 'ابحث في اللوحة',
+  'Cars, customers and parts in one place': 'السيارات والعملاء والقطع في مكان واحد',
+  'A plate, a model, a customer name or phone number, or a part. Cars, customers and parts come back in one page.': 'نمرة لوحة، موديل، اسم عميل أو رقم تليفونه، أو اسم قطعة. النتايج كلها في صفحة واحدة.',
+  'Nothing matched that search': 'مفيش حاجة طابقة البحث ده',
+  'Try the number on the plate without spaces, the model on its own, or the last four digits of a phone number.': 'جرّب نمرة اللوحة من غير مسافات، أو الموديل لوحده، أو آخر أربع أرقام من التليفون.',
+  'See every car in stock': 'شوف كل السيارات في المخزون',
+  'Search cars, customers and parts': 'ابحث في السيارات والعملاء والقطع',
+  'Plate, model or phone': 'لوحة أو موديل أو تليفون',
+  'Plate, model, phone or part': 'لوحة أو موديل أو تليفون أو قطعة',
   'Brand, model or body type': 'ابحث بالماركة أو الموديل',
   'Filter by brand, body type, fuel, year, price and branch to find the right car fast.': 'فلتر بالماركة ونوع الجسم والوقود وسنة الصنع والسعر والفرع للوصول للعربية المناسبة بسرعة.',
   'Choose a car': 'اختر سيارة',
