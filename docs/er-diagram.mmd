@@ -199,6 +199,14 @@ erDiagram
     varchar60 Name
     tinyint1 Active
   }
+  JobPhoto {
+    int JobPhotoID PK
+    int MaintenanceID FK
+    varchar255 Url
+    varchar120 FileName
+    varchar200 Caption
+    datetime UploadedAt
+  }
   StaffAccount {
     int EmployeeID PK FK
     varchar150 Email
@@ -552,6 +560,7 @@ erDiagram
   Maintenance ||--o{ JobPart : "MaintenanceID"
   Maintenance ||--o{ JobAdjustment : "MaintenanceID"
   Branch ||--o{ ServiceBay : "BranchID"
+  Maintenance ||--o{ JobPhoto : "MaintenanceID"
   Employee ||--o{ StaffAccount : "EmployeeID"
   Car ||--o{ PurchaseRequest : "CarID"
   Customer ||--o{ PurchaseRequest : "CustomerID"

@@ -198,6 +198,18 @@ CREATE TABLE ServiceBay (
 
 CREATE INDEX idx_servicebay_branch ON ServiceBay (BranchID);
 
+-- 212: a photograph of the fault, taken by the workshop and attached to the job.
+CREATE TABLE JobPhoto (
+  JobPhotoID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  MaintenanceID INTEGER NOT NULL REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  Url           TEXT    NOT NULL,
+  FileName      TEXT    NULL,
+  Caption       TEXT    NULL,
+  UploadedAt    TEXT    NOT NULL
+);
+
+CREATE INDEX idx_jobphoto_job ON JobPhoto (MaintenanceID);
+
 -- ------------------------- supporting tables -------------------------------
 CREATE TABLE StaffAccount (
   EmployeeID    INTEGER PRIMARY KEY REFERENCES Employee (EmployeeID) ON DELETE CASCADE,

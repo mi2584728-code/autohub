@@ -311,6 +311,17 @@ visible as extra tables.
 | `Name` | VARCHAR(60) | not null |
 | `Active` | TINYINT(1) | not null |
 
+### JobPhoto
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `JobPhotoID` | INT | primary key |
+| `MaintenanceID` | INT | foreign key to Maintenance |
+| `Url` | VARCHAR(255) | not null |
+| `FileName` | VARCHAR(120) |  |
+| `Caption` | VARCHAR(200) |  |
+| `UploadedAt` | DATETIME | not null |
+
 ### StaffAccount
 
 | Attribute | Type | Role |
@@ -761,6 +772,7 @@ visible as extra tables.
 | Maintenance | JobPart | one to many | `JobPart.MaintenanceID` |
 | Maintenance | JobAdjustment | one to many | `JobAdjustment.MaintenanceID` |
 | Branch | ServiceBay | one to many | `ServiceBay.BranchID` |
+| Maintenance | JobPhoto | one to many | `JobPhoto.MaintenanceID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |
 | Customer | PurchaseRequest | one to many | `PurchaseRequest.CustomerID` |

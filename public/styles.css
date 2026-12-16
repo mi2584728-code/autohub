@@ -498,6 +498,16 @@ table.data th.num, table.data td.num { text-align: right; }
    warning rather than like the grey note above it. */
 .action-note-warn { background: var(--warning-soft); border-color: #f2d9a8; color: #8a5a00; }
 .car-card-note-warn { background: var(--warning-soft); color: #8a5a00; }
+
+/* 212: the photographs of the fault on a job card. Screen only, so they can be
+   small; a printed sheet carries the words and the figures. */
+.job-photos { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
+.job-photo { margin: 0; width: 140px; }
+.job-photo img { width: 140px; height: 105px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); display: block; }
+.job-photo figcaption { margin: 4px 0; }
+/* 212: the same pictures where a customer reads their own service history. */
+.timeline-photos { display: flex; gap: 6px; margin-top: 6px; }
+.timeline-photos img { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); display: block; }
 .buy-card .btn-block + .btn-block { margin-top: 8px; }
 .form-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 6px 0 2px; }
 

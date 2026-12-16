@@ -152,4 +152,14 @@ function setPrimary(db, carId, photoId) {
   db.prepare('UPDATE CarPhoto SET IsPrimary = 1 WHERE PhotoID = ? AND CarID = ?').run(photoId, carId);
 }
 
-module.exports = { photosForCar, attachPhotos, saveUploadedPhoto, addPhoto, removePhoto, setPrimary, setOrder, movePhoto };
+/** Delete the stored file behind an upload. A file already gone is not an error. */
+function deleteFile(fileName) {
+  if (!fileName) return;
+  try {
+    fs.unlinkSync(path.join(UPLOAD_DIR, fileName));
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+}
+
+module.exports = { photosForCar, attachPhotos, saveUploadedPhoto, addPhoto, removePhoto, setPrimary, setOrder, movePhoto, deleteFile };

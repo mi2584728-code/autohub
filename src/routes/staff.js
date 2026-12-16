@@ -2620,6 +2620,10 @@ function jobCard(ctx) {
   const number = `JOB-${String(job.MaintenanceID).padStart(5, '0')}`;
   // 205: the adjustments are part of what the sheet prints, so the card reads
   // them once and the rows and the form both use that list.
+  // 212: the photographs of the fault, taken by the workshop.
+  job.jobPhotos = db
+    .prepare('SELECT JobPhotoID, Url, Caption FROM JobPhoto WHERE MaintenanceID = ? ORDER BY JobPhotoID')
+    .all(job.MaintenanceID);
   job.adjustments = db
     .prepare('SELECT AdjustmentID, Amount, Reason, ApprovedAt FROM JobAdjustment WHERE MaintenanceID = ? ORDER BY AdjustmentID')
     .all(job.MaintenanceID);
@@ -2680,6 +2684,7 @@ function jobCard(ctx) {
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
   </div>
   ${partsForm(ctx, job.MaintenanceID)}
+  ${jobPhotoBlock(ctx, job)}
   ${bayForm(ctx, job)}
   ${labourForm(ctx, job)}
   ${adjustmentForm(ctx, job)}`;
@@ -2812,6 +2817,34 @@ function bayOccupant(db, bayId, exceptJobId) {
        ORDER BY m.MaintenanceID LIMIT 1`,
     )
     .get(bayId, Number(exceptJobId || 0));
+}
+
+/**
+ * 212: the photographs of the fault. On screen only - a printed sheet carries the
+ * words and the figures, and a thumbnail on it would be a smudge.
+ */
+function jobPhotoBlock(ctx, job) {
+  const photos = job.jobPhotos
+    .map(
+      (photo) => `<figure class="job-photo">
+        <a href="${h(photo.Url)}" target="_blank" rel="noopener"><img src="${h(photo.Url)}" alt="${h(photo.Caption || 'Photo of the fault')}" loading="lazy"></a>
+        ${photo.Caption ? `<figcaption class="muted small">${h(photo.Caption)}</figcaption>` : ''}
+        <form method="post" action="/staff/maintenance/${job.MaintenanceID}/photos/${photo.JobPhotoID}/remove" class="inline">
+          ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Remove</button>
+        </form>
+      </figure>`,
+    )
+    .join('');
+  return `<div class="card no-print sheet-add-part">
+    <h2 class="card-title">Photos of the fault</h2>
+    ${photos ? `<div class="job-photos">${photos}</div>` : '<p class="muted small">No photos on this job yet.</p>'}
+    <form method="post" action="/staff/maintenance/${job.MaintenanceID}/photos" enctype="multipart/form-data" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Photo</span><input class="input" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+      <label class="field"><span>Caption</span><input class="input" type="text" name="caption" maxlength="200" placeholder="Worn pad, front left"></label>
+      <button class="btn btn-primary" type="submit">Attach photo</button>
+    </form>
+  </div>`;
 }
 
 /** The bay the car is worked in: one of this branch's own, or none. */
@@ -2972,6 +3005,44 @@ function jobBay(ctx) {
     `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${bay ? bay.Name : 'no bay'}`,
   );
   ctx.flash('success', bay ? 'The job is in a bay.' : 'The job is not in a bay.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobPhotoAdd(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+  const file = (ctx.files || []).find((entry) => entry.field === 'photo');
+  const caption = typeof ctx.body.caption === 'string' ? ctx.body.caption.trim().slice(0, 200) : '';
+  try {
+    const saved = photos.saveUploadedPhoto(file);
+    db.prepare('INSERT INTO JobPhoto (MaintenanceID, Url, FileName, Caption, UploadedAt) VALUES (?, ?, ?, ?, ?)').run(
+      job.MaintenanceID,
+      saved.url,
+      saved.fileName,
+      caption || null,
+      nowString(),
+    );
+    logUserActivity(db, ctx.user, 'Job photo attached', `JOB-${String(job.MaintenanceID).padStart(5, '0')}`);
+    ctx.flash('success', 'Photo attached to the job.');
+  } catch (err) {
+    ctx.flash('error', err.message);
+  }
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobPhotoRemove(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+  const photo = db
+    .prepare('SELECT * FROM JobPhoto WHERE JobPhotoID = ? AND MaintenanceID = ?')
+    .get(Number(ctx.params.photoId), job.MaintenanceID);
+  if (!photo) return ctx.notFound();
+  db.prepare('DELETE FROM JobPhoto WHERE JobPhotoID = ?').run(photo.JobPhotoID);
+  photos.deleteFile(photo.FileName);
+  logUserActivity(db, ctx.user, 'Job photo removed', `JOB-${String(job.MaintenanceID).padStart(5, '0')}`);
+  ctx.flash('success', 'Photo removed from the job.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -4715,6 +4786,8 @@ module.exports = function registerStaff(app) {
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));
   app.post('/staff/maintenance/:id/parts/:partId/remove', requireStaff(jobPartRemove));
+  app.post('/staff/maintenance/:id/photos', requireStaff(jobPhotoAdd));
+  app.post('/staff/maintenance/:id/photos/:photoId/remove', requireStaff(jobPhotoRemove));
   app.post('/staff/maintenance/:id/bay', requireStaff(jobBay));
   app.post('/staff/maintenance/:id/labour', requireStaff(jobLabour));
   app.post('/staff/maintenance/:id/adjustments', requireStaff(jobAdjustmentAdd));

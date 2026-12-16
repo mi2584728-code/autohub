@@ -343,6 +343,18 @@ CREATE TABLE ServiceBay (
   INDEX idx_servicebay_branch (BranchID)
 ) ENGINE = InnoDB;
 
+-- 212: a photograph of the fault, taken by the workshop and attached to the job.
+CREATE TABLE JobPhoto (
+  JobPhotoID    INT AUTO_INCREMENT PRIMARY KEY,
+  MaintenanceID INT           NOT NULL,
+  Url           VARCHAR(255)  NOT NULL,
+  FileName      VARCHAR(120)  NULL,
+  Caption       VARCHAR(200)  NULL,
+  UploadedAt    DATETIME      NOT NULL,
+  CONSTRAINT fk_jobphoto_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  INDEX idx_jobphoto_job (MaintenanceID)
+) ENGINE = InnoDB;
+
 -- ===================== PART 2: supporting tables ===========================
 
 -- Staff login. The diagram stores a password only for Customer, so employee

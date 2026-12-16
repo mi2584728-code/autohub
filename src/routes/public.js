@@ -1109,7 +1109,7 @@ function carDetail(ctx) {
 function serviceTimeline(db, carId) {
   const visits = db
     .prepare(
-      `SELECT m.ServiceDate, m.Description, m.Cost, COALESCE(st.Status, 'Scheduled') AS ServiceStatus
+      `SELECT m.MaintenanceID, m.ServiceDate, m.Description, m.Cost, COALESCE(st.Status, 'Scheduled') AS ServiceStatus
        FROM Maintenance m LEFT JOIN ServiceStatus st ON st.MaintenanceID = m.MaintenanceID
        WHERE m.CarID = ? ORDER BY m.ServiceDate DESC LIMIT 5`,
     )
@@ -1123,10 +1123,28 @@ function serviceTimeline(db, carId) {
         <span class="timeline-when">${h(fmtWallDate(visit.ServiceDate))}</span>
         <span class="timeline-what">${h(visit.Description)}</span>
         <span class="timeline-meta">${statusPill(visit.ServiceStatus)} <span class="timeline-cost">${money(visit.Cost)}</span></span>
+        ${visitPhotos(db, visit.MaintenanceID)}
       </li>`;
     })
     .join('');
   return `<ol class="timeline">${items}</ol>`;
+}
+
+/**
+ * 212: the photographs the workshop took of the fault on this visit. A customer
+ * reading their own service history is the person those pictures were taken for.
+ */
+function visitPhotos(db, maintenanceId) {
+  const photos = db
+    .prepare('SELECT Url, Caption FROM JobPhoto WHERE MaintenanceID = ? ORDER BY JobPhotoID LIMIT 4')
+    .all(maintenanceId);
+  if (!photos.length) return '';
+  return `<span class="timeline-photos">${photos
+    .map(
+      (photo) =>
+        `<a href="${h(photo.Url)}" target="_blank" rel="noopener"><img src="${h(photo.Url)}" alt="${h(photo.Caption || 'Photo of the fault')}" loading="lazy"></a>`,
+    )
+    .join('')}</span>`;
 }
 
 /* ---------------------------------------------------------------------------
