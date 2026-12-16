@@ -398,14 +398,14 @@ money or publish anything without the owner's yes.
 [x] 326. A request id on every response, for support (done: a uuid per request, echoed in the X-Request-Id header and in the log line, so a person reporting a problem can point at one request instead of a time of day)
 [x] 327. A structured log line per request (done: one JSON object per request with the time, the request id, the method, the path, the status and the milliseconds, replacing the plain "GET /path 12ms" line; AUTOHUB_LOG=off still silences it)
 [x] 328. A note about the CSRF exemption on the API and why it is safe (already there: docs/api.md has a section that explains the API is exempt because it takes a bearer token rather than a cookie, so a browser has nothing to send on another site's behalf)
-[ ] 329. A token expiry that is short enough to matter
-[ ] 330. A refresh path for the API token
-[ ] 331. A check that no secret is in the repository
+[x] 329. A token expiry that is short enough to matter (already there: twelve hours, sent back as expiresIn on every token answer, documented, and an expired token is dropped the first time it is presented)
+[x] 330. A refresh path for the API token (done: POST /api/token/refresh takes a valid token and returns a fresh one with the same role and lifetime, and retires the token it was given, so a long-running client keeps going while a stolen copy still dies on time. Documented in the endpoint table and in the token section, with a test for the swap, for the old token dying, for the new one working, and for a missing or made-up token)
+[x] 331. A check that no secret is in the repository (done: tests/no-secrets.test.mjs walks every source, doc, schema and config file looking for a private key block, an AWS access key, a live payment key, a GitHub or Slack token or a Google API key, and holds that .env.example carries no value long enough to be one. The demo logins are not secrets and are not what it looks for)
 [x] 332. A .env.example with every variable named (done: nine variables, each with a comment saying what it does and what empty means, and a test that fails when the code reads a variable the example does not list)
 [x] 333. A single config module that reads the environment once (done: src/config.js reads and validates every setting and the rest of the app takes them from there; a test holds that app.js, db.js, ui.js, public-url.js and server.js contain no process.env at all, so a new setting cannot be read quietly somewhere else)
 [x] 334. A guard against a missing environment variable, with a clear message (done: a wrong PORT, NODE_ENV or AUTOHUB_SLOW_QUERY_MS throws at start-up naming the variable, the value it was given and what it expected, instead of failing on a page later)
 [ ] 335. A check that the app runs on SQLite and Postgres with the same code
-[ ] 336. A note in the README about the two schema files
+[x] 336. A note in the README about the two schema files (already there: the project structure says db/schema.sql is the MySQL submission version and db/schema.sqlite.sql is the same schema for the SQLite the app runs on, and the database section says which one the app reads)
 [ ] 337. A schema diagram that matches the SQL exactly
 [ ] 338. A route list generated from the code, not written by hand
 [ ] 339. A comment at the top of each file saying what it owns

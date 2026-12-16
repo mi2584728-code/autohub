@@ -50,6 +50,27 @@ function currentUser(ctx) {
   return found;
 }
 
+/* 330: a client that is still working does not have to ask for the password
+   again. Presenting a valid token returns a fresh one and retires the old, so a
+   long-running import keeps going while a stolen token still dies on time. */
+function refreshToken(ctx) {
+  const header = String((ctx.req && ctx.req.headers && ctx.req.headers.authorization) || '');
+  const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  const found = token ? tokens.get(token) : null;
+  if (!found || found.expiresAt < Date.now()) {
+    if (token) tokens.delete(token);
+    return send(ctx, { error: 'unauthorized', message: 'That token is not valid. Get a new one from POST /api/token.' }, 401);
+  }
+  tokens.delete(token);
+  const { expiresAt, ...user } = found;
+  return send(ctx, {
+    token: issueToken(user),
+    role: user.role,
+    name: user.name,
+    expiresIn: TOKEN_TTL_MS / 1000,
+  });
+}
+
 function guard(handler, roles) {
   return (ctx) => {
     const user = currentUser(ctx);
@@ -482,6 +503,7 @@ module.exports = function registerApi(app) {
 
   app.get('/api', index);
   app.post('/api/token', token);
+  app.post('/api/token/refresh', refreshToken);
 
   app.get('/api/cars', listCars);
   app.get('/api/cars/:id', getCar);
