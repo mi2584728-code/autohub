@@ -184,6 +184,7 @@ ul { margin: 0; padding: 0; }
 .nav a.active { color: #fff; background: rgba(255, 255, 255, 0.1); }
 
 .nav-actions { display: flex; align-items: center; gap: 10px; }
+.nav-branch { display: none; }
 .avatar {
   width: 34px; height: 34px; border-radius: 50%;
   display: grid; place-items: center;
@@ -1571,9 +1572,12 @@ html, body { overflow-x: clip; }
   .btn, .menu-btn, .pref-btn { display: inline-flex; align-items: center; justify-content: center; }
   .topbar-inner { flex-wrap: wrap; row-gap: 8px; }
   .nav-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px; padding-top: 6px; }
-  /* the branch picker is the first thing in this row, and with no gap above it
-     it read as clipped by the dark bar even though nothing was overlapping. */
-  .nav-actions > :first-child { margin-top: 2px; }
+  /* The branch picker is a catalogue filter, not a destination, so on a phone
+     it moves into the menu instead of taking a full-width row of its own above
+     the account buttons. That leaves the bar at two rows. */
+  .nav-branch { display: block; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+  .nav-branch select { width: 100%; }
+  .nav-actions > .branch-pick { display: none; }
   .prefs { flex-wrap: wrap; min-width: 0; }
   .btn { max-width: 100%; white-space: normal; }
   .main .btn-primary, .main .btn { min-width: 0; }
@@ -1668,7 +1672,7 @@ font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
 select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea {
   min-height: 40px;
 }
-.btn, .menu-btn, .pref-btn, .ah-chip, .flash-action {
+.btn, .pref-btn, .ah-chip, .flash-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;

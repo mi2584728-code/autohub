@@ -467,6 +467,15 @@ function navFor(user, path, csrf) {
  * page. "All branches" is the empty value, and the select applies itself as
  * soon as it changes.
  */
+// On a phone the header only has room for the logo, the menu button and the
+// account buttons. The branch picker is a catalogue filter rather than a
+// destination, so it moves inside the menu there and keeps the bar to two rows.
+function navBranch(ctx) {
+  const pill = branchPill(ctx);
+  if (!pill) return '';
+  return `<div class="nav-branch">${pill}</div>`;
+}
+
 function branchPill(ctx) {
   const db = ctx && ctx.db;
   if (!db) return '';
@@ -671,7 +680,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
       <span class="logo-text"><span class="logo-name">Auto<span>Hub</span></span><small>Drive your next journey</small></span>
     </a>
     <button class="menu-btn" type="button" data-menu-toggle aria-label="Menu" aria-expanded="false" aria-controls="site-nav">Menu</button>
-    <nav class="nav" data-menu id="site-nav" aria-label="Main">${links}</nav>
+    <nav class="nav" data-menu id="site-nav" aria-label="Main">${links}${navBranch(ctx)}</nav>
     <div class="nav-actions">${branchPill(ctx)}${actions}${prefsLinks(ctx)}</div>
   </div>
 </header>
