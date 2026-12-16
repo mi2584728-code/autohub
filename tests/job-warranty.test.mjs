@@ -74,3 +74,40 @@ test('the warranty is refused when it is not a sane number of months', async (t)
   });
   assert.equal(app.db.prepare('SELECT WarrantyMonths FROM Maintenance WHERE MaintenanceID = ?').get(job.id).WarrantyMonths, null);
 });
+
+test('the toast names the job card it changed', async (t) => {
+  // 277: a manager working down a row of job cards should not have to open the
+  // card to find out which one took the edit.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const job = finishedJob(app);
+  const page = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  const response = await admin.request(`/staff/maintenance/${job.id}/warranty`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), months: '6' }),
+  });
+  assert.equal(response.status, 303);
+  const after = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  const number = `JOB-${String(job.id).padStart(5, '0')}`;
+  assert.ok(after.includes(`الضمان اتسجل على ${number}`), `the toast names ${number}`);
+});
+
+test('the toast stays off the printed sheet', async (t) => {
+  // The job card is its own printable document, so the confirmation has to be
+  // in it to be seen at all, and out of it when it is printed.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const job = finishedJob(app);
+  const page = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  await admin.request(`/staff/maintenance/${job.id}/warranty`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), months: '3' }),
+  });
+  const after = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  const flashAt = after.indexOf('class="flash');
+  assert.ok(flashAt > 0, 'the confirmation is on the page');
+  const before = after.slice(Math.max(0, flashAt - 80), flashAt);
+  assert.match(before, /class="no-print"/, 'and it sits inside a no-print block');
+});

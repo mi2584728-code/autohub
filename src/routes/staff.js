@@ -3111,7 +3111,7 @@ function jobCard(ctx) {
 <title>${h(number)} &middot; Auto Hub</title>
 <link rel="stylesheet" href="/assets/styles.css?v=${ui.assetVersion}">
 </head>
-<body class="sheet-page">${body}
+<body class="sheet-page"><div class="no-print">${ui.flashBlock(ctx.takeFlash())}</div>${body}
 <script src="/assets/app.js?v=${ui.assetVersion}" defer></script>
 </body>
 </html>`);
@@ -3475,7 +3475,7 @@ function jobPartAdd(ctx) {
   logUserActivity(db, ctx.user, 'Job part added', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${description}`);
   // 205: the job's total is its lines added up, so a part changes it.
   recomputeJobCost(db, job.MaintenanceID);
-  ctx.flash('success', 'Part added to the job card.');
+  ctx.flash('success', `Part added to JOB-${String(job.MaintenanceID).padStart(5, '0')}.`);
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -3565,7 +3565,7 @@ function jobReopen(ctx) {
     'Service job reopened',
     `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${reason.slice(0, 120)}`,
   );
-  ctx.flash('success', 'The job is open again.');
+  ctx.flash('success', `JOB-${String(job.MaintenanceID).padStart(5, '0')} is open again.`);
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -3594,7 +3594,9 @@ function jobWarranty(ctx) {
     'Job warranty recorded',
     `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${months === null ? 'not recorded' : `${months} months`}`,
   );
-  ctx.flash('success', 'Warranty recorded on the job card.');
+  /* 277: the toast names the card it changed. A manager working through a row
+     of job cards should not have to go back and check which one took the edit. */
+  ctx.flash('success', `Warranty recorded on JOB-${String(job.MaintenanceID).padStart(5, '0')}.`);
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -3626,7 +3628,7 @@ function jobTechnician(ctx) {
     'Job technician recorded',
     `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${tech ? tech.Name : 'none'}`,
   );
-  ctx.flash('success', 'Technician recorded on the job card.');
+  ctx.flash('success', `Technician recorded on JOB-${String(job.MaintenanceID).padStart(5, '0')}.`);
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -3684,7 +3686,7 @@ function jobLabour(ctx) {
   // line that came from its old typed total and real hours for the same work.
   setJobLabour(db, job.MaintenanceID, hours, rate);
   logUserActivity(db, ctx.user, 'Job labour recorded', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${hours} h at ${rate}`);
-  ctx.flash('success', 'Labour recorded on the job card.');
+  ctx.flash('success', `Labour recorded on JOB-${String(job.MaintenanceID).padStart(5, '0')}.`);
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -4232,7 +4234,7 @@ function inventoryCountSave(ctx) {
     throw err;
   }
   logUserActivity(db, ctx.user, 'Stock count saved', `${branch.Name}: ${cars.filter((car) => seen.has(Number(car.CarID))).length} of ${cars.length} seen`);
-  ctx.flash('success', 'The count is saved.');
+  ctx.flash('success', `The count for ${branch.Name} is saved.`);
   return ctx.redirect(`/staff/inventory/count/${countId}`);
 }
 

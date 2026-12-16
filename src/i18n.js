@@ -2551,6 +2551,15 @@ Object.assign(EXACT, {
 // "You have a pending test drive on Mon, 14 Dec 2026, 12:00 pm." above the buy box.
 // 238/239: the owner dashboard's profit hint. The count and the margin both
 // change, so an exact entry would only ever cover one of them.
+// 277: the toasts that name the job card they changed. The number changes, so
+// these are patterns rather than exact entries.
+PATTERNS.push([/^Warranty recorded on (JOB-\d+)\.$/, (m) => `الضمان اتسجل على ${m[1]}.`]);
+PATTERNS.push([/^(JOB-\d+) is open again\.$/, (m) => `${m[1]} اتفتح تاني.`]);
+PATTERNS.push([/^Part added to (JOB-\d+)\.$/, (m) => `القطعة اتضافت على ${m[1]}.`]);
+PATTERNS.push([/^Technician recorded on (JOB-\d+)\.$/, (m) => `الفني اتسجل على ${m[1]}.`]);
+PATTERNS.push([/^Labour recorded on (JOB-\d+)\.$/, (m) => `العمالة اتسجلت على ${m[1]}.`]);
+PATTERNS.push([/^The count for (.+) is saved\.$/, (m) => `جرد ${m[1]} اتسجل.`]);
+
 PATTERNS.push([
   /^(\d+) cars delivered$/,
   (m) => `${m[1]} سيارة تم تسليمها`,
