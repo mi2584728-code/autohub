@@ -718,6 +718,7 @@ const STAFF_NAV = [
   { href: '/staff', label: 'Dashboard', icon: 'dashboard' },
   { href: '/staff/activity', label: 'Activity', icon: 'list' },
   { href: '/staff/stock-ageing', label: 'Stock ageing', icon: 'chart' },
+  { href: '/staff/data-health', label: 'Data health', icon: 'chart' },
   { href: '/staff/roles', label: 'Roles', icon: 'users' },
   { href: '/staff/guide', label: 'Training notes', icon: 'list' },
   { href: '/password', label: 'Password', icon: 'shield' },

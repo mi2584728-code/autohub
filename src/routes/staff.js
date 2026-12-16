@@ -5085,6 +5085,74 @@ function roleMatrix(ctx) {
  * standing longest without selling. Both count from Car.ArrivalDate: a car that
  * arrived three months ago and has not sold is the one tying up money.
  */
+/**
+ * 246: every gap in the records, in one place.
+ *
+ * Each of these was built as its own report, and a manager who does not already
+ * know which report to open will not find them. This page counts each gap and
+ * links to the report that lists it, so the answer to "what is missing" is one
+ * page rather than five. A gap with nothing in it still shows, as a zero, so a
+ * clean page means something.
+ */
+function dataHealth(ctx) {
+  const db = ctx.db;
+  const count = (sql, ...params) => Number(db.prepare(sql).get(...params).n || 0);
+
+  const gaps = [
+    {
+      label: 'Cars with no photo',
+      rows: count("SELECT COUNT(*) AS n FROM Car c WHERE c.DeletedAt IS NULL AND c.Status <> 'Sold' AND NOT EXISTS (SELECT 1 FROM CarPhoto p WHERE p.CarID = c.CarID)"),
+      href: '/staff/export/nophoto.csv',
+    },
+    {
+      label: 'Cars with no price',
+      rows: count("SELECT COUNT(*) AS n FROM Car c WHERE c.DeletedAt IS NULL AND c.Status <> 'Sold' AND (c.Price IS NULL OR c.Price = 0)"),
+      href: '/staff/export/noprice.csv',
+    },
+    {
+      label: 'Cars with no arrival date',
+      rows: count("SELECT COUNT(*) AS n FROM Car c LEFT JOIN CarIntake i ON i.CarID = c.CarID WHERE c.DeletedAt IS NULL AND c.Status <> 'Sold' AND i.CarID IS NULL"),
+      href: '/staff/stock-ageing',
+    },
+    {
+      label: 'Customers with no phone',
+      rows: count("SELECT COUNT(*) AS n FROM Customer WHERE Phone IS NULL OR TRIM(Phone) = ''"),
+      href: '/staff/export/nophone.csv',
+    },
+    {
+      label: 'Sales with no recorded cost',
+      rows: count('SELECT COUNT(*) AS n FROM LiveSale s LEFT JOIN CarIntake i ON i.CarID = s.CarID WHERE i.CarID IS NULL'),
+      href: '/staff/export/profit.csv',
+    },
+  ];
+
+  const rows = gaps
+    .map(
+      (gap) => `<tr>
+        <td>${h(gap.label)}</td>
+        <td class="num">${gap.rows ? gap.rows.toLocaleString('en-US') : '0'}</td>
+        <td><a class="btn btn-ghost btn-sm" href="${gap.href}">Open the report</a></td>
+      </tr>`,
+    )
+    .join('');
+  const total = gaps.reduce((sum, gap) => sum + gap.rows, 0);
+
+  const body = `
+  <section class="card">
+    <h2>What is missing from the records</h2>
+    <p class="muted">Across the whole group, every branch. Each row counts one kind of gap and opens the report that lists it.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Gap</th><th class="num">Rows</th><th>Where to fix it</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    ${total === 0 ? '<p class="muted small">Nothing is missing. Every row above is zero.</p>' : `<p class="muted small"><strong>${total.toLocaleString('en-US')}</strong> <span>gaps in total</span></p>`}
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Data health', subtitle: 'The gaps in the records, in one place', body, active: '/staff/data-health' }),
+  );
+}
+
 function stockAgeing(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
@@ -5575,6 +5643,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/profile', requireStaff(profilePage));
   app.get('/staff/profile/:id', requireStaff(profilePage));
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));
+  app.get('/staff/data-health', requireStaff(dataHealth));
   app.get('/staff/cars', requireStaff(carList));
   app.get('/staff/cars/export.csv', requireStaff(carListExport));
   app.get('/staff/cars/featured', requireStaff(featuredCarsPage));
