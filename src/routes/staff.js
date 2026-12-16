@@ -2693,6 +2693,103 @@ function carServiceBook(ctx) {
 </html>`);
 }
 
+/* 228: the parts shelf. A workshop counts what it has before it promises a repair,
+   so the count is a page of its own, per branch, with a way to correct it. */
+function partsStock(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const rows = db
+    .prepare(
+      `SELECT p.PartID, p.Name, p.Stock, p.UnitPrice, b.Name AS BranchName
+       FROM Part p JOIN Branch b ON b.BranchID = p.BranchID
+       ${branchId ? 'WHERE p.BranchID = ?' : ''}
+       ORDER BY p.Stock ASC, p.Name`,
+    )
+    .all(...(branchId ? [branchId] : []));
+  const total = rows.reduce((sum, row) => sum + Number(row.Stock), 0);
+  const table = `<div class="table-wrap"><table class="data">
+    <thead><tr><th>Part</th><th>Branch</th><th class="num">In stock</th><th class="num">Unit price</th><th></th></tr></thead>
+    <tbody>${
+      rows.length
+        ? rows
+            .map(
+              (row) => `<tr>
+        <td>${h(row.Name)}</td>
+        <td>${h(row.BranchName)}</td>
+        <td class="num">${row.Stock}</td>
+        <td class="num">${money(row.UnitPrice)}</td>
+        <td class="row-actions"><form method="post" action="/staff/parts/${row.PartID}/stock" class="inline">
+          ${csrfField(ctx)}
+          <input class="input input-sm" type="text" inputmode="numeric" data-number name="stock" value="${row.Stock}" aria-label="Count" style="width:80px">
+          <button class="btn btn-ghost btn-sm" type="submit">Save count</button>
+        </form></td>
+      </tr>`,
+            )
+            .join('')
+        : '<tr><td colspan="5">No parts on the shelf yet.</td></tr>'
+    }</tbody>
+    ${rows.length ? `<tfoot><tr><td colspan="2">Parts on the shelf</td><td class="num"><strong>${total}</strong></td><td colspan="2"></td></tr></tfoot>` : ''}
+  </table></div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Parts stock',
+      subtitle: 'What the shelf holds, and what it is worth',
+      body: `<section class="card"><h2>Parts</h2>${table}</section>
+      <section class="card"><h2>Add a part</h2>
+        <form method="post" action="/staff/parts" class="form-row">
+          ${csrfField(ctx)}
+          <label class="field"><span>Part</span><input class="input" type="text" name="name" maxlength="120" required></label>
+          <label class="field"><span>In stock</span><input class="input" type="text" inputmode="numeric" data-number name="stock" value="0" required></label>
+          <label class="field"><span>Unit price</span><input class="input" type="text" inputmode="numeric" data-number name="unitPrice" value="0" required></label>
+          <button class="btn btn-primary" type="submit">Add the part</button>
+        </form>
+      </section>`,
+      active: '/staff/parts',
+    }),
+  );
+}
+
+/** The count on the shelf, corrected by hand: a workshop counts stock, it does not infer it. */
+function partStockSave(ctx) {
+  const db = ctx.db;
+  const part = db.prepare('SELECT * FROM Part WHERE PartID = ?').get(Number(ctx.params.id));
+  if (!part) return ctx.notFound();
+  const branchId = scopeBranch(ctx);
+  if (branchId && Number(branchId) !== Number(part.BranchID)) return ctx.notFound();
+  const stock = Number(String(ctx.body.stock || '').trim());
+  if (!Number.isInteger(stock) || stock < 0 || stock > 100000) {
+    ctx.flash('error', 'A stock count is a whole number, zero or more.');
+    return ctx.redirect('/staff/parts');
+  }
+  db.prepare('UPDATE Part SET Stock = ? WHERE PartID = ?').run(stock, part.PartID);
+  logUserActivity(db, ctx.user, 'Parts count corrected', `${part.Name}: ${part.Stock} -> ${stock}`);
+  ctx.flash('success', 'The count was saved.');
+  return ctx.redirect('/staff/parts');
+}
+
+function partAdd(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const branch = branchId || Number(ctx.body.branchId || 1);
+  const name = String(ctx.body.name || '').trim().slice(0, 120);
+  const stock = Number(String(ctx.body.stock || '0').trim());
+  const unitPrice = Number(String(ctx.body.unitPrice || '0').trim());
+  if (!name || !Number.isInteger(stock) || stock < 0 || !Number.isFinite(unitPrice) || unitPrice < 0) {
+    ctx.flash('error', 'A part needs a name, a whole count and a price.');
+    return ctx.redirect('/staff/parts');
+  }
+  db.prepare('INSERT INTO Part (BranchID, Name, Stock, UnitPrice) VALUES (?, ?, ?, ?) ON CONFLICT (BranchID, Name) DO UPDATE SET Stock = excluded.Stock, UnitPrice = excluded.UnitPrice').run(
+    branch,
+    name,
+    stock,
+    unitPrice,
+  );
+  logUserActivity(db, ctx.user, 'Part added to the shelf', `${name}: ${stock} at branch #${branch}`);
+  ctx.flash('success', 'The part is on the shelf.');
+  return ctx.redirect('/staff/parts');
+}
+
 function serviceReminders(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
@@ -3361,6 +3458,13 @@ function jobPartAdd(ctx) {
     quantity,
     unitPrice,
   );
+  /* 228: a part fitted to a car comes off the shelf. Only a part the shelf already
+     knows is counted: a one-off description typed at the desk is not stock, and
+     inventing a row for it would make the count a guess. */
+  const onShelf = db.prepare('SELECT PartID, Stock FROM Part WHERE BranchID = ? AND Name = ?').get(job.BranchID, description);
+  if (onShelf) {
+    db.prepare('UPDATE Part SET Stock = MAX(Stock - ?, 0) WHERE PartID = ?').run(quantity, onShelf.PartID);
+  }
   logUserActivity(db, ctx.user, 'Job part added', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${description}`);
   // 205: the job's total is its lines added up, so a part changes it.
   recomputeJobCost(db, job.MaintenanceID);
@@ -5386,6 +5490,9 @@ module.exports = function registerStaff(app) {
   app.get('/staff/sales/:id/invoice.pdf', requireStaff(documents.invoicePdf));
   app.get('/staff/sales/:id/tax-invoice', requireStaff(documents.taxInvoice));
   app.get('/staff/sales/:id/tax-invoice.pdf', requireStaff(documents.taxInvoicePdf));
+  app.get('/staff/parts', requireStaff(partsStock));
+  app.post('/staff/parts', requireStaff(partAdd));
+  app.post('/staff/parts/:id/stock', requireStaff(partStockSave));
   app.get('/staff/reminders', requireStaff(serviceReminders));
   app.get('/staff/maintenance', requireStaff(maintenanceList));
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));

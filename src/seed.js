@@ -955,6 +955,20 @@ function seed(db) {
       .get();
     if (covered) db.prepare('UPDATE Maintenance SET WarrantyRepair = 1 WHERE MaintenanceID = ?').run(covered.id);
 
+    /* 228: a parts shelf in every branch, holding the parts the demo's jobs fitted,
+       plus a couple more, so the count is not empty and the low-stock case exists. */
+    const insertPart = db.prepare('INSERT OR IGNORE INTO Part (BranchID, Name, Stock, UnitPrice) VALUES (?, ?, ?, ?)');
+    const usedParts = db
+      .prepare('SELECT DISTINCT p.Description, p.UnitPrice FROM JobPart p ORDER BY p.Description')
+      .all();
+    for (const branch of db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID').all()) {
+      usedParts.forEach((part, index) => {
+        insertPart.run(branch.BranchID, part.Description, 8 - (index % 6), part.UnitPrice || 0);
+      });
+      insertPart.run(branch.BranchID, 'فلتر هواء', 4, 450);
+      insertPart.run(branch.BranchID, 'زيت فرامل', 2, 380);
+    }
+
     /* 222: every car carries the plate it would have on the road, so a car can be
        found by the number a customer reads out. The letters are the Egyptian series
        and the digits follow the stock id, so a demo plate is stable across reseeds. */

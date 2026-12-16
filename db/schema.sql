@@ -371,6 +371,18 @@ CREATE TABLE Technician (
   INDEX idx_technician_branch (BranchID)
 ) ENGINE = InnoDB;
 
+-- 228: the parts shelf.
+CREATE TABLE Part (
+  PartID    INT AUTO_INCREMENT PRIMARY KEY,
+  BranchID  INT NOT NULL,
+  Name      VARCHAR(120) NOT NULL,
+  Stock     INT NOT NULL DEFAULT 0,
+  UnitPrice DECIMAL(12,2) NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_part_branch (BranchID, Name),
+  CONSTRAINT fk_part_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  INDEX idx_part_branch (BranchID)
+) ENGINE = InnoDB;
+
 -- 226: a finished job that had to be opened again, and why.
 CREATE TABLE JobReopen (
   ReopenID      INT AUTO_INCREMENT PRIMARY KEY,

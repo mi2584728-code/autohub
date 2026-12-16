@@ -337,6 +337,16 @@ visible as extra tables.
 | `Name` | VARCHAR(120) | not null |
 | `Active` | TINYINT(1) | not null |
 
+### Part
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `PartID` | INT | primary key |
+| `BranchID` | INT | foreign key to Branch |
+| `Name` | VARCHAR(120) | not null |
+| `Stock` | INT | not null |
+| `UnitPrice` | DECIMAL(12,2) | not null |
+
 ### JobReopen
 
 | Attribute | Type | Role |
@@ -809,6 +819,7 @@ visible as extra tables.
 | Branch | ServiceBay | one to many | `ServiceBay.BranchID` |
 | Maintenance | JobPhoto | one to many | `JobPhoto.MaintenanceID` |
 | Branch | Technician | one to many | `Technician.BranchID` |
+| Branch | Part | one to many | `Part.BranchID` |
 | Maintenance | JobReopen | one to many | `JobReopen.MaintenanceID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |

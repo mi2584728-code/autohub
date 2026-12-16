@@ -230,6 +230,18 @@ CREATE INDEX idx_technician_branch ON Technician (BranchID);
 
 -- 219: how often a model wants servicing. The workshop's default applies to any
 -- model nobody has set an interval for.
+-- 228: the parts shelf. A workshop counts what it has before it promises a repair.
+CREATE TABLE Part (
+  PartID     INTEGER PRIMARY KEY AUTOINCREMENT,
+  BranchID   INTEGER NOT NULL REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  Name       TEXT    NOT NULL,
+  Stock      INTEGER NOT NULL DEFAULT 0,
+  UnitPrice  REAL    NOT NULL DEFAULT 0,
+  UNIQUE (BranchID, Name)
+);
+
+CREATE INDEX idx_part_branch ON Part (BranchID);
+
 -- 226: a finished job that had to be opened again, and why. The row stays after
 -- the job is closed the second time: it is part of the job's history.
 CREATE TABLE JobReopen (
