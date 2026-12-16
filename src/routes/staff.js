@@ -2604,7 +2604,7 @@ function carServiceBook(ctx) {
       <div><dt>Odometer</dt><dd>${car.Mileage ? `${h(Number(car.Mileage).toLocaleString('en-US'))} km` : '-'}</dd></div>
     </dl>
     <h2 class="sheet-job-title">Visits</h2>
-    ${entries || '<p class="muted small">No completed visit on this car yet.</p>'}
+    <div class="book-visits">${entries || '<p class="muted small">No completed visit on this car yet.</p>'}</div>
     <footer class="sheet-foot">
       <p><span>Address</span> <bdi class="sheet-address">${h(car.BranchLocation)}</bdi></p>
       <p class="muted small"><span>Printed on</span> <span class="sheet-date">${h(fmtDate(new Date()))}</span></p>

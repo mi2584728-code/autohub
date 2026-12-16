@@ -1722,6 +1722,19 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .sheet-foot { margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 12px; color: #475569; }
 .sheet-actions { margin: 18px 0 0; }
 
+/* 221: the service book. Each visit is its own card with a rule between them -
+   two visits running together read as one six-line block at a counter - and the
+   rows run the full width, label at the near edge and value at the far one, so
+   the sheet does not look like a half-filled form. */
+.book .sheet-grid > div { grid-template-columns: auto 1fr; }
+.book .sheet-grid dd { text-align: end; }
+.book-entry { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin: 0 0 10px; break-inside: avoid; }
+.book-entry + .book-entry { margin-top: 0; }
+.book-entry h3 { margin: 0 0 6px; font-size: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
+.book-entry p { margin: 0 0 4px; }
+.book-entry p:last-child { margin-bottom: 0; }
+.book-visits { display: grid; gap: 10px; }
+
 /* The window sticker: one 100 x 62 mm card, cut out of A4. Sized in millimetres
    rather than pixels because it is measured against a windscreen, and the QR is
    30 mm across so a phone reads it from a step back. */
