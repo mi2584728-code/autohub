@@ -418,8 +418,8 @@ money or publish anything without the owner's yes.
 [ ] 346. A guard against a form being submitted twice
 [ ] 347. A guard against an upload larger than the limit
 [ ] 348. A guard against a file that is not an image
-[ ] 349. A check that every route needs a login unless it is public on purpose
-[ ] 350. A list of the public routes in the README
+[x] 349. A check that every route needs a login unless it is public on purpose (done: tests/public-routes.test.mjs asks the router for all 235 routes, calls every GET with no session and fails if one answers as readable without being on the public list - 31 routes are public, the other 99 reads answer 303, 401 or 403)
+[x] 350. A list of the public routes in the README (done: a "What is public" section groups the 31 open paths by why each is open - the shop window, the branch and model pages a crawler may index, the five things a visitor may ask for without an account, the health check and the public read side of the API - and a test holds that the section names them)
 [ ] 351. A note about how the demo data is reset
 [ ] 352. A reset that runs on a schedule, if the host allows it
 [ ] 353. A backup script with a restore that has been tested

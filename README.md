@@ -475,6 +475,26 @@ the icons are drawn by Chrome through a script, and the tests are
 HTTPS is a deployment concern: put the app behind a reverse proxy (nginx, Caddy) that
 terminates TLS.
 
+### What is public
+
+Everything else in the console needs a login. These are open on purpose, because
+a visitor who has not signed in still has to be able to look:
+
+| Path | Why |
+| --- | --- |
+| `/` `/cars` `/cars/:id` and its spec sheet, sticker, QR and instalment estimate | The shop window |
+| `/branches` `/b/:slug` `/b/:slug/cars` `/models/:brand/:model` | Branch and model pages a search engine may index |
+| `/car-art/:file` | The generated car drawings the pages show |
+| `/tour` `/offline` | The first-run tour, and the page a phone shows with no network |
+| `/login` `/guest` `/register` | Signing in, the read-only tour login, and creating an account |
+| `/notify-me` `/import-request` `/trade-in` `/finance` `/chat` | The five things a visitor may ask for without an account |
+| `/s/:token` | A shared short link to one car |
+| `/health` `/sitemap.xml` `/robots.txt` | The health check and what a crawler reads |
+| `/api` `/api/cars` `/api/cars/:id` `/api/branches` | The public read side of the API; the rest needs a bearer token |
+
+`tests/public-routes.test.mjs` asks the router for every route, calls each one with
+no session, and fails if a page answers as readable without being on this list.
+
 ## 13. Screenshots
 
 The capture below is from the live demo, not from a local copy: the demo banner,
