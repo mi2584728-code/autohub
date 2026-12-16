@@ -931,6 +931,19 @@ function seed(db) {
       db.prepare('UPDATE Maintenance SET TechnicianID = ? WHERE MaintenanceID = ?').run(techs[index % techs.length], job.id);
     }
 
+    /* 217: the two most recently finished jobs carry a warranty, so a printed
+       sheet shows the cover on a fresh install. Nothing new is invented: the
+       warranty is a promise on work the demo already has. */
+    const finished = db
+      .prepare(
+        `SELECT m.MaintenanceID AS id FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+         WHERE s.Status = 'Completed' ORDER BY s.UpdatedAt DESC LIMIT 2`,
+      )
+      .all();
+    for (const job of finished) {
+      db.prepare('UPDATE Maintenance SET WarrantyMonths = 6 WHERE MaintenanceID = ?').run(job.id);
+    }
+
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

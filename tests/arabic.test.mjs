@@ -291,7 +291,7 @@ test('a change with a sign keeps the sign and writes the number in Arabic digits
   // and a phone number is still a phone number
   assert.equal(translateText('+20 100 222 3344'), '+20 100 222 3344');
   // a discount is a negative amount: it used to fall through to English
-  assert.equal(translateText('EGP -300'), '- ج.م ٣٠٠');
+  assert.equal(translateText('EGP -300'), '(٣٠٠ ج.م)');
 });
 
 test('a signed-out visitor on the catalogue is told about saving a search in Arabic', async (t) => {

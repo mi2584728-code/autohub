@@ -306,6 +306,7 @@ CREATE TABLE Maintenance (
   BayID         INT NULL, -- 208: the bay the car is worked in
   TechnicianID  INT NULL, -- 213: who did the work
   TechnicianNote VARCHAR(400) NULL, -- 213: what they found
+  WarrantyMonths INT NULL, -- 217: how many months the workshop stands behind the work
   CONSTRAINT fk_maintenance_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_maintenance_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;

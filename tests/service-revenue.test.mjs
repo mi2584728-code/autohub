@@ -7,13 +7,17 @@ import { startApp, login, ACCOUNTS } from './helpers.mjs';
  * of. The lines have to add up to the figure, or the figure is a guess.
  */
 
-const value = (cell) =>
-  Number(
+// A discount reads in parentheses, the way accounting writes it.
+const value = (cell) => {
+  const negative = /^\s*\(/.test(String(cell).replace(/<[^>]*>/g, '').trim());
+  const number = Number(
     String(cell)
       .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
       .replace(/ج\.م|EGP/g, '')
       .replace(/[^\d.-]/g, ''),
   );
+  return negative ? -number : number;
+};
 
 function revenueRows(html) {
   const at = html.indexOf('إيراد الصيانة');

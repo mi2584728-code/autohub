@@ -2501,6 +2501,25 @@ const JOB_TRANSITIONS = {
   Cancelled: [],
 };
 
+/* 217: the warranty a job carries, worked out from the day it was finished. A job
+   that is not finished yet has nothing to warrant. */
+function warrantyRow(job) {
+  const until = warrantyUntil(job);
+  if (!until) return null;
+  const months = Number(job.WarrantyMonths);
+  return `${months} ${months === 1 ? 'month' : 'months'} - until ${time.formatDate(until)}`;
+}
+
+function warrantyUntil(job) {
+  const months = Number(job.WarrantyMonths || 0);
+  if (!months || job.ServiceStatus !== 'Completed' || !job.StatusUpdatedAt) return null;
+  const finished = new Date(String(job.StatusUpdatedAt).replace(' ', 'T'));
+  if (Number.isNaN(finished.getTime())) return null;
+  const until = new Date(finished.getTime());
+  until.setMonth(until.getMonth() + months);
+  return until;
+}
+
 /* 215: how long a job has sat in the state it is in now. The wording matches the
    "12 min ago" family the activity log already uses, so the dictionary covers it. */
 const OPEN_JOB_STATUSES = ['Scheduled', 'In Progress', 'Waiting for parts'];
@@ -2655,6 +2674,9 @@ function jobCard(ctx) {
     // 215: an open job says how long it has been waiting; a finished one has
     // nothing waiting on it.
     ['Waiting since', OPEN_JOB_STATUSES.includes(job.ServiceStatus) ? elapsedSince(job.StatusUpdatedAt) : null],
+    // 217: a finished job the workshop stands behind says so, with the date the
+    // cover runs to. A job with no warranty recorded has no row.
+    ['Warranty', warrantyRow(job)],
     // 208: which bay the car is in, when it is in one. A car waiting for parts may
     // have given its bay up, so the row is absent rather than printed empty.
     ['Bay', job.BayName ? h(job.BayName) : null],
@@ -2714,6 +2736,7 @@ function jobCard(ctx) {
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
   </div>
   ${partsForm(ctx, job.MaintenanceID)}
+  ${warrantyForm(ctx, job)}
   ${technicianForm(ctx, job)}
   ${jobPhotoBlock(ctx, job)}
   ${bayForm(ctx, job)}
@@ -2775,8 +2798,13 @@ function adjustmentRows(job) {
   return job.adjustments.filter((row) => row.ApprovedAt).map((row) => {
     const amount = Number(row.Amount);
     return [
-      'Adjustment',
-      `<span class="small">${h(row.Reason)}</span> <span dir="ltr">${amount < 0 ? '&minus;' : '+'}</span> <span dir="ltr">${money(Math.abs(amount))}</span>`,
+      // 217: a discount names itself in the row's own label, and the amount is
+      // printed the way accounting prints one - in parentheses. A bare sign at the
+      // other end of a right-to-left number is a figure the reader has to reassemble.
+      amount < 0 ? 'Discount' : 'Adjustment',
+      `<span class="small">${h(row.Reason)}</span> ${
+        amount < 0 ? '' : '<span dir="ltr">+</span> '
+      }<span dir="ltr">${money(amount < 0 ? `-${Math.abs(amount)}` : Math.abs(amount))}</span>`,
     ];
   });
 }
@@ -2848,6 +2876,32 @@ function bayOccupant(db, bayId, exceptJobId) {
        ORDER BY m.MaintenanceID LIMIT 1`,
     )
     .get(bayId, Number(exceptJobId || 0));
+}
+
+/** 217: how long the workshop stands behind this job. */
+function warrantyForm(ctx, job) {
+  const options = ['', '0', '3', '6', '12', '24']
+    .map(
+      (value) =>
+        `<option value="${value}"${String(job.WarrantyMonths ?? '') === value ? ' selected' : ''}>${
+          value === '' ? 'Not recorded' : value === '0' ? 'No warranty' : `${value} months`
+        }</option>`,
+    )
+    .join('');
+  const until = warrantyUntil(job);
+  return `<div class="card no-print">
+    <h2 class="card-title">Warranty</h2>
+    ${
+      until
+        ? `<p class="muted small">Covered until ${h(time.formatDate(until))}.</p>`
+        : '<p class="muted small">No warranty cover recorded on this job.</p>'
+    }
+    <form method="post" action="/staff/maintenance/${job.MaintenanceID}/warranty" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Warranty</span><select class="input" name="months">${options}</select></label>
+      <button class="btn btn-primary" type="submit">Save warranty</button>
+    </form>
+  </div>`;
 }
 
 /** 213: who did the work, and the note they leave for the next person. */
@@ -3064,6 +3118,30 @@ function jobBay(ctx) {
     `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${bay ? bay.Name : 'no bay'}`,
   );
   ctx.flash('success', bay ? 'The job is in a bay.' : 'The job is not in a bay.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobWarranty(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+  const raw = String(ctx.body.months || '').trim();
+  let months = null;
+  if (raw !== '') {
+    months = Number(raw);
+    if (!Number.isInteger(months) || months < 0 || months > 60) {
+      ctx.flash('error', 'A warranty runs between 0 and 60 months.');
+      return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+    }
+  }
+  db.prepare('UPDATE Maintenance SET WarrantyMonths = ? WHERE MaintenanceID = ?').run(months, job.MaintenanceID);
+  logUserActivity(
+    db,
+    ctx.user,
+    'Job warranty recorded',
+    `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${months === null ? 'not recorded' : `${months} months`}`,
+  );
+  ctx.flash('success', 'Warranty recorded on the job card.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -4961,6 +5039,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));
   app.post('/staff/maintenance/:id/parts/:partId/remove', requireStaff(jobPartRemove));
+  app.post('/staff/maintenance/:id/warranty', requireStaff(jobWarranty));
   app.post('/staff/maintenance/:id/technician', requireStaff(jobTechnician));
   app.post('/staff/maintenance/:id/photos', requireStaff(jobPhotoAdd));
   app.post('/staff/maintenance/:id/photos/:photoId/remove', requireStaff(jobPhotoRemove));

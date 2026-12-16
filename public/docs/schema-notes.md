@@ -114,6 +114,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `BayID` | INT |  |
 | `TechnicianID` | INT |  |
 | `TechnicianNote` | VARCHAR(400) |  |
+| `WarrantyMonths` | INT |  |
 
 ## 2. The relationships of the diagram
 

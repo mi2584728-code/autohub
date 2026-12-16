@@ -162,7 +162,8 @@ CREATE TABLE Maintenance (
   LabourRate    REAL NOT NULL DEFAULT 0,
   BayID         INTEGER NULL REFERENCES ServiceBay (BayID), -- 208: the bay the car is worked in
   TechnicianID  INTEGER NULL REFERENCES Technician (TechnicianID), -- 213: who did the work
-  TechnicianNote TEXT NULL -- 213: what they found
+  TechnicianNote TEXT NULL, -- 213: what they found
+  WarrantyMonths INTEGER NULL -- 217: how many months the workshop stands behind the work
 );
 
 -- 204: the parts a job used. A job card lists them, and their line totals are what

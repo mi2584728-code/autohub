@@ -624,6 +624,12 @@ const EXACT = {
   'Save technician': 'حفظ الفني',
   'Waiting since': 'منتظر من',
   'Service revenue': 'إيراد الصيانة',
+  Warranty: 'الضمان',
+  'Save warranty': 'حفظ الضمان',
+  'No warranty': 'بدون ضمان',
+  'No warranty cover recorded on this job.': 'مفيش ضمان مسجل على أمر الشغل ده.',
+  'Warranty recorded on the job card.': 'تم تسجيل الضمان على أمر الشغل.',
+  'A warranty runs between 0 and 60 months.': 'الضمان بين ٠ و٦٠ شهر.',
   'Carried over work': 'أعمال مرحّلة',
   'No completed service work yet.': 'لا توجد أعمال صيانة مكتملة لسه.',
   'Average per job': 'متوسط الفاتورة',
@@ -1357,7 +1363,9 @@ const PATTERNS = [
   [/^([\d,]+)\s+cars in stock, page (\d+) of (\d+)\.$/,
     (m) => `${m[1]} سيارة في المخزون، صفحة ${m[2]} من ${m[3]}.`],
   // A discount is a negative amount, and it used to fall through to English.
-  [/^EGP\s+(-?[\d,]+)$/, (m) => (m[1].startsWith('-') ? `- ج.م ${m[1].slice(1)}` : `ج.م ${m[1]}`)],
+  // A discount reads like accounting: in parentheses, so the sign cannot drift
+  // to the other end of the amount in a right-to-left line.
+  [/^EGP\s+(-?[\d,]+)$/, (m) => (m[1].startsWith('-') ? `(${m[1].slice(1)} ج.م)` : `ج.م ${m[1]}`)],
   // "EGP 14,761 / month" in the instalment calculator.
   [/^EGP\s+([\d,]+)\s*\/\s*month$/, (m) => `${m[1]} ج.م في الشهر`],
   [/^(\d+)\s+cars match your filters\.$/, (m) => `${m[1]} سيارة تطابق البحث.`],
@@ -2565,6 +2573,13 @@ Object.assign(EXACT, {
 });
 
 PATTERNS.push(
+  // 217: a warranty, as the job card and its sheet write it.
+  [
+    /^(\d+) months? - until (.+)$/,
+    (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'شهر' : 'شهور'} - لحد ${translateText(m[2])}`,
+  ],
+  [/^(\d+) months?$/, (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'شهر' : 'شهور'}`],
+  [/^Covered until (.+)\.$/, (m) => `الضمان ساري لحد ${translateText(m[1])}.`],
   [/^just now$/, () => 'دلوقتي'],
   [/^(\d+) min ago$/, (m) => `قبل ${arMinutes(Number(m[1]))}`],
   [/^(\d+) h ago$/, (m) => `قبل ${arHours(Number(m[1]))}`],
