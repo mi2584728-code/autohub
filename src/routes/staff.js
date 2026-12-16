@@ -2643,7 +2643,7 @@ function jobCard(ctx) {
        in their own table above, so their total is not repeated here. */
     ['Labour', labourLine(job)],
     ...adjustmentRows(job),
-    ['Waiting for approval', pendingLine(job)],
+    ...pendingRows(job),
     // A cancelled job that was never charged prints «بدون تكلفة», not «٠ ج.م»:
     // a printed zero reads as "we did the work for nothing" and the customer signs it.
     ['Total', !Number(job.Cost) && job.ServiceStatus === 'Cancelled' ? 'No charge' : money(job.Cost)],
@@ -2711,12 +2711,21 @@ function labourLine(job) {
   return `<span dir="ltr">${h(String(hours))}</span> &times; <span dir="ltr">${money(rate)}</span> = <strong dir="ltr">${money(amount)}</strong>`;
 }
 
-/** Extra work the customer has not agreed to yet: shown, and outside the total. */
-function pendingLine(job) {
-  const pending = job.adjustments.filter((row) => !row.ApprovedAt);
-  if (!pending.length) return null;
-  const sum = pending.reduce((total, row) => total + Number(row.Amount), 0);
-  return `<span dir="ltr">${money(sum)}</span>`;
+/**
+ * Extra work the customer has not agreed to yet: one row each, with its own
+ * reason, and none of it in the total. Printing the same amount twice - once as a
+ * line and once as a sum waiting - is how a sheet starts an argument.
+ */
+function pendingRows(job) {
+  return job.adjustments
+    .filter((row) => !row.ApprovedAt)
+    .map((row) => {
+      const amount = Number(row.Amount);
+      return [
+        'Waiting for approval',
+        `<span class="small">${h(row.Reason)}</span> <span dir="ltr">${amount < 0 ? '&minus;' : '+'}</span> <span dir="ltr">${money(Math.abs(amount))}</span>`,
+      ];
+    });
 }
 
 /**
@@ -2726,7 +2735,8 @@ function pendingLine(job) {
  * translates, because a negative amount is not a phrase the dictionary knows.
  */
 function adjustmentRows(job) {
-  return job.adjustments.map((row) => {
+  // 211: only the lines the customer has agreed to are part of the total.
+  return job.adjustments.filter((row) => row.ApprovedAt).map((row) => {
     const amount = Number(row.Amount);
     return [
       'Adjustment',
