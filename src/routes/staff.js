@@ -4658,6 +4658,41 @@ function reports(ctx) {
     'No sales yet.',
   );
 
+  /* 240, 241 and 242: three averages a manager asks for in one breath. Each is
+     counted from what the app already holds: days on the floor from the intake
+     record for the cars still for sale, the sale price from every live sale,
+     and test drives from the completed ones, so a cancelled booking is not
+     counted as a customer who drove the car. */
+  const avgDays = db
+    .prepare(
+      `SELECT COUNT(*) AS Cars, AVG(julianday('now') - julianday(i.ArrivedAt)) AS Days
+       FROM Car c JOIN CarIntake i ON i.CarID = c.CarID
+       WHERE c.Status = 'Available'${scope}`,
+    )
+    .get(...params);
+  const avgPrice = db
+    .prepare(
+      `SELECT COUNT(*) AS Sales, AVG(s.Amount) AS Amount
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+       WHERE 1 = 1${scope}`,
+    )
+    .get(...params);
+  const completedDrives = db
+    .prepare(
+      `SELECT COUNT(*) AS Drives
+       FROM TestDrive t JOIN Car c ON c.CarID = t.CarID
+       WHERE t.Status = 'Completed'${scope}`,
+    )
+    .get(...params).Drives;
+  const averagesCard = `<div class="table-wrap"><table class="data">
+      <thead><tr><th>What</th><th class="num">Figure</th></tr></thead>
+      <tbody>
+        <tr><td>Average days in stock</td><td class="num">${avgDays.Cars ? Math.round(avgDays.Days) : '-'}</td></tr>
+        <tr><td>Average sale price</td><td class="num">${avgPrice.Sales ? money(avgPrice.Amount) : '-'}</td></tr>
+        <tr><td>Test drives per sale</td><td class="num">${avgPrice.Sales ? (completedDrives / avgPrice.Sales).toFixed(1) : '-'}</td></tr>
+      </tbody>
+    </table></div>`;
+
   // 44: the branch table carries each branch's share of the revenue.
   const revenueTotal = byBranch.reduce((sum, row) => sum + Number(row.Revenue || 0), 0);
   const share = (value) => (revenueTotal ? `${Math.round((Number(value) / revenueTotal) * 100)}%` : '-');
@@ -4861,6 +4896,8 @@ function reports(ctx) {
   <section class="card"><h2>This month against last month</h2>${monthCompare}</section>
 
   <section class="card"><h2>This year so far</h2><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}</section>
+
+  <section class="card"><h2>Averages</h2><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}</section>
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
   <section class="card"><h2>Takings by branch, month by month</h2>${monthBranchMoneyTable}</section>
   <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
