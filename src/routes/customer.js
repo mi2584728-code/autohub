@@ -434,7 +434,7 @@ function accountPage(ctx) {
       </tr>`,
         )
         .join('')
-    : `<tr><td colspan="5" class="muted">مفيش دفعات لسه.</td></tr>`;
+    : `<tr><td colspan="5" class="muted">No payments yet. <a class="link" href="/cars">Pay a deposit from a car page</a>.</td></tr>`;
 
   const driveRows = testDrives.length
     ? testDrives
@@ -448,7 +448,7 @@ function accountPage(ctx) {
       </tr>`,
         )
         .join('')
-    : `<tr><td colspan="4" class="muted">No test drives booked yet.</td></tr>`;
+    : `<tr><td colspan="4" class="muted">No test drives booked yet. <a class="link" href="/cars">Book one from a car page</a>.</td></tr>`;
 
   const serviceRows = services.length
     ? services

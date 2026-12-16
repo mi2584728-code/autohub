@@ -219,7 +219,7 @@ function purchaseOrdersPage(ctx, errors = {}, values = {}) {
       </tr>`,
         )
         .join('')
-    : '<tr><td colspan="6" class="muted">No purchase orders yet.</td></tr>';
+    : '<tr><td colspan="6" class="muted">No purchase orders yet. Raise the first one above.</td></tr>';
 
   const supplierOptions = suppliers(db).map((supplier) => ({ value: supplier.SupplierID, label: supplier.Name }));
   const branchOptions = branches(db).map((branch) => ({ value: branch.BranchID, label: branch.Name }));

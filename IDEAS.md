@@ -356,7 +356,7 @@ money or publish anything without the owner's yes.
 [x] 288. A table that becomes cards on a phone
 [x] 289. A column chooser for the tables
 [x] 290. A row density switch (comfortable, compact)
-[ ] 291. A 'no results' state with a clear next step
+[x] 291. A 'no results' state with a clear next step (done: every empty list that a person can fill now says what to do next - the customer's payments and test drives point at a car page, a customer search with no match offers Show everyone, the staff stock list with no match offers to clear the filters, and the featured list, the employee list, the branch list and the purchase orders say to add the first one from the form on the same page. The analytics tables keep a plain sentence, because nothing about them is a thing to do: no car has sold yet is an answer, not a dead end. Seen at 1440 and 390)
 [x] 292. A breadcrumb on every page
 [ ] 293. A page title that says where the user is
 [x] 294. A back button that returns to the filtered list

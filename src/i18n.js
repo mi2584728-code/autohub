@@ -428,6 +428,15 @@ const EXACT = {
   'A customer with this phone number already exists. Try logging in.':
     'في عميل بالرقم ده بالفعل. جرّب تسجيل الدخول.',
   'Show everyone': 'اعرض الكل',
+  'No payments yet.': 'مفيش دفعات لسه.',
+  'Pay a deposit from a car page': 'ادفع عربون من صفحة العربية',
+  'No test drives booked yet.': 'مفيش تجارب قيادة محجوزة لسه.',
+  'Book one from a car page': 'احجز واحدة من صفحة العربية',
+  'No cars match.': 'مفيش سيارات مطابقة.',
+  'No featured cars yet. Pick one from the stock list and feature it.': 'مفيش سيارات مميزة لسه. اختار واحدة من قائمة المخزون وميّزها.',
+  'No employees yet. Add the first one above.': 'مفيش موظفين لسه. ضيف أول واحد من الفورم اللي فوق.',
+  'No branches yet. Add the first one above.': 'مفيش فروع لسه. ضيف أول فرع من الفورم اللي فوق.',
+  'No purchase orders yet. Raise the first one above.': 'مفيش أوامر شراء لسه. اعمل أول واحد من الفورم اللي فوق.',
   'Matching customers': 'العملاء المطابقون',
   'No customer has that number.': 'مفيش عميل بالرقم ده.',
   'Every car this customer has, what we sold it for, and the work we have done on it.':

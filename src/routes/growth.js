@@ -271,7 +271,7 @@ function customersPage(ctx) {
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Customer</th><th>Phone</th><th class="num">Purchases</th><th class="num">Saved cars</th><th class="num">Notes</th><th></th></tr></thead>
-        <tbody>${rows.length ? table : `<tr><td colspan="6" class="muted">No customer has that number.</td></tr>`}</tbody>
+        <tbody>${rows.length ? table : `<tr><td colspan="6" class="muted">No customer has that number. <a class="link" href="/staff/customers">Show everyone</a>.</td></tr>`}</tbody>
       </table>
     </div>
   </section>`;

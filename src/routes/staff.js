@@ -556,7 +556,7 @@ function carList(ctx) {
           </tr>`,
         )
         .join('')
-    : `<tr><td colspan="8" class="muted">No cars match.</td></tr>`;
+    : `<tr><td colspan="8" class="muted">No cars match. <a class="link" href="/staff/cars">Clear the filters</a>.</td></tr>`;
 
   // 111: the bulk form offers the branches this person may move cars to.
   const branchChoices = branchId ? branches(db).filter((branch) => branch.BranchID === branchId) : branches(db);
@@ -1174,7 +1174,7 @@ function featuredCarsPage(ctx, { errors = {} } = {}) {
           </tr>`,
         )
         .join('')
-    : `<tr><td colspan="5" class="muted">No featured cars yet.</td></tr>`;
+    : `<tr><td colspan="5" class="muted">No featured cars yet. Pick one from the stock list and feature it.</td></tr>`;
 
   const body = `
   <form method="post" action="/staff/cars/featured" class="card">

@@ -112,7 +112,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
     <div class="table-wrap">
       <table class="data users-table">
         <thead><tr><th>Name</th><th>Role</th><th>Branch</th><th>Phone</th><th class="num">Salary</th><th class="num">Sales</th><th></th></tr></thead>
-        <tbody>${employeeRows || '<tr><td colspan="7" class="muted">No employees.</td></tr>'}</tbody>
+        <tbody>${employeeRows || '<tr><td colspan="7" class="muted">No employees yet. Add the first one above.</td></tr>'}</tbody>
       </table>
     </div>
   </section>
@@ -373,7 +373,7 @@ function branchesPage(ctx, errors = {}, values = {}) {
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Name</th><th>Location</th><th>Phone</th><th class="num">Cars</th><th class="num">Employees</th><th>Edit</th></tr></thead>
-        <tbody>${table || '<tr><td colspan="6" class="muted">No branches.</td></tr>'}</tbody>
+        <tbody>${table || '<tr><td colspan="6" class="muted">No branches yet. Add the first one above.</td></tr>'}</tbody>
       </table>
     </div>
   </section>`;
