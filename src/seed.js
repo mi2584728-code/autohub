@@ -976,6 +976,12 @@ function seed(db) {
       const [km, months] = intervals[index % intervals.length];
       insertSchedule.run(car.Brand, car.Model, km, months);
     });
+    /* Two models the workshop puts on its severe-duty cycle - dusty city driving,
+       so three months or five thousand kilometres. That is a policy, not an event:
+       it is why those cars sit on the reminder list while the rest are months away. */
+    for (const [brand, model] of [['BMW', '320i'], ['Hyundai', 'Elantra']]) {
+      db.prepare('UPDATE ModelSchedule SET IntervalKm = 5000, IntervalMonths = 3 WHERE Brand = ? AND Model = ?').run(brand, model);
+    }
 
     db.exec('COMMIT');
   } catch (err) {

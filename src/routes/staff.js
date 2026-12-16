@@ -13,6 +13,7 @@ const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { CARRIED_OVER, jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
+const { serviceDue } = require('../service-due');
 const { requireStaff } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
 const { logUserActivity } = require('../activity');
@@ -2535,6 +2536,88 @@ function elapsedSince(stamp, now = Date.now()) {
   return `${Math.floor(hours / 24)} d ago`;
 }
 
+/* 220: the cars that will want servicing in the next month, so the workshop can
+   ring them before they ring us. A car is on the list when its interval runs out
+   inside the window, or when it is already due. */
+function serviceReminders(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const days = 30;
+  const now = new Date();
+  const cars = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Mileage, c.BranchID, b.Name AS BranchName,
+              cu.Name AS CustomerName, cu.Phone AS CustomerPhone
+       FROM Car c
+       JOIN Branch b ON b.BranchID = c.BranchID
+       LEFT JOIN LiveSale s ON s.CarID = c.CarID
+       LEFT JOIN Customer cu ON cu.CustomerID = s.CustomerID
+       WHERE c.DeletedAt IS NULL AND cu.CustomerID IS NOT NULL${branchId ? ' AND c.BranchID = ?' : ''}
+       GROUP BY c.CarID`,
+    )
+    .all(...(branchId ? [branchId] : []));
+
+  const rows = [];
+  for (const car of cars) {
+    const due = serviceDue(db, car.CarID, now);
+    if (!due || !due.since) continue;
+    const dueOn = due.dueOn;
+    const windowEnd = new Date(now.getTime() + days * 24 * 3600 * 1000);
+    const insideWindow = dueOn ? dueOn <= windowEnd : false;
+    if (!due.due && !insideWindow) continue;
+    const daysLeft = dueOn ? Math.round((dueOn.getTime() - now.getTime()) / (24 * 3600 * 1000)) : null;
+    rows.push({
+      ...car,
+      DueOn: dueOn,
+      DaysLeft: daysLeft,
+      Due: due.due,
+      ByMileage: due.byMileage,
+      IntervalKm: due.interval.km,
+      IntervalMonths: due.interval.months,
+    });
+  }
+  rows.sort((a, b) => (a.DueOn ? a.DueOn.getTime() : 0) - (b.DueOn ? b.DueOn.getTime() : 0));
+
+  const table = `<div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Car</th><th>Customer</th><th>Phone</th><th>Branch</th><th>Due</th><th>Interval</th></tr></thead>
+      <tbody>${
+        rows.length
+          ? rows
+              .map(
+                (row) => `<tr>
+          <td><a href="/staff/cars/${row.CarID}/edit">${h(row.Brand)} ${h(row.Model)} ${h(row.Year)}</a> <span class="muted small">AH-${String(row.CarID).padStart(4, '0')}</span></td>
+          <td>${h(row.CustomerName || '-')}</td>
+          <td dir="ltr">${h(row.CustomerPhone || '-')}</td>
+          <td>${h(row.BranchName)}</td>
+          <td>${dueCell(row)}</td>
+          <td>${h(`${Number(row.IntervalKm).toLocaleString('en-US')} km / ${row.IntervalMonths} months`)}</td>
+        </tr>`,
+              )
+              .join('')
+          : '<tr><td colspan="6">No car is due in the next month.</td></tr>'
+      }</tbody>
+    </table>
+  </div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Service reminders',
+      subtitle: `Cars due in the next ${days} days`,
+      body: `<section class="card"><h2>Due in the next ${days} days</h2>${table}</section>`,
+      active: '/staff/reminders',
+      actions: '<a class="btn btn-ghost" href="/staff/maintenance">Service jobs</a>',
+    }),
+  );
+}
+
+/** A due date, or the word for a car already past it. */
+function dueCell(row) {
+  if (row.Due && row.ByMileage) return `${h(time.formatDate(row.DueOn))} <span class="pill">${h('Due now')}</span>`;
+  if (row.Due) return `${h(time.formatDate(row.DueOn))} <span class="pill">${h('Due now')}</span>`;
+  return h(time.formatDate(row.DueOn));
+}
+
 function maintenanceList(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
@@ -5050,6 +5133,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/sales/:id/invoice.pdf', requireStaff(documents.invoicePdf));
   app.get('/staff/sales/:id/tax-invoice', requireStaff(documents.taxInvoice));
   app.get('/staff/sales/:id/tax-invoice.pdf', requireStaff(documents.taxInvoicePdf));
+  app.get('/staff/reminders', requireStaff(serviceReminders));
   app.get('/staff/maintenance', requireStaff(maintenanceList));
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));

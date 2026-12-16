@@ -624,6 +624,10 @@ const EXACT = {
   'Save technician': 'حفظ الفني',
   'Waiting since': 'منتظر من',
   'Service revenue': 'إيراد الصيانة',
+  'Service reminders': 'تذكيرات الصيانة',
+  Interval: 'المدة',
+  'Due now': 'مستحقة دلوقتي',
+  'No car is due in the next month.': 'مفيش عربية مستحقة الشهر الجاي.',
   Warranty: 'الضمان',
   'Warranty work': 'شغل ضمان',
   'Covered by the warranty - no charge': 'على الضمان - مفيش مبلغ مستحق',
@@ -2576,6 +2580,10 @@ Object.assign(EXACT, {
 });
 
 PATTERNS.push(
+  // 220: the reminder list, and the window it covers.
+  [/^Cars due in the next (\d+) days$/, (m) => `عربيات مستحقة في الـ ${arNum(m[1])} يوم الجايين`],
+  [/^Due in the next (\d+) days$/, (m) => `مستحقة في الـ ${arNum(m[1])} يوم الجايين`],
+  [/^([\d,]+) km \/ (\d+) months$/, (m) => `${arNum(m[1])} كم / ${arNum(m[2])} شهور`],
   // 219: the interval a model is serviced on.
   [
     /^Serviced every ([\d,]+) km or (\d+) months$/,
