@@ -802,6 +802,34 @@ function seed(db) {
        that keeps its figure exactly where it was. */
     require('./job-costs').backfillJobCosts(db);
 
+    /* 205: a few jobs carry real hours instead of a carried-over line, so the
+       demo shows labour because it has labour. The hours are derived from the
+       cost the job already had - five hundred pounds an hour divides every one
+       of these totals exactly - so no figure on any report moves. */
+    const labourJobs = db
+      .prepare(
+        `SELECT m.MaintenanceID AS id, m.Cost AS cost,
+                COALESCE((SELECT SUM(p.Quantity * p.UnitPrice) FROM JobPart p WHERE p.MaintenanceID = m.MaintenanceID), 0) AS parts
+         FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+         WHERE s.Status IN ('Completed', 'In Progress')
+         ORDER BY parts DESC, m.MaintenanceID LIMIT 3`,
+      )
+      .all();
+    const setLabour = db.prepare('UPDATE Maintenance SET LabourHours = ?, LabourRate = ? WHERE MaintenanceID = ?');
+    const dropCarried = db.prepare('DELETE FROM JobAdjustment WHERE MaintenanceID = ?');
+    for (const job of labourJobs) {
+      const labour = Math.round((Number(job.cost) - Number(job.parts)) * 100) / 100;
+      if (labour <= 0 || Math.round(labour * 100) % 500 !== 0) continue;
+      // A demo sheet that reads «0.86 hours» is a demo that looks computed. Only
+      // a job whose labour lands on a whole minute gets hours, and the rest keep
+      // the carried-over line their old total came with.
+      const hours = labour / 500;
+      if (Math.abs(hours * 60 - Math.round(hours * 60)) > 1e-9) continue;
+      setLabour.run(hours, 500, job.id);
+      dropCarried.run(job.id);
+      require('./job-costs').recomputeJobCost(db, job.id);
+    }
+
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

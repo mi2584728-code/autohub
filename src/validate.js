@@ -115,6 +115,49 @@ class Form {
     return value;
   }
 
+  /**
+   * A signed money amount: an adjustment can be a charge or a credit, and the
+   * sign is the whole point of the line. Still two decimals at most.
+   */
+  signedMoney(field, label, { required = true, min = -100000000, max = 100000000 } = {}) {
+    const raw = this.numeric(field).replace(/,/g, '');
+    this.values[field] = raw;
+    if (!raw) {
+      if (required) this.fail(field, `${label} is required.`);
+      return null;
+    }
+    if (!/^-?\d+(\.\d{1,2})?$/.test(raw)) {
+      this.fail(field, `${label} must be an amount, for example 500 or -500.`);
+      return null;
+    }
+    const value = Number(raw);
+    if (value === 0) {
+      this.fail(field, `${label} cannot be zero.`);
+      return null;
+    }
+    if (value < min) this.fail(field, `${label} must be at least ${min}.`);
+    if (value > max) this.fail(field, `${label} is too large.`);
+    return value;
+  }
+
+  /** A decimal number, for hours: 1.5 hours is a normal thing to charge for. */
+  decimal(field, label, { required = true, min = 0, max = 10000 } = {}) {
+    const raw = this.numeric(field).replace(/,/g, '');
+    this.values[field] = raw;
+    if (!raw) {
+      if (required) this.fail(field, `${label} is required.`);
+      return null;
+    }
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
+      this.fail(field, `${label} must be a number, for example 1.5.`);
+      return null;
+    }
+    const value = Number(raw);
+    if (value < min) this.fail(field, `${label} must be at least ${min}.`);
+    if (value > max) this.fail(field, `${label} is too large.`);
+    return value;
+  }
+
   email(field, label) {
     const value = this.raw(field).trim().toLowerCase();
     this.values[field] = value;

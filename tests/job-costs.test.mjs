@@ -101,14 +101,21 @@ test('the five reports show the figures they showed before', async (t) => {
 test('a carried-over line explains where an old typed total went', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
-  // Job 3 was 8,900 with 4,650 of parts: the other 4,250 is carried over, and a
-  // reader of the sheet can see that it is one line, not a mystery.
-  const job = before.jobs.find((row) => row.partsTotal > 0 && row.cost > row.partsTotal);
-  assert.ok(job, 'the fixture has a job whose parts do not account for its whole cost');
-  const rows = app.db.prepare('SELECT Amount, Reason FROM JobAdjustment WHERE MaintenanceID = ?').all(job.id);
-  assert.equal(rows.length, 1, 'one carried-over line');
-  assert.equal(Number(rows[0].Amount), Number(job.cost) - Number(job.partsTotal), 'for the difference');
-  assert.match(rows[0].Reason, /Carried over/, 'and it says where it came from');
+  // A job whose old total its parts did not account for carries one line for the
+  // difference, and a reader of the sheet can see that it is one line, not a mystery.
+  const { CARRIED_OVER } = require('../src/job-costs.js');
+  const carried = app.db.prepare('SELECT MaintenanceID AS id, Amount FROM JobAdjustment WHERE Reason = ?').all(CARRIED_OVER);
+  assert.ok(carried.length > 0, 'some jobs carry their old total');
+  for (const row of carried) {
+    const expected = before.jobs.find((job) => job.id === row.id);
+    assert.ok(expected, `job ${row.id} is one of the jobs that predates 205`);
+    const labour = Number(app.db.prepare('SELECT LabourHours * LabourRate AS v FROM Maintenance WHERE MaintenanceID = ?').get(row.id).v || 0);
+    assert.equal(
+      Number(row.Amount),
+      Math.round((Number(expected.cost) - Number(expected.partsTotal) - labour) * 100) / 100,
+      `job ${row.id}: the carried-over line is exactly what its parts and hours did not explain`,
+    );
+  }
 });
 
 test('a part added on the card moves the total by its line, and removing it puts it back', async (t) => {
@@ -164,4 +171,95 @@ test('hours replace a carried-over line instead of sitting beside it', async (t)
   assert.equal(lines.total, parts + 2800, 'and the total is labour plus parts');
   const stored = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
   assert.equal(Number(stored.Cost), parts + 2800, 'the stored total follows the lines');
+});
+
+const csrfOf = (html) => /name="_csrf" value="([^"]+)"/.exec(html)[1];
+
+test('labour is entered as hours and a rate, and the sheet prints the line and the total', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const job = app.db
+    .prepare(
+      `SELECT m.MaintenanceID AS id FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE s.Status = 'Scheduled' ORDER BY m.MaintenanceID LIMIT 1`,
+    )
+    .get();
+  const parts = Number(
+    app.db.prepare('SELECT COALESCE(SUM(Quantity * UnitPrice), 0) AS v FROM JobPart WHERE MaintenanceID = ?').get(job.id).v,
+  );
+
+  const page = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  const saved = await admin.request(`/staff/maintenance/${job.id}/labour`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), hours: '1.5', rate: '800' }),
+  });
+  assert.ok([302, 303].includes(saved.status), 'saving labour redirects back to the card');
+
+  const stored = app.db.prepare('SELECT Cost, LabourHours, LabourRate FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
+  assert.equal(Number(stored.LabourHours), 1.5, 'the hours are recorded');
+  assert.equal(Number(stored.LabourRate), 800, 'and the rate');
+  assert.equal(Number(stored.Cost), parts + 1200, 'the total is parts plus an hour and a half');
+
+  const html = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  assert.match(html, /العمالة/, 'the sheet has a labour row');
+  assert.match(html, /الساعات/, 'the form asks for hours');
+  assert.match(html, /سعر الساعة/, 'and for the rate');
+  assert.match(html, /١,٢٠٠/, 'the labour amount is printed');
+  assert.match(html, /الإجمالي/, 'and one total closes the money');
+});
+
+test('an adjustment is signed and carries its reason', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const job = app.db
+    .prepare(
+      `SELECT m.MaintenanceID AS id, m.Cost AS cost FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE s.Status = 'Scheduled' ORDER BY m.MaintenanceID LIMIT 1`,
+    )
+    .get();
+  const page = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+
+  const added = await admin.request(`/staff/maintenance/${job.id}/adjustments`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), amount: '-250', reason: 'Regular customer discount' }),
+  });
+  assert.ok([302, 303].includes(added.status), 'the adjustment is accepted');
+  const stored = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
+  assert.equal(Number(stored.Cost), Number(job.cost) - 250, 'a credit lowers the total');
+
+  const html = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  assert.match(html, /تعديل/, 'the sheet has an adjustment row');
+  assert.ok(html.includes('Regular customer discount'), 'with the reason on it');
+
+  const row = app.db.prepare('SELECT AdjustmentID FROM JobAdjustment WHERE MaintenanceID = ? ORDER BY AdjustmentID DESC LIMIT 1').get(job.id);
+  const page2 = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  await admin.request(`/staff/maintenance/${job.id}/adjustments/${row.AdjustmentID}/remove`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page2) }),
+  });
+  const after = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
+  assert.equal(Number(after.Cost), Number(job.cost), 'and removing it puts the total back');
+});
+
+test('an adjustment without a reason is refused', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const job = app.db
+    .prepare(
+      `SELECT m.MaintenanceID AS id FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE s.Status = 'Scheduled' ORDER BY m.MaintenanceID LIMIT 1`,
+    )
+    .get();
+  const page = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
+  const before = app.db.prepare('SELECT COUNT(*) AS n FROM JobAdjustment WHERE MaintenanceID = ?').get(job.id).n;
+
+  await admin.request(`/staff/maintenance/${job.id}/adjustments`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), amount: '-250', reason: '   ' }),
+  });
+  const after = app.db.prepare('SELECT COUNT(*) AS n FROM JobAdjustment WHERE MaintenanceID = ?').get(job.id).n;
+  assert.equal(Number(after), Number(before), 'no line is written without a reason');
 });

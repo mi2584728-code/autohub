@@ -144,9 +144,10 @@ test('a cancelled job that was never charged says so, instead of printing a zero
     .get();
   assert.ok(job, 'the seed has a cancelled job with no charge');
   const html = await (await admin.request(`/staff/maintenance/${job.MaintenanceID}/card`)).text();
-  assert.match(html, /بدون تكلفة/, 'the cost row says there is no charge');
+  assert.match(html, /بدون تكلفة/, 'the total row says there is no charge');
   assert.doesNotMatch(html, /٠ ج\.م/, 'and no zero is printed next to it');
-  assert.match(html, /التكلفة/, 'the row itself stays on the sheet');
+  // 205: the sheet's money row is now one total, and it stays on the sheet.
+  assert.match(html, /الإجمالي/, 'the total row itself stays on the sheet');
 });
 
 test('a charged job still prints its figure', async (t) => {

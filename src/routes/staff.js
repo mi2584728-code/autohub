@@ -12,7 +12,7 @@ const time = require('../time');
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
-const { jobLines, recomputeJobCost, round2 } = require('../job-costs');
+const { jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
 const { requireStaff } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
 const { logUserActivity } = require('../activity');
@@ -2612,6 +2612,11 @@ function jobCard(ctx) {
 
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
   const number = `JOB-${String(job.MaintenanceID).padStart(5, '0')}`;
+  // 205: the adjustments are part of what the sheet prints, so the card reads
+  // them once and the rows and the form both use that list.
+  job.adjustments = db
+    .prepare('SELECT AdjustmentID, Amount, Reason FROM JobAdjustment WHERE MaintenanceID = ? ORDER BY AdjustmentID')
+    .all(job.MaintenanceID);
   const rows = [
     ['Stock number', `AH-${String(job.CarID).padStart(4, '0')}`],
     ['Job number', number],
@@ -2623,13 +2628,15 @@ function jobCard(ctx) {
     ['Status', statusPill(job.ServiceStatus)],
     // The header already says which branch this came from; on one side of A4 the
     // row was saying it twice and taking space from the parts list.
-    // A cancelled job that was never charged prints «بدون تكلفة», not «التكلفة ٠ ج.م»:
+    /* 205: the sheet prints what makes up the total, then the total itself. A
+       customer signing the sheet can add up the lines and get the figure, which
+       is the whole reason the figure stopped being typed. The parts are itemised
+       in their own table above, so their total is not repeated here. */
+    ['Labour', labourLine(job)],
+    ...adjustmentRows(job),
+    // A cancelled job that was never charged prints «بدون تكلفة», not «٠ ج.م»:
     // a printed zero reads as "we did the work for nothing" and the customer signs it.
-    ['Cost', job.ServiceStatus === 'Cancelled' && !Number(job.Cost) ? 'No charge' : money(job.Cost)],
-    // Two money figures on one sheet is an argument at the counter: the parts total
-    // is labelled as part of the cost, not as a second charge on top of it. 206
-    // replaces both with one total once labour has its own figure.
-    
+    ['Total', !Number(job.Cost) && job.ServiceStatus === 'Cancelled' ? 'No charge' : money(job.Cost)],
   ]
     .filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
@@ -2662,7 +2669,9 @@ function jobCard(ctx) {
     </footer>
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
   </div>
-  ${partsForm(ctx, job.MaintenanceID)}`;
+  ${partsForm(ctx, job.MaintenanceID)}
+  ${labourForm(ctx, job)}
+  ${adjustmentForm(ctx, job)}`;
 
   return ctx.html(`<!doctype html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
@@ -2680,6 +2689,33 @@ function jobCard(ctx) {
 }
 
 /** The parts a job used, as a table on the card, with the line totals and the sum. */
+/** The labour line: hours at a rate, then what that comes to. Null when none. */
+function labourLine(job) {
+  const hours = Number(job.LabourHours || 0);
+  const rate = Number(job.LabourRate || 0);
+  if (!hours || !rate) return null;
+  const amount = Math.round(hours * rate * 100) / 100;
+  // Each figure is its own element: a number glued to a separator is a number
+  // the dictionary never sees, and «×» between two translated numbers is not.
+  return `<span dir="ltr">${h(String(hours))}</span> &times; <span dir="ltr">${money(rate)}</span> = <strong dir="ltr">${money(amount)}</strong>`;
+}
+
+/**
+ * One sheet row per adjustment, with the reason that justifies it. The sign is
+ * its own element and the amount is printed without it: money() writes an
+ * English figure, and «EGP -300» is the one line on an Arabic sheet nobody
+ * translates, because a negative amount is not a phrase the dictionary knows.
+ */
+function adjustmentRows(job) {
+  return job.adjustments.map((row) => {
+    const amount = Number(row.Amount);
+    return [
+      'Adjustment',
+      `<span class="small">${h(row.Reason)}</span> <span dir="ltr">${amount < 0 ? '&minus;' : '+'}</span> <span dir="ltr">${money(Math.abs(amount))}</span>`,
+    ];
+  });
+}
+
 /** Whether a job can still have parts fitted: only one that is not finished. */
 function canStillBeWorkedOn(status) {
   return !status || status === 'Scheduled' || status === 'In Progress';
@@ -2733,6 +2769,55 @@ function partsForm(ctx, jobId) {
   </div>`;
 }
 
+/** Hours and a rate, which is how a workshop actually charges for its time. */
+function labourForm(ctx, job) {
+  const hours = Number(job.LabourHours || 0);
+  const rate = Number(job.LabourRate || 0);
+  return `<div class="card no-print sheet-add-part">
+    <h2 class="card-title">Labour</h2>
+    <form method="post" action="/staff/maintenance/${job.MaintenanceID}/labour" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Hours worked</span><input class="input" type="text" inputmode="decimal" data-number name="hours" value="${hours ? h(String(hours)) : ''}" placeholder="1.5" required></label>
+      <label class="field"><span>Rate per hour (EGP)</span><input class="input" type="text" inputmode="numeric" data-number name="rate" value="${rate ? h(String(rate)) : ''}" required></label>
+      <button class="btn btn-primary" type="submit">Save labour</button>
+    </form>
+  </div>`;
+}
+
+/**
+ * The third line: a charge that is neither hours nor parts. The amount is signed
+ * and the reason is required, so it cannot become a free-text way to type any
+ * total the manager likes.
+ */
+function adjustmentForm(ctx, job) {
+  const rows = job.adjustments.length
+    ? `<table class="sheet-parts-table">
+      <thead><tr><th>Reason</th><th class="num">Amount</th><th></th></tr></thead>
+      <tbody>${job.adjustments
+        .map(
+          (row) => `<tr>
+        <td>${h(row.Reason)}</td>
+        <td class="num">${money(row.Amount)}</td>
+        <td><form method="post" action="/staff/maintenance/${job.MaintenanceID}/adjustments/${row.AdjustmentID}/remove" class="inline">
+          ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Remove</button>
+        </form></td>
+      </tr>`,
+        )
+        .join('')}</tbody>
+    </table>`
+    : '';
+  return `<div class="card no-print sheet-add-part">
+    <h2 class="card-title">Adjustment</h2>
+    ${rows}
+    <form method="post" action="/staff/maintenance/${job.MaintenanceID}/adjustments" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Amount (EGP)</span><input class="input" type="text" inputmode="text" data-number name="amount" placeholder="-500" required></label>
+      <label class="field"><span>Reason</span><input class="input" type="text" name="reason" maxlength="200" required></label>
+      <button class="btn btn-primary" type="submit">Add adjustment</button>
+    </form>
+  </div>`;
+}
+
 function jobPartAdd(ctx) {
   const db = ctx.db;
   const job = db
@@ -2760,6 +2845,78 @@ function jobPartAdd(ctx) {
   // 205: the job's total is its lines added up, so a part changes it.
   recomputeJobCost(db, job.MaintenanceID);
   ctx.flash('success', 'Part added to the job card.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+/** The job a request is about, with the branch scope applied. */
+function jobInScope(ctx) {
+  const db = ctx.db;
+  const job = db
+    .prepare(
+      `SELECT m.*, c.BranchID FROM Maintenance m JOIN Car c ON c.CarID = m.CarID WHERE m.MaintenanceID = ?`,
+    )
+    .get(Number(ctx.params.id));
+  if (!job) return null;
+  const branchId = scopeBranch(ctx);
+  if (branchId && Number(branchId) !== Number(job.BranchID)) return null;
+  return job;
+}
+
+function jobLabour(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+
+  const form = new Form(ctx.body);
+  const hours = form.decimal('hours', 'Hours worked', { min: 0, max: 1000 });
+  const rate = form.money('rate', 'Rate per hour', { min: 0, max: 100000 });
+  if (!form.valid()) {
+    ctx.flash('error', Object.values(form.errors).join(' '));
+    return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+  }
+  // setJobLabour also drops a carried-over line: a job must never show both the
+  // line that came from its old typed total and real hours for the same work.
+  setJobLabour(db, job.MaintenanceID, hours, rate);
+  logUserActivity(db, ctx.user, 'Job labour recorded', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${hours} h at ${rate}`);
+  ctx.flash('success', 'Labour recorded on the job card.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobAdjustmentAdd(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+
+  const form = new Form(ctx.body);
+  const amount = form.signedMoney('amount', 'Amount');
+  const reason = form.text('reason', 'Reason', { max: 200 });
+  if (!form.valid()) {
+    ctx.flash('error', Object.values(form.errors).join(' '));
+    return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+  }
+  db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)').run(
+    job.MaintenanceID,
+    amount,
+    reason,
+  );
+  recomputeJobCost(db, job.MaintenanceID);
+  logUserActivity(db, ctx.user, 'Job adjustment added', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${reason} ${amount}`);
+  ctx.flash('success', 'Adjustment added to the job card.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobAdjustmentRemove(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+  const row = db
+    .prepare('SELECT * FROM JobAdjustment WHERE AdjustmentID = ? AND MaintenanceID = ?')
+    .get(Number(ctx.params.adjustmentId), job.MaintenanceID);
+  if (!row) return ctx.notFound();
+  db.prepare('DELETE FROM JobAdjustment WHERE AdjustmentID = ?').run(row.AdjustmentID);
+  recomputeJobCost(db, job.MaintenanceID);
+  logUserActivity(db, ctx.user, 'Job adjustment removed', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${row.Reason}`);
+  ctx.flash('success', 'Adjustment removed from the job card.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -4445,6 +4602,9 @@ module.exports = function registerStaff(app) {
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));
   app.post('/staff/maintenance/:id/parts/:partId/remove', requireStaff(jobPartRemove));
+  app.post('/staff/maintenance/:id/labour', requireStaff(jobLabour));
+  app.post('/staff/maintenance/:id/adjustments', requireStaff(jobAdjustmentAdd));
+  app.post('/staff/maintenance/:id/adjustments/:adjustmentId/remove', requireStaff(jobAdjustmentRemove));
   app.post('/staff/maintenance/:id/status', requireStaff(maintenanceStatus));
   app.get('/staff/inventory', requireStaff(inventory));
   app.post('/staff/inventory/transfer', requireStaff(inventoryTransfer));
