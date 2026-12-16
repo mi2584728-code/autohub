@@ -630,6 +630,9 @@ const EXACT = {
   Plate: 'رقم اللوحة',
   Owners: 'الملاك',
   Reopen: 'إعادة الفتح',
+  'What was done': 'اللي اتعمل',
+  'A job cannot be closed without a note saying what was done.': 'أمر الشغل مايتقفلش من غير ملاحظة تقول اتعمل إيه.',
+  'Complete': 'اقفل الأمر',
   'Reopen the job': 'افتح أمر الشغل تاني',
   'Reason': 'السبب',
   'A finished job can be opened again if the car came back or the work was not right. The reason stays on the job.':

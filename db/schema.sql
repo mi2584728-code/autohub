@@ -309,6 +309,7 @@ CREATE TABLE Maintenance (
   TechnicianNote VARCHAR(400) NULL, -- 213: what they found
   WarrantyMonths INT NULL, -- 217: how many months the workshop stands behind the work
   WarrantyRepair TINYINT(1) NOT NULL DEFAULT 0, -- 218: done under warranty, the customer pays nothing
+  ClosingNote   VARCHAR(600) NULL, -- 227: what was done, written when the job is closed
   CONSTRAINT fk_maintenance_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_maintenance_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;

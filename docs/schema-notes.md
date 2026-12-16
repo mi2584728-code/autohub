@@ -117,6 +117,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `TechnicianNote` | VARCHAR(400) |  |
 | `WarrantyMonths` | INT |  |
 | `WarrantyRepair` | TINYINT(1) | not null |
+| `ClosingNote` | VARCHAR(600) |  |
 
 ## 2. The relationships of the diagram
 

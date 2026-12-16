@@ -2807,6 +2807,7 @@ function maintenanceList(ctx) {
                   <input type="hidden" name="status" value="Completed">
                   <input class="input input-sm" type="text" inputmode="numeric" data-number name="cost" value="${Math.round(job.Cost)}" aria-label="Total cost (parts included)" title="Total cost (parts included)" style="width:110px">
                   <input class="input input-sm" type="text" inputmode="numeric" data-number name="mileage" value="${job.Mileage || ''}" placeholder="km" aria-label="Odometer" style="width:96px">
+                  <input class="input input-sm" type="text" name="closingNote" maxlength="600" placeholder="What was done" aria-label="What was done" required style="width:200px">
                   <button class="btn btn-primary btn-sm" type="submit">Complete</button>
                 </form>`;
               }
@@ -2964,6 +2965,15 @@ function jobCard(ctx) {
         ? `<div class="sheet-job">
       <h2 class="sheet-job-title">Technician's note</h2>
       <p class="sheet-job-text">${h(job.TechnicianNote)}</p>
+    </div>`
+        : ''
+    }
+    ${
+      // 227: what was done, as the person who closed the job wrote it.
+      job.ClosingNote
+        ? `<div class="sheet-job">
+      <h2 class="sheet-job-title">What was done</h2>
+      <p class="sheet-job-text">${h(job.ClosingNote)}</p>
     </div>`
         : ''
     }
@@ -3641,6 +3651,14 @@ function maintenanceStatus(ctx) {
 
   if (next === 'Completed') {
     const form = new Form(ctx.body);
+    /* 227: a closed job says what was done. A job that closes with nothing written
+       on it leaves the next person with a car and no account of the work. */
+    const closingNote = String(ctx.body.closingNote === undefined ? '' : ctx.body.closingNote).trim().slice(0, 600);
+    if (!closingNote) {
+      ctx.flash('error', 'A job cannot be closed without a note saying what was done.');
+      return ctx.redirect('/staff/maintenance');
+    }
+    db.prepare('UPDATE Maintenance SET ClosingNote = ? WHERE MaintenanceID = ?').run(closingNote, job.MaintenanceID);
     const cost = form.money('cost', 'Cost', { min: 0, max: 10000000 });
     /* 202: the odometer is optional - a workshop that does not record it still
        completes the job, and the reminder falls back to the calendar. */

@@ -165,7 +165,9 @@ CREATE TABLE Maintenance (
   TechnicianID  INTEGER NULL REFERENCES Technician (TechnicianID), -- 213: who did the work
   TechnicianNote TEXT NULL, -- 213: what they found
   WarrantyMonths INTEGER NULL, -- 217: how many months the workshop stands behind the work
-  WarrantyRepair INTEGER NOT NULL DEFAULT 0 -- 218: done under warranty, so the customer pays nothing
+  WarrantyRepair INTEGER NOT NULL DEFAULT 0, -- 218: done under warranty, so the customer pays nothing
+  ClosingNote TEXT -- 227: what was done, written when the job is closed
+
 );
 
 -- 204: the parts a job used. A job card lists them, and their line totals are what
