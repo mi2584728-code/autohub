@@ -83,3 +83,74 @@ test("another branch's bay is refused", async (t) => {
   const stored = app.db.prepare('SELECT BayID FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
   assert.notEqual(Number(stored.BayID), Number(elsewhere.BayID), 'the job did not move to another branch');
 });
+
+test('a bay holds one car at a time', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  // A job already in a bay, and another open job in the same branch.
+  const holder = app.db
+    .prepare(
+      `SELECT m.MaintenanceID AS id, m.BayID AS bayId, c.BranchID AS branchId
+       FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE m.BayID IS NOT NULL AND COALESCE(s.Status, 'Scheduled') NOT IN ('Completed', 'Cancelled')
+       LIMIT 1`,
+    )
+    .get();
+  assert.ok(holder, 'the seed has a job in a bay');
+  const other = app.db
+    .prepare(
+      `SELECT m.MaintenanceID AS id FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE c.BranchID = ? AND m.MaintenanceID <> ? AND m.BayID IS NULL
+         AND COALESCE(s.Status, 'Scheduled') NOT IN ('Completed', 'Cancelled')
+       LIMIT 1`,
+    )
+    .get(holder.branchId, holder.id);
+  assert.ok(other, 'and another open job in the same branch');
+
+  const page = await (await admin.request(`/staff/maintenance/${other.id}/card`)).text();
+  await admin.request(`/staff/maintenance/${other.id}/bay`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), bayId: String(holder.bayId) }),
+  });
+  const stored = app.db.prepare('SELECT BayID FROM Maintenance WHERE MaintenanceID = ?').get(other.id);
+  assert.equal(stored.BayID, null, 'the second job did not get a bay that already holds a car');
+
+  // And the form says which car is in there, rather than quietly leaving the bay out.
+  const card = await (await admin.request(`/staff/maintenance/${other.id}/card`)).text();
+  assert.match(card, /disabled/, 'the taken bay is offered disabled');
+});
+
+test('a job that is finished frees its bay', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const holder = app.db
+    .prepare(
+      `SELECT m.MaintenanceID AS id, m.BayID AS bayId, c.BranchID AS branchId
+       FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE m.BayID IS NOT NULL AND COALESCE(s.Status, 'Scheduled') NOT IN ('Completed', 'Cancelled')
+       LIMIT 1`,
+    )
+    .get();
+  // The car is done, so the bay is free again.
+  app.db.prepare("UPDATE ServiceStatus SET Status = 'Completed' WHERE MaintenanceID = ?").run(holder.id);
+  const other = app.db
+    .prepare(
+      `SELECT m.MaintenanceID AS id FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE c.BranchID = ? AND m.MaintenanceID <> ? AND COALESCE(s.Status, 'Scheduled') NOT IN ('Completed', 'Cancelled')
+       LIMIT 1`,
+    )
+    .get(holder.branchId, holder.id);
+  const page = await (await admin.request(`/staff/maintenance/${other.id}/card`)).text();
+  await admin.request(`/staff/maintenance/${other.id}/bay`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), bayId: String(holder.bayId) }),
+  });
+  const stored = app.db.prepare('SELECT BayID FROM Maintenance WHERE MaintenanceID = ?').get(other.id);
+  assert.equal(Number(stored.BayID), Number(holder.bayId), 'the next car takes the bay');
+});

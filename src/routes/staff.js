@@ -2779,6 +2779,22 @@ function partsForm(ctx, jobId) {
   </div>`;
 }
 
+/** The job holding a bay, if one is: a bay holds one car at a time. */
+function bayOccupant(db, bayId, exceptJobId) {
+  if (!bayId) return null;
+  return db
+    .prepare(
+      `SELECT m.MaintenanceID AS id, c.Brand, c.Model, c.CarID
+       FROM Maintenance m
+       JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE m.BayID = ? AND m.MaintenanceID <> ?
+         AND COALESCE(s.Status, 'Scheduled') NOT IN ('Completed', 'Cancelled')
+       ORDER BY m.MaintenanceID LIMIT 1`,
+    )
+    .get(bayId, Number(exceptJobId || 0));
+}
+
 /** The bay the car is worked in: one of this branch's own, or none. */
 function bayForm(ctx, job) {
   const bays = ctx.db
@@ -2786,7 +2802,13 @@ function bayForm(ctx, job) {
     .all(job.BranchID);
   if (!bays.length) return '';
   const options = bays
-    .map((bay) => `<option value="${bay.BayID}"${Number(job.BayID) === Number(bay.BayID) ? ' selected' : ''}>${h(bay.Name)}</option>`)
+    .map((bay) => {
+      const taken = Number(job.BayID) === Number(bay.BayID) ? null : bayOccupant(ctx.db, bay.BayID, job.MaintenanceID);
+      // A bay with a car in it is offered, disabled, with the car named: hiding it
+      // would leave a manager wondering where it went.
+      const label = taken ? `${h(bay.Name)} - ${h(taken.Brand)} ${h(taken.Model)}` : h(bay.Name);
+      return `<option value="${bay.BayID}"${Number(job.BayID) === Number(bay.BayID) ? ' selected' : ''}${taken ? ' disabled' : ''}>${label}</option>`;
+    })
     .join('');
   return `<div class="card no-print sheet-add-part">
     <h2 class="card-title">Bay</h2>
@@ -2910,6 +2932,13 @@ function jobBay(ctx) {
       .get(Number(wanted), job.BranchID);
     if (!bay) {
       ctx.flash('error', 'That bay is not in this job\'s branch.');
+      return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+    }
+    // 209: one car to a bay. The form disables a taken bay, and the route refuses
+    // it as well, because a form is not a rule.
+    const occupant = bayOccupant(db, bay.BayID, job.MaintenanceID);
+    if (occupant) {
+      ctx.flash('error', `That bay is holding ${occupant.Brand} ${occupant.Model}.`);
       return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
     }
   }

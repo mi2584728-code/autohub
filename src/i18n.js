@@ -608,6 +608,7 @@ const EXACT = {
   'The job is in a bay.': 'أمر الشغل بقى في خليّة.',
   'The job is not in a bay.': 'أمر الشغل مش في خليّة.',
   "That bay is not in this job's branch.": 'الخليّة دي مش في فرع أمر الشغل ده.',
+  'That bay is holding': 'الخليّة دي فيها',
   Completed: 'مكتمل',
   Open: 'مفتوح',
   'No action': 'بدون إجراء',
@@ -1298,6 +1299,9 @@ const PATTERNS = [
   // 151: the count above the customer list once a phone number is typed. A
   // count-and-of line has no plural agreement to get wrong in either language.
   [/^Matching customers: (\d+) of (\d+)$/, (m) => `عدد العملاء المطابقين: ${m[1]} من ${m[2]}`],
+  // 209: a bay that already holds a car, named in the refusal. A template
+  // sentence never reaches the dictionary whole, so it gets a pattern.
+  [/^That bay is holding (.+)\.$/, (m) => `الخليّة دي فيها ${m[1]}.`],
   // 148: the small line under a customer's name on the sales list.
   [/^Trade-in: (.+)$/, (m) => `استبدال: ${m[1]}`],
   // 147: an option in the cancel-a-sale list. An <option> holds one string, so
