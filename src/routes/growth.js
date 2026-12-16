@@ -259,8 +259,8 @@ function customersPage(ctx) {
     <button class="btn btn-ghost" type="submit">Search</button>
     ${typed ? '<a class="btn btn-ghost" href="/staff/customers">Show everyone</a>' : ''}
   </form>
-  <div class="card">
-    <h2>${typed ? 'Matching customers' : 'Customers'}</h2>
+  <section class="card">
+    <div class="card-head"><h2>${typed ? 'Matching customers' : 'Customers'}</h2></div>
     <p class="muted small">${
       typed
         ? rows.length
@@ -274,7 +274,7 @@ function customersPage(ctx) {
         <tbody>${rows.length ? table : `<tr><td colspan="6" class="muted">No customer has that number.</td></tr>`}</tbody>
       </table>
     </div>
-  </div>`;
+  </section>`;
 
   return ctx.html(ui.staffLayout(ctx, { title: 'Customers', subtitle: 'The CRM side of the showroom', body, active: '/staff/customers' }));
 }
@@ -401,20 +401,20 @@ function customerPage(ctx) {
     <div class="stat"><span class="stat-label">Notes</span><strong>${notes.length}</strong></div>
   </div>
   <div class="card">
-    <h2>Contact</h2>
+    <div class="card-head"><h2>Contact</h2></div>
     <p>${h(customer.Name)} &middot; ${h(customer.Email)} &middot; ${h(customer.Phone)}</p>
   </div>
   <div class="card">
-    <h2>Purchases</h2>
+    <div class="card-head"><h2>Purchases</h2></div>
     <div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th>Car</th><th class="num">Amount</th><th></th></tr></thead><tbody>${purchaseRows}</tbody></table></div>
   </div>
   <div class="card">
-    <h2>Cars and services</h2>
+    <div class="card-head"><h2>Cars and services</h2></div>
     <p class="muted small">Every car this customer has, what we sold it for, and the work we have done on it.</p>
     ${carBlocks}
   </div>
   <section class="card">
-    <h2>Add a note</h2>
+    <div class="card-head"><h2>Add a note</h2></div>
     <form method="post" action="/staff/customers/${customer.CustomerID}/log" class="form-grid">
       ${csrfField(ctx)}
       ${ui.selectField({ label: 'Kind', name: 'kind', value: '', options: INTERACTION_KINDS.map((kind) => ({ value: kind, label: kind })) })}
@@ -423,7 +423,7 @@ function customerPage(ctx) {
     </form>
   </section>
   <div class="card">
-    <h2>Interaction log</h2>
+    <div class="card-head"><h2>Interaction log</h2></div>
     <ul class="timeline">${noteRows}</ul>
   </div>`;
 

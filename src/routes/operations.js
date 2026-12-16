@@ -120,7 +120,7 @@ function suppliersPage(ctx, errors = {}, values = {}) {
 
   const body = `
   <div class="card">
-    <h2>Suppliers</h2>
+    <div class="card-head"><h2>Suppliers</h2></div>
     <p class="muted small">Where the showroom buys stock: cars from dealers, parts and consumables from local suppliers.</p>
     <div class="table-wrap">
       <table class="data">
@@ -131,7 +131,7 @@ function suppliersPage(ctx, errors = {}, values = {}) {
   </div>
 
   <section class="card">
-    <h2>Add a supplier</h2>
+    <div class="card-head"><h2>Add a supplier</h2></div>
     <form method="post" action="/staff/suppliers" class="form-grid">
       ${csrfField(ctx)}
       ${ui.textField({ label: 'Name', name: 'name', value: values.name || '', error: errors.name, required: true })}
@@ -226,7 +226,7 @@ function purchaseOrdersPage(ctx, errors = {}, values = {}) {
 
   const body = `
   <div class="card">
-    <h2>Purchase orders</h2>
+    <div class="card-head"><h2>Purchase orders</h2></div>
     <p class="muted small">What the showroom has ordered from its suppliers, and what has arrived.</p>
     <div class="table-wrap">
       <table class="data">
@@ -237,7 +237,7 @@ function purchaseOrdersPage(ctx, errors = {}, values = {}) {
   </div>
 
   <section class="card">
-    <h2>New purchase order</h2>
+    <div class="card-head"><h2>New purchase order</h2></div>
     <form method="post" action="/staff/purchase-orders" class="form-grid">
       ${csrfField(ctx)}
       ${ui.selectField({ label: 'Supplier', name: 'supplierId', value: values.supplierId || '', options: supplierOptions, error: errors.supplierId })}
@@ -331,7 +331,7 @@ function purchaseOrderPage(ctx) {
   </div>
 
   <div class="card">
-    <h2>Items</h2>
+    <div class="card-head"><h2>Items</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit cost</th><th class="num">Line total</th></tr></thead>
@@ -343,7 +343,7 @@ function purchaseOrderPage(ctx) {
   </div>
 
   <section class="card">
-    <h2>Add an item</h2>
+    <div class="card-head"><h2>Add an item</h2></div>
     <form method="post" action="/staff/purchase-orders/${order.PurchaseOrderID}/items" class="form-grid form-grid-inline">
       ${csrfField(ctx)}
       ${ui.textField({ label: 'Description', name: 'description', value: '' })}
@@ -578,7 +578,7 @@ function priceHistoryPage(ctx) {
 
   const body = `
   <div class="card">
-    <h2>Every price change</h2>
+    <div class="card-head"><h2>Every price change</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>When</th><th class="num">Old price</th><th class="num">New price</th><th class="num">Change</th><th>Reason</th><th>By</th></tr></thead>
@@ -648,7 +648,7 @@ function compliancePage(ctx) {
 
   const form = editing
     ? `<section class="card">
-    <h2>Insurance and licence for ${h(editing.Brand)} ${h(editing.Model)}</h2>
+    <div class="card-head"><h2>Insurance and licence for ${h(editing.Brand)} ${h(editing.Model)}</h2></div>
     <form method="post" action="/staff/compliance/${editing.CarID}" class="form-grid">
       ${csrfField(ctx)}
       ${ui.textField({ label: 'Insurance provider', name: 'provider', value: editing.InsuranceProvider || '' })}
@@ -670,7 +670,7 @@ function compliancePage(ctx) {
     <div class="stat"><span class="stat-label">Expiring in 30 days</span><strong>${soon}</strong></div>
   </div>
   <div class="card">
-    <h2>Insurance and licence</h2>
+    <div class="card-head"><h2>Insurance and licence</h2></div>
     <p class="muted small">A car whose insurance or licence has expired should not be sold or test driven until it is renewed.</p>
     <div class="table-wrap">
       <table class="data">
@@ -778,21 +778,21 @@ function cancellationsPage(ctx) {
 
   const body = `
   <div class="card">
-    <h2>Why sales are cancelled</h2>
+    <div class="card-head"><h2>Why sales are cancelled</h2></div>
     ${cancelled.length
       ? `<div class="table-wrap"><table class="data"><thead><tr><th>Reason</th><th class="num">Count</th><th>Share</th></tr></thead><tbody>${reasonRows}</tbody></table></div>`
       : '<p class="muted small">Nothing cancelled yet, so there is nothing to count.</p>'}
   </div>
 
   <div class="card">
-    <h2>Voids per staff member</h2>
+    <div class="card-head"><h2>Voids per staff member</h2></div>
     ${cancelled.length
       ? `<div class="table-wrap"><table class="data"><thead><tr><th>Staff member</th><th class="num">Voids</th></tr></thead><tbody>${staffRows}</tbody></table></div>`
       : '<p class="muted small">Nobody has voided a sale yet.</p>'}
   </div>
 
   <section class="card">
-    <h2>Cancel a sale</h2>
+    <div class="card-head"><h2>Cancel a sale</h2></div>
     <p class="muted small">The sale is voided, not deleted: it stays on the books marked as voided, the car goes back to available, and the reason is kept with it for the manager.</p>
     <form method="post" action="/staff/cancellations" class="form-grid">
       ${csrfField(ctx)}
@@ -804,7 +804,7 @@ function cancellationsPage(ctx) {
   </section>
 
   <div class="card">
-    <h2>Cancelled sales</h2>
+    <div class="card-head"><h2>Cancelled sales</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>When</th><th>Car</th><th>Customer</th><th class="num">Amount</th><th>Reason</th><th>By</th></tr></thead>
@@ -884,7 +884,7 @@ function backupsPage(ctx) {
   const body = `
   <p class="muted small">A copy of the database you can download and keep. A scheduled backup runs automatically every 24 hours while the app is running.</p>
   <div class="card">
-    <h2>Stored backups</h2>
+    <div class="card-head"><h2>Stored backups</h2></div>
     <p class="muted small">Kept in data/backups, newest first, and the oldest are deleted once there are more than ${backups.MAX_BACKUPS}.</p>
     <div class="table-wrap">
       <table class="data">

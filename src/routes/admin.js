@@ -82,7 +82,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
 
   const body = `
   <section class="card">
-    <h2>Add an employee</h2>
+    <div class="card-head"><h2>Add an employee</h2></div>
     <form method="post" action="/admin/users" class="form-grid">
       ${csrfField(ctx)}
       ${ui.textField({ label: 'Full name', name: 'name', value: values.name || '', error: formErrors.name })}
@@ -107,7 +107,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   </section>
 
   <section class="card">
-    <h2>Employees</h2>
+    <div class="card-head"><h2>Employees</h2></div>
     <p class="muted small">Switching an account off keeps the person's sales and their name on them; the records still show who sold what. Switch it back on when they return.</p>
     <div class="table-wrap">
       <table class="data users-table">
@@ -118,7 +118,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
   </section>
 
   <section class="card">
-    <h2>Customers</h2>
+    <div class="card-head"><h2>Customers</h2></div>
     <div class="table-wrap">
       <table class="data users-table">
         <thead><tr><th>Name</th><th>Phone</th><th class="num">Purchases</th><th></th></tr></thead>
@@ -358,7 +358,7 @@ function branchesPage(ctx, errors = {}, values = {}) {
 
   const body = `
   <section class="card">
-    <h2>Add a branch</h2>
+    <div class="card-head"><h2>Add a branch</h2></div>
     <form method="post" action="/admin/branches" class="form-grid form-grid-inline">
       ${csrfField(ctx)}
       ${ui.textField({ label: 'Name', name: 'name', value: values.name || '', error: errors.name })}
@@ -369,7 +369,7 @@ function branchesPage(ctx, errors = {}, values = {}) {
   </section>
 
   <section class="card">
-    <h2>Branches</h2>
+    <div class="card-head"><h2>Branches</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Name</th><th>Location</th><th>Phone</th><th class="num">Cars</th><th class="num">Employees</th><th>Edit</th></tr></thead>

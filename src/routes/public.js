@@ -651,7 +651,7 @@ function carGalleryBlock(ctx, car, carPhotos) {
  const rows = ctx.db.prepare('SELECT Title, Url FROM CarVideo WHERE CarID = ? ORDER BY VideoID').all(car.CarID);
  if (!rows.length) return '';
  return `<section class="card">
- <h2>Video</h2>
+ <div class="card-head"><h2>Video</h2></div>
  <ul class="drop-list">
  ${rows.map((row) => `<li><a href="${h(row.Url)}" target="_blank" rel="noopener">${h(row.Title)}</a></li>`).join('')}
  </ul>
@@ -1007,7 +1007,7 @@ function carDetail(ctx) {
  ${carGalleryBlock(ctx, car, carPhotos)}
 
  <section class="card">
- <h2>Specifications</h2>
+ <div class="card-head"><h2>Specifications</h2></div>
  <dl class="spec-grid">
  <div><dt>Brand</dt><dd>${h(car.Brand)}</dd></div>
  <div><dt>Model</dt><dd>${h(car.Model)}</dd></div>
@@ -1030,7 +1030,7 @@ function carDetail(ctx) {
  </section>
 
  <section class="card">
- <h2>Where to find it</h2>
+ <div class="card-head"><h2>Where to find it</h2></div>
  <p>${h(car.BranchLocation)}</p>
  <p>${icon('phone')} ${h(car.BranchPhone)} · ${h(car.BranchName)}</p>
  </section>
@@ -1300,7 +1300,7 @@ function loginPage(ctx) {
  <p class="muted">Log in to book a test drive, buy a car or open the staff dashboard.</p>
 
  <div class="card">
- <h2>Log in with one click</h2>
+ <div class="card-head"><h2>Log in with one click</h2></div>
  <p class="muted small">Press a role and the demo signs in for you. Every one of these is a demo account on demo data.</p>
  ${demoRoles(ctx)}
  <form method="post" action="/guest/enter" style="display:flex;flex-direction:column;gap:2px;margin:12px 0 0">
@@ -1958,7 +1958,7 @@ function instalmentPlan(ctx) {
     <div class="stat"><span class="stat-label">Total paid over the term</span><strong>${money(plan.total)}</strong><span class="muted small">${money(plan.extra)}</span> <span class="muted small">over the cash price</span></div>
   </div>
   <section class="card">
-    <h2>The plan, month by month</h2>
+    <div class="card-head"><h2>The plan, month by month</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Month</th><th>Due</th><th class="num">Instalment</th><th class="num">Of which interest</th><th class="num">Left after it</th></tr></thead>

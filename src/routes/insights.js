@@ -76,7 +76,7 @@ function analyticsPage(ctx) {
 
   <div class="grid-2">
     <div class="card">
-      <h2>Most-viewed cars</h2>
+      <div class="card-head"><h2>Most-viewed cars</h2></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>#</th><th>Car</th><th class="num">Views</th><th>Last view</th></tr></thead>
@@ -85,7 +85,7 @@ function analyticsPage(ctx) {
       </div>
     </div>
     <div class="card">
-      <h2>Most-viewed models</h2>
+      <div class="card-head"><h2>Most-viewed models</h2></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>#</th><th>Model</th><th class="num">Views</th></tr></thead>
@@ -131,7 +131,7 @@ function demoPage(ctx) {
 
   const body = `
   <div class="card">
-    <h2>Demo data</h2>
+    <div class="card-head"><h2>Demo data</h2></div>
     <p>The site starts with a fixed set of demo data: five branches, seven staff accounts, six customers, a stock of cars with photographs, sales, test drives, service records and saved alerts. The dates are relative to today, so the demo never looks stale.</p>
     <div class="stat-row">
       <div class="stat"><p class="stat-label">Cars</p><p class="stat-value">${counts.Cars}</p></div>
@@ -142,7 +142,7 @@ function demoPage(ctx) {
   </div>
 
   <div class="card">
-    <h2>Put the demo data back</h2>
+    <div class="card-head"><h2>Put the demo data back</h2></div>
     <p>This deletes every record in the database and writes the demo data again, exactly as a fresh install has it. Anything typed in while demonstrating - a test drive, a purchase request, a new car - is removed. Use it right before a presentation so the site starts clean.</p>
     <form method="post" action="/admin/reset-demo" data-confirm="Replace everything in the database with the demo data?" data-reset-form>
       ${csrfField(ctx)}

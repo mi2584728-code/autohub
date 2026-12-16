@@ -467,7 +467,7 @@ function accountPage(ctx) {
 
   const requestSection = requestRows
     ? `<section class="card">
-        <h2>Purchase requests</h2>
+        <div class="card-head"><h2>Purchase requests</h2></div>
         <div class="table-wrap">
           <table class="data">
             <thead><tr><th>Request</th><th>Car</th><th>Requested</th><th>Sales employee</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead>
@@ -540,14 +540,14 @@ function accountPage(ctx) {
     : ''}
 
   <section class="card">
-    <h2>My garage</h2>
+    <div class="card-head"><h2>My garage</h2></div>
     <div class="garage">${carRows}</div>
   </section>
 
   ${requestSection}
 
   <section class="card">
-    <h2>Test drives</h2>
+    <div class="card-head"><h2>Test drives</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Car</th><th>When</th><th>Status</th></tr></thead>
@@ -557,7 +557,7 @@ function accountPage(ctx) {
   </section>
 
   <section class="card">
-    <h2>Payments and receipts</h2>
+    <div class="card-head"><h2>Payments and receipts</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Car</th><th class="num">Paid</th><th>Status</th><th class="num">Remaining</th><th></th></tr></thead>
@@ -567,7 +567,7 @@ function accountPage(ctx) {
   </section>
 
   <section class="card">
-    <h2>Purchases</h2>
+    <div class="card-head"><h2>Purchases</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Car</th><th>Date</th><th>Sales employee</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead>

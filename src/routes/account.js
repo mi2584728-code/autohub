@@ -16,7 +16,7 @@ const MIN_LENGTH_HINT = MIN_LENGTH;
 function passwordPage(ctx, errors = {}) {
   const body = `
   <section class="card">
-    <h2>Change your password</h2>
+    <div class="card-head"><h2>Change your password</h2></div>
     <p class="muted">At least ${MIN_LENGTH_HINT} characters, mixing letters with numbers or a symbol.</p>
     ${errors.general ? `<p class="form-error">${ui.h(errors.general)}</p>` : ''}
     <form method="post" action="/password" class="form">

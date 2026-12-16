@@ -351,7 +351,7 @@ money or publish anything without the owner's yes.
 [ ] 283. A 500 page that says what to do next
 [ ] 284. A consistent spacing scale across every page
 [ ] 285. A single colour palette documented in the CSS
-[ ] 286. A consistent card shape on every list
+[x] 286. A consistent card shape on every list (done: every list sits in a section.card with a card-head holding its title, 81 cards across 8 route files. The activity log had its table in no card at all, the customer list used a div and had no head, and the report cards plus the users, branches, inventory and stock-ageing cards had a bare h2. The parts page subtitle was still English on the Arabic page and has its Arabic line now. Seen at 1440 and 390)
 [x] 287. A sticky table header on long lists
 [x] 288. A table that becomes cards on a phone
 [x] 289. A column chooser for the tables

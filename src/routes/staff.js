@@ -422,7 +422,7 @@ function dashboard(ctx) {
       .all(...(branchId ? [branchId] : []));
     if (!rows.length) return '';
     return `<section class="card">
-    <h2>Stock by branch</h2>
+    <div class="card-head"><h2>Stock by branch</h2></div>
     <table class="data">
       <thead><tr><th>Branch</th><th>Available</th><th>Reserved</th><th>Workshop</th><th>Total</th></tr></thead>
       <tbody>
@@ -443,14 +443,14 @@ function dashboard(ctx) {
   })()}
 
   ${notices.length ? `<section class="card">
-    <h2>Needs attention</h2>
+    <div class="card-head"><h2>Needs attention</h2></div>
     <ul class="notice-list">
       ${notices.map((notice) => `<li><a class="notice notice-${notice.tone}" href="${h(notice.href)}">${h(notice.text)}</a></li>`).join('')}
     </ul>
   </section>` : ''}
 
   ${commission ? `<section class="card">
-    <h2>Your month</h2>
+    <div class="card-head"><h2>Your month</h2></div>
     <div class="stat-row">
       <div class="stat"><span class="stat-label">Sales this month</span><strong>${commission.sales}</strong><span class="muted small">${money(commission.total)} in total</span></div>
       <div class="stat"><span class="stat-label">Commission so far</span><strong>${money(commission.commission)}</strong><span class="muted small">${(growth.COMMISSION_RATE * 100).toFixed(1)}% of what you sold</span></div>
@@ -823,7 +823,7 @@ function ownerHistoryCard(ctx, car) {
         .join('')}</tbody>
     </table></div>`
     : '<p class="muted small">This car has not been sold yet.</p>';
-  return `<section class="card"><h2>Owners</h2>${body}</section>`;
+  return `<section class="card"><div class="card-head"><h2>Owners</h2></div>${body}</section>`;
 }
 
 function validateCar(ctx, { carId = null } = {}) {
@@ -1759,7 +1759,7 @@ function testDrivePage(ctx) {
     ${actions ? `<div class="row-actions">${actions}</div>` : ''}
   </section>
   <section class="card">
-    <h2>What the salesperson wrote</h2>
+    <div class="card-head"><h2>What the salesperson wrote</h2></div>
     ${notes.length ? `<ul class="timeline">${noteRows}</ul>` : '<p class="muted">No notes yet.</p>'}
     <form method="post" action="/staff/test-drives/${drive.TestDriveID}/note" class="stack">
       ${csrfField(ctx)}
@@ -1998,7 +1998,7 @@ function saleList(ctx) {
       : ''
   }
   <div class="card">
-    <h2>Sales</h2>
+    <div class="card-head"><h2>Sales</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Date</th><th>Car</th><th>Customer</th><th>Sold by</th><th>Payment</th><th class="num">Amount</th>${commissionColumn ? '<th class="num">Commission</th>' : ''}<th></th></tr></thead>
@@ -2125,7 +2125,7 @@ function salePage(ctx) {
 
   const voidNotice = sale.VoidedAt
     ? `<div class="card">
-        <h2>This sale is voided</h2>
+        <div class="card-head"><h2>This sale is voided</h2></div>
         <p><strong>${h(sale.VoidReason || '')}</strong></p>
         ${sale.VoidNote ? `<p class="muted">${h(sale.VoidNote)}</p>` : ''}
         <p class="muted small">${fmtDateTime(sale.VoidedAt)}${sale.VoidedByName ? ` &middot; ${h(sale.VoidedByName)}` : ''}</p>
@@ -2155,12 +2155,12 @@ function salePage(ctx) {
     <div class="stat"><span class="stat-label">Branch</span><strong>${h(sale.BranchName)}</strong></div>
   </div>
   <div class="card">
-    <h2>${h(sale.Brand)} ${h(sale.Model)} ${sale.Year}</h2>
+    <div class="card-head"><h2>${h(sale.Brand)} ${h(sale.Model)} ${sale.Year}</h2></div>
     <p class="muted">${h(sale.Color)} &middot; AH-${String(sale.CarID).padStart(4, '0')}${sale.VIN ? ` &middot; ${h(sale.VIN)}` : ''}</p>
     <p>${h(sale.CustomerName)} &middot; ${h(sale.CustomerPhone)} &middot; ${h(sale.CustomerEmail)}</p>
   </div>
   <div class="card">
-    <h2>Every step</h2>
+    <div class="card-head"><h2>Every step</h2></div>
     <p class="muted small">What happened on this sale, in order, and whose name is on each step.</p>
     <ul class="timeline">${items || '<li class="muted">Nothing recorded yet.</li>'}</ul>
   </div>`;
@@ -2743,8 +2743,8 @@ function partsStock(ctx) {
     ui.staffLayout(ctx, {
       title: 'Parts stock',
       subtitle: 'What the shelf holds, and what it is worth',
-      body: `<section class="card"><h2>Parts</h2>${lowNote}${table}</section>
-      <section class="card"><h2>Add a part</h2>
+      body: `<section class="card"><div class="card-head"><h2>Parts</h2>${lowNote}</div>${table}</section>
+      <section class="card"><div class="card-head"><h2>Add a part</h2></div>
         <form method="post" action="/staff/parts" class="form-row">
           ${csrfField(ctx)}
           <label class="field"><span>Part</span><input class="input" type="text" name="name" maxlength="120" required></label>
@@ -2862,7 +2862,7 @@ function serviceReminders(ctx) {
     ui.staffLayout(ctx, {
       title: 'Service reminders',
       subtitle: `Cars due in the next ${days} days`,
-      body: `<section class="card"><h2>Due in the next ${days} days</h2>${table}</section>`,
+      body: `<section class="card"><div class="card-head"><h2>Due in the next ${days} days</h2></div>${table}</section>`,
       active: '/staff/reminders',
       actions: '<a class="btn btn-ghost" href="/staff/maintenance">Service jobs</a>',
     }),
@@ -3926,7 +3926,7 @@ function inventory(ctx) {
 
   const body = `
   <div class="card">
-    <h2>Stock by branch</h2>
+    <div class="card-head"><h2>Stock by branch</h2></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>Branch</th><th class="num">Available</th><th class="num">Reserved</th><th class="num">In maintenance</th><th class="num">Sold</th><th class="num">Cars</th><th class="num">Stock value</th></tr></thead>
@@ -3936,7 +3936,7 @@ function inventory(ctx) {
   </div>
 
   <section class="card">
-    <h2>Move a car to another branch</h2>
+    <div class="card-head"><h2>Move a car to another branch</h2></div>
     <form method="post" action="/staff/inventory/transfer" class="form-grid form-grid-inline">
       ${csrfField(ctx)}
       ${ui.selectField({
@@ -3984,7 +3984,7 @@ function inventory(ctx) {
 
   const extra = `
   <section class="card">
-    <h2>Excel import and export</h2>
+    <div class="card-head"><h2>Excel import and export</h2></div>
     <p class="muted small">The export is a CSV file that opens in Excel; the import reads the same columns, so you can download it, edit it in Excel and upload it back.</p>
     <div class="form-actions">
       <a class="btn btn-primary" href="/staff/inventory/export.csv">Download the inventory (CSV)</a>
@@ -4321,12 +4321,12 @@ function schema(ctx) {
       actions: '<a class="btn" href="/docs/schema-notes.md" download>Schema notes (.md)</a> <a class="btn" href="/docs/index-review.md">Index review</a>',
       body: `
     <section class="card">
-      <h2>The seven entities</h2>
+      <div class="card-head"><h2>The seven entities</h2></div>
       <p class="muted">Branch, Employee, Customer, Car, Sale, TestDrive and Maintenance, exactly as the assignment draws them. The crow's foot marks the table that holds the foreign key.</p>
       <div class="diagram">${read('er-diagram.svg')}</div>
     </section>
     <section class="card">
-      <h2>Supporting tables</h2>
+      <div class="card-head"><h2>Supporting tables</h2></div>
       <p class="muted">Everything the application needs beyond the diagram lives in its own table and points back at the seven, so no entity and no attribute of the document is altered.</p>
       <div class="diagram">${read('er-supporting.svg')}</div>
     </section>`,
@@ -4367,7 +4367,7 @@ function apiDocs(ctx) {
         <a class="btn btn-primary" href="/docs/api.md">API reference</a>`,
       body: `
     <section class="card">
-      <h2>Getting a token</h2>
+      <div class="card-head"><h2>Getting a token</h2></div>
       <p class="muted">Sign in with the same email and password as the web app, then send the token on every call:</p>
       <pre class="code">curl -X POST http://localhost:3000/api/token \
   -H 'Content-Type: application/json' \
@@ -4377,7 +4377,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:3000/api/cars</pr
       <p class="muted">Tokens last 12 hours. The JSON API authenticates with the token instead of the session cookie, which is why it does not need a CSRF token: there is no cookie to forge.</p>
     </section>
     <section class="card">
-      <h2>Endpoints</h2>
+      <div class="card-head"><h2>Endpoints</h2></div>
       <table class="table data">
         <thead><tr><th>Method</th><th>Path</th><th>Who</th><th>What</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -4903,7 +4903,7 @@ function reports(ctx) {
   ];
   const exportRow = exportPolicy.mayExport(db, ctx.user) ? `
   <section class="card">
-    <h2>Every report as a file</h2>
+    <div class="card-head"><h2>Every report as a file</h2></div>
     <p class="muted small">Each report leaves as Excel, CSV or a print view you can save as PDF.</p>
     <table class="data">
       <thead><tr><th>Report</th><th>Excel</th><th>CSV</th><th>Print / PDF</th></tr></thead>
@@ -4967,11 +4967,11 @@ function reports(ctx) {
   </div>
 
   <div class="grid-2">
-    <section class="card"><h2>Sales by month</h2>${revenueChart}${monthTable}<p class="muted small">Each month counts the sales dated inside it, in Cairo months.</p></section>
-    <section class="card"><h2>Sales by branch</h2>${branchChart}${branchTable}</section>
+    <section class="card"><div class="card-head"><h2>Sales by month</h2></div>${revenueChart}${monthTable}<p class="muted small">Each month counts the sales dated inside it, in Cairo months.</p></section>
+    <section class="card"><div class="card-head"><h2>Sales by branch</h2></div>${branchChart}${branchTable}</section>
   </div>
   <section class="card">
-      <h2>How leads convert</h2>
+      <div class="card-head"><h2>How leads convert</h2></div>
       <div class="stat-row">
         <div class="stat"><span class="stat-label">Test drives</span><strong>${driveStats.Total}</strong><span class="muted small">${driveStats.Completed || 0} completed</span></div>
         <div class="stat"><span class="stat-label">No-shows</span><strong>${driveStats.NoShows || 0}</strong><span class="muted small">did not turn up</span></div>
@@ -4980,13 +4980,13 @@ function reports(ctx) {
       </div>
       <p class="muted small">${topCustomer ? `Top customer: <strong>${h(topCustomer.Name)}</strong> - ${topCustomer.Purchases} purchase${topCustomer.Purchases === 1 ? '' : 's'}, ${money(topCustomer.Spent)} in total.` : 'No customer has bought a car yet.'}</p>
   </section>
-  <section class="card"><h2>This month against last month</h2>${monthCompare}<p class="muted small">The change is the difference between the two columns as a share of last month.</p></section>
+  <section class="card"><div class="card-head"><h2>This month against last month</h2></div>${monthCompare}<p class="muted small">The change is the difference between the two columns as a share of last month.</p></section>
 
-  <section class="card"><h2>This month against the same month last year</h2>${yearCompare}<p class="muted small">The same Cairo month one year earlier, so the comparison is like for like.</p></section>
+  <section class="card"><div class="card-head"><h2>This month against the same month last year</h2></div>${yearCompare}<p class="muted small">The same Cairo month one year earlier, so the comparison is like for like.</p></section>
 
-  <section class="card"><h2>This year so far</h2><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}<p class="muted small">Every live sale dated this year, added up. A voided sale is not counted.</p></section>
+  <section class="card"><div class="card-head"><h2>This year so far</h2></div><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}<p class="muted small">Every live sale dated this year, added up. A voided sale is not counted.</p></section>
 
-  <section class="card"><h2>Averages</h2><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}
+  <section class="card"><div class="card-head"><h2>Averages</h2></div><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}
     <ul class="muted small notes">
       <li>Average days in stock: the days from each car's arrival to today, averaged over the cars for sale now.</li>
       <li>Average sale price: the mean of every live sale, all time.</li>
@@ -4995,17 +4995,17 @@ function reports(ctx) {
       <li>Average time from enquiry to sale: days from the first thing recorded about the customer, a note on their record or a test drive they booked, to the day they bought.</li>
     </ul>
   </section>
-  <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
-  <section class="card"><h2>Takings by branch, month by month</h2>${monthBranchMoneyTable}</section>
-  <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
-  <section class="card"><h2>Sales by body type</h2>${bodyTypeChart}${bodyTypeTable}</section>
-  <section class="card"><h2>Employee performance</h2>${employeeTable}</section>
+  <section class="card"><div class="card-head"><h2>Branches, month by month</h2></div>${monthBranchTable}</section>
+  <section class="card"><div class="card-head"><h2>Takings by branch, month by month</h2></div>${monthBranchMoneyTable}</section>
+  <section class="card"><div class="card-head"><h2>Sales by brand</h2></div>${brandTable}</section>
+  <section class="card"><div class="card-head"><h2>Sales by body type</h2></div>${bodyTypeChart}${bodyTypeTable}</section>
+  <section class="card"><div class="card-head"><h2>Employee performance</h2></div>${employeeTable}</section>
   <div class="grid-2">
-    <section class="card"><h2>Maintenance cost by branch</h2>${maintenanceBranchTable}</section>
-    <section class="card"><h2>Most expensive cars to service</h2>${serviceCarTable}</section>
+    <section class="card"><div class="card-head"><h2>Maintenance cost by branch</h2></div>${maintenanceBranchTable}</section>
+    <section class="card"><div class="card-head"><h2>Most expensive cars to service</h2></div>${serviceCarTable}</section>
   </div>
-  <section class="card"><h2>Jobs per technician</h2>${technicianTable}</section>
-  <section class="card"><h2>Service revenue</h2>${serviceRevenueTable}</section>`;
+  <section class="card"><div class="card-head"><h2>Jobs per technician</h2></div>${technicianTable}</section>
+  <section class="card"><div class="card-head"><h2>Service revenue</h2></div>${serviceRevenueTable}</section>`;
 
   return ctx.html(
     ui.staffLayout(ctx, {
@@ -5085,6 +5085,8 @@ function activityFeed(ctx) {
     <button class="btn btn-sm" type="submit">Show</button>
     ${range ? '<a class="btn btn-ghost btn-sm" href="/staff/activity?reset=1">Last 24 hours</a>' : ''}
   </form>
+  <section class="card">
+  <div class="card-head"><h2>Activity log</h2></div>
   ${range
     ? `<p class="muted"><span>Showing</span> <strong>${h(time.formatDate(range.from))}</strong> <span>to</span> <strong>${h(time.formatDate(range.to))}</strong></p>`
     : '<p class="muted">Everything recorded in the last 24 hours, newest first.</p>'}
@@ -5105,7 +5107,8 @@ function activityFeed(ctx) {
             .join('')
         : '<tr><td colspan="4" class="muted">No activity in the last day.</td></tr>'
     }</tbody>
-  </table></div>`;
+  </table></div>
+  </section>`;
 
   return ctx.html(
     ui.staffLayout(ctx, {
@@ -5269,7 +5272,7 @@ function dataHealth(ctx) {
 
   const body = `
   <section class="card">
-    <h2>What is missing from the records</h2>
+    <div class="card-head"><h2>What is missing from the records</h2></div>
     <p class="muted">Across the whole group, every branch. Each row counts one kind of gap and opens the report that lists it.</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Gap</th><th class="num">Rows</th><th>Where to fix it</th></tr></thead>
@@ -5377,7 +5380,7 @@ function stockAgeing(ctx) {
 
   const body = `
   <section class="card">
-    <h2>How long the stock has been standing</h2>
+    <div class="card-head"><h2>How long the stock has been standing</h2></div>
     <p class="muted">Counted from the day each car arrived at the showroom, for the cars on sale today. A reserved car is not counted here, so the total matches the catalogue.</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Age</th><th class="num">Cars</th><th class="num">Stock value</th></tr></thead>
@@ -5386,7 +5389,7 @@ function stockAgeing(ctx) {
   </section>
 
   <section class="card">
-    <h2>The ten cars that have been standing longest</h2>
+    <div class="card-head"><h2>The ten cars that have been standing longest</h2></div>
     <p class="muted">Available cars that have never sold, oldest arrival first.</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Car</th><th class="num">Year</th><th class="num">Days in stock</th><th class="num">Price</th></tr></thead>
@@ -5395,7 +5398,7 @@ function stockAgeing(ctx) {
   </section>
 
   <section class="card">
-    <h2>The ten cars that sold fastest</h2>
+    <div class="card-head"><h2>The ten cars that sold fastest</h2></div>
     <p class="muted">Cars sold at least once, from the day they arrived to the day they sold, shortest first.</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Car</th><th class="num">Year</th><th class="num">Days to sell</th><th class="num">Price</th></tr></thead>
