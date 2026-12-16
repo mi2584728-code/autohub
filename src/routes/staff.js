@@ -4640,6 +4640,14 @@ function reports(ctx) {
   // 44: the branch table carries each branch's share of the revenue.
   const revenueTotal = byBranch.reduce((sum, row) => sum + Number(row.Revenue || 0), 0);
   const share = (value) => (revenueTotal ? `${Math.round((Number(value) / revenueTotal) * 100)}%` : '-');
+  /* 232: the same branches, drawn. A manager comparing five branches reads a row
+     of bars faster than five numbers, and the bars carry the same figures the
+     table does - the chart is a second reading of one set of numbers, not a
+     second set. */
+  const branchChart = charts.hBarChart(
+    byBranch.map((row) => ({ label: row.Name, value: Number(row.Revenue) || 0 })),
+    { format: charts.fullNumber },
+  );
   const branchTable = table(
     ['Branch', 'Sales', 'Revenue', 'Share'],
     byBranch.map(
@@ -4810,7 +4818,7 @@ function reports(ctx) {
 
   <div class="grid-2">
     <section class="card"><h2>Sales by month</h2>${revenueChart}${monthTable}</section>
-    <section class="card"><h2>Sales by branch</h2>${branchTable}</section>
+    <section class="card"><h2>Sales by branch</h2>${branchChart}${branchTable}</section>
   </div>
   <section class="card">
       <h2>How leads convert</h2>
