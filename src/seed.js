@@ -800,6 +800,23 @@ function seed(db) {
     /* 205: a job's total is the sum of its lines from here on. The demo's jobs
        were written with a typed cost, so each one gets the carried-over line
        that keeps its figure exactly where it was. */
+    /* 205: one job carries an adjustment, so the demo shows the third line with
+       a reason a reader can see. It goes in before the back-fill, which then
+       accounts for it, so the job's total is still the figure it always had. */
+    const discountJob = db
+      .prepare(
+        `SELECT m.MaintenanceID AS id FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+         WHERE s.Status = 'Completed' ORDER BY m.Cost DESC LIMIT 1`,
+      )
+      .get();
+    if (discountJob) {
+      db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)').run(
+        discountJob.id,
+        -300,
+        'Regular customer discount',
+      );
+    }
+
     require('./job-costs').backfillJobCosts(db);
 
     /* 205: a few jobs carry real hours instead of a carried-over line, so the
@@ -816,7 +833,9 @@ function seed(db) {
       )
       .all();
     const setLabour = db.prepare('UPDATE Maintenance SET LabourHours = ?, LabourRate = ? WHERE MaintenanceID = ?');
-    const dropCarried = db.prepare('DELETE FROM JobAdjustment WHERE MaintenanceID = ?');
+    // Only the carried-over line: a job may already carry a real adjustment, and
+    // hours replace the migration's line, not the workshop's own.
+    const dropCarried = db.prepare('DELETE FROM JobAdjustment WHERE MaintenanceID = ? AND Reason = ?');
     for (const job of labourJobs) {
       const labour = Math.round((Number(job.cost) - Number(job.parts)) * 100) / 100;
       if (labour <= 0 || Math.round(labour * 100) % 500 !== 0) continue;
@@ -826,7 +845,7 @@ function seed(db) {
       const hours = labour / 500;
       if (Math.abs(hours * 60 - Math.round(hours * 60)) > 1e-9) continue;
       setLabour.run(hours, 500, job.id);
-      dropCarried.run(job.id);
+      dropCarried.run(job.id, require('./job-costs').CARRIED_OVER);
       require('./job-costs').recomputeJobCost(db, job.id);
     }
 

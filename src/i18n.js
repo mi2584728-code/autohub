@@ -150,6 +150,7 @@ const EXACT = {
   'Adjustment added to the job card.': 'تمت إضافة التعديل على أمر الشغل.',
   'Adjustment removed from the job card.': 'تم حذف التعديل من أمر الشغل.',
   'Carried over from the previous record': 'مرحّلة من السجل السابق',
+  'Regular customer discount': 'خصم عميل دائم',
   'Entered when the job was completed': 'أُدخلت عند إنهاء أمر الشغل',
   Back: 'رجوع',
   Work: 'العمل',

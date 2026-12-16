@@ -57,15 +57,17 @@ function backfillJobCosts(db, { reason = CARRIED_OVER } = {}) {
     .prepare(
       `SELECT m.MaintenanceID AS id, m.Cost AS cost,
               COALESCE((SELECT SUM(p.Quantity * p.UnitPrice) FROM JobPart p WHERE p.MaintenanceID = m.MaintenanceID), 0) AS parts,
-              COALESCE((SELECT COUNT(*) FROM JobAdjustment a WHERE a.MaintenanceID = m.MaintenanceID), 0) AS adjustments
+              COALESCE((SELECT COUNT(*) FROM JobAdjustment a WHERE a.MaintenanceID = m.MaintenanceID AND a.Reason = ?), 0) AS carried
        FROM Maintenance m
        ORDER BY m.MaintenanceID`,
     )
-    .all();
+    .all(reason);
   const insert = db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)');
   let carried = 0;
   for (const job of jobs) {
-    if (Number(job.adjustments) > 0) continue;
+    // Only a job that already carries this line is skipped: a job with a real
+    // adjustment still needs the difference between its old total and its lines.
+    if (Number(job.carried) > 0) continue;
     const lines = jobLines(db, job.id);
     const gap = round2(Number(job.cost) - lines.total);
     if (gap !== 0) {

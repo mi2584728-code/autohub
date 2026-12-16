@@ -110,10 +110,15 @@ test('a carried-over line explains where an old typed total went', async (t) => 
     const expected = before.jobs.find((job) => job.id === row.id);
     assert.ok(expected, `job ${row.id} is one of the jobs that predates 205`);
     const labour = Number(app.db.prepare('SELECT LabourHours * LabourRate AS v FROM Maintenance WHERE MaintenanceID = ?').get(row.id).v || 0);
+    const others = Number(
+      app.db
+        .prepare('SELECT COALESCE(SUM(Amount), 0) AS v FROM JobAdjustment WHERE MaintenanceID = ? AND Reason <> ?')
+        .get(row.id, CARRIED_OVER).v,
+    );
     assert.equal(
       Number(row.Amount),
-      Math.round((Number(expected.cost) - Number(expected.partsTotal) - labour) * 100) / 100,
-      `job ${row.id}: the carried-over line is exactly what its parts and hours did not explain`,
+      Math.round((Number(expected.cost) - Number(expected.partsTotal) - labour - others) * 100) / 100,
+      `job ${row.id}: the carried-over line is exactly what its parts, hours and other lines did not explain`,
     );
   }
 });
@@ -231,7 +236,9 @@ test('an adjustment is signed and carries its reason', async (t) => {
 
   const html = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
   assert.match(html, /تعديل/, 'the sheet has an adjustment row');
-  assert.ok(html.includes('Regular customer discount'), 'with the reason on it');
+  // The reason is stored in English and translated with the page, like every
+  // other phrase the sheet carries.
+  assert.match(html, /خصم عميل دائم/, 'with the reason on it, in Arabic');
 
   const row = app.db.prepare('SELECT AdjustmentID FROM JobAdjustment WHERE MaintenanceID = ? ORDER BY AdjustmentID DESC LIMIT 1').get(job.id);
   const page2 = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
