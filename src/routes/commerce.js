@@ -416,10 +416,31 @@ function reportPrint(ctx) {
     rows: report.rows.length,
   });
   const isAr = ctx.session && ctx.session.lang === 'ar';
+  /* 251: the printed sheet stops at 500 rows. The stock report holds three
+     thousand cars, and a sheet that long takes a while to render on a phone and
+     is useless on paper - nobody reads page forty. The files keep every row, and
+     the sheet says where it stopped, so a short sheet is never mistaken for the
+     whole book. */
+  const PRINT_LIMIT = 500;
+  const shown = report.rows.slice(0, PRINT_LIMIT);
+  const truncated = report.rows.length > PRINT_LIMIT;
   const head = report.columns.map((column) => `<th>${h(column)}</th>`).join('');
-  const rows = report.rows
-    .map((row) => `<tr>${row.map((value) => `<td>${h(typeof value === 'number' ? value.toLocaleString('en-US') : String(value === null || value === undefined ? '' : value))}</td>`).join('')}</tr>`)
-    .join('');
+  /* A year is not a quantity: the stock sheet printed "2,026" in its Year column
+     because every number went through the thousands separator. A four-digit
+     number in the year range prints as itself; everything else keeps its
+     separators. */
+  const cell = (value) => {
+    if (value === null || value === undefined) return '';
+    if (typeof value !== 'number') return String(value);
+    if (Number.isInteger(value) && value >= 1900 && value <= 2100) return String(value);
+    return value.toLocaleString('en-US');
+  };
+  const rows = shown.map((row) => `<tr>${row.map((value) => `<td>${h(cell(value))}</td>`).join('')}</tr>`).join('');
+  const cut = truncated
+    ? `<p class="muted small">${isAr
+        ? `الورقة بتعرض أول ${PRINT_LIMIT} صف من ${report.rows.length}. ملف الإكسل والـCSV فيهم كل الصفوف.`
+        : `This sheet shows the first ${PRINT_LIMIT} of ${report.rows.length} rows. The Excel and CSV files carry every row.`}</p>`
+    : '';
   const body = `
   <div class="print-toolbar no-print">
     <button class="btn btn-primary" type="button" onclick="window.print()">${isAr ? 'طباعة أو حفظ PDF' : 'Print or save as PDF'}</button>
@@ -431,10 +452,17 @@ function reportPrint(ctx) {
     <header class="print-head">
       <h1>${h(report.title)}</h1>
       <p class="muted">${h(report.description)}</p>
-      <p class="muted small">Auto Hub &middot; ${h(new Date().toISOString().slice(0, 16).replace('T', ' '))} &middot; ${h(String(report.rows.length))} rows</p>
+      <p class="muted small">Auto Hub &middot; ${h(new Date().toISOString().slice(0, 16).replace('T', ' '))} &middot; ${h(String(shown.length))} ${truncated ? `/ ${h(String(report.rows.length))} ` : ''}rows</p>
+      ${cut}
     </header>
     <table class="print-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
   </article>`;
+  /* A sheet that goes to a customer or a file should not carry the "welcome
+     back" banner and the wake-up notice: they printed on a page of their own
+     above the report. Taking the flash here spends it on nothing, so the sheet
+     starts with its own heading. */
+  if (typeof ctx.takeFlash === 'function') ctx.takeFlash();
+  ctx.coldStart = false;
   return ctx.html(ui.layout(ctx, { title: report.title, body }));
 }
 
