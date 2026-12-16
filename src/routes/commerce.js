@@ -446,10 +446,18 @@ function ownerDashboard(ctx) {
   if (!isStaff(ctx)) return ctx.forbidden();
   const db = ctx.db;
   const since = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  /* 238/239: a profit figure only where the cost is recorded. This dashboard
+     used to fill a missing cost with 88% of the list price, which printed a
+     confident profit for a car whose cost nobody knew. Profit and margin now
+     count only the sales whose intake cost exists, and the page says how many
+     were left out, so the total is smaller but true. */
   const sold = db
     .prepare(
       `SELECT COUNT(*) AS count, COALESCE(SUM(s.Amount), 0) AS revenue,
-              COALESCE(SUM(s.Amount - COALESCE(i.Cost, c.Price * 0.88)), 0) AS profit
+              COALESCE(SUM(CASE WHEN i.Cost IS NOT NULL THEN s.Amount - i.Cost END), 0) AS profit,
+              COALESCE(SUM(CASE WHEN i.Cost IS NOT NULL THEN s.Amount END), 0) AS revenueWithCost,
+              COALESCE(SUM(CASE WHEN i.Cost IS NOT NULL THEN 1 ELSE 0 END), 0) AS counted,
+              COALESCE(SUM(CASE WHEN i.Cost IS NULL THEN 1 ELSE 0 END), 0) AS leftOut
        FROM LiveSale s JOIN Car c ON c.CarID = s.CarID LEFT JOIN CarIntake i ON i.CarID = c.CarID
        WHERE s.SaleDate >= ?`,
     )
@@ -471,10 +479,10 @@ function ownerDashboard(ctx) {
   const topProfit = db
     .prepare(
       `SELECT c.Brand || ' ' || c.Model AS Car, b.Name AS Branch, s.SaleDate, s.Amount,
-              COALESCE(i.Cost, c.Price * 0.88) AS Cost
+              i.Cost AS Cost
        FROM LiveSale s JOIN Car c ON c.CarID = s.CarID JOIN Branch b ON b.BranchID = c.BranchID
-       LEFT JOIN CarIntake i ON i.CarID = c.CarID
-       ORDER BY (s.Amount - COALESCE(i.Cost, c.Price * 0.88)) DESC LIMIT 8`,
+       JOIN CarIntake i ON i.CarID = c.CarID
+       ORDER BY (s.Amount - i.Cost) DESC LIMIT 8`,
     )
     .all();
   const deadList = db
@@ -500,7 +508,14 @@ function ownerDashboard(ctx) {
        FROM Branch b ORDER BY b.BranchID`,
     )
     .all(since);
-  const margin = sold.revenue ? (sold.profit / sold.revenue) * 100 : 0;
+  const margin = sold.revenueWithCost ? (sold.profit / sold.revenueWithCost) * 100 : 0;
+  const profitValue = Number(sold.counted) ? money(sold.profit) : 'Not recorded';
+  const profitHint = Number(sold.counted)
+    ? `${sold.counted} cars with a recorded cost, ${margin.toFixed(1)}% margin`
+    : 'no sale has a recorded cost yet';
+  const leftOutLine = Number(sold.leftOut)
+    ? `<p class="muted small"><strong>${h(String(sold.leftOut))}</strong> <span>sales left out, no recorded cost</span></p>`
+    : '';
 
   const stat = (label, value, hint = '') =>
     `<div class="stat"><p class="stat-label">${h(label)}</p><p class="stat-value">${h(value)}</p>${hint ? `<p class="muted small">${h(hint)}</p>` : ''}</div>`;
@@ -508,10 +523,11 @@ function ownerDashboard(ctx) {
   const body = `
   <div class="stat-grid">
     ${stat('Revenue, 12 months', money(sold.revenue), `${sold.count} cars delivered`)}
-    ${stat('Gross profit', money(sold.profit), `${margin.toFixed(1)}% margin`)}
+    ${stat('Gross profit', profitValue, profitHint)}
     ${stat('Cars in stock', stock.toLocaleString('en-US'), `average ${Math.round(avgDays)} days on the floor`)}
     ${stat('Dead stock', Number(dead).toLocaleString('en-US'), 'over 90 days, still unsold')}
   </div>
+  ${leftOutLine}
 
   <div class="card">
     <h2 class="card-title">The cars that made the most</h2>
@@ -567,7 +583,7 @@ function ownerDashboard(ctx) {
   return ctx.html(
     ui.staffLayout(ctx, {
       title: 'Owner dashboard',
-      subtitle: 'Revenue, profit, dead stock and turnover. Cost per car comes from the intake record; where a car has none, 88% of its list price is assumed.',
+      subtitle: 'Revenue, profit, dead stock and turnover. Cost per car comes from the intake record, and a car with no recorded cost is left out of profit rather than given an assumed one.',
       active: '/staff/owner',
       actions: `<a class="btn btn-ghost" href="/staff/export/profit.xlsx">Profit to Excel</a>`,
       body,

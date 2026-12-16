@@ -1996,7 +1996,9 @@ Object.assign(EXACT, {
   "Request": "الطلب",
   "Request an import": "طلب استيراد",
   "Revenue, 12 months": "الإيراد خلال 12 شهراً",
-  "Revenue, profit, dead stock and turnover. Cost per car comes from the intake record; where a car has none, 88% of its list price is assumed.": "الإيراد والربح والمخزون الراكد ومعدل الدوران. تكلفة كل سيارة من سجل التوريد، وإن لم يوجد سجل تُفترض 88% من سعرها.",
+  "Revenue, profit, dead stock and turnover. Cost per car comes from the intake record, and a car with no recorded cost is left out of profit rather than given an assumed one.": "الإيراد والربح والمخزون الراكد ومعدل الدوران. تكلفة كل سيارة من سجل التوريد، والعربية اللي ملهاش تكلفة مسجلة بتستبعد من الربح بدل ما نفترضلها تكلفة.",
+  "sales left out, no recorded cost": "بيعة مستبعدة لأن التكلفة مش مسجلة",
+  "no sale has a recorded cost yet": "لسه مفيش بيعة بتكلفة مسجلة",
   "Rough": "تحتاج إصلاحات",
   "Running low": "مخزون قارب على الانتهاء",
   "Sale price": "سعر البيع",
@@ -2488,6 +2490,18 @@ Object.assign(EXACT, {
 });
 
 // "You have a pending test drive on Mon, 14 Dec 2026, 12:00 pm." above the buy box.
+// 238/239: the owner dashboard's profit hint. The count and the margin both
+// change, so an exact entry would only ever cover one of them.
+PATTERNS.push([
+  /^(\d+) cars delivered$/,
+  (m) => `${m[1]} سيارة تم تسليمها`,
+]);
+
+PATTERNS.push([
+  /^(\d+) cars with a recorded cost, ([\d.]+)% margin$/,
+  (m) => `${m[1]} عربية بتكلفة مسجلة، هامش ${m[2]}%`,
+]);
+
 PATTERNS.push([
   /^You have a (.+) test drive on (.+)\.$/,
   (m) => {
