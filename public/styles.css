@@ -26,6 +26,20 @@ iOS. It is asked for by code point only, so it never touches a letter. */
 }
 
 /* --------------------------------------------------------------------------
+   The spacing scale (284).
+
+   Space is counted in steps of two: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22,
+   24, 26 inside a card or a control, then 28, 32, 40 and up between sections.
+   Half a step (1px) is allowed for a hairline adjustment, and a negative even
+   value for a nudge that pulls an element back over its neighbour.
+
+   What is not on the scale is an odd number: 3, 5, 7, 9, 11, 13. Those are the
+   ones somebody typed to make one page look right, and there are 34 of them
+   left. They should become the even step beside them. The test in
+   tests/spacing.test.mjs counts them and only lets the count fall.
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
    The palette, in one place (285).
 
    Every colour the site uses has a name here, and a rule should use the name,
