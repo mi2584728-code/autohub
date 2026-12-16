@@ -268,7 +268,7 @@ money or publish anything without the owner's yes.
 [x] 207. A service status flow (booked, in the bay, waiting for parts, done) (done: the shop gains «في انتظار قطع الغيار» between in-progress and completed, with transitions into it from booked or in the bay and out of it back to the bay or straight to done; migration 020 rebuilds the status table and carries every row across, proven on an old-shaped database. The demo seeds one job in each state. Seen at 1440 and 390)
 [x] 208. A bay assignment for each job (done: ServiceBay per branch, three seeded in each, Maintenance.BayID, a bay form on the job card and a bay row on the printed sheet that is absent when the car is in no bay; another branch's bay is refused. Seen at 1440 and 390)
 [x] 209. A check that a bay is free before it is assigned (done: a bay holds one open car - the form offers a taken bay disabled with the car named in Arabic, and the route refuses it too; a finished or cancelled job frees its bay. Seen at 1440 and 390)
-[ ] 210. A note when a car is in service and cannot be sold
+[x] 210. A note when a car is in service and cannot be sold (done: a job waiting for parts now counts as open work, so such a car derives to In Maintenance - that query had not learned 207's new status and left the car looking sellable. The car page says «في الصيانة - مش للبيع» in a line of its own, the catalogue does not list the car at all, the card note is a guard for a stale row, and a purchase request for it is refused. Seen at 1440 and 390)
 [ ] 211. A customer approval step for extra work
 [ ] 212. A photo of the fault attached to the job
 [ ] 213. A note of the technician on each job
