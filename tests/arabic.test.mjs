@@ -243,7 +243,9 @@ test('the dashboard stock table reads in Arabic, heading and card label alike', 
   const table = /<h2>المخزون حسب الفرع<\/h2>[\s\S]*?<\/table>/.exec(html);
   assert.ok(table, 'the stock table is on the dashboard and its title is Arabic');
   const latin = (table[0].match(/[A-Za-z]{3,}/g) || []).filter(
-    (w) => !['class', 'data', 'label', 'num', 'span', 'table', 'thead', 'tbody', 'section', 'card'].includes(w),
+    /* 286 moved the title into a card head, so the slice now carries the
+       closing </div> of that head: a tag name, not a word of prose. */
+    (w) => !['class', 'data', 'label', 'num', 'span', 'table', 'thead', 'tbody', 'section', 'card', 'div'].includes(w),
   );
   assert.deepEqual(latin, [], `no English word is left in the stock table (found ${latin.slice(0, 5).join(', ')})`);
   for (const label of ['الفرع', 'متاحة', 'محجوزة', 'الورشة', 'الإجمالي']) {
