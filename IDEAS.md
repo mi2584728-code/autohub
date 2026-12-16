@@ -381,7 +381,7 @@ money or publish anything without the owner's yes.
 ## The API and the code
 
 [x] 311. A test suite that covers the ten documented endpoints (done: the doc lists thirteen, and api.test.mjs already covered the token, the car writes and the sold-car rules. tests/api-coverage.test.mjs now reads the endpoint table out of docs/api.md and requests every read row with a token that may use it, so a path the doc promises but the app does not answer fails the suite, and one car is checked for its photos and service history. The writes stay in api.test.mjs because they change the database)
-[ ] 312. A test for the permission rules on every endpoint
+[x] 312. A test for the permission rules on every endpoint (done: the "Who" column of docs/api.md is now walked with no token, with a customer token and with a sales employee token, and each answer has to match the doc - anyone means anyone, staff means staff, admin means admin - so a route that quietly loosens its guard fails the suite. A customer writing a car is checked separately, including that nothing was written)
 [ ] 313. A test that the API and the pages agree on the car status rules
 [ ] 314. A rate limit note in the API docs
 [ ] 315. A version field in the API response
