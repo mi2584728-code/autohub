@@ -263,8 +263,8 @@ money or publish anything without the owner's yes.
 [x] 202. A service reminder by date or mileage (done: two clocks - six months since the last completed visit, or ten thousand kilometres since the odometer reading taken at that visit. The reading is a new nullable column on Maintenance, filled on the Complete form by the workshop, and the distance rule stays silent when there is no reading. The reminder sits on the car in the customer's own garage, in Arabic digits)
 [x] 203. A job card that can be printed
 [x] 204. A parts list on a job
-[ ] 205. A labour time field with a rate
-[ ] 206. A total that adds parts and labour
+[x] 205. A labour time field with a rate (done: the job card asks for hours and a rate per hour, and the sheet prints the labour line as hours times rate; a third line, an adjustment, takes what is neither hours nor parts - a diagnostic fee, a callout, a discount - with a signed amount and a reason that is required. Seen at 1440 and 390)
+[x] 206. A total that adds parts and labour (done: Maintenance.Cost stopped being a typed figure and became the sum of the three lines, written by src/job-costs.js; a migration back-filled every old job with one carried-over line so no total moved, and a test holds every job's cost and the five report aggregates against a fixture taken from the build before the change)
 [ ] 207. A service status flow (booked, in the bay, waiting for parts, done)
 [ ] 208. A bay assignment for each job
 [ ] 209. A check that a bay is free before it is assigned
