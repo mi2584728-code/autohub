@@ -859,6 +859,10 @@ const EXTRA = {
   'The ten cars that have been standing longest': 'أكتر عشر عربيات قاعدة من زمان',
   'Available cars that have never sold, oldest arrival first.': 'عربيات متاحة ماباعتش ولا مرة، الأقدم وصولًا الأول.',
   'Every car on the floor has sold at least once.': 'كل عربية في المعرض اتباعت مرة على الأقل.',
+  'The ten cars that sold fastest': 'أسرع عشر عربيات اتباعت',
+  'Cars sold at least once, from the day they arrived to the day they sold, shortest first.': 'عربيات اتباعت، من يوم ما وصلت ليوم ما اتباعت، الأسرع الأول.',
+  'Days to sell': 'أيام لحد البيع',
+  'No car has sold yet, so there is nothing to compare.': 'لسه مفيش عربية اتباعت، فمفيش حاجة نقارنها.',
 
   Password: 'كلمة السر',
   'Change your password': 'غيّر كلمة السر',

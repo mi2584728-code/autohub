@@ -5083,6 +5083,37 @@ function stockAgeing(ctx) {
         .join('')
     : '<tr><td colspan="4" class="muted">Every car on the floor has sold at least once.</td></tr>';
 
+  /* 235: the other half of the same question. The slow list counts cars that
+     have not sold; this one counts cars that did, from the day each arrived to
+     the day it sold. A car with no arrival date cannot be counted, and a sale
+     dated before the arrival is a typo rather than a fast sale, so both stay
+     out instead of printing a negative number of days. */
+  const fast = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Price, b.Name AS BranchName,
+              CAST(julianday(s.SaleDate) - julianday(c.ArrivalDate) AS INTEGER) AS Days
+       FROM LiveSale s
+       JOIN Car c ON c.CarID = s.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE c.DeletedAt IS NULL AND c.ArrivalDate IS NOT NULL
+         AND julianday(s.SaleDate) >= julianday(c.ArrivalDate)${scope}
+       ORDER BY Days ASC, s.SaleDate DESC LIMIT 10`,
+    )
+    .all(...params);
+
+  const fastRows = fast.length
+    ? fast
+        .map(
+          (car) => `<tr>
+        <td><a href="/cars/${car.CarID}">${h(car.Brand)} ${h(car.Model)}</a><div class="muted small">${h(car.BranchName)}</div></td>
+        <td class="num">${car.Year}</td>
+        <td class="num">${car.Days}</td>
+        <td class="num">${money(car.Price)}</td>
+      </tr>`,
+        )
+        .join('')
+    : '<tr><td colspan="4" class="muted">No car has sold yet, so there is nothing to compare.</td></tr>';
+
   const body = `
   <section class="card">
     <h2>How long the stock has been standing</h2>
@@ -5099,6 +5130,15 @@ function stockAgeing(ctx) {
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Car</th><th class="num">Year</th><th class="num">Days in stock</th><th class="num">Price</th></tr></thead>
       <tbody>${slowRows}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>The ten cars that sold fastest</h2>
+    <p class="muted">Cars sold at least once, from the day they arrived to the day they sold, shortest first.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Car</th><th class="num">Year</th><th class="num">Days to sell</th><th class="num">Price</th></tr></thead>
+      <tbody>${fastRows}</tbody>
     </table></div>
   </section>`;
 
