@@ -943,6 +943,17 @@ function seed(db) {
     for (const job of finished) {
       db.prepare('UPDATE Maintenance SET WarrantyMonths = 6 WHERE MaintenanceID = ?').run(job.id);
     }
+    // 218: one older finished job was done under the warranty the workshop had
+    // already given, so its sheet carries no prices.
+    const covered = db
+      .prepare(
+        `SELECT m.MaintenanceID AS id FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+         WHERE s.Status = 'Completed'
+           AND EXISTS (SELECT 1 FROM JobPart p WHERE p.MaintenanceID = m.MaintenanceID)
+         ORDER BY s.UpdatedAt ASC LIMIT 1`,
+      )
+      .get();
+    if (covered) db.prepare('UPDATE Maintenance SET WarrantyRepair = 1 WHERE MaintenanceID = ?').run(covered.id);
 
     db.exec('COMMIT');
   } catch (err) {

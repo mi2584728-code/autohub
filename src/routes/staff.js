@@ -2689,12 +2689,19 @@ function jobCard(ctx) {
        customer signing the sheet can add up the lines and get the figure, which
        is the whole reason the figure stopped being typed. The parts are itemised
        in their own table above, so their total is not repeated here. */
-    ['Labour', labourLine(job)],
-    ...adjustmentRows(job),
-    ...pendingRows(job),
-    // A cancelled job that was never charged prints «بدون تكلفة», not «٠ ج.م»:
-    // a printed zero reads as "we did the work for nothing" and the customer signs it.
-    ['Total', !Number(job.Cost) && job.ServiceStatus === 'Cancelled' ? 'No charge' : money(job.Cost)],
+    // 218: work done under a warranty the workshop already gave is free to the
+    // customer, so the sheet they sign carries no prices at all - not a zero, which
+    // would read as "we did the work for nothing".
+    ...(job.WarrantyRepair
+      ? [['Warranty work', 'Covered by the warranty - no charge']]
+      : [
+          ['Labour', labourLine(job)],
+          ...adjustmentRows(job),
+          ...pendingRows(job),
+          // A cancelled job that was never charged prints «بدون تكلفة», not «٠ ج.م»:
+          // a printed zero reads as "we did the work for nothing" and the customer signs it.
+          ['Total', !Number(job.Cost) && job.ServiceStatus === 'Cancelled' ? 'No charge' : money(job.Cost)],
+        ]),
   ]
     .filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
@@ -2724,7 +2731,7 @@ function jobCard(ctx) {
         : ''
     }
     <dl class="sheet-grid">${rows}</dl>
-    ${partsTable(ctx, job.MaintenanceID, job.ServiceStatus)}
+    ${partsTable(ctx, job.MaintenanceID, job.ServiceStatus, job.WarrantyRepair)}
     <div class="sheet-sign">
       <div>Technician</div>
       <div>Customer signature</div>
@@ -2814,17 +2821,19 @@ function canStillBeWorkedOn(status) {
   return !status || status === 'Scheduled' || status === 'In Progress';
 }
 
-function partsTable(ctx, jobId, status) {
+function partsTable(ctx, jobId, status, warrantyRepair = false) {
   const db = ctx.db;
   const parts = db.prepare('SELECT * FROM JobPart WHERE MaintenanceID = ? ORDER BY PartID').all(jobId);
   const total = parts.reduce((sum, part) => sum + Number(part.Quantity) * Number(part.UnitPrice), 0);
+  // 218: on warranty work the sheet still lists what was fitted - the customer is
+  // entitled to know - but no price is printed anywhere on it.
   const rows = parts
     .map(
       (part) => `<tr>
         <td>${h(part.Description)}</td>
         <td class="num">${h(String(part.Quantity))}</td>
-        <td class="num">${money(part.UnitPrice)}</td>
-        <td class="num">${money(Number(part.Quantity) * Number(part.UnitPrice))}</td>
+        ${warrantyRepair ? '' : `<td class="num">${money(part.UnitPrice)}</td>
+        <td class="num">${money(Number(part.Quantity) * Number(part.UnitPrice))}</td>`}
         <td class="no-print"><form method="post" action="/staff/maintenance/${jobId}/parts/${part.PartID}/remove" class="inline">
           ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Remove</button>
         </form></td>
@@ -2836,9 +2845,9 @@ function partsTable(ctx, jobId, status) {
     ${
       parts.length
         ? `<table class="sheet-parts-table">
-      <thead><tr><th>Part</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">Line total</th><th class="no-print"></th></tr></thead>
+      <thead><tr><th>Part</th><th class="num">Quantity</th>${warrantyRepair ? '' : '<th class="num">Unit price</th><th class="num">Line total</th>'}<th class="no-print"></th></tr></thead>
       <tbody>${rows}</tbody>
-      <tfoot><tr><td colspan="3">Parts total (within the cost)</td><td class="num">${money(total)}</td><td class="no-print"></td></tr></tfoot>
+      ${warrantyRepair ? '' : `<tfoot><tr><td colspan="3">Parts total (within the cost)</td><td class="num">${money(total)}</td><td class="no-print"></td></tr></tfoot>`}
     </table>`
         // «لسه» means "not yet", which promises parts will be fitted. That is true of a
         // job still open and false of one that is finished either way - a completed job
@@ -2899,6 +2908,7 @@ function warrantyForm(ctx, job) {
     <form method="post" action="/staff/maintenance/${job.MaintenanceID}/warranty" class="form-row">
       ${csrfField(ctx)}
       <label class="field"><span>Warranty</span><select class="input" name="months">${options}</select></label>
+      <label class="field field-check"><input type="checkbox" name="warrantyRepair" value="1"${job.WarrantyRepair ? ' checked' : ''}> <span>Work done under warranty</span></label>
       <button class="btn btn-primary" type="submit">Save warranty</button>
     </form>
   </div>`;
@@ -3134,7 +3144,12 @@ function jobWarranty(ctx) {
       return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
     }
   }
-  db.prepare('UPDATE Maintenance SET WarrantyMonths = ? WHERE MaintenanceID = ?').run(months, job.MaintenanceID);
+  const warrantyRepair = String(ctx.body.warrantyRepair || '') === '1' ? 1 : 0;
+  db.prepare('UPDATE Maintenance SET WarrantyMonths = ?, WarrantyRepair = ? WHERE MaintenanceID = ?').run(
+    months,
+    warrantyRepair,
+    job.MaintenanceID,
+  );
   logUserActivity(
     db,
     ctx.user,

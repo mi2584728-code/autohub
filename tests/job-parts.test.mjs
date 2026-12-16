@@ -29,8 +29,10 @@ async function aJob(app) {
 async function aJobWithParts(app) {
   return app.db
     .prepare(
+      // 218: a job done under warranty prints no prices at all, so the price tests
+      // take an ordinary job.
       `SELECT m.MaintenanceID, m.Cost FROM Maintenance m JOIN JobPart p ON p.MaintenanceID = m.MaintenanceID
-       WHERE 1 = 1 GROUP BY m.MaintenanceID ORDER BY m.MaintenanceID DESC LIMIT 1`,
+       WHERE m.WarrantyRepair = 0 GROUP BY m.MaintenanceID ORDER BY m.MaintenanceID DESC LIMIT 1`,
     )
     .get();
 }
