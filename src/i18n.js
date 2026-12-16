@@ -160,6 +160,7 @@ const EXACT = {
   'Carried over from the previous record': 'مرحّلة من السجل السابق',
   'Regular customer discount': 'خصم عميل دائم',
   'Extra: front brake pads': 'إضافي: تيل فرامل أمامي',
+  'Brake noise check': 'فحص صوت الفرامل',
   'Entered when the job was completed': 'أُدخلت عند إنهاء أمر الشغل',
   Back: 'رجوع',
   Work: 'العمل',

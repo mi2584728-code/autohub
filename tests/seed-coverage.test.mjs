@@ -101,3 +101,20 @@ test('the backups screen is empty but not a dead end', async (t) => {
   assert.match(html, /No backup yet/, 'the page must say why the list is empty');
   assert.match(html, /<form[^>]*action="\/admin\/backups"/, 'and it must offer the button that fills it');
 });
+
+test('every word the seed prints is a word the page can translate', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const { translateText } = await import('../src/i18n.js');
+  // The demo is what the owner looks at first, so a seeded phrase that comes back
+  // unchanged is an English line in the middle of an Arabic page - the same defect
+  // as the bay names, the negative amount and the bay option. This walks every
+  // seeded string a page actually prints.
+  const strings = new Set();
+  for (const row of app.db.prepare('SELECT Description FROM JobPart').all()) strings.add(row.Description);
+  for (const row of app.db.prepare('SELECT Reason FROM JobAdjustment').all()) strings.add(row.Reason);
+  for (const row of app.db.prepare('SELECT Description FROM Maintenance').all()) strings.add(row.Description);
+  for (const row of app.db.prepare('SELECT Name FROM ServiceBay').all()) strings.add(row.Name);
+  const untranslated = [...strings].filter((value) => /[A-Za-z]/.test(value) && translateText(value) === value);
+  assert.deepEqual(untranslated, [], 'every seeded phrase has an entry in the dictionary');
+});
