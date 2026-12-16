@@ -210,7 +210,7 @@ CREATE TABLE PurchaseRequest (
 CREATE TABLE ServiceStatus (
   MaintenanceID INTEGER PRIMARY KEY REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
   Status        TEXT NOT NULL DEFAULT 'Scheduled'
-                CHECK (Status IN ('Scheduled', 'In Progress', 'Completed', 'Cancelled')),
+                CHECK (Status IN ('Scheduled', 'In Progress', 'Waiting for parts', 'Completed', 'Cancelled')),
   UpdatedAt     TEXT NOT NULL
 );
 

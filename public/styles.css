@@ -374,6 +374,7 @@ table.data td.amount-cell { overflow-wrap: normal; }
 .pill-no-show { background: #fdecec; color: #b42318; }
 .pill-scheduled { background: var(--accent-soft); color: var(--accent-dark); }
 .pill-in-progress { background: var(--purple-soft); color: var(--purple); }
+.pill-waiting-for-parts { background: var(--warning-soft); color: var(--warning); }
 
 /* ---------------------------------------------------------------- cards & tables */
 .card {

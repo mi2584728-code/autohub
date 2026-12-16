@@ -72,6 +72,46 @@ test('an older database gains the columns and keeps its rows', () => {
   db.close();
 });
 
+test('a database that predates waiting-for-parts keeps its statuses and gains the new one', () => {
+  const db = schemaDatabase();
+  // The shape before 207: the status list did not include the new state.
+  db.exec('DROP TABLE ServiceStatus');
+  db.exec(`CREATE TABLE ServiceStatus (
+    MaintenanceID INTEGER PRIMARY KEY REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+    Status        TEXT NOT NULL DEFAULT 'Scheduled'
+                  CHECK (Status IN ('Scheduled', 'In Progress', 'Completed', 'Cancelled')),
+    UpdatedAt     TEXT NOT NULL
+  )`);
+  const branch = Number(
+    db.prepare('INSERT INTO Branch (Name, Location, Phone) VALUES (?, ?, ?)').run('Test Branch', 'Somewhere', '+20 100 000 0000').lastInsertRowid,
+  );
+  const car = Number(
+    db.prepare('INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run('Fiat', '500', 2020, 'White', 300000, 'Available', branch).lastInsertRowid,
+  );
+  const customer = Number(
+    db.prepare('INSERT INTO Customer (Name, Phone, Email, Password) VALUES (?, ?, ?, ?)')
+      .run('Test Customer', '+20 100 000 0001', 'test@example.com', 'not-a-real-hash').lastInsertRowid,
+  );
+  const job = Number(
+    db.prepare('INSERT INTO Maintenance (CarID, CustomerID, ServiceDate, Description, Cost) VALUES (?, ?, ?, ?, ?)')
+      .run(car, customer, '2026-12-01T09:00:00Z', 'Oil change', 500).lastInsertRowid,
+  );
+  db.prepare('INSERT INTO ServiceStatus (MaintenanceID, Status, UpdatedAt) VALUES (?, ?, ?)').run(job, 'In Progress', '2026-12-01T09:00:00Z');
+
+  applyMigrations(db);
+
+  const kept = db.prepare('SELECT Status FROM ServiceStatus WHERE MaintenanceID = ?').get(job);
+  assert.equal(kept.Status, 'In Progress', 'the status it had is still there');
+  db.prepare('UPDATE ServiceStatus SET Status = ? WHERE MaintenanceID = ?').run('Waiting for parts', job);
+  assert.equal(
+    db.prepare('SELECT Status FROM ServiceStatus WHERE MaintenanceID = ?').get(job).Status,
+    'Waiting for parts',
+    'and the table accepts the new state',
+  );
+  db.close();
+});
+
 test('a migration that fails leaves nothing behind', () => {
   const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'autohub-migrations-'));
   fs.writeFileSync(nodePath.join(dir, '001-good.sql'), 'ALTER TABLE Car ADD COLUMN DeletedAt TEXT;\n');

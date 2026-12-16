@@ -598,6 +598,7 @@ const EXACT = {
   'did not turn up': 'محضروش',
   Scheduled: 'مجدول',
   'In Progress': 'قيد التنفيذ',
+  'Waiting for parts': 'في انتظار قطع الغيار',
   Completed: 'مكتمل',
   Open: 'مفتوح',
   'No action': 'بدون إجراء',

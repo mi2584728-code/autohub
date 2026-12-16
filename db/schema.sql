@@ -366,7 +366,7 @@ CREATE TABLE PurchaseRequest (
 -- Cancelled). Kept beside Maintenance so the diagram's entity is untouched.
 CREATE TABLE ServiceStatus (
   MaintenanceID INT PRIMARY KEY,
-  Status        ENUM('Scheduled', 'In Progress', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Scheduled',
+  Status        ENUM('Scheduled', 'In Progress', 'Waiting for parts', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Scheduled',
   UpdatedAt     DATETIME NOT NULL,
   CONSTRAINT fk_service_maintenance FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE
 ) ENGINE = InnoDB;

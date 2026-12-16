@@ -2490,9 +2490,13 @@ function requestStatus(ctx) {
  * Maintenance
  * ------------------------------------------------------------------------- */
 
+/* 207: a job moves through the shop, and one of the places it sits is waiting for
+   parts. From there it goes back to the bay or straight to done, and a finished
+   job does not move again. */
 const JOB_TRANSITIONS = {
-  Scheduled: ['In Progress', 'Completed', 'Cancelled'],
-  'In Progress': ['Completed', 'Cancelled'],
+  Scheduled: ['In Progress', 'Waiting for parts', 'Completed', 'Cancelled'],
+  'In Progress': ['Waiting for parts', 'Completed', 'Cancelled'],
+  'Waiting for parts': ['In Progress', 'Completed', 'Cancelled'],
   Completed: [],
   Cancelled: [],
 };

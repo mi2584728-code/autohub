@@ -329,7 +329,7 @@ visible as extra tables.
 | Attribute | Type | Role |
 | --- | --- | --- |
 | `MaintenanceID` | INT | primary key |
-| `Status` | ENUM('Scheduled', 'In Progress', 'Completed', 'Cancelled') | not null |
+| `Status` | ENUM('Scheduled', 'In Progress', 'Waiting for parts', 'Completed', 'Cancelled') | not null |
 | `UpdatedAt` | DATETIME | not null |
 
 ### ActivityLog
