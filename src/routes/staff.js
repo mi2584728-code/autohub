@@ -2501,6 +2501,21 @@ const JOB_TRANSITIONS = {
   Cancelled: [],
 };
 
+/* 215: how long a job has sat in the state it is in now. The wording matches the
+   "12 min ago" family the activity log already uses, so the dictionary covers it. */
+const OPEN_JOB_STATUSES = ['Scheduled', 'In Progress', 'Waiting for parts'];
+
+function elapsedSince(stamp, now = Date.now()) {
+  const then = Date.parse(stamp);
+  if (!Number.isFinite(then)) return null;
+  const minutes = Math.floor((now - then) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.floor(hours / 24)} d ago`;
+}
+
 function maintenanceList(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
@@ -2596,7 +2611,7 @@ function jobCard(ctx) {
   const db = ctx.db;
   const job = db
     .prepare(
-      `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus,
+      `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus, s.UpdatedAt AS StatusUpdatedAt,
               c.Brand, c.Model, c.Year, c.VIN, c.BranchID,
               cu.Name AS CustomerName, cu.Phone AS CustomerPhone,
               b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
@@ -2637,6 +2652,9 @@ function jobCard(ctx) {
     // one, and a printed zero is a claim, so an unknown odometer has no row.
     ['Odometer', job.Mileage ? `${h(Number(job.Mileage).toLocaleString('en-US'))} km` : null],
     ['Status', statusPill(job.ServiceStatus)],
+    // 215: an open job says how long it has been waiting; a finished one has
+    // nothing waiting on it.
+    ['Waiting since', OPEN_JOB_STATUSES.includes(job.ServiceStatus) ? elapsedSince(job.StatusUpdatedAt) : null],
     // 208: which bay the car is in, when it is in one. A car waiting for parts may
     // have given its bay up, so the row is absent rather than printed empty.
     ['Bay', job.BayName ? h(job.BayName) : null],

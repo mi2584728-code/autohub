@@ -622,6 +622,7 @@ const EXACT = {
   'Technician recorded on the job card.': 'تم تسجيل الفني على أمر الشغل.',
   'Not recorded': 'غير مسجل',
   'Save technician': 'حفظ الفني',
+  'Waiting since': 'منتظر من',
   'Jobs per technician': 'الأعمال لكل فني',
   'No technicians.': 'لا يوجد فنيون.',
   'No service jobs.': 'لا توجد أعمال صيانة.',
