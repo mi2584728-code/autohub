@@ -372,7 +372,7 @@ money or publish anything without the owner's yes.
 [x] 304. A help panel that explains the current page
 [x] 305. A shortcut list page
 [x] 306. A note on the page saying when the data was last refreshed (done: every console page ends with «البيانات محدّثة لغاية» and the Cairo date and time the page was read, because the console is rendered on the server and every figure on it is exactly as old as the page - a tab left open since the morning now says so. The public catalogue stays without one: it lists live stock with each car's own availability, so a page timestamp there would claim a freshness it cannot know. Seen at 1440 and 390)
-[ ] 307. A status bar that shows the branch and the role
+[x] 307. A status bar that shows the branch and the role (done: the line at the foot of every console page now reads «أوتو هب الإسكندرية · موظف مبيعات · البيانات محدّثة لغاية …», so a sales employee sees which showroom they are working in without opening the branch picker, a manager sees their own branch, and an admin sees «كل الفروع» until they pick one, then that branch. Seen at 1440 and 390)
 [x] 308. A visible sign that the app is a demo, not a real showroom
 [ ] 309. A check that no screen is empty with the demo data
 [ ] 310. A screenshot of every page kept in the repository

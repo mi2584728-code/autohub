@@ -353,9 +353,25 @@ function flashBlock(flash) {
    call the browser's own print. */
 /* 306: the console is server-rendered, so the data on the page is exactly as
    old as the page. Saying so takes the guesswork out of "is this figure from
-   now or from this morning?". */
-function pageRefreshed() {
-  return `<p class="page-refreshed muted small"><span>Data as of</span> <strong>${h(time.formatDateTime(new Date()))}</strong></p>`;
+   now or from this morning?".
+   307: the same line carries the branch and the role, so a sales employee who
+   works in two showrooms never has to guess which one they are looking at, and
+   an admin sees "All branches" until they pick one. */
+function pageRefreshed(ctx) {
+  const user = ctx && ctx.user;
+  let branch = '';
+  if (user && ctx.db) {
+    const chosen = ctx.session && ctx.session.staffBranch ? Number(ctx.session.staffBranch) : null;
+    const wanted = user.role === 'admin' ? chosen : user.branchId;
+    if (wanted) {
+      const row = ctx.db.prepare('SELECT Name FROM Branch WHERE BranchID = ?').get(wanted);
+      if (row) branch = row.Name;
+    }
+    if (!branch) branch = user.role === 'admin' ? 'All branches' : '';
+  }
+  const role = user ? (user.role === 'admin' ? 'Administrator' : user.role === 'manager' ? 'Manager' : 'Sales employee') : '';
+  const where = [branch, role].filter(Boolean).join(' &middot; ');
+  return `<p class="page-refreshed muted small">${where ? `<span class="status-where">${h(branch)} &middot; ${h(role)}</span> &middot; ` : ''}<span>Data as of</span> <strong>${h(time.formatDateTime(new Date()))}</strong></p>`;
 }
 
 function printButton() {
@@ -876,7 +892,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
         : ''
     }
     ${body}
-    ${pageRefreshed()}
+    ${pageRefreshed(ctx)}
   </main>
 </div>
 ${installPrompt()}
