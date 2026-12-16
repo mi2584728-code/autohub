@@ -336,6 +336,16 @@ visible as extra tables.
 | `Name` | VARCHAR(120) | not null |
 | `Active` | TINYINT(1) | not null |
 
+### JobReopen
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `ReopenID` | INT | primary key |
+| `MaintenanceID` | INT | foreign key to Maintenance |
+| `Reason` | VARCHAR(400) | not null |
+| `ReopenedBy` | INT |  |
+| `ReopenedAt` | VARCHAR(20) | not null |
+
 ### ModelSchedule
 
 | Attribute | Type | Role |
@@ -798,6 +808,7 @@ visible as extra tables.
 | Branch | ServiceBay | one to many | `ServiceBay.BranchID` |
 | Maintenance | JobPhoto | one to many | `JobPhoto.MaintenanceID` |
 | Branch | Technician | one to many | `Technician.BranchID` |
+| Maintenance | JobReopen | one to many | `JobReopen.MaintenanceID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |
 | Customer | PurchaseRequest | one to many | `PurchaseRequest.CustomerID` |

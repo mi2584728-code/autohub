@@ -218,6 +218,13 @@ erDiagram
     varchar120 Name
     tinyint1 Active
   }
+  JobReopen {
+    int ReopenID PK
+    int MaintenanceID FK
+    varchar400 Reason
+    int ReopenedBy
+    varchar20 ReopenedAt
+  }
   ModelSchedule {
     int ModelScheduleID PK
     varchar80 Brand
@@ -580,6 +587,7 @@ erDiagram
   Branch ||--o{ ServiceBay : "BranchID"
   Maintenance ||--o{ JobPhoto : "MaintenanceID"
   Branch ||--o{ Technician : "BranchID"
+  Maintenance ||--o{ JobReopen : "MaintenanceID"
   Employee ||--o{ StaffAccount : "EmployeeID"
   Car ||--o{ PurchaseRequest : "CarID"
   Customer ||--o{ PurchaseRequest : "CustomerID"

@@ -2980,6 +2980,7 @@ function jobCard(ctx) {
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
   </div>
   ${partsForm(ctx, job.MaintenanceID)}
+  ${reopenForm(ctx, job)}
   ${warrantyForm(ctx, job)}
   ${technicianForm(ctx, job)}
   ${jobPhotoBlock(ctx, job)}
@@ -3122,6 +3123,44 @@ function bayOccupant(db, bayId, exceptJobId) {
        ORDER BY m.MaintenanceID LIMIT 1`,
     )
     .get(bayId, Number(exceptJobId || 0));
+}
+
+/** 226: opening a finished job again, with a reason that stays on the record. */
+function reopenForm(ctx, job) {
+  const finished = job.ServiceStatus === 'Completed' || job.ServiceStatus === 'Cancelled';
+  const history = ctx.db
+    .prepare(
+      `SELECT r.Reason, r.ReopenedAt, e.Name AS Who FROM JobReopen r
+       LEFT JOIN Employee e ON e.EmployeeID = r.ReopenedBy
+       WHERE r.MaintenanceID = ? ORDER BY r.ReopenID DESC`,
+    )
+    .all(job.MaintenanceID);
+  const list = history.length
+    ? `<ul class="plain-list">${history
+        .map((row) => `<li><span class="small">${h(fmtWallDate(row.ReopenedAt))}</span> ${h(row.Reason)}${row.Who ? ` <span class="muted small">${h(row.Who)}</span>` : ''}</li>`)
+        .join('')}</ul>`
+    : '';
+  // The history stays on the card even after the job is open again: the reason a
+  // finished job was reopened is part of what happened to the car.
+  if (!finished && !history.length) return '';
+  return `<div class="card no-print">
+    <h2 class="card-title">Reopen</h2>
+    ${
+      finished
+        ? '<p class="muted small">A finished job can be opened again if the car came back or the work was not right. The reason stays on the job.</p>'
+        : ''
+    }
+    ${list}
+    ${
+      finished
+        ? `<form method="post" action="/staff/maintenance/${job.MaintenanceID}/reopen" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Reason</span><input class="input" type="text" name="reason" maxlength="400" required></label>
+      <button class="btn btn-ghost" type="submit">Reopen the job</button>
+    </form>`
+        : ''
+    }
+  </div>`;
 }
 
 /** 217: how long the workshop stands behind this job. */
@@ -3365,6 +3404,47 @@ function jobBay(ctx) {
     `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${bay ? bay.Name : 'no bay'}`,
   );
   ctx.flash('success', bay ? 'The job is in a bay.' : 'The job is not in a bay.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobReopen(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+  // jobInScope() carries the job row, not its status: the status lives in its own
+  // table and a job with no row is a booked one.
+  const statusRow = ctx.db.prepare('SELECT Status FROM ServiceStatus WHERE MaintenanceID = ?').get(job.MaintenanceID);
+  const status = statusRow ? statusRow.Status : 'Scheduled';
+  if (status !== 'Completed' && status !== 'Cancelled') {
+    ctx.flash('error', 'Only a finished job can be reopened.');
+    return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+  }
+  const reason = String(ctx.body.reason || '').trim().slice(0, 400);
+  if (!reason) {
+    ctx.flash('error', 'A job cannot be reopened without a reason.');
+    return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+  }
+  db.prepare('INSERT INTO JobReopen (MaintenanceID, Reason, ReopenedBy, ReopenedAt) VALUES (?, ?, ?, ?)').run(
+    job.MaintenanceID,
+    reason,
+    ctx.user.id,
+    nowString(),
+  );
+  // Back to the bay it was in, which is where a returning car goes.
+  const existing = db.prepare('SELECT MaintenanceID FROM ServiceStatus WHERE MaintenanceID = ?').get(job.MaintenanceID);
+  if (existing) {
+    db.prepare("UPDATE ServiceStatus SET Status = 'In Progress', UpdatedAt = ? WHERE MaintenanceID = ?").run(nowString(), job.MaintenanceID);
+  } else {
+    db.prepare("INSERT INTO ServiceStatus (MaintenanceID, Status, UpdatedAt) VALUES (?, 'In Progress', ?)").run(job.MaintenanceID, nowString());
+  }
+  refreshCarStatus(db, job.CarID);
+  logUserActivity(
+    db,
+    ctx.user,
+    'Service job reopened',
+    `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${reason.slice(0, 120)}`,
+  );
+  ctx.flash('success', 'The job is open again.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -5293,6 +5373,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));
   app.post('/staff/maintenance/:id/parts/:partId/remove', requireStaff(jobPartRemove));
+  app.post('/staff/maintenance/:id/reopen', requireStaff(jobReopen));
   app.post('/staff/maintenance/:id/warranty', requireStaff(jobWarranty));
   app.post('/staff/maintenance/:id/technician', requireStaff(jobTechnician));
   app.post('/staff/maintenance/:id/photos', requireStaff(jobPhotoAdd));

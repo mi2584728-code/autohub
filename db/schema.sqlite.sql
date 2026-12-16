@@ -228,6 +228,18 @@ CREATE INDEX idx_technician_branch ON Technician (BranchID);
 
 -- 219: how often a model wants servicing. The workshop's default applies to any
 -- model nobody has set an interval for.
+-- 226: a finished job that had to be opened again, and why. The row stays after
+-- the job is closed the second time: it is part of the job's history.
+CREATE TABLE JobReopen (
+  ReopenID      INTEGER PRIMARY KEY AUTOINCREMENT,
+  MaintenanceID INTEGER NOT NULL REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  Reason        TEXT    NOT NULL,
+  ReopenedBy    INTEGER NULL,
+  ReopenedAt    TEXT    NOT NULL
+);
+
+CREATE INDEX idx_jobreopen_job ON JobReopen (MaintenanceID);
+
 CREATE TABLE ModelSchedule (
   ModelScheduleID INTEGER PRIMARY KEY AUTOINCREMENT,
   Brand           TEXT    NOT NULL,

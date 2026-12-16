@@ -629,6 +629,14 @@ const EXACT = {
   Interval: 'المدة',
   Plate: 'رقم اللوحة',
   Owners: 'الملاك',
+  Reopen: 'إعادة الفتح',
+  'Reopen the job': 'افتح أمر الشغل تاني',
+  'Reason': 'السبب',
+  'A finished job can be opened again if the car came back or the work was not right. The reason stays on the job.':
+    'أمر الشغل الخلصان ينفع يتفتح تاني لو العربية رجعت أو الشغل ماكانش مظبوط. السبب بيفضل مسجل على الأمر.',
+  'Only a finished job can be reopened.': 'أمر الشغل الخلصان بس هو اللي ينفع يتفتح تاني.',
+  'A job cannot be reopened without a reason.': 'أمر الشغل مايتفتحش تاني من غير سبب.',
+  'The job is open again.': 'أمر الشغل اتفتح تاني.',
   'Job card': 'أمر شغل',
   'The main photo is the one customers see on the car cards and at the top of the car page. Drag a photo to change the order, or use Earlier and Later.':
     'الصورة الرئيسية هي اللي العملاء بيشوفوها على كروت العربيات وفي أول صفحة العربية. اسحب الصورة لتغيير الترتيب، أو استخدم «قدّم» و«أخّر».',

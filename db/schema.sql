@@ -370,6 +370,17 @@ CREATE TABLE Technician (
   INDEX idx_technician_branch (BranchID)
 ) ENGINE = InnoDB;
 
+-- 226: a finished job that had to be opened again, and why.
+CREATE TABLE JobReopen (
+  ReopenID      INT AUTO_INCREMENT PRIMARY KEY,
+  MaintenanceID INT NOT NULL,
+  Reason        VARCHAR(400) NOT NULL,
+  ReopenedBy    INT NULL,
+  ReopenedAt    VARCHAR(20) NOT NULL,
+  CONSTRAINT fk_jobreopen_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
+  INDEX idx_jobreopen_job (MaintenanceID)
+) ENGINE = InnoDB;
+
 -- 219: how often a model wants servicing.
 CREATE TABLE ModelSchedule (
   ModelScheduleID INT AUTO_INCREMENT PRIMARY KEY,
