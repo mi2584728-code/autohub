@@ -304,6 +304,8 @@ CREATE TABLE Maintenance (
   LabourHours   DECIMAL(6, 2) NOT NULL DEFAULT 0, -- 205: hours charged, at LabourRate
   LabourRate    DECIMAL(12, 2) NOT NULL DEFAULT 0,
   BayID         INT NULL, -- 208: the bay the car is worked in
+  TechnicianID  INT NULL, -- 213: who did the work
+  TechnicianNote VARCHAR(400) NULL, -- 213: what they found
   CONSTRAINT fk_maintenance_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_maintenance_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;
@@ -353,6 +355,16 @@ CREATE TABLE JobPhoto (
   UploadedAt    DATETIME      NOT NULL,
   CONSTRAINT fk_jobphoto_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
   INDEX idx_jobphoto_job (MaintenanceID)
+) ENGINE = InnoDB;
+
+-- 213: the workshop's own technicians. They are not app users.
+CREATE TABLE Technician (
+  TechnicianID INT AUTO_INCREMENT PRIMARY KEY,
+  BranchID     INT          NOT NULL,
+  Name         VARCHAR(120) NOT NULL,
+  Active       TINYINT(1)   NOT NULL DEFAULT 1,
+  CONSTRAINT fk_technician_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  INDEX idx_technician_branch (BranchID)
 ) ENGINE = InnoDB;
 
 -- ===================== PART 2: supporting tables ===========================

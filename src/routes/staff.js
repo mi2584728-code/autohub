@@ -2600,13 +2600,14 @@ function jobCard(ctx) {
               c.Brand, c.Model, c.Year, c.VIN, c.BranchID,
               cu.Name AS CustomerName, cu.Phone AS CustomerPhone,
               b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
-              bay.Name AS BayName
+              bay.Name AS BayName, tech.Name AS TechnicianName
        FROM Maintenance m
        LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
        JOIN Car c ON c.CarID = m.CarID
        JOIN Customer cu ON cu.CustomerID = m.CustomerID
        JOIN Branch b ON b.BranchID = c.BranchID
        LEFT JOIN ServiceBay bay ON bay.BayID = m.BayID
+       LEFT JOIN Technician tech ON tech.TechnicianID = m.TechnicianID
        WHERE m.MaintenanceID = ?`,
     )
     .get(Number(ctx.params.id));
@@ -2639,6 +2640,9 @@ function jobCard(ctx) {
     // 208: which bay the car is in, when it is in one. A car waiting for parts may
     // have given its bay up, so the row is absent rather than printed empty.
     ['Bay', job.BayName ? h(job.BayName) : null],
+    // 213: a sheet clipped to a clipboard is read by the next person who touches
+    // the car, so it says who worked on it and what they found.
+    ['Technician', job.TechnicianName ? h(job.TechnicianName) : null],
     // The header already says which branch this came from; on one side of A4 the
     // row was saying it twice and taking space from the parts list.
     /* 205: the sheet prints what makes up the total, then the total itself. A
@@ -2671,6 +2675,14 @@ function jobCard(ctx) {
       <h2 class="sheet-job-title">Work to be done</h2>
       <p class="sheet-job-text">${h(job.Description)}</p>
     </div>
+    ${
+      job.TechnicianNote
+        ? `<div class="sheet-job">
+      <h2 class="sheet-job-title">Technician's note</h2>
+      <p class="sheet-job-text">${h(job.TechnicianNote)}</p>
+    </div>`
+        : ''
+    }
     <dl class="sheet-grid">${rows}</dl>
     ${partsTable(ctx, job.MaintenanceID, job.ServiceStatus)}
     <div class="sheet-sign">
@@ -2684,6 +2696,7 @@ function jobCard(ctx) {
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
   </div>
   ${partsForm(ctx, job.MaintenanceID)}
+  ${technicianForm(ctx, job)}
   ${jobPhotoBlock(ctx, job)}
   ${bayForm(ctx, job)}
   ${labourForm(ctx, job)}
@@ -2817,6 +2830,34 @@ function bayOccupant(db, bayId, exceptJobId) {
        ORDER BY m.MaintenanceID LIMIT 1`,
     )
     .get(bayId, Number(exceptJobId || 0));
+}
+
+/** 213: who did the work, and the note they leave for the next person. */
+function technicianForm(ctx, job) {
+  const technicians = ctx.db
+    .prepare('SELECT TechnicianID, Name FROM Technician WHERE BranchID = ? AND Active = 1 ORDER BY Name')
+    .all(job.BranchID);
+  if (!technicians.length) return '';
+  const options = technicians
+    .map(
+      (tech) =>
+        `<option value="${tech.TechnicianID}"${Number(job.TechnicianID) === Number(tech.TechnicianID) ? ' selected' : ''}>${h(tech.Name)}</option>`,
+    )
+    .join('');
+  return `<div class="card no-print sheet-add-part">
+    <h2 class="card-title">Technician</h2>
+    <form method="post" action="/staff/maintenance/${job.MaintenanceID}/technician" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Technician</span>
+        <select class="input" name="technicianId">
+          <option value="">Not recorded</option>
+          ${options}
+        </select>
+      </label>
+      <label class="field"><span>Technician's note</span><input class="input" type="text" name="note" maxlength="400" value="${h(job.TechnicianNote || '')}"></label>
+      <button class="btn btn-primary" type="submit">Save technician</button>
+    </form>
+  </div>`;
 }
 
 /**
@@ -3005,6 +3046,38 @@ function jobBay(ctx) {
     `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${bay ? bay.Name : 'no bay'}`,
   );
   ctx.flash('success', bay ? 'The job is in a bay.' : 'The job is not in a bay.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+}
+
+function jobTechnician(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+  const wanted = String(ctx.body.technicianId || '').trim();
+  let tech = null;
+  if (wanted) {
+    // Only this job's branch: a technician works in their own workshop.
+    tech = db
+      .prepare('SELECT TechnicianID, Name FROM Technician WHERE TechnicianID = ? AND BranchID = ?')
+      .get(Number(wanted), job.BranchID);
+    if (!tech) {
+      ctx.flash('error', 'That technician is not in this job\'s branch.');
+      return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+    }
+  }
+  const note = String(ctx.body.note || '').trim().slice(0, 400);
+  db.prepare('UPDATE Maintenance SET TechnicianID = ?, TechnicianNote = ? WHERE MaintenanceID = ?').run(
+    tech ? tech.TechnicianID : null,
+    note || null,
+    job.MaintenanceID,
+  );
+  logUserActivity(
+    db,
+    ctx.user,
+    'Job technician recorded',
+    `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${tech ? tech.Name : 'none'}`,
+  );
+  ctx.flash('success', 'Technician recorded on the job card.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -4786,6 +4859,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));
   app.post('/staff/maintenance/:id/parts/:partId/remove', requireStaff(jobPartRemove));
+  app.post('/staff/maintenance/:id/technician', requireStaff(jobTechnician));
   app.post('/staff/maintenance/:id/photos', requireStaff(jobPhotoAdd));
   app.post('/staff/maintenance/:id/photos/:photoId/remove', requireStaff(jobPhotoRemove));
   app.post('/staff/maintenance/:id/bay', requireStaff(jobBay));

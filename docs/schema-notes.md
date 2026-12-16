@@ -112,6 +112,8 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `LabourHours` | DECIMAL(6, 2) | not null |
 | `LabourRate` | DECIMAL(12, 2) | not null |
 | `BayID` | INT |  |
+| `TechnicianID` | INT |  |
+| `TechnicianNote` | VARCHAR(400) |  |
 
 ## 2. The relationships of the diagram
 
@@ -321,6 +323,15 @@ visible as extra tables.
 | `FileName` | VARCHAR(120) |  |
 | `Caption` | VARCHAR(200) |  |
 | `UploadedAt` | DATETIME | not null |
+
+### Technician
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `TechnicianID` | INT | primary key |
+| `BranchID` | INT | foreign key to Branch |
+| `Name` | VARCHAR(120) | not null |
+| `Active` | TINYINT(1) | not null |
 
 ### StaffAccount
 
@@ -773,6 +784,7 @@ visible as extra tables.
 | Maintenance | JobAdjustment | one to many | `JobAdjustment.MaintenanceID` |
 | Branch | ServiceBay | one to many | `ServiceBay.BranchID` |
 | Maintenance | JobPhoto | one to many | `JobPhoto.MaintenanceID` |
+| Branch | Technician | one to many | `Technician.BranchID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |
 | Customer | PurchaseRequest | one to many | `PurchaseRequest.CustomerID` |

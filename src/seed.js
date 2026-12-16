@@ -458,6 +458,18 @@ function seed(db) {
       baysByBranch.set(Number(branch.BranchID), ids);
     }
 
+    /* 213: two technicians in every branch, and the job in the bay has one with a
+       note, so the card shows who did the work on a fresh install. */
+    const insertTechnician = db.prepare('INSERT INTO Technician (BranchID, Name, Active) VALUES (?, ?, 1)');
+    const techniciansByBranch = new Map();
+    for (const branch of db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID').all()) {
+      const ids = [];
+      for (const name of ['محمود السيد', 'عمرو حسن']) {
+        ids.push(Number(insertTechnician.run(branch.BranchID, name).lastInsertRowid));
+      }
+      techniciansByBranch.set(Number(branch.BranchID), ids);
+    }
+
     const insertJobPart = db.prepare('INSERT INTO JobPart (MaintenanceID, Description, Quantity, UnitPrice) VALUES (?, ?, ?, ?)');
     for (const [carId, customerId, dayOffset, hour, description, cost, status] of MAINTENANCE) {
       const when = at(dayOffset, hour);
@@ -470,6 +482,18 @@ function seed(db) {
         const bays = baysByBranch.get(Number(branch.BranchID)) || [];
         if (bays.length) {
           db.prepare('UPDATE Maintenance SET BayID = ? WHERE MaintenanceID = ?').run(bays[0], jobId);
+        }
+      }
+      // 213: the job in the bay has a technician and a note on it.
+      if (status === 'In Progress') {
+        const branch = db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(carId);
+        const techs = techniciansByBranch.get(Number(branch.BranchID)) || [];
+        if (techs.length) {
+          db.prepare('UPDATE Maintenance SET TechnicianID = ?, TechnicianNote = ? WHERE MaintenanceID = ?').run(
+            techs[0],
+            'التيل الخلفي قريب من الحد، محتاج متابعة في الزيارة الجاية',
+            jobId,
+          );
         }
       }
       // 204: two jobs carry the parts they used, so the card has a parts list on a

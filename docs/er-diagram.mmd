@@ -178,6 +178,8 @@ erDiagram
     decimal6 2 LabourHours
     decimal12 2 LabourRate
     int BayID
+    int TechnicianID
+    varchar400 TechnicianNote
   }
   JobPart {
     int PartID PK
@@ -206,6 +208,12 @@ erDiagram
     varchar120 FileName
     varchar200 Caption
     datetime UploadedAt
+  }
+  Technician {
+    int TechnicianID PK
+    int BranchID FK
+    varchar120 Name
+    tinyint1 Active
   }
   StaffAccount {
     int EmployeeID PK FK
@@ -561,6 +569,7 @@ erDiagram
   Maintenance ||--o{ JobAdjustment : "MaintenanceID"
   Branch ||--o{ ServiceBay : "BranchID"
   Maintenance ||--o{ JobPhoto : "MaintenanceID"
+  Branch ||--o{ Technician : "BranchID"
   Employee ||--o{ StaffAccount : "EmployeeID"
   Car ||--o{ PurchaseRequest : "CarID"
   Customer ||--o{ PurchaseRequest : "CustomerID"

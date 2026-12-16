@@ -160,7 +160,9 @@ CREATE TABLE Maintenance (
   Cost          REAL NOT NULL DEFAULT 0, -- 205: the sum of the job's lines, written by src/job-costs.js
   LabourHours   REAL NOT NULL DEFAULT 0, -- 205: hours charged, at LabourRate
   LabourRate    REAL NOT NULL DEFAULT 0,
-  BayID         INTEGER NULL REFERENCES ServiceBay (BayID) -- 208: the bay the car is worked in
+  BayID         INTEGER NULL REFERENCES ServiceBay (BayID), -- 208: the bay the car is worked in
+  TechnicianID  INTEGER NULL REFERENCES Technician (TechnicianID), -- 213: who did the work
+  TechnicianNote TEXT NULL -- 213: what they found
 );
 
 -- 204: the parts a job used. A job card lists them, and their line totals are what
@@ -209,6 +211,17 @@ CREATE TABLE JobPhoto (
 );
 
 CREATE INDEX idx_jobphoto_job ON JobPhoto (MaintenanceID);
+
+-- 213: the workshop's own technicians. They are not app users: a technician
+-- works on cars, and the office keeps the record.
+CREATE TABLE Technician (
+  TechnicianID INTEGER PRIMARY KEY AUTOINCREMENT,
+  BranchID     INTEGER NOT NULL REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  Name         TEXT    NOT NULL,
+  Active       INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX idx_technician_branch ON Technician (BranchID);
 
 -- ------------------------- supporting tables -------------------------------
 CREATE TABLE StaffAccount (
