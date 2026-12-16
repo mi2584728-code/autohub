@@ -640,6 +640,7 @@ const EXACT = {
   Owners: 'الملاك',
   Reopen: 'إعادة الفتح',
   'Parts stock': 'مخزون قطع الغيار',
+  'Staff console': 'لوحة الموظفين',
   'What the shelf holds, and what it is worth': 'اللي على الرف، وقيمته',
   Low: 'قليل',
   'Reorder at': 'إعادة الطلب عند',

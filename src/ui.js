@@ -648,7 +648,7 @@ function compareTray(ctx) {
   </div>`;
 }
 
-function layout(ctx, { title, body, active = '', meta = '' }) {
+function layout(ctx, { title, body, active = '', meta = '', section = '' }) {
   const user = ctx.user;
   const { links, actions } = navFor(user, ctx.path, ctx.csrf);
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
@@ -658,7 +658,7 @@ function layout(ctx, { title, body, active = '', meta = '' }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${h(title)} &middot; Auto Hub</title>
+<title>${h(title)}${section ? ` &middot; ${h(section)}` : ''} &middot; Auto Hub</title>
 ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -783,7 +783,7 @@ function demoBanner() {
   return '<div class="demo-banner" role="note"><span>Demo build: every car, price and name here is sample data.</span> <a href="/tour">See what to click</a></div>';
 }
 
-function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '' }) {
+function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '', section = 'Staff console' }) {
   const user = ctx.user;
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
   const theme = ctx.session && ctx.session.theme === 'dark' ? 'dark' : 'light';
@@ -803,7 +803,7 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${h(title)} &middot; Auto Hub</title>
+<title>${h(title)}${section ? ` &middot; ${h(section)}` : ''} &middot; Auto Hub</title>
 ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
