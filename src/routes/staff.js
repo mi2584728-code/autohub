@@ -4700,14 +4700,57 @@ function reports(ctx) {
        WHERE t.Status = 'Completed'${scope}`,
     )
     .get(...params).Drives;
+  /* 269: the average discount actually given, from the approved discount
+     requests, where both the asking price and the agreed amount are recorded.
+     A pending request is not a discount yet, so it stays out. */
+  const discount = db
+    .prepare(
+      `SELECT COUNT(*) AS Approvals, AVG(AskingPrice - Amount) AS Off, AVG(AskingPrice) AS Asking
+       FROM DiscountApproval
+       WHERE Status = 'Approved' AND AskingPrice > 0`,
+    )
+    .get();
+  const discountOff = Number(discount.Approvals) ? Math.round(Number(discount.Off)) : null;
+  const discountPct = Number(discount.Approvals) && Number(discount.Asking) ? ((Number(discount.Off) / Number(discount.Asking)) * 100).toFixed(1) : null;
+
   const averagesCard = `<div class="table-wrap"><table class="data">
       <thead><tr><th>What</th><th class="num">Figure</th></tr></thead>
       <tbody>
         <tr><td>Average days in stock</td><td class="num">${avgDays.Cars ? Math.round(avgDays.Days) : '-'}</td></tr>
         <tr><td>Average sale price</td><td class="num">${avgPrice.Sales ? money(avgPrice.Amount) : '-'}</td></tr>
         <tr><td>Test drives per sale</td><td class="num">${avgPrice.Sales ? (completedDrives / avgPrice.Sales).toFixed(1) : '-'}</td></tr>
+        <tr><td>Average discount given</td><td class="num">${discountOff === null ? '-' : `${money(discountOff)} (${discountPct}%)`}</td></tr>
       </tbody>
     </table></div>`;
+
+  /* 265: this month against the same month a year ago. The card above compares
+     consecutive months, which answers "are we up on last month"; this one
+     answers "are we up on last year", which is the comparison a showroom owner
+     makes. Both months are Cairo months, so a sale at 00:30 counts on the day it
+     happened. */
+  const thisMonthKey = time.monthOf(new Date());
+  const [yearNow, monthNow] = thisMonthKey.split('-').map(Number);
+  const lastYearKey = `${yearNow - 1}-${String(monthNow).padStart(2, '0')}`;
+  const monthFigure = (key) => {
+    const window = time.monthWindow(key);
+    return db
+      .prepare(
+        `SELECT COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
+         FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+         WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}`,
+      )
+      .get(window.start, window.end, ...params);
+  };
+  const nowMonth = monthFigure(thisMonthKey);
+  const yearAgo = monthFigure(lastYearKey);
+  const yearCompare = table(
+    ['', 'This month', 'The same month last year', 'Change'],
+    [
+      `<tr><td>Sales</td><td class="num">${nowMonth.Sales}</td><td class="num">${yearAgo.Sales || 'None recorded'}</td><td class="num">${change(nowMonth.Sales, yearAgo.Sales)}</td></tr>`,
+      `<tr><td>Revenue</td><td class="num">${money(nowMonth.Revenue)}</td><td class="num">${yearAgo.Revenue ? money(yearAgo.Revenue) : 'None recorded'}</td><td class="num">${change(nowMonth.Revenue, yearAgo.Revenue)}</td></tr>`,
+    ],
+    'No sales yet.',
+  );
 
   // 44: the branch table carries each branch's share of the revenue.
   const revenueTotal = byBranch.reduce((sum, row) => sum + Number(row.Revenue || 0), 0);
@@ -4916,6 +4959,8 @@ function reports(ctx) {
   </section>
   <section class="card"><h2>This month against last month</h2>${monthCompare}<p class="muted small">The change is the difference between the two columns as a share of last month.</p></section>
 
+  <section class="card"><h2>This month against the same month last year</h2>${yearCompare}<p class="muted small">The same Cairo month one year earlier, so the comparison is like for like.</p></section>
+
   <section class="card"><h2>This year so far</h2><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}<p class="muted small">Every live sale dated this year, added up. A voided sale is not counted.</p></section>
 
   <section class="card"><h2>Averages</h2><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}
@@ -4923,6 +4968,7 @@ function reports(ctx) {
       <li>Average days in stock: the days from each car's arrival to today, averaged over the cars for sale now.</li>
       <li>Average sale price: the mean of every live sale, all time.</li>
       <li>Test drives per sale: completed test drives divided by live sales.</li>
+      <li>Average discount given: the agreed amount off the asking price on approved discount requests, and that as a share of the asking price.</li>
     </ul>
   </section>
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
