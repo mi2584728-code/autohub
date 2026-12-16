@@ -628,6 +628,14 @@ const EXACT = {
   'Service reminders': 'تذكيرات الصيانة',
   Interval: 'المدة',
   Plate: 'رقم اللوحة',
+  Owners: 'الملاك',
+  'The main photo is the one customers see on the car cards and at the top of the car page. Drag a photo to change the order, or use Earlier and Later.':
+    'الصورة الرئيسية هي اللي العملاء بيشوفوها على كروت العربيات وفي أول صفحة العربية. اسحب الصورة لتغيير الترتيب، أو استخدم «قدّم» و«أخّر».',
+  Owner: 'المالك',
+  'Bought': 'اتشرت في',
+  'Sold by': 'باعها',
+  'Sale voided': 'البيعة ملغية',
+  'This car has not been sold yet.': 'العربية دي ما اتباعتش لسه.',
   'An Egyptian plate is three Arabic letters and four digits, like أ ب ج 1234.':
     'اللوحة المصرية تلات حروف عربي وأربع أرقام، زي أ ب ج ١٢٣٤.',
   'A plate is required.': 'رقم اللوحة مطلوب.',

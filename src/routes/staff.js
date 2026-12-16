@@ -765,6 +765,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
       <a class="btn btn-ghost" href="/staff/cars">Cancel</a>
     </div>
   </form>
+  ${car ? ownerHistoryCard(ctx, car) : ''}
   ${car ? photoManager(ctx, car) : ''}`;
 
   return ctx.html(
@@ -775,6 +776,44 @@ function carForm(ctx, car, errors = {}, values = {}) {
       active: '/staff/cars',
     }),
   );
+}
+
+/* 224: who has owned this car, newest first. A car can pass through the showroom
+   more than once - bought, traded back in, sold again - and the plate and the
+   service book stay with the car, so the desk needs to see everyone it belonged to. */
+function ownerHistory(db, carId) {
+  return db
+    .prepare(
+      `SELECT s.SaleID, s.SaleDate, s.Amount, s.VoidedAt,
+              cu.Name AS CustomerName, cu.Phone AS CustomerPhone, cu.Email AS CustomerEmail,
+              e.Name AS EmployeeName
+       FROM Sale s
+       JOIN Customer cu ON cu.CustomerID = s.CustomerID
+       LEFT JOIN Employee e ON e.EmployeeID = s.EmployeeID
+       WHERE s.CarID = ?
+       ORDER BY s.SaleDate DESC`,
+    )
+    .all(carId);
+}
+
+function ownerHistoryCard(ctx, car) {
+  const rows = ownerHistory(ctx.db, car.CarID);
+  const body = rows.length
+    ? `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Owner</th><th>Phone</th><th>Bought</th><th>Sold by</th></tr></thead>
+      <tbody>${rows
+        .map(
+          (row) => `<tr>
+        <td>${h(row.CustomerName)}${row.VoidedAt ? ` <span class="pill">${h('Sale voided')}</span>` : ''}</td>
+        <td dir="ltr">${h(row.CustomerPhone || '-')}</td>
+        <td>${h(fmtWallDate(row.SaleDate))}</td>
+        <td>${h(row.EmployeeName || '-')}</td>
+      </tr>`,
+        )
+        .join('')}</tbody>
+    </table></div>`
+    : '<p class="muted small">This car has not been sold yet.</p>';
+  return `<section class="card"><h2>Owners</h2>${body}</section>`;
 }
 
 function validateCar(ctx, { carId = null } = {}) {
