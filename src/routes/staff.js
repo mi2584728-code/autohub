@@ -544,6 +544,7 @@ function carList(ctx) {
             <td>${h(car.BranchName)}</td>
             <td class="row-actions">
               <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/edit">Edit</a>
+              <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/service-book">Service book</a>
               <form method="post" action="/staff/cars/${car.CarID}/feature" class="inline">
                 ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">${car.Featured ? 'Unfeature' : 'Feature'}</button>
               </form>
@@ -2539,6 +2540,97 @@ function elapsedSince(stamp, now = Date.now()) {
 /* 220: the cars that will want servicing in the next month, so the workshop can
    ring them before they ring us. A car is on the list when its interval runs out
    inside the window, or when it is already due. */
+/* 221: the car's service book, printed for the glovebox. Every finished visit,
+   oldest first, with what was done, what was fitted, who did it and the warranty
+   that visit carries. */
+function carServiceBook(ctx) {
+  const db = ctx.db;
+  const car = db
+    .prepare(
+      `SELECT c.*, b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone
+       FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.CarID = ? AND c.DeletedAt IS NULL`,
+    )
+    .get(Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  const branchId = scopeBranch(ctx);
+  if (branchId && Number(branchId) !== Number(car.BranchID)) return ctx.notFound();
+
+  const visits = db
+    .prepare(
+      `SELECT m.MaintenanceID AS id, m.ServiceDate, m.Mileage, m.Description, m.Cost,
+              m.WarrantyMonths, m.WarrantyRepair, COALESCE(st.Status, 'Completed') AS Status,
+              tech.Name AS TechnicianName
+       FROM Maintenance m
+       LEFT JOIN ServiceStatus st ON st.MaintenanceID = m.MaintenanceID
+       LEFT JOIN Technician tech ON tech.TechnicianID = m.TechnicianID
+       WHERE m.CarID = ? AND COALESCE(st.Status, 'Completed') = 'Completed'
+       ORDER BY m.ServiceDate ASC`,
+    )
+    .all(car.CarID);
+
+  const entries = visits
+    .map((visit) => {
+      const parts = db
+        .prepare('SELECT Description, Quantity FROM JobPart WHERE MaintenanceID = ? ORDER BY PartID')
+        .all(visit.id);
+      const warranty = warrantyUntil({ ...visit, ServiceStatus: 'Completed', StatusUpdatedAt: visit.ServiceDate });
+      return `<div class="book-entry">
+        <h3>${h(fmtWallDate(visit.ServiceDate))}${visit.Mileage ? ` &middot; <span dir="ltr">${h(Number(visit.Mileage).toLocaleString('en-US'))} km</span>` : ''}</h3>
+        <p>${h(visit.Description)}</p>
+        ${parts.length ? `<p class="muted small">${parts.map((part) => `${h(part.Description)} × ${h(String(part.Quantity))}`).join(' &middot; ')}</p>` : ''}
+        <p class="muted small">${
+          visit.TechnicianName ? `<span>Technician</span> <span>${h(visit.TechnicianName)}</span>` : ''
+        }${
+          warranty ? ` &middot; <span>${h(`${visit.WarrantyMonths} months - until ${time.formatDate(warranty)}`)}</span>` : ''
+        }</p>
+      </div>`;
+    })
+    .join('');
+
+  const body = `
+  <div class="sheet book">
+    <header class="sheet-head">
+      <div>
+        <p class="sheet-brand">Auto Hub</p>
+        <p class="muted small"><span>${h(car.BranchName)}</span> &middot; <span dir="ltr">${h(car.BranchPhone)}</span></p>
+      </div>
+      <div class="sheet-stock"><span>Service book</span> <strong dir="ltr">AH-${String(car.CarID).padStart(4, '0')}</strong></div>
+    </header>
+    <h1 class="sheet-title">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</h1>
+    <dl class="sheet-grid">
+      <div><dt>Stock number</dt><dd>AH-${String(car.CarID).padStart(4, '0')}</dd></div>
+      ${car.VIN ? `<div><dt>VIN</dt><dd dir="ltr">${h(car.VIN)}</dd></div>` : ''}
+      <div><dt>Colour</dt><dd>${h(car.Color || '-')}</dd></div>
+      <div><dt>Odometer</dt><dd>${car.Mileage ? `${h(Number(car.Mileage).toLocaleString('en-US'))} km` : '-'}</dd></div>
+    </dl>
+    <h2 class="sheet-job-title">Visits</h2>
+    ${entries || '<p class="muted small">No completed visit on this car yet.</p>'}
+    <footer class="sheet-foot">
+      <p><span>Address</span> <bdi class="sheet-address">${h(car.BranchLocation)}</bdi></p>
+      <p class="muted small"><span>Printed on</span> <span class="sheet-date">${h(fmtDate(new Date()))}</span></p>
+    </footer>
+    <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this service book</button></p>
+  </div>`;
+
+  // The book prints on its own page, the way the job card does: a sheet inside
+  // the staff layout drags the navigation and the branch picker onto the paper.
+  const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+  return ctx.html(`<!doctype html>
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${h(`${car.Brand} ${car.Model}`)} &middot; Auto Hub</title>
+<link rel="stylesheet" href="/assets/styles.css?v=${ui.assetVersion}">
+</head>
+<body class="sheet-page">${body}
+<p class="sheet-actions no-print"><a class="btn btn-ghost" href="/staff/cars/${car.CarID}/edit">Back to the car</a></p>
+<script src="/assets/app.js?v=${ui.assetVersion}" defer></script>
+</body>
+</html>`);
+}
+
 function serviceReminders(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
@@ -5105,6 +5197,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/cars/bulk', requireStaff(carBulkUpdate));
   app.get('/staff/cars/import', requireStaff((ctx) => carImportPage(ctx)));
   app.post('/staff/cars/import', requireStaff(carImport));
+  app.get('/staff/cars/:id/service-book', requireStaff(carServiceBook));
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));
   app.post('/staff/cars/:id', requireStaff(carUpdate));
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
