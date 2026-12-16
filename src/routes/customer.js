@@ -12,7 +12,7 @@ const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLef
 const { driveStatusLabel } = require('../statuses');
 const { logActivity } = require('../activity');
 const documents = require('../documents');
-const { serviceDue, dueNote } = require('../service-due');
+const { serviceDue, dueNote, modelInterval } = require('../service-due');
 const photos = require('../photos');
 const savedSearches = require('../saved-searches');
 
@@ -362,6 +362,7 @@ function accountPage(ctx) {
           <p class="garage-title">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</p>
           <p class="muted small">${h(car.Color)} &middot; stock AH-${String(car.CarID).padStart(4, '0')} &middot; bought ${h(fmtDateTime(car.SaleDate))}</p>
           ${due ? `<p class="due-note">${h(due)}</p>` : ''}
+          ${scheduleLine(db, car.CarID)}
         </div>
         <div class="garage-actions">
           <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/history">Service history</a>
@@ -720,6 +721,14 @@ function requestPurchase(ctx) {
  * The rule lives in src/service-due.js; this only asks it and keeps the page free
  * of the arithmetic.
  */
+/* 219: the interval this model is serviced on, in the customer's own garage, so the
+   reminder above has a number behind it. */
+function scheduleLine(db, carId) {
+  const interval = modelInterval(db, carId);
+  if (!interval) return '';
+  return `<p class="muted small">Serviced every ${Number(interval.km).toLocaleString('en-US')} km or ${interval.months} months</p>`;
+}
+
 function serviceDueText(db, carId) {
   return dueNote(serviceDue(db, carId));
 }

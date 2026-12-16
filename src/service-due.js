@@ -25,6 +25,31 @@ function daysBetween(from, to) {
 }
 
 /**
+ * 219: the interval a model wants. A model nobody has set one for takes the
+ * workshop's default, which is what every car used before this existed.
+ */
+function modelInterval(db, carId) {
+  const car = db.prepare('SELECT Brand, Model FROM Car WHERE CarID = ?').get(carId);
+  const row =
+    car &&
+    db
+      .prepare('SELECT IntervalKm, IntervalMonths FROM ModelSchedule WHERE Brand = ? AND Model = ?')
+      .get(car.Brand, car.Model);
+  return row
+    ? { km: Number(row.IntervalKm), months: Number(row.IntervalMonths), own: true }
+    : { km: INTERVAL_KM, months: Math.round(INTERVAL_DAYS / 30), own: false };
+}
+
+/** The day an interval in months runs out, counted from a calendar day. */
+function addMonths(dateOnly, months) {
+  const start = new Date(String(dateOnly).slice(0, 10) + 'T00:00:00Z');
+  if (Number.isNaN(start.getTime())) return null;
+  const out = new Date(start.getTime());
+  out.setUTCMonth(out.getUTCMonth() + Number(months));
+  return out;
+}
+
+/**
  * @returns null when the car does not exist, otherwise
  *   { due, byDate, byMileage, days, km, since } - `since` is the date the interval
  *   is measured from (the last completed visit, or the sale).
@@ -45,14 +70,16 @@ function serviceDue(db, carId, today = new Date()) {
   const since = last ? last.ServiceDate : sale ? sale.SaleDate : null;
   if (!since) return { due: false, byDate: false, byMileage: false, days: null, km: null, since: null };
 
+  const interval = modelInterval(db, carId);
   const days = daysBetween(since, today);
-  const byDate = days !== null && days >= INTERVAL_DAYS;
+  const dueOn = addMonths(since, interval.months);
+  const byDate = dueOn ? today >= dueOn : days !== null && days >= INTERVAL_DAYS;
   const km =
     last && last.Mileage !== null && car.Mileage !== null && car.Mileage >= last.Mileage
       ? car.Mileage - last.Mileage
       : null;
-  const byMileage = km !== null && km >= INTERVAL_KM;
-  return { due: byDate || byMileage, byDate, byMileage, days, km, since };
+  const byMileage = km !== null && km >= interval.km;
+  return { due: byDate || byMileage, byDate, byMileage, days, km, since, interval, dueOn };
 }
 
 /** The sentence a person reads, in one place so the page and the tests agree. */
@@ -62,4 +89,4 @@ function dueNote(result) {
   return `Service due - last visit ${result.days} days ago`;
 }
 
-module.exports = { serviceDue, dueNote, INTERVAL_DAYS, INTERVAL_KM };
+module.exports = { serviceDue, dueNote, modelInterval, addMonths, INTERVAL_DAYS, INTERVAL_KM };

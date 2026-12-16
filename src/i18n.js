@@ -2576,6 +2576,11 @@ Object.assign(EXACT, {
 });
 
 PATTERNS.push(
+  // 219: the interval a model is serviced on.
+  [
+    /^Serviced every ([\d,]+) km or (\d+) months$/,
+    (m) => `بتتخدم كل ${arNum(m[1])} كم أو ${arNum(m[2])} ${Number(m[2]) === 1 ? 'شهر' : 'شهور'}`,
+  ],
   // 217: a warranty, as the job card and its sheet write it.
   [
     /^(\d+) months? - until (.+)$/,

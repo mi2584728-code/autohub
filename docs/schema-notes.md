@@ -335,6 +335,16 @@ visible as extra tables.
 | `Name` | VARCHAR(120) | not null |
 | `Active` | TINYINT(1) | not null |
 
+### ModelSchedule
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `ModelScheduleID` | INT | primary key |
+| `Brand` | VARCHAR(80) | not null |
+| `Model` | VARCHAR(80) | not null |
+| `IntervalKm` | INT | not null |
+| `IntervalMonths` | INT | not null |
+
 ### StaffAccount
 
 | Attribute | Type | Role |

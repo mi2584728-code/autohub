@@ -955,6 +955,28 @@ function seed(db) {
       .get();
     if (covered) db.prepare('UPDATE Maintenance SET WarrantyRepair = 1 WHERE MaintenanceID = ?').run(covered.id);
 
+    /* 219: a service interval for the models the workshop actually services, taken
+       from the cars that have a service record. Any other model keeps the
+       workshop default, which is what the app used before this table existed. */
+    const servicedModels = db
+      .prepare(
+        `SELECT DISTINCT c.Brand, c.Model FROM Car c JOIN Maintenance m ON m.CarID = c.CarID ORDER BY c.Brand, c.Model`,
+      )
+      .all();
+    const insertSchedule = db.prepare(
+      'INSERT OR IGNORE INTO ModelSchedule (Brand, Model, IntervalKm, IntervalMonths) VALUES (?, ?, ?, ?)',
+    );
+    const intervals = [
+      [10000, 6],
+      [15000, 12],
+      [5000, 6],
+      [20000, 12],
+    ];
+    servicedModels.forEach((car, index) => {
+      const [km, months] = intervals[index % intervals.length];
+      insertSchedule.run(car.Brand, car.Model, km, months);
+    });
+
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

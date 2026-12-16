@@ -369,6 +369,16 @@ CREATE TABLE Technician (
   INDEX idx_technician_branch (BranchID)
 ) ENGINE = InnoDB;
 
+-- 219: how often a model wants servicing.
+CREATE TABLE ModelSchedule (
+  ModelScheduleID INT AUTO_INCREMENT PRIMARY KEY,
+  Brand           VARCHAR(80) NOT NULL,
+  Model           VARCHAR(80) NOT NULL,
+  IntervalKm      INT NOT NULL,
+  IntervalMonths  INT NOT NULL,
+  UNIQUE KEY uq_model_schedule (Brand, Model)
+) ENGINE = InnoDB;
+
 -- ===================== PART 2: supporting tables ===========================
 
 -- Staff login. The diagram stores a password only for Customer, so employee

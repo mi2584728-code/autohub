@@ -136,6 +136,13 @@ test('a car past its service interval says so in the customer garage', async (t)
     .get('customer@autohub.eg');
   assert.ok(car, 'the demo customer owns a car');
   const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  // 219: the interval is the model's own, so this test pins the workshop default
+  // on this car's model rather than assuming every model is serviced yearly.
+  db.prepare(
+    `INSERT INTO ModelSchedule (Brand, Model, IntervalKm, IntervalMonths)
+     SELECT Brand, Model, 10000, 6 FROM Car WHERE CarID = ?
+     ON CONFLICT (Brand, Model) DO UPDATE SET IntervalKm = 10000, IntervalMonths = 6`,
+  ).run(car.CarID);
 
   db.prepare("UPDATE Maintenance SET ServiceDate = '2026-12-01 10:00', Mileage = NULL WHERE CarID = ?").run(car.CarID);
   db.prepare('UPDATE Car SET Mileage = NULL WHERE CarID = ?').run(car.CarID);

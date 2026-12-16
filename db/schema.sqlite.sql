@@ -225,6 +225,17 @@ CREATE TABLE Technician (
 
 CREATE INDEX idx_technician_branch ON Technician (BranchID);
 
+-- 219: how often a model wants servicing. The workshop's default applies to any
+-- model nobody has set an interval for.
+CREATE TABLE ModelSchedule (
+  ModelScheduleID INTEGER PRIMARY KEY AUTOINCREMENT,
+  Brand           TEXT    NOT NULL,
+  Model           TEXT    NOT NULL,
+  IntervalKm      INTEGER NOT NULL,
+  IntervalMonths  INTEGER NOT NULL,
+  UNIQUE (Brand, Model)
+);
+
 -- ------------------------- supporting tables -------------------------------
 CREATE TABLE StaffAccount (
   EmployeeID    INTEGER PRIMARY KEY REFERENCES Employee (EmployeeID) ON DELETE CASCADE,

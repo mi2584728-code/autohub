@@ -217,6 +217,13 @@ erDiagram
     varchar120 Name
     tinyint1 Active
   }
+  ModelSchedule {
+    int ModelScheduleID PK
+    varchar80 Brand
+    varchar80 Model
+    int IntervalKm
+    int IntervalMonths
+  }
   StaffAccount {
     int EmployeeID PK FK
     varchar150 Email
