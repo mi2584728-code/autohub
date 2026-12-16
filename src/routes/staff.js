@@ -12,7 +12,7 @@ const time = require('../time');
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
-const { jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
+const { CARRIED_OVER, jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
 const { requireStaff } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor } = require('../cars');
 const { logUserActivity } = require('../activity');
@@ -3950,6 +3950,48 @@ function reports(ctx) {
     )
     .all(...params);
 
+  /* 216: what the workshop earned, split the way it charges: hours at a rate,
+     parts it fitted, and the adjustments somebody signed off. A job with no
+     status row is a completed one, the same reading the totals below take. */
+  const serviceScope = `WHERE COALESCE(s.Status, 'Completed') = 'Completed'${scope}`;
+  const serviceHead = db
+    .prepare(
+      `SELECT COUNT(*) AS Jobs, COALESCE(SUM(m.Cost), 0) AS Revenue,
+              COALESCE(SUM(COALESCE(m.LabourHours, 0) * COALESCE(m.LabourRate, 0)), 0) AS Labour
+       FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID ${serviceScope}`,
+    )
+    .get(...params);
+  const serviceParts = db
+    .prepare(
+      `SELECT COALESCE(SUM(p.Quantity * p.UnitPrice), 0) AS Parts
+       FROM JobPart p JOIN Maintenance m ON m.MaintenanceID = p.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID ${serviceScope}`,
+    )
+    .get(...params);
+  /* A job that predates the line-by-line total carries its old typed number as a
+     carried-over adjustment (205). That is revenue, but it is not an adjustment
+     somebody signed off today, so the two are counted apart. */
+  const serviceAdjustments = db
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN a.Reason = ? THEN 0 ELSE a.Amount END), 0) AS Adjustments,
+              COALESCE(SUM(CASE WHEN a.Reason = ? THEN a.Amount ELSE 0 END), 0) AS Carried
+       FROM JobAdjustment a JOIN Maintenance m ON m.MaintenanceID = a.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       ${serviceScope} AND a.ApprovedAt IS NOT NULL`,
+    )
+    .get(CARRIED_OVER, CARRIED_OVER, ...params);
+  const serviceRevenue = {
+    Jobs: Number(serviceHead.Jobs || 0),
+    Revenue: Number(serviceHead.Revenue || 0),
+    Labour: Number(serviceHead.Labour || 0),
+    Parts: Number(serviceParts.Parts || 0),
+    Adjustments: Number(serviceAdjustments.Adjustments || 0),
+    Carried: Number(serviceAdjustments.Carried || 0),
+  };
+
   const totals = db
     .prepare(`SELECT COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue FROM LiveSale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`)
     .get(...params);
@@ -4105,6 +4147,22 @@ function reports(ctx) {
     maintenanceByBranch.map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${row.Jobs}</td><td class="num">${money(row.Cost)}</td></tr>`),
     'No service jobs.',
   );
+  /* 216: the figure itself, with the lines it is made of under it. A job that
+     has not been signed off yet is not in here: its adjustments are not revenue. */
+  const serviceAverage = serviceRevenue.Jobs ? serviceRevenue.Revenue / serviceRevenue.Jobs : 0;
+  const serviceRevenueTable = table(
+    ['Line', 'Amount'],
+    [
+      `<tr><td><strong>Revenue</strong></td><td class="num"><strong>${money(serviceRevenue.Revenue)}</strong></td></tr>`,
+      `<tr><td>Labour</td><td class="num">${money(serviceRevenue.Labour)}</td></tr>`,
+      `<tr><td>Parts</td><td class="num">${money(serviceRevenue.Parts)}</td></tr>`,
+      `<tr><td>Approved adjustments</td><td class="num">${money(serviceRevenue.Adjustments)}</td></tr>`,
+      `<tr><td>Carried over work</td><td class="num">${money(serviceRevenue.Carried)}</td></tr>`,
+      `<tr><td>Completed jobs</td><td class="num">${serviceRevenue.Jobs}</td></tr>`,
+      `<tr><td>Average per job</td><td class="num">${money(serviceAverage)}</td></tr>`,
+    ],
+    'No completed service work yet.',
+  );
   const technicianTable = table(
     ['Technician', 'Branch', 'Jobs', 'Open jobs', 'Completed jobs'],
     technicianRows.map(
@@ -4235,7 +4293,8 @@ function reports(ctx) {
     <section class="card"><h2>Maintenance cost by branch</h2>${maintenanceBranchTable}</section>
     <section class="card"><h2>Most expensive cars to service</h2>${serviceCarTable}</section>
   </div>
-  <section class="card"><h2>Jobs per technician</h2>${technicianTable}</section>`;
+  <section class="card"><h2>Jobs per technician</h2>${technicianTable}</section>
+  <section class="card"><h2>Service revenue</h2>${serviceRevenueTable}</section>`;
 
   return ctx.html(
     ui.staffLayout(ctx, {

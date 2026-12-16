@@ -623,6 +623,11 @@ const EXACT = {
   'Not recorded': 'غير مسجل',
   'Save technician': 'حفظ الفني',
   'Waiting since': 'منتظر من',
+  'Service revenue': 'إيراد الصيانة',
+  'Carried over work': 'أعمال مرحّلة',
+  'No completed service work yet.': 'لا توجد أعمال صيانة مكتملة لسه.',
+  'Average per job': 'متوسط الفاتورة',
+  'Approved adjustments': 'تسويات معتمدة',
   'Jobs per technician': 'الأعمال لكل فني',
   'No technicians.': 'لا يوجد فنيون.',
   'No service jobs.': 'لا توجد أعمال صيانة.',
@@ -1351,7 +1356,8 @@ const PATTERNS = [
   // "3,023 cars in stock, page 1 of 126." on the browse page.
   [/^([\d,]+)\s+cars in stock, page (\d+) of (\d+)\.$/,
     (m) => `${m[1]} سيارة في المخزون، صفحة ${m[2]} من ${m[3]}.`],
-  [/^EGP\s+([\d,]+)$/, (m) => `ج.م ${m[1]}`],
+  // A discount is a negative amount, and it used to fall through to English.
+  [/^EGP\s+(-?[\d,]+)$/, (m) => (m[1].startsWith('-') ? `- ج.م ${m[1].slice(1)}` : `ج.م ${m[1]}`)],
   // "EGP 14,761 / month" in the instalment calculator.
   [/^EGP\s+([\d,]+)\s*\/\s*month$/, (m) => `${m[1]} ج.م في الشهر`],
   [/^(\d+)\s+cars match your filters\.$/, (m) => `${m[1]} سيارة تطابق البحث.`],
