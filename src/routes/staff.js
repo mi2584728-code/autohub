@@ -562,7 +562,7 @@ function carList(ctx) {
 
   const body = `
   <form class="toolbar" method="get" action="/staff/cars">
-    <input class="input" type="search" name="q" value="${h(search)}" placeholder="Search brand or model">
+    <input class="input" type="search" name="q" value="${h(search)}" placeholder="Search brand, model or plate">
     <select class="input" name="status">
       <option value="">All statuses</option>
       ${CAR_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
@@ -861,8 +861,10 @@ function stockQuery(ctx) {
     params.push(status);
   }
   if (search) {
-    sql += ' AND (c.Brand LIKE ? OR c.Model LIKE ?)';
-    params.push(`%${search}%`, `%${search}%`);
+    // 222: a plate is read out loud and typed with spaces in whatever places the
+    // reader puts them, so both sides are compared with their spaces removed.
+    sql += " AND (c.Brand LIKE ? OR c.Model LIKE ? OR REPLACE(COALESCE(c.Plate, ''), ' ', '') LIKE ?)";
+    params.push(`%${search}%`, `%${search}%`, `%${search.replace(/\s+/g, '')}%`);
   }
   sql += ' ORDER BY c.CarID DESC';
   return { sql, params, status, search, branchId };

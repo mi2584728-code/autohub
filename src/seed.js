@@ -955,6 +955,17 @@ function seed(db) {
       .get();
     if (covered) db.prepare('UPDATE Maintenance SET WarrantyRepair = 1 WHERE MaintenanceID = ?').run(covered.id);
 
+    /* 222: every car carries the plate it would have on the road, so a car can be
+       found by the number a customer reads out. The letters are the Egyptian series
+       and the digits follow the stock id, so a demo plate is stable across reseeds. */
+    const plateLetters = ['أ ب ج', 'د ه و', 'ز ح ط', 'ي ك ل', 'م ن س', 'ع ف ص'];
+    const carsWithoutPlate = db.prepare('SELECT CarID FROM Car WHERE Plate IS NULL ORDER BY CarID').all();
+    const setPlate = db.prepare('UPDATE Car SET Plate = ? WHERE CarID = ?');
+    carsWithoutPlate.forEach((row) => {
+      const letters = plateLetters[row.CarID % plateLetters.length];
+      setPlate.run(`${letters} ${String(1000 + row.CarID)}`, row.CarID);
+    });
+
     /* 219: a service interval for the models the workshop actually services, taken
        from the cars that have a service record. Any other model keeps the
        workshop default, which is what the app used before this table existed. */

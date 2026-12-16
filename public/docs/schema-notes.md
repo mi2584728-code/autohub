@@ -68,6 +68,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Featured` | TINYINT(1) | not null |
 | `FeaturedRank` | INT |  |
 | `Mileage` | INT |  |
+| `Plate` | VARCHAR(20) |  |
 | `HoldUntil` | DATETIME |  |
 | `HoldCustomerID` | INT |  |
 | `DeletedAt` | DATETIME |  |
