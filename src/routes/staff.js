@@ -3905,6 +3905,22 @@ function reports(ctx) {
     )
     .all(...params);
 
+  /* 214: how many jobs each technician carries. A job with no status row is a
+     completed one, the same reading the service totals above take. */
+  const technicianRows = db
+    .prepare(
+      `SELECT t.Name, b.Name AS BranchName,
+              COUNT(m.MaintenanceID) AS Jobs,
+              COALESCE(SUM(CASE WHEN m.MaintenanceID IS NOT NULL AND COALESCE(s.Status, 'Completed') = 'Completed' THEN 1 ELSE 0 END), 0) AS Done
+       FROM Technician t
+       JOIN Branch b ON b.BranchID = t.BranchID
+       LEFT JOIN Maintenance m ON m.TechnicianID = t.TechnicianID
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE t.Active = 1${branchId ? ' AND t.BranchID = ?' : ''}
+       GROUP BY t.TechnicianID, t.Name, b.Name ORDER BY Jobs DESC, t.Name`,
+    )
+    .all(...params);
+
   const topServiceCars = db
     .prepare(
       `SELECT c.CarID, c.Brand, c.Model, COUNT(*) AS Jobs, SUM(m.Cost) AS Cost
@@ -4071,6 +4087,14 @@ function reports(ctx) {
     maintenanceByBranch.map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${row.Jobs}</td><td class="num">${money(row.Cost)}</td></tr>`),
     'No service jobs.',
   );
+  const technicianTable = table(
+    ['Technician', 'Branch', 'Jobs', 'Open jobs', 'Completed jobs'],
+    technicianRows.map(
+      (row) =>
+        `<tr><td>${h(row.Name)}</td><td>${h(row.BranchName)}</td><td class="num">${row.Jobs}</td><td class="num">${Number(row.Jobs) - Number(row.Done)}</td><td class="num">${row.Done}</td></tr>`,
+    ),
+    'No technicians.',
+  );
   const monthBranchTable = table(
     ['Branch', ...monthKeys.map((month) => `${fmtMonth(month).split(' ')[0]} ${month.slice(2, 4)}`), 'Total'],
     branchNames.map(
@@ -4192,7 +4216,8 @@ function reports(ctx) {
   <div class="grid-2">
     <section class="card"><h2>Maintenance cost by branch</h2>${maintenanceBranchTable}</section>
     <section class="card"><h2>Most expensive cars to service</h2>${serviceCarTable}</section>
-  </div>`;
+  </div>
+  <section class="card"><h2>Jobs per technician</h2>${technicianTable}</section>`;
 
   return ctx.html(
     ui.staffLayout(ctx, {
