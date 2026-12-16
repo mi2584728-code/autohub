@@ -4637,6 +4637,27 @@ function reports(ctx) {
       )
     : '<p class="muted">No sales yet.</p>';
 
+  /* 237: the year so far, from 1 January in Cairo months to the end of the
+     current month, so a December sale at 00:30 lands in December. The card is
+     a total, not a trend: the six months above answer "which way", this one
+     answers "how much this year". */
+  const yearKey = time.monthOf(new Date()).slice(0, 4);
+  const ytd = db
+    .prepare(
+      `SELECT COUNT(*) AS Sales, COALESCE(SUM(s.Amount), 0) AS Revenue
+       FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+       WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}`,
+    )
+    .get(time.monthWindow(`${yearKey}-01`).start, time.monthWindow(time.monthOf(new Date())).end, ...params);
+  const yearCard = table(
+    ['', yearKey],
+    [
+      `<tr><td>Sales</td><td class="num">${ytd.Sales}</td></tr>`,
+      `<tr><td>Revenue</td><td class="num">${money(ytd.Revenue)}</td></tr>`,
+    ],
+    'No sales yet.',
+  );
+
   // 44: the branch table carries each branch's share of the revenue.
   const revenueTotal = byBranch.reduce((sum, row) => sum + Number(row.Revenue || 0), 0);
   const share = (value) => (revenueTotal ? `${Math.round((Number(value) / revenueTotal) * 100)}%` : '-');
@@ -4838,6 +4859,8 @@ function reports(ctx) {
       <p class="muted small">${topCustomer ? `Top customer: <strong>${h(topCustomer.Name)}</strong> - ${topCustomer.Purchases} purchase${topCustomer.Purchases === 1 ? '' : 's'}, ${money(topCustomer.Spent)} in total.` : 'No customer has bought a car yet.'}</p>
   </section>
   <section class="card"><h2>This month against last month</h2>${monthCompare}</section>
+
+  <section class="card"><h2>This year so far</h2><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}</section>
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
   <section class="card"><h2>Takings by branch, month by month</h2>${monthBranchMoneyTable}</section>
   <section class="card"><h2>Sales by brand</h2>${brandTable}</section>

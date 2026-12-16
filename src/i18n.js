@@ -863,6 +863,8 @@ const EXTRA = {
   'Cars sold at least once, from the day they arrived to the day they sold, shortest first.': 'عربيات اتباعت، من يوم ما وصلت ليوم ما اتباعت، الأسرع الأول.',
   'Days to sell': 'أيام لحد البيع',
   'No car has sold yet, so there is nothing to compare.': 'لسه مفيش عربية اتباعت، فمفيش حاجة نقارنها.',
+  'This year so far': 'السنة دي لحد دلوقتي',
+  'From 1 January to today, counted in Cairo months.': 'من أول يناير لحد النهارده، بحساب شهور القاهرة.',
 
   Password: 'كلمة السر',
   'Change your password': 'غيّر كلمة السر',
