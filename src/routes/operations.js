@@ -144,7 +144,7 @@ function suppliersPage(ctx, errors = {}, values = {}) {
     </form>
   </section>`;
 
-  return ctx.html(ui.staffLayout(ctx, { title: 'Suppliers', subtitle: 'Who the showroom buys from', body, active: '/staff/suppliers' }));
+  return ctx.html(ui.staffLayout(ctx, { title: 'Suppliers', subtitle: 'Who the showroom buys from', body, active: '/staff/suppliers', actions: ui.printButton() }));
 }
 
 function supplierCreate(ctx) {
@@ -252,7 +252,7 @@ function purchaseOrdersPage(ctx, errors = {}, values = {}) {
   </section>`;
 
   return ctx.html(
-    ui.staffLayout(ctx, { title: 'Purchase orders', subtitle: 'Orders sent to suppliers', body, active: '/staff/purchase-orders' }),
+    ui.staffLayout(ctx, { title: 'Purchase orders', subtitle: 'Orders sent to suppliers', body, active: '/staff/purchase-orders', actions: ui.printButton() }),
   );
 }
 

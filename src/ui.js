@@ -348,6 +348,13 @@ function flashBlock(flash) {
   return `<div class="flash flash-${type}" role="status">${h(flash.message)}${action}</div>`;
 }
 
+/* 299: a page whose body is a list or a document can be printed as it stands.
+   The print stylesheet takes the console off the page, so the button only has to
+   call the browser's own print. */
+function printButton() {
+  return '<button class="btn btn-ghost" type="button" data-print>Print this page</button>';
+}
+
 function emptyState(title, text = '', action = '') {
   return `<div class="empty"><p class="empty-title">${h(title)}</p>${text ? `<p class="muted">${h(text)}</p>` : ''}${action ? `<p class="empty-action">${action}</p>` : ''}</div>`;
 }
@@ -1037,6 +1044,7 @@ module.exports = {
   staffBranchPick,
   flashBlock,
   emptyState,
+  printButton,
   csrfField,
   pagination,
   field,

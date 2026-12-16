@@ -276,7 +276,7 @@ function customersPage(ctx) {
     </div>
   </section>`;
 
-  return ctx.html(ui.staffLayout(ctx, { title: 'Customers', subtitle: 'The CRM side of the showroom', body, active: '/staff/customers' }));
+  return ctx.html(ui.staffLayout(ctx, { title: 'Customers', subtitle: 'The CRM side of the showroom', body, active: '/staff/customers', actions: ui.printButton() }));
 }
 
 function customerPage(ctx) {

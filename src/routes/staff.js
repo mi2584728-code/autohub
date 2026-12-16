@@ -654,7 +654,7 @@ function carList(ctx) {
       subtitle: 'Stock of your showroom',
       body,
       active: '/staff/cars',
-      actions: `<a class="btn btn-ghost" href="/staff/cars/import">Import a CSV</a><a class="btn btn-ghost" href="/staff/cars/deleted">Deleted cars</a><a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add a car</a>`,
+      actions: `<a class="btn btn-ghost" href="/staff/cars/import">Import a CSV</a><a class="btn btn-ghost" href="/staff/cars/deleted">Deleted cars</a>${ui.printButton()}<a class="btn btn-primary" href="/staff/cars/new">${icon('plus')} Add a car</a>`,
     }),
   );
 }
@@ -4002,7 +4002,7 @@ function inventory(ctx) {
   </section>`;
 
   return ctx.html(
-    ui.staffLayout(ctx, { title: 'Inventory', subtitle: 'Stock across branches', body: body + extra, active: '/staff/inventory' }),
+    ui.staffLayout(ctx, { title: 'Inventory', subtitle: 'Stock across branches', body: body + extra, active: '/staff/inventory', actions: ui.printButton() }),
   );
 }
 
@@ -4149,7 +4149,7 @@ function inventoryCountSheet(ctx) {
     .join('');
   const body = `
   <div class="print-toolbar no-print">
-    <button class="btn btn-primary" type="button" onclick="window.print()">Print the sheet</button>
+    <button class="btn btn-primary" type="button" data-print>Print the sheet</button>
     <a class="btn btn-ghost" href="/staff/inventory">Back to the inventory</a>
     ${picker}
   </div>
@@ -5013,6 +5013,7 @@ function reports(ctx) {
       subtitle: branchId ? 'Sales, inventory and maintenance for your branch' : 'Sales, inventory, employees and maintenance for every branch',
       body,
       active: '/staff/reports',
+      actions: ui.printButton(),
     }),
   );
 }
@@ -5116,6 +5117,7 @@ function activityFeed(ctx) {
       subtitle: 'Who changed what, in the last day',
       body,
       active: '/staff/activity',
+      actions: ui.printButton(),
     }),
   );
 }
@@ -5282,7 +5284,7 @@ function dataHealth(ctx) {
   </section>`;
 
   return ctx.html(
-    ui.staffLayout(ctx, { title: 'Data health', subtitle: 'The gaps in the records, in one place', body, active: '/staff/data-health' }),
+    ui.staffLayout(ctx, { title: 'Data health', subtitle: 'The gaps in the records, in one place', body, active: '/staff/data-health', actions: ui.printButton() }),
   );
 }
 
@@ -5407,7 +5409,7 @@ function stockAgeing(ctx) {
   </section>`;
 
   return ctx.html(
-    ui.staffLayout(ctx, { title: 'Stock ageing', subtitle: 'What has been standing, and for how long', body, active: '/staff/stock-ageing' }),
+    ui.staffLayout(ctx, { title: 'Stock ageing', subtitle: 'What has been standing, and for how long', body, active: '/staff/stock-ageing', actions: ui.printButton() }),
   );
 }
 

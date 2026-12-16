@@ -486,6 +486,13 @@ table.data th.num, table.data td.num { text-align: right; white-space: nowrap; }
 .page-head h1 { margin-bottom: 2px; }
 .page-head p { margin: 0; }
 .main-actions { display: flex; gap: 10px; align-items: center; }
+/* 299: the print button says one short thing and should not be squeezed into
+   three lines beside the branch picker on a phone. */
+.main-actions > [data-print] { white-space: nowrap; }
+@media (max-width: 720px) {
+  .main-actions { flex-wrap: wrap; }
+  .main-actions > .branch-pick { flex: 1 1 100%; }
+}
 
 .browse { display: grid; grid-template-columns: 268px 1fr; gap: 24px; align-items: start; }
 /* 108: the filters follow the reader down a wide screen. The panel is taller

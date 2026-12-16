@@ -127,7 +127,7 @@ function usersPage(ctx, formErrors = {}, values = {}) {
     </div>
   </section>`;
 
-  return ctx.html(ui.staffLayout(ctx, { title: 'Users', subtitle: 'Employees and customer accounts', body, active: '/admin/users' }));
+  return ctx.html(ui.staffLayout(ctx, { title: 'Users', subtitle: 'Employees and customer accounts', body, active: '/admin/users', actions: ui.printButton() }));
 }
 
 function employeeCreate(ctx) {
@@ -378,7 +378,7 @@ function branchesPage(ctx, errors = {}, values = {}) {
     </div>
   </section>`;
 
-  return ctx.html(ui.staffLayout(ctx, { title: 'Branches', subtitle: 'Showroom locations', body, active: '/admin/branches' }));
+  return ctx.html(ui.staffLayout(ctx, { title: 'Branches', subtitle: 'Showroom locations', body, active: '/admin/branches', actions: ui.printButton() }));
 }
 
 function branchCreate(ctx) {
