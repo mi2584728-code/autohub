@@ -164,6 +164,76 @@ function driveActions(ctx, drive) {
     </form>`;
 }
 
+/**
+ * 211: the extra work the workshop found, put to the customer.
+ *
+ * A workshop that finds more to do asks before it does it, and the sheet cannot
+ * carry a charge nobody agreed to. Each line is one question with two answers.
+ */
+function approvalBlock(ctx, approvals) {
+  if (!approvals.length) return '';
+  const rows = approvals
+    .map(
+      (row) => `<tr>
+        <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${h(fmtWallDate(row.ServiceDate))} &middot; ${h(row.BranchName)}</div></td>
+        <td>${h(row.Reason)}</td>
+        <td class="num">${money(Math.abs(Number(row.Amount)))}</td>
+        <td class="no-print">
+          <form method="post" action="/account/service-approvals/${row.AdjustmentID}/approve" class="inline">
+            ${csrfField(ctx)}<button class="btn btn-primary btn-sm" type="submit">Approve</button>
+          </form>
+          <form method="post" action="/account/service-approvals/${row.AdjustmentID}/decline" class="inline">
+            ${csrfField(ctx)}<button class="btn btn-ghost btn-sm" type="submit">Decline</button>
+          </form>
+        </td>
+      </tr>`,
+    )
+    .join('');
+  return `<section id="approvals" class="card">
+    <h2>Extra work waiting for your answer</h2>
+    <p class="muted small">The workshop found more to do. Nothing is charged until you agree, and the job card shows what is waiting.</p>
+    <table class="table">
+      <thead><tr><th>Car</th><th>Work</th><th class="num">Amount</th><th class="no-print"></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </section>`;
+}
+
+/** The adjustment a customer is answering about, or null if it is not theirs. */
+function customerAdjustment(ctx, id) {
+  return (
+    ctx.db
+      .prepare(
+        `SELECT a.AdjustmentID, a.MaintenanceID, a.Amount, a.Reason, m.CustomerID
+         FROM JobAdjustment a JOIN Maintenance m ON m.MaintenanceID = a.MaintenanceID
+         WHERE a.AdjustmentID = ? AND m.CustomerID = ?`,
+      )
+      .get(Number(id), ctx.user.id) || null
+  );
+}
+
+function serviceApprovalApprove(ctx) {
+  const db = ctx.db;
+  const row = customerAdjustment(ctx, ctx.params.id);
+  if (!row) return ctx.notFound();
+  db.prepare("UPDATE JobAdjustment SET ApprovedAt = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE AdjustmentID = ?").run(
+    row.AdjustmentID,
+  );
+  require('../job-costs').recomputeJobCost(db, row.MaintenanceID);
+  ctx.flash('success', 'Approved. The work is on your job card.');
+  return ctx.redirect('/account#approvals');
+}
+
+function serviceApprovalDecline(ctx) {
+  const db = ctx.db;
+  const row = customerAdjustment(ctx, ctx.params.id);
+  if (!row) return ctx.notFound();
+  db.prepare('DELETE FROM JobAdjustment WHERE AdjustmentID = ?').run(row.AdjustmentID);
+  require('../job-costs').recomputeJobCost(db, row.MaintenanceID);
+  ctx.flash('success', 'Declined. Nothing is charged for that work.');
+  return ctx.redirect('/account#approvals');
+}
+
 function accountPage(ctx) {
   const db = ctx.db;
   const userId = ctx.user.id;
@@ -248,6 +318,23 @@ function accountPage(ctx) {
        JOIN Car c ON c.CarID = m.CarID
        JOIN Branch b ON b.BranchID = c.BranchID
        WHERE m.CustomerID = ? ORDER BY m.ServiceDate DESC`,
+    )
+    .all(userId);
+
+  /* 211: extra work the workshop added and this customer has not agreed to yet.
+     It is their money, so it is their page that asks. */
+  const approvals = db
+    .prepare(
+      `SELECT a.AdjustmentID, a.Amount, a.Reason, a.ApprovedAt, m.MaintenanceID, m.ServiceDate,
+              c.Brand, c.Model, c.CarID, b.Name AS BranchName, COALESCE(st.Status, 'Scheduled') AS ServiceStatus
+       FROM JobAdjustment a
+       JOIN Maintenance m ON m.MaintenanceID = a.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       LEFT JOIN ServiceStatus st ON st.MaintenanceID = m.MaintenanceID
+       WHERE m.CustomerID = ? AND a.ApprovedAt IS NULL
+         AND COALESCE(st.Status, 'Scheduled') NOT IN ('Completed', 'Cancelled')
+       ORDER BY a.AdjustmentID DESC`,
     )
     .all(userId);
 
@@ -489,6 +576,7 @@ function accountPage(ctx) {
   </section>
 
   <section class="card">
+    ${approvalBlock(ctx, approvals)}
     <h2>Service appointments</h2>
     <div class="table-wrap">
       <table class="data">
@@ -820,6 +908,8 @@ module.exports = function registerCustomer(app) {
   app.post('/test-drives/:id/reschedule', requireCustomer(customerDriveReschedule));
   app.post('/test-drives/:id/cancel', requireCustomer(customerDriveCancel));
   app.post('/purchases', requireCustomer(requestPurchase));
+  app.post('/account/service-approvals/:id/approve', requireCustomer(serviceApprovalApprove));
+  app.post('/account/service-approvals/:id/decline', requireCustomer(serviceApprovalDecline));
   app.post('/maintenance', requireCustomer(bookMaintenance));
   app.get('/account/sales/:id/contract', requireCustomer(documents.contract));
   app.get('/account/sales/:id/invoice', requireCustomer(documents.invoice));

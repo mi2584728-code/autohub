@@ -231,8 +231,16 @@ test('an adjustment is signed and carries its reason', async (t) => {
     body: new URLSearchParams({ _csrf: csrfOf(page), amount: '-250', reason: 'Regular customer discount' }),
   });
   assert.ok([302, 303].includes(added.status), 'the adjustment is accepted');
+  // 211: a charge the customer has not agreed to is not in the total yet.
+  const waiting = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
+  assert.equal(Number(waiting.Cost), Number(job.cost), 'the total waits for the customer');
+  app.db
+    .prepare("UPDATE JobAdjustment SET ApprovedAt = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE MaintenanceID = ?")
+    .run(job.id);
+  const { recomputeJobCost } = require('../src/job-costs.js');
+  recomputeJobCost(app.db, job.id);
   const stored = app.db.prepare('SELECT Cost FROM Maintenance WHERE MaintenanceID = ?').get(job.id);
-  assert.equal(Number(stored.Cost), Number(job.cost) - 250, 'a credit lowers the total');
+  assert.equal(Number(stored.Cost), Number(job.cost) - 250, 'and once agreed, a credit lowers the total');
 
   const html = await (await admin.request(`/staff/maintenance/${job.id}/card`)).text();
   assert.match(html, /تعديل/, 'the sheet has an adjustment row');

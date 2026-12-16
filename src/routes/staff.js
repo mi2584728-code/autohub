@@ -2621,7 +2621,7 @@ function jobCard(ctx) {
   // 205: the adjustments are part of what the sheet prints, so the card reads
   // them once and the rows and the form both use that list.
   job.adjustments = db
-    .prepare('SELECT AdjustmentID, Amount, Reason FROM JobAdjustment WHERE MaintenanceID = ? ORDER BY AdjustmentID')
+    .prepare('SELECT AdjustmentID, Amount, Reason, ApprovedAt FROM JobAdjustment WHERE MaintenanceID = ? ORDER BY AdjustmentID')
     .all(job.MaintenanceID);
   const rows = [
     ['Stock number', `AH-${String(job.CarID).padStart(4, '0')}`],
@@ -2643,6 +2643,7 @@ function jobCard(ctx) {
        in their own table above, so their total is not repeated here. */
     ['Labour', labourLine(job)],
     ...adjustmentRows(job),
+    ['Waiting for approval', pendingLine(job)],
     // A cancelled job that was never charged prints «بدون تكلفة», not «٠ ج.م»:
     // a printed zero reads as "we did the work for nothing" and the customer signs it.
     ['Total', !Number(job.Cost) && job.ServiceStatus === 'Cancelled' ? 'No charge' : money(job.Cost)],
@@ -2708,6 +2709,14 @@ function labourLine(job) {
   // Each figure is its own element: a number glued to a separator is a number
   // the dictionary never sees, and «×» between two translated numbers is not.
   return `<span dir="ltr">${h(String(hours))}</span> &times; <span dir="ltr">${money(rate)}</span> = <strong dir="ltr">${money(amount)}</strong>`;
+}
+
+/** Extra work the customer has not agreed to yet: shown, and outside the total. */
+function pendingLine(job) {
+  const pending = job.adjustments.filter((row) => !row.ApprovedAt);
+  if (!pending.length) return null;
+  const sum = pending.reduce((total, row) => total + Number(row.Amount), 0);
+  return `<span dir="ltr">${money(sum)}</span>`;
 }
 
 /**
@@ -2988,6 +2997,8 @@ function jobAdjustmentAdd(ctx) {
     ctx.flash('error', Object.values(form.errors).join(' '));
     return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
   }
+  // 211: the customer agrees to extra work, not the workshop. The line is recorded
+  // now, shown on the sheet as waiting, and counts in the total once they say yes.
   db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)').run(
     job.MaintenanceID,
     amount,
@@ -2995,7 +3006,7 @@ function jobAdjustmentAdd(ctx) {
   );
   recomputeJobCost(db, job.MaintenanceID);
   logUserActivity(db, ctx.user, 'Job adjustment added', `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${reason} ${amount}`);
-  ctx.flash('success', 'Adjustment added to the job card.');
+  ctx.flash('success', 'Extra work added. It counts once the customer approves it.');
   return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
@@ -3062,11 +3073,9 @@ function maintenanceStatus(ctx) {
     const derived = jobLines(db, job.MaintenanceID).total;
     const typed = round2(cost - derived);
     if (typed !== 0) {
-      db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)').run(
-        job.MaintenanceID,
-        typed,
-        'Entered when the job was completed',
-      );
+      db.prepare(
+        "INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason, ApprovedAt) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+      ).run(job.MaintenanceID, typed, 'Entered when the job was completed');
     }
     recomputeJobCost(db, job.MaintenanceID);
     db.prepare('UPDATE Maintenance SET Mileage = ? WHERE MaintenanceID = ?').run(mileage, job.MaintenanceID);

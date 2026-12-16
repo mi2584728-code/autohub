@@ -30,12 +30,19 @@ function jobLines(db, maintenanceId) {
       .prepare('SELECT COALESCE(SUM(Quantity * UnitPrice), 0) AS value FROM JobPart WHERE MaintenanceID = ?')
       .get(maintenanceId).value,
   );
+  // 211: a charge the customer has not agreed to is not part of the total. It is
+  // still on the sheet, in its own line, so nobody has to guess where it went.
   const adjustments = round2(
     db
-      .prepare('SELECT COALESCE(SUM(Amount), 0) AS value FROM JobAdjustment WHERE MaintenanceID = ?')
+      .prepare('SELECT COALESCE(SUM(Amount), 0) AS value FROM JobAdjustment WHERE MaintenanceID = ? AND ApprovedAt IS NOT NULL')
       .get(maintenanceId).value,
   );
-  return { labour, parts, adjustments, total: round2(labour + parts + adjustments) };
+  const pending = round2(
+    db
+      .prepare('SELECT COALESCE(SUM(Amount), 0) AS value FROM JobAdjustment WHERE MaintenanceID = ? AND ApprovedAt IS NULL')
+      .get(maintenanceId).value,
+  );
+  return { labour, parts, adjustments, pending, total: round2(labour + parts + adjustments) };
 }
 
 /** Write the total back onto the job. Call this after any line changes. */
@@ -62,7 +69,9 @@ function backfillJobCosts(db, { reason = CARRIED_OVER } = {}) {
        ORDER BY m.MaintenanceID`,
     )
     .all(reason);
-  const insert = db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)');
+  const insert = db.prepare(
+    "INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason, ApprovedAt) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+  );
   let carried = 0;
   for (const job of jobs) {
     // Only a job that already carries this line is skipped: a job with a real

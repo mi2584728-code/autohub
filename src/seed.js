@@ -830,11 +830,9 @@ function seed(db) {
       )
       .get();
     if (discountJob) {
-      db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)').run(
-        discountJob.id,
-        -300,
-        'Regular customer discount',
-      );
+      db.prepare(
+        "INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason, ApprovedAt) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+      ).run(discountJob.id, -300, 'Regular customer discount');
     }
 
     require('./job-costs').backfillJobCosts(db);

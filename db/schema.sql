@@ -327,6 +327,7 @@ CREATE TABLE JobAdjustment (
   MaintenanceID INT            NOT NULL,
   Amount        DECIMAL(12, 2) NOT NULL,
   Reason        VARCHAR(200)   NOT NULL,
+  ApprovedAt    DATETIME       NULL, -- 211: null while the customer has not said yes
   CONSTRAINT fk_jobadjustment_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
   INDEX idx_jobadjustment_job (MaintenanceID)
 ) ENGINE = InnoDB;

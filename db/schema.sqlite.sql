@@ -181,7 +181,8 @@ CREATE TABLE JobAdjustment (
   AdjustmentID  INTEGER PRIMARY KEY AUTOINCREMENT,
   MaintenanceID INTEGER NOT NULL REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
   Amount        REAL    NOT NULL,
-  Reason        TEXT    NOT NULL
+  Reason        TEXT    NOT NULL,
+  ApprovedAt    TEXT    NULL -- 211: null while the customer has not said yes
 );
 
 CREATE INDEX idx_jobadjustment_job ON JobAdjustment (MaintenanceID);

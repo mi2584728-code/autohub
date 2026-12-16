@@ -300,6 +300,7 @@ visible as extra tables.
 | `MaintenanceID` | INT | foreign key to Maintenance |
 | `Amount` | DECIMAL(12, 2) | not null |
 | `Reason` | VARCHAR(200) | not null |
+| `ApprovedAt` | DATETIME |  |
 
 ### ServiceBay
 
