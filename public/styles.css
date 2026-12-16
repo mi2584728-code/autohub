@@ -1730,7 +1730,10 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .book .sheet-grid dd { text-align: end; }
 .book-entry { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin: 0 0 10px; break-inside: avoid; }
 .book-entry + .book-entry { margin-top: 0; }
-.book-entry h3 { margin: 0 0 6px; font-size: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
+/* The visit's date heads its card as a band across the whole card, not a rule
+   under the date: a line inside the card with nothing on its left end reads as a
+   divider that lost its text. */
+.book-entry h3 { margin: -10px -14px 8px; padding: 6px 14px; font-size: 15px; background: #f1f5f9; border-radius: 8px 8px 0 0; }
 .book-entry p { margin: 0 0 4px; }
 .book-entry p:last-child { margin-bottom: 0; }
 .book-visits { display: grid; gap: 10px; }
