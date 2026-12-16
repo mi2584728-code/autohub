@@ -810,6 +810,12 @@ function carDetail(ctx) {
  const hold = carState.activeHold(db, car.CarID);
  const heldByMe = Boolean(hold && ctx.user && hold.customerId === Number(ctx.user.id));
  const canDrive = car.Status === 'Available';
+ /* 210: a car in the workshop cannot be sold, so the page says it in a line of its
+    own rather than leaving a buyer to work it out from the status pill. */
+ const serviceNote =
+  car.Status === 'In Maintenance'
+   ? `<p class="action-note action-note-warn">In service - not for sale</p>`
+   : '';
  const canBuy = car.Status === 'Available';
  const minDate = offsetDate(0);
  const maxDate = offsetDate(60);
@@ -860,8 +866,11 @@ function carDetail(ctx) {
  <p class="form-actions"><a class="btn btn-primary" href="/cars">Browse cars</a></p>
  </div>`;
  } else if (car.Status !== 'Available') {
+ // 210: a visitor deserves the reason, not just the verdict. A car in the
+ // workshop is not on sale because the workshop has it.
+ const why = car.Status === 'In Maintenance' ? 'In service - not for sale' : 'This car is not on sale right now.';
  actions = `<div class="card buy-card">
- <p class="action-note">This car is not on sale right now.</p>
+ <p class="action-note action-note-warn">${why}</p>
  <p class="form-actions"><a class="btn btn-primary" href="/cars">Browse cars</a></p>
  </div>`;
  } else {
@@ -922,6 +931,7 @@ function carDetail(ctx) {
  </form>`);
  }
  }
+ if (serviceNote) blocks.push(serviceNote);
  if (canBuy) {
  if (myPendingSale) {
  blocks.push(`<div class="card buy-card">

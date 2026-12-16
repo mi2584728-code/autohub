@@ -267,7 +267,7 @@ money or publish anything without the owner's yes.
 [x] 206. A total that adds parts and labour (done: Maintenance.Cost stopped being a typed figure and became the sum of the three lines, written by src/job-costs.js; a migration back-filled every old job with one carried-over line so no total moved, and a test holds every job's cost and the five report aggregates against a fixture taken from the build before the change)
 [x] 207. A service status flow (booked, in the bay, waiting for parts, done) (done: the shop gains «في انتظار قطع الغيار» between in-progress and completed, with transitions into it from booked or in the bay and out of it back to the bay or straight to done; migration 020 rebuilds the status table and carries every row across, proven on an old-shaped database. The demo seeds one job in each state. Seen at 1440 and 390)
 [x] 208. A bay assignment for each job (done: ServiceBay per branch, three seeded in each, Maintenance.BayID, a bay form on the job card and a bay row on the printed sheet that is absent when the car is in no bay; another branch's bay is refused. Seen at 1440 and 390)
-[ ] 209. A check that a bay is free before it is assigned
+[x] 209. A check that a bay is free before it is assigned (done: a bay holds one open car - the form offers a taken bay disabled with the car named in Arabic, and the route refuses it too; a finished or cancelled job frees its bay. Seen at 1440 and 390)
 [ ] 210. A note when a car is in service and cannot be sold
 [ ] 211. A customer approval step for extra work
 [ ] 212. A photo of the fault attached to the job

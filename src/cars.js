@@ -85,18 +85,23 @@ function activeHold(db, carId) {
   return { until: row.HoldUntil, customerId: Number(row.HoldCustomerID) || 0 };
 }
 
+/** The open job that keeps a car in the workshop, if there is one. */
+function openJob(db, carId) {
+  return db
+    .prepare(
+      `SELECT m.MaintenanceID AS id, COALESCE(s.Status, 'Scheduled') AS status
+       FROM Maintenance m
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       WHERE m.CarID = ? AND COALESCE(s.Status, 'Scheduled') IN ('Scheduled', 'In Progress', 'Waiting for parts')
+       ORDER BY m.MaintenanceID DESC LIMIT 1`,
+    )
+    .get(carId) || null;
+}
+
 function deriveCarStatus(db, carId) {
   const hold = activeHold(db, carId);
   if (hold) return 'Reserved';
-  const inService = db
-    .prepare(
-      `SELECT m.MaintenanceID FROM Maintenance m
-       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
-       WHERE m.CarID = ? AND COALESCE(s.Status, 'Scheduled') IN ('Scheduled', 'In Progress')
-       LIMIT 1`,
-    )
-    .get(carId);
-  if (inService) return 'In Maintenance';
+  if (openJob(db, carId)) return 'In Maintenance';
 
   const sold = db.prepare('SELECT SaleID FROM LiveSale WHERE CarID = ? LIMIT 1').get(carId);
   if (sold) return 'Sold';
@@ -208,4 +213,5 @@ module.exports = {
   reservedFor,
   holdUntilFromNow,
   HOLD_HOURS,
+  openJob,
 };

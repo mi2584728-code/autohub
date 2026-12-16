@@ -267,6 +267,11 @@ function carCard(car, { eager = false } = {}) {
   if (Number(car.ServiceVisits) > 0) notes.push('<span class="car-card-note">Service history</span>');
   // 130: a car that came from another branch is worth saying, because it explains
   // its mileage and its price against the branch it is sitting in now.
+  // 210: a car in the workshop cannot be sold, and the card is where a buyer
+  // decides whether to open it. The pill says where it is; this says what it means.
+  if (car.Status === 'In Maintenance') {
+    notes.push('<span class="car-card-note car-card-note-warn">In service - not for sale</span>');
+  }
   if (car.CameFrom) {
     notes.push(`<span class="car-card-note"><span>From</span> <span>${h(car.CameFrom)}</span></span>`);
   }

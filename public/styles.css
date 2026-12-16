@@ -494,6 +494,10 @@ table.data th.num, table.data td.num { text-align: right; }
 .divider { height: 1px; background: var(--line); margin: 16px 0; }
 .action-note { font-size: 13px; color: var(--muted); background: #f7f9fd; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; }
 .action-note.success { background: var(--success-soft); border-color: #cfeadd; color: #10683d; }
+/* 210: a car in the workshop cannot be sold, and that line has to look like a
+   warning rather than like the grey note above it. */
+.action-note-warn { background: var(--warning-soft); border-color: #f2d9a8; color: #8a5a00; }
+.car-card-note-warn { background: var(--warning-soft); color: #8a5a00; }
 .buy-card .btn-block + .btn-block { margin-top: 8px; }
 .form-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 6px 0 2px; }
 
