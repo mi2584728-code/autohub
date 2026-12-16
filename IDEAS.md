@@ -388,11 +388,11 @@ money or publish anything without the owner's yes.
 [x] 316. A pagination note and a default page size (already there and enforced: no limit asks for 50, asking for 1000 gets 100, and limit plus offset page through the list with count and total on every answer; the docs describe both)
 [x] 317. A consistent error shape across every endpoint (already there: every error is JSON with apiVersion, an error code and a readable message - checked on 401 without a token, 403 for the wrong role, 404 for a missing car, and 400 for an empty body and for malformed JSON, all four the same shape)
 [x] 318. An error code list in the docs (already there: the Errors section lists 400, 401, 403, 404, 409 and 500 with when each is used, shows the JSON shape, and the codes it names - unauthorized, forbidden, not_found, invalid_request, conflict - are the ones the app actually returns)
-[ ] 319. A single source of truth for the status list, used by pages and API
-[ ] 320. A migration file for every schema change
-[ ] 321. A seed script that can be run twice without duplicating rows
-[ ] 322. An index review on the queries the reports page runs
-[ ] 323. A cache header on the static files
+[x] 319. A single source of truth for the status list, used by pages and API (already there: src/statuses.js holds CAR_STATUSES, PUBLIC_STATUSES, ANY_STATUS and the drive statuses; the API validates against it, the staff filter builds its options from it, the public pages hide Sold through it, and two tests hold the relationship - one that Sold is the only status the shop hides, one that the catalogue and the API agree)
+[x] 320. A migration file for every schema change (already there: 31 numbered files in db/migrations applied once each by src/migrations.js and recorded in the database, with tests for a fresh file, a second run applying nothing, an older file gaining the columns and keeping its rows, a failed migration leaving nothing behind, and the schema files carrying every column the migrations add)
+[x] 321. A seed script that can be run twice without duplicating rows (already there: tests/seed-idempotent.test.mjs seeds an already-seeded database and asserts no table changes, seeds an empty one and asserts the data lands once, and holds that the seed runs in one transaction so a failure leaves an empty database; scripts/seed-twice.mjs is the command-line check, wired into package.json)
+[x] 322. An index review on the queries the reports page runs (already there: tests/report-indexes.test.mjs proves the date-ordered reports walk an index instead of sorting in memory, and that both indexes exist in the live database and in both schema files)
+[x] 323. A cache header on the static files (already there: a versioned photo or icon may be kept for a month as immutable, the stylesheet for an hour, a generated car drawing for an hour rather than a month - each held by tests/cache-headers.test.mjs against the running app)
 [ ] 324. A health endpoint that also reports the database state
 [ ] 325. A slow query log in development
 [ ] 326. A request id on every response, for support
