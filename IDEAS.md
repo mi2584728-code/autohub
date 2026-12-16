@@ -407,8 +407,8 @@ money or publish anything without the owner's yes.
 [ ] 335. A check that the app runs on SQLite and Postgres with the same code
 [x] 336. A note in the README about the two schema files (already there: the project structure says db/schema.sql is the MySQL submission version and db/schema.sqlite.sql is the same schema for the SQLite the app runs on, and the database section says which one the app reads)
 [ ] 337. A schema diagram that matches the SQL exactly
-[ ] 338. A route list generated from the code, not written by hand
-[ ] 339. A comment at the top of each file saying what it owns
+[x] 338. A route list generated from the code, not written by hand (done: scripts/routes.mjs builds the app without listening, reads the router's own table and writes docs/routes.md - 235 routes grouped into the shop, the console, the API and the app itself - and tests/routes-list.test.mjs fails when the file on disk is not what the router would write now)
+[x] 339. A comment at the top of each file saying what it owns (already there, and now held: a test walks every file in src, src/routes and server.js and fails when one opens with code instead of a sentence saying what it is for)
 [ ] 340. A lint pass with no unused variables
 [x] 341. A dependency list with a reason for each package (there are none, and the README says so with the reason: node:sqlite for the database, node:http for the server, Chrome for the PDFs and icons, node --test for the tests, so the install step is a clone)
 [ ] 342. A check for outdated packages, without upgrading blindly
