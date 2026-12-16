@@ -462,6 +462,7 @@ function seed(db) {
        note, so the card shows who did the work on a fresh install. */
     const insertTechnician = db.prepare('INSERT INTO Technician (BranchID, Name, Active) VALUES (?, ?, 1)');
     const techniciansByBranch = new Map();
+    const jobCountByBranch = new Map();
     for (const branch of db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID').all()) {
       const ids = [];
       for (const name of ['محمود السيد', 'عمرو حسن']) {
@@ -484,17 +485,21 @@ function seed(db) {
           db.prepare('UPDATE Maintenance SET BayID = ? WHERE MaintenanceID = ?').run(bays[0], jobId);
         }
       }
-      // 213: the job in the bay has a technician and a note on it.
-      if (status === 'In Progress') {
-        const branch = db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(carId);
-        const techs = techniciansByBranch.get(Number(branch.BranchID)) || [];
-        if (techs.length) {
-          db.prepare('UPDATE Maintenance SET TechnicianID = ?, TechnicianNote = ? WHERE MaintenanceID = ?').run(
-            techs[0],
-            'التيل الخلفي قريب من الحد، محتاج متابعة في الزيارة الجاية',
-            jobId,
-          );
-        }
+      // 213/214: every job that happened carries the technician who did it, taken
+      // from its branch's two in turn, so the per-technician count has real work in
+      // it. Nothing new is invented: these are the jobs the demo already had.
+      const branch = db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(carId);
+      const techs = techniciansByBranch.get(Number(branch.BranchID)) || [];
+      if (techs.length) {
+        const index = (jobCountByBranch.get(Number(branch.BranchID)) || 0);
+        jobCountByBranch.set(Number(branch.BranchID), index + 1);
+        const note =
+          status === 'In Progress' ? 'التيل الخلفي قريب من الحد، محتاج متابعة في الزيارة الجاية' : null;
+        db.prepare('UPDATE Maintenance SET TechnicianID = ?, TechnicianNote = COALESCE(?, TechnicianNote) WHERE MaintenanceID = ?').run(
+          techs[index % techs.length],
+          note,
+          jobId,
+        );
       }
       // 204: two jobs carry the parts they used, so the card has a parts list on a
       // fresh install and the total on it is a real sum.
@@ -907,6 +912,23 @@ function seed(db) {
       setLabour.run(hours, 500, job.id);
       dropCarried.run(job.id, require('./job-costs').CARRIED_OVER);
       require('./job-costs').recomputeJobCost(db, job.id);
+    }
+
+    /* 214: the last two jobs are made outside the loop above - the showroom's own
+       periodic service and the demo customer's brake check - so any job still
+       without a technician gets one here, in its branch's turn. */
+    const unassigned = db
+      .prepare(
+        `SELECT m.MaintenanceID AS id, c.BranchID AS branchId FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+         WHERE m.TechnicianID IS NULL ORDER BY m.MaintenanceID`,
+      )
+      .all();
+    for (const job of unassigned) {
+      const techs = techniciansByBranch.get(Number(job.branchId)) || [];
+      if (!techs.length) continue;
+      const index = jobCountByBranch.get(Number(job.branchId)) || 0;
+      jobCountByBranch.set(Number(job.branchId), index + 1);
+      db.prepare('UPDATE Maintenance SET TechnicianID = ? WHERE MaintenanceID = ?').run(techs[index % techs.length], job.id);
     }
 
     db.exec('COMMIT');
