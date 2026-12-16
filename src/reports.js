@@ -193,6 +193,24 @@ const REPORTS = {
         .all()
         .map((row) => [row.CarID, row.Car, row.Branch, row.Status, row.ArrivedAt ? String(row.ArrivedAt).slice(0, 10) : 'Not recorded', row.Days === null ? 'Not recorded' : row.Days]),
   },
+  /* 245: a customer with no phone number cannot be called back about a car, so
+     the gap is a work item. Phone is NOT NULL in the table, so "missing" means
+     empty or only spaces - which a form can still produce. */
+  nophone: {
+    title: 'Customers with no phone',
+    description: 'Customers whose phone number is empty, so nobody can call them back about a car.',
+    columns: ['Customer #', 'Name', 'Email'],
+    query: (db) =>
+      db
+        .prepare(
+          `SELECT CustomerID, Name, Email
+           FROM Customer
+           WHERE Phone IS NULL OR TRIM(Phone) = ''
+           ORDER BY CustomerID DESC LIMIT 500`,
+        )
+        .all()
+        .map((row) => [row.CustomerID, row.Name, row.Email]),
+  },
   requests: {
     title: 'Customer requests',
     description: 'Alerts, import requests, trade-ins and finance applications in one list.',

@@ -2007,6 +2007,8 @@ Object.assign(EXACT, {
   'Figure': 'الرقم',
   'Cars with no photo': 'عربيات من غير صورة',
   'Cars with no price': 'عربيات من غير سعر',
+  'Customers with no phone': 'عملاء من غير تليفون',
+  'Customers whose phone number is empty, so nobody can call them back about a car.': 'عملاء رقم تليفونهم فاضي، فمحدش يقدر يكلمهم عن عربية.',
   'Cars on the floor with no photo uploaded, the 500 that have waited longest first.': 'عربيات في المعرض من غير صورة مرفوعة، أقدم ٥٠٠ عربية استنت الأول.',
   'Cars on the floor whose price is still zero, the 500 that have waited longest first.': 'عربيات في المعرض سعرها لسه صفر، أقدم ٥٠٠ عربية استنت الأول.',
   "Rough": "تحتاج إصلاحات",
@@ -2384,6 +2386,7 @@ Object.assign(EXACT, SERVICE_WORK, {
   // needs its own word here.
   'Sale #': 'رقم البيع',
   'Car #': 'رقم العربية',
+  'Customer #': 'رقم العميل',
   'Drive #': 'رقم التجربة',
   Arrived: 'تاريخ الوصول',
   'Sale price (EGP)': 'سعر البيع (ج.م)',

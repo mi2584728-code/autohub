@@ -4815,6 +4815,7 @@ function reports(ctx) {
     ['requests', 'Purchase requests'],
     ['nophoto', 'Cars with no photo'],
     ['noprice', 'Cars with no price'],
+    ['nophone', 'Customers with no phone'],
   ];
   const exportRow = exportPolicy.mayExport(db, ctx.user) ? `
   <section class="card">
