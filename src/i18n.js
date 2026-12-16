@@ -627,6 +627,10 @@ const EXACT = {
   'Service revenue': 'إيراد الصيانة',
   'Service reminders': 'تذكيرات الصيانة',
   Interval: 'المدة',
+  Plate: 'رقم اللوحة',
+  'An Egyptian plate is three Arabic letters and four digits, like أ ب ج 1234.':
+    'اللوحة المصرية تلات حروف عربي وأربع أرقام، زي أ ب ج ١٢٣٤.',
+  'A plate is required.': 'رقم اللوحة مطلوب.',
   'Service book': 'دفتر الصيانة',
   Visits: 'الزيارات',
   'Print this service book': 'اطبع دفتر الصيانة',
