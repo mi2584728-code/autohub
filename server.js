@@ -25,8 +25,9 @@ const registerSeo = require('./src/routes/seo');
 const registerInsights = require('./src/routes/insights');
 const { startScheduler } = require('./src/backup');
 
-const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '0.0.0.0';
+const { config } = require('./src/config');
+const PORT = config.port;
+const HOST = config.host;
 
 if (process.argv.includes('--reset')) {
  resetDatabase();

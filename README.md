@@ -425,6 +425,33 @@ holds the name, icons and shortcuts; `public/sw.js` is the service worker, which
 the design system and serves a friendly **/offline** page when the phone has no
 connection. Pages are network-first, so a signed-in screen is never a stale copy.
 
+## 12. Configuration and dependencies
+
+Every setting the app reads lives in one place, `src/config.js`, and every name
+is listed in `.env.example` with a comment. Nothing there is a secret: the app
+holds no keys, and a login lives in the database.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `production` turns the slow-query report off |
+| `PORT` | `3000` | The port the web server listens on |
+| `HOST` | `0.0.0.0` | The interface it binds to |
+| `AUTOHUB_DB` | `data/autohub.db` | Where the SQLite file lives |
+| `AUTOHUB_PUBLIC_URL` | from the request | The address the site is reached at behind TLS |
+| `AUTOHUB_DEMO` | off | `1` shows the banner saying the data is sample data |
+| `AUTOHUB_LOG` | on | `off` silences the request log line |
+| `AUTOHUB_SLOW_QUERY_MS` | `50` | A statement slower than this is printed, in development |
+| `AUTOHUB_SLOW_QUERIES` | on in development | `off` turns that report off |
+
+A value that is wrong fails at start-up with the name of the variable, rather
+than a strange failure on a page later.
+
+**Dependencies: none.** `package.json` has no `dependencies` and no
+`devDependencies`. The database driver is Node's own `node:sqlite` (Node 22.13
+or newer), the web server is Node's `http`, the PDFs are printed by the browser,
+the icons are drawn by Chrome through a script, and the tests are
+`node --test`. That is why the install step is `git clone` and nothing else.
+
 ## 12. Security
 
 * **Password hashing** — scrypt with a random salt per password (Node's `crypto`), never

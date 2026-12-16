@@ -1,4 +1,5 @@
 'use strict';
+const { config } = require('./config');
 /**
  * The address this install is served from, in one place.
  *
@@ -16,9 +17,7 @@
  * local development host is the only one that answers http.
  */
 function publicBase(ctx) {
-  const configured = String(process.env.AUTOHUB_PUBLIC_URL || '')
-    .trim()
-    .replace(/\/+$/, '');
+  const configured = config.publicUrl;
   if (configured) return configured;
   const headers = (ctx && ctx.req && ctx.req.headers) || {};
   const host = String(headers.host || 'localhost:3000').replace(/[^A-Za-z0-9.:-]/g, '');

@@ -401,16 +401,16 @@ money or publish anything without the owner's yes.
 [ ] 329. A token expiry that is short enough to matter
 [ ] 330. A refresh path for the API token
 [ ] 331. A check that no secret is in the repository
-[ ] 332. A .env.example with every variable named
-[ ] 333. A single config module that reads the environment once
-[ ] 334. A guard against a missing environment variable, with a clear message
+[x] 332. A .env.example with every variable named (done: nine variables, each with a comment saying what it does and what empty means, and a test that fails when the code reads a variable the example does not list)
+[x] 333. A single config module that reads the environment once (done: src/config.js reads and validates every setting and the rest of the app takes them from there; a test holds that app.js, db.js, ui.js, public-url.js and server.js contain no process.env at all, so a new setting cannot be read quietly somewhere else)
+[x] 334. A guard against a missing environment variable, with a clear message (done: a wrong PORT, NODE_ENV or AUTOHUB_SLOW_QUERY_MS throws at start-up naming the variable, the value it was given and what it expected, instead of failing on a page later)
 [ ] 335. A check that the app runs on SQLite and Postgres with the same code
 [ ] 336. A note in the README about the two schema files
 [ ] 337. A schema diagram that matches the SQL exactly
 [ ] 338. A route list generated from the code, not written by hand
 [ ] 339. A comment at the top of each file saying what it owns
 [ ] 340. A lint pass with no unused variables
-[ ] 341. A dependency list with a reason for each package
+[x] 341. A dependency list with a reason for each package (there are none, and the README says so with the reason: node:sqlite for the database, node:http for the server, Chrome for the PDFs and icons, node --test for the tests, so the install step is a clone)
 [ ] 342. A check for outdated packages, without upgrading blindly
 [ ] 343. A single date format used everywhere
 [ ] 344. A single currency format used everywhere

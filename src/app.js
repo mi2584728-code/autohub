@@ -1,4 +1,5 @@
 'use strict';
+const { config } = require('./config');
 /**
  * A very small web framework.
  *
@@ -624,7 +625,7 @@ class App {
       return this.send(res, { kind: 'html', status: 500, body }, { sid: null, isNewSession: false, req });
     } finally {
       const ms = Date.now() - started;
-      if (process.env.AUTOHUB_LOG !== 'off') {
+      if (config.logRequests) {
         /* 327: one line per request, as JSON, so a log can be read by a machine
            as well as a person: when, which request, what was asked, what came
            back and how long it took. */

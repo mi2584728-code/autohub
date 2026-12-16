@@ -14,7 +14,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DB_PATH = process.env.AUTOHUB_DB || path.join(__dirname, '..', 'data', 'autohub.db');
+const { config } = require('./config');
+const DB_PATH = config.dbPath || path.join(__dirname, '..', 'data', 'autohub.db');
 const SCHEMA_PATH = path.join(__dirname, '..', 'db', 'schema.sqlite.sql');
 
 // node:sqlite is still flagged "experimental" and prints a warning on first use.
@@ -57,7 +58,7 @@ function createSchema(db) {
    says which query is to blame instead of leaving it to guesswork. Off in
    production, where the log belongs to the platform, and switchable with
    AUTOHUB_SLOW_QUERIES=off. */
-const SLOW_QUERY_MS = Number(process.env.AUTOHUB_SLOW_QUERY_MS || 50);
+const SLOW_QUERY_MS = config.slowQueryMs;
 
 function instrumentSlowQueries(db, limitMs = SLOW_QUERY_MS) {
   const prepare = db.prepare.bind(db);
@@ -101,7 +102,7 @@ function openDatabase({ quiet = false } = {}) {
     seed(db);
     if (!quiet) console.log(`Created a fresh database with demo data: ${DB_PATH}`);
   }
-  if (process.env.NODE_ENV !== 'production' && process.env.AUTOHUB_SLOW_QUERIES !== 'off') {
+  if (config.slowQueries) {
     instrumentSlowQueries(db);
   }
   return db;

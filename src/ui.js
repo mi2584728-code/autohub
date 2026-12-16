@@ -1,4 +1,5 @@
 'use strict';
+const { config } = require('./config');
 const time = require('./time');
 /**
  * Presentation layer helpers.
@@ -809,7 +810,7 @@ const ADMIN_NAV = [
    default: a deployment that sets nothing is the honest shop site, and only one
    explicitly marked as a demo says "every price here is fake". */
 function demoBanner() {
-  if (process.env.AUTOHUB_DEMO !== '1') return '';
+  if (!config.demo) return '';
   return '<div class="demo-banner" role="note"><span>Demo build: every car, price and name here is sample data.</span> <a href="/tour">See what to click</a></div>';
 }
 
