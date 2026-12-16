@@ -386,8 +386,8 @@ money or publish anything without the owner's yes.
 [x] 314. A rate limit note in the API docs (already there: docs/api.md opens with a Rate limits section that says plainly that no limit is enforced today, why that is not an invitation to hammer a single-process server, how to page instead, that a token lasts twelve hours, and that a limit added later will answer 429 with Retry-After. Checked against the running app: nothing throttles, and the page cap is enforced rather than served)
 [x] 315. A version field in the API response (already there: every answer carries apiVersion, errors included - seen on /api/cars, /api/cars/:id and the token call, and the docs show it)
 [x] 316. A pagination note and a default page size (already there and enforced: no limit asks for 50, asking for 1000 gets 100, and limit plus offset page through the list with count and total on every answer; the docs describe both)
-[ ] 317. A consistent error shape across every endpoint
-[ ] 318. An error code list in the docs
+[x] 317. A consistent error shape across every endpoint (already there: every error is JSON with apiVersion, an error code and a readable message - checked on 401 without a token, 403 for the wrong role, 404 for a missing car, and 400 for an empty body and for malformed JSON, all four the same shape)
+[x] 318. An error code list in the docs (already there: the Errors section lists 400, 401, 403, 404, 409 and 500 with when each is used, shows the JSON shape, and the codes it names - unauthorized, forbidden, not_found, invalid_request, conflict - are the ones the app actually returns)
 [ ] 319. A single source of truth for the status list, used by pages and API
 [ ] 320. A migration file for every schema change
 [ ] 321. A seed script that can be run twice without duplicating rows
