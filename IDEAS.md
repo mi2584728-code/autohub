@@ -406,7 +406,7 @@ money or publish anything without the owner's yes.
 [x] 334. A guard against a missing environment variable, with a clear message (done: a wrong PORT, NODE_ENV or AUTOHUB_SLOW_QUERY_MS throws at start-up naming the variable, the value it was given and what it expected, instead of failing on a page later)
 [ ] 335. A check that the app runs on SQLite and Postgres with the same code
 [x] 336. A note in the README about the two schema files (already there: the project structure says db/schema.sql is the MySQL submission version and db/schema.sqlite.sql is the same schema for the SQLite the app runs on, and the database section says which one the app reads)
-[ ] 337. A schema diagram that matches the SQL exactly
+[x] 337. A schema diagram that matches the SQL exactly (done: the diagram was already drawn from db/schema.sql by scripts/er-diagram.mjs, but nothing held it there. A test now re-runs the script and fails when docs/er-diagram.mmd or either SVG is not what the schema would draw now, and a second test checks every CREATE TABLE in the schema appears in the diagram)
 [x] 338. A route list generated from the code, not written by hand (done: scripts/routes.mjs builds the app without listening, reads the router's own table and writes docs/routes.md - 235 routes grouped into the shop, the console, the API and the app itself - and tests/routes-list.test.mjs fails when the file on disk is not what the router would write now)
 [x] 339. A comment at the top of each file saying what it owns (already there, and now held: a test walks every file in src, src/routes and server.js and fails when one opens with code instead of a sentence saying what it is for)
 [ ] 340. A lint pass with no unused variables
