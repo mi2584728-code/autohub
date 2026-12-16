@@ -154,6 +154,45 @@ const REPORTS = {
         .all()
         .map((row) => [row.CarID, row.Car, row.Branch, Number(row.Price), String(row.ArrivedAt).slice(0, 10), row.Days]),
   },
+  /* 243 and 244: the two gaps a customer notices first. A car with no photo
+     shows the placeholder artwork instead of the car, and a car with no price
+     cannot be listed for sale at all. Both reports read the cars still on the
+     floor, so the list is work to do rather than history. */
+  nophoto: {
+    title: 'Cars with no photo',
+    description: 'Cars on the floor with no photo uploaded, the 500 that have waited longest first.',
+    columns: ['Car #', 'Car', 'Branch', 'Status', 'Price (EGP)', 'Arrived', 'Days in stock'],
+    query: (db) =>
+      db
+        .prepare(
+          `SELECT c.CarID, c.Brand || ' ' || c.Model AS Car, b.Name AS Branch, c.Status, c.Price, i.ArrivedAt,
+                  CAST(julianday('now') - julianday(i.ArrivedAt) AS INTEGER) AS Days
+           FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+           LEFT JOIN CarIntake i ON i.CarID = c.CarID
+           WHERE c.DeletedAt IS NULL AND c.Status <> 'Sold'
+             AND NOT EXISTS (SELECT 1 FROM CarPhoto p WHERE p.CarID = c.CarID)
+           ORDER BY Days DESC NULLS LAST, c.CarID LIMIT 500`,
+        )
+        .all()
+        .map((row) => [row.CarID, row.Car, row.Branch, row.Status, Number(row.Price), row.ArrivedAt ? String(row.ArrivedAt).slice(0, 10) : 'Not recorded', row.Days === null ? 'Not recorded' : row.Days]),
+  },
+  noprice: {
+    title: 'Cars with no price',
+    description: 'Cars on the floor whose price is still zero, the 500 that have waited longest first.',
+    columns: ['Car #', 'Car', 'Branch', 'Status', 'Arrived', 'Days in stock'],
+    query: (db) =>
+      db
+        .prepare(
+          `SELECT c.CarID, c.Brand || ' ' || c.Model AS Car, b.Name AS Branch, c.Status, i.ArrivedAt,
+                  CAST(julianday('now') - julianday(i.ArrivedAt) AS INTEGER) AS Days
+           FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+           LEFT JOIN CarIntake i ON i.CarID = c.CarID
+           WHERE c.DeletedAt IS NULL AND c.Status <> 'Sold' AND (c.Price IS NULL OR c.Price = 0)
+           ORDER BY Days DESC NULLS LAST, c.CarID LIMIT 500`,
+        )
+        .all()
+        .map((row) => [row.CarID, row.Car, row.Branch, row.Status, row.ArrivedAt ? String(row.ArrivedAt).slice(0, 10) : 'Not recorded', row.Days === null ? 'Not recorded' : row.Days]),
+  },
   requests: {
     title: 'Customer requests',
     description: 'Alerts, import requests, trade-ins and finance applications in one list.',
