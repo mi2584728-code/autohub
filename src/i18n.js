@@ -1302,6 +1302,9 @@ const PATTERNS = [
   // 209: a bay that already holds a car, named in the refusal. A template
   // sentence never reaches the dictionary whole, so it gets a pattern.
   [/^That bay is holding (.+)\.$/, (m) => `الخليّة دي فيها ${m[1]}.`],
+  // 209: the same thing in the bay list, where a taken bay is offered disabled
+  // with the car in it. The bay's own name is translated inside the phrase.
+  [/^(.+) - holding (.+)$/, (m) => `${translateText(m[1])} - فيها ${m[2]}`],
   // 148: the small line under a customer's name on the sales list.
   [/^Trade-in: (.+)$/, (m) => `استبدال: ${m[1]}`],
   // 147: an option in the cancel-a-sale list. An <option> holds one string, so

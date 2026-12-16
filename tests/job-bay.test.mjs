@@ -121,6 +121,16 @@ test('a bay holds one car at a time', async (t) => {
   // And the form says which car is in there, rather than quietly leaving the bay out.
   const card = await (await admin.request(`/staff/maintenance/${other.id}/card`)).text();
   assert.match(card, /disabled/, 'the taken bay is offered disabled');
+  // The whole option line is a phrase the dictionary knows, bay name included.
+  const { translateText } = await import('../src/i18n.js');
+  const holderCar = app.db
+    .prepare('SELECT c.Brand, c.Model FROM Maintenance m JOIN Car c ON c.CarID = m.CarID WHERE m.MaintenanceID = ?')
+    .get(holder.id);
+  const bayName = app.db.prepare('SELECT Name FROM ServiceBay WHERE BayID = ?').get(holder.bayId).Name;
+  assert.ok(
+    card.includes(translateText(`${bayName} - holding ${holderCar.Brand} ${holderCar.Model}`)),
+    'and the option reads in the page\'s language, with the car in it',
+  );
 });
 
 test('a job that is finished frees its bay', async (t) => {

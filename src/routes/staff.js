@@ -2806,7 +2806,10 @@ function bayForm(ctx, job) {
       const taken = Number(job.BayID) === Number(bay.BayID) ? null : bayOccupant(ctx.db, bay.BayID, job.MaintenanceID);
       // A bay with a car in it is offered, disabled, with the car named: hiding it
       // would leave a manager wondering where it went.
-      const label = taken ? `${h(bay.Name)} - ${h(taken.Brand)} ${h(taken.Model)}` : h(bay.Name);
+      // The car is named in the option, and the whole line is one phrase the
+      // dictionary knows: an <option> holds a single string, so a template here
+      // would print «Bay 2» in Latin in the middle of an Arabic form.
+      const label = taken ? `${h(bay.Name)} - holding ${h(taken.Brand)} ${h(taken.Model)}` : h(bay.Name);
       return `<option value="${bay.BayID}"${Number(job.BayID) === Number(bay.BayID) ? ' selected' : ''}${taken ? ' disabled' : ''}>${label}</option>`;
     })
     .join('');
