@@ -48,3 +48,18 @@ test('the branch chart draws one bar per branch, matching the table', async (t) 
     assert.ok(tableValues.includes(value), `the bar for ${value} has the same figure in the table`);
   }
 });
+
+test('the car-type chart draws one bar per type, matching the table', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const html = await (await admin.request('/staff/reports')).text();
+  const block = section(html, 'المبيعات حسب نوع العربية');
+  const bars = [...block.matchAll(/class="hbar-value">([^<]+)</g)].map((m) => arabicToNumber(m[1]));
+  assert.ok(bars.length >= 2, 'the types are drawn');
+  const tableValues = [...block.matchAll(/<td class="num">ج\.م ([^<]+)<\/td>/g)].map((m) => arabicToNumber(m[1]));
+  assert.equal(bars.length, tableValues.length, 'one bar per row');
+  for (const value of bars) {
+    assert.ok(tableValues.includes(value), `the bar for ${value} has the same figure in the table`);
+  }
+});

@@ -4674,6 +4674,13 @@ function reports(ctx) {
     byBrand.map((row) => `<tr><td>${h(row.Brand)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Revenue)}</td></tr>`),
     'No sales yet.',
   );
+  /* 233: the same rows drawn. Two bars answer "which kind of car earns" at a
+     glance; the table underneath keeps the sales counts and shares the bars
+     do not show. */
+  const bodyTypeChart = charts.hBarChart(
+    byBodyType.map((row) => ({ label: row.BodyType, value: Number(row.Revenue) || 0 })),
+    { format: charts.fullNumber },
+  );
   const bodyTypeTable = table(
     ['Car type', 'Sales', 'Revenue', 'Share'],
     byBodyType.map(
@@ -4834,7 +4841,7 @@ function reports(ctx) {
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>
   <section class="card"><h2>Takings by branch, month by month</h2>${monthBranchMoneyTable}</section>
   <section class="card"><h2>Sales by brand</h2>${brandTable}</section>
-  <section class="card"><h2>Sales by body type</h2>${bodyTypeTable}</section>
+  <section class="card"><h2>Sales by body type</h2>${bodyTypeChart}${bodyTypeTable}</section>
   <section class="card"><h2>Employee performance</h2>${employeeTable}</section>
   <div class="grid-2">
     <section class="card"><h2>Maintenance cost by branch</h2>${maintenanceBranchTable}</section>
