@@ -111,6 +111,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Mileage` | INT |  |
 | `LabourHours` | DECIMAL(6, 2) | not null |
 | `LabourRate` | DECIMAL(12, 2) | not null |
+| `BayID` | INT |  |
 
 ## 2. The relationships of the diagram
 
@@ -299,6 +300,15 @@ visible as extra tables.
 | `MaintenanceID` | INT | foreign key to Maintenance |
 | `Amount` | DECIMAL(12, 2) | not null |
 | `Reason` | VARCHAR(200) | not null |
+
+### ServiceBay
+
+| Attribute | Type | Role |
+| --- | --- | --- |
+| `BayID` | INT | primary key |
+| `BranchID` | INT | foreign key to Branch |
+| `Name` | VARCHAR(60) | not null |
+| `Active` | TINYINT(1) | not null |
 
 ### StaffAccount
 
@@ -749,6 +759,7 @@ visible as extra tables.
 | Employee | TestDriveNote | one to many | `TestDriveNote.EmployeeID` |
 | Maintenance | JobPart | one to many | `JobPart.MaintenanceID` |
 | Maintenance | JobAdjustment | one to many | `JobAdjustment.MaintenanceID` |
+| Branch | ServiceBay | one to many | `ServiceBay.BranchID` |
 | Employee | StaffAccount | one to many | `StaffAccount.EmployeeID` |
 | Car | PurchaseRequest | one to many | `PurchaseRequest.CarID` |
 | Customer | PurchaseRequest | one to many | `PurchaseRequest.CustomerID` |

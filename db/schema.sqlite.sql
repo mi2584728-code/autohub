@@ -159,7 +159,8 @@ CREATE TABLE Maintenance (
   Mileage       INT NULL, -- 202: the odometer at this visit
   Cost          REAL NOT NULL DEFAULT 0, -- 205: the sum of the job's lines, written by src/job-costs.js
   LabourHours   REAL NOT NULL DEFAULT 0, -- 205: hours charged, at LabourRate
-  LabourRate    REAL NOT NULL DEFAULT 0
+  LabourRate    REAL NOT NULL DEFAULT 0,
+  BayID         INTEGER NULL REFERENCES ServiceBay (BayID) -- 208: the bay the car is worked in
 );
 
 -- 204: the parts a job used. A job card lists them, and their line totals are what
@@ -184,6 +185,17 @@ CREATE TABLE JobAdjustment (
 );
 
 CREATE INDEX idx_jobadjustment_job ON JobAdjustment (MaintenanceID);
+
+-- 208: a bay in a branch workshop. A job is worked in one, and 209 keeps two
+-- cars out of the same bay at the same time.
+CREATE TABLE ServiceBay (
+  BayID    INTEGER PRIMARY KEY AUTOINCREMENT,
+  BranchID INTEGER NOT NULL REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  Name     TEXT    NOT NULL,
+  Active   INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX idx_servicebay_branch ON ServiceBay (BranchID);
 
 -- ------------------------- supporting tables -------------------------------
 CREATE TABLE StaffAccount (

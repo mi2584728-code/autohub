@@ -84,3 +84,17 @@ test('the status list the database accepts is the one the shop uses', async (t) 
     assert.ok(sql.includes(`'${status}'`), `the table accepts ${status}`);
   }
 });
+
+test('the demo shows every state a job can be in', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  // A demo that only shows the states you reach by working a job through the
+  // shop is a demo showing nothing: one job sits in each state on first start.
+  const counts = app.db
+    .prepare('SELECT Status, COUNT(*) AS n FROM ServiceStatus GROUP BY Status')
+    .all()
+    .reduce((all, row) => ({ ...all, [row.Status]: Number(row.n) }), {});
+  for (const status of ['Scheduled', 'In Progress', 'Waiting for parts', 'Completed', 'Cancelled']) {
+    assert.ok(counts[status] > 0, `the seed has a job in ${status}`);
+  }
+});

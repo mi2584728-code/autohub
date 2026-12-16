@@ -303,6 +303,7 @@ CREATE TABLE Maintenance (
   Mileage       INT NULL, -- 202: the odometer at this visit, when the workshop recorded it
   LabourHours   DECIMAL(6, 2) NOT NULL DEFAULT 0, -- 205: hours charged, at LabourRate
   LabourRate    DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  BayID         INT NULL, -- 208: the bay the car is worked in
   CONSTRAINT fk_maintenance_car      FOREIGN KEY (CarID)      REFERENCES Car (CarID),
   CONSTRAINT fk_maintenance_customer FOREIGN KEY (CustomerID) REFERENCES Customer (CustomerID)
 ) ENGINE = InnoDB;
@@ -328,6 +329,17 @@ CREATE TABLE JobAdjustment (
   Reason        VARCHAR(200)   NOT NULL,
   CONSTRAINT fk_jobadjustment_job FOREIGN KEY (MaintenanceID) REFERENCES Maintenance (MaintenanceID) ON DELETE CASCADE,
   INDEX idx_jobadjustment_job (MaintenanceID)
+) ENGINE = InnoDB;
+
+-- 208: a bay in a branch workshop. A job is worked in one, and 209 keeps two
+-- cars out of the same bay at the same time.
+CREATE TABLE ServiceBay (
+  BayID    INT AUTO_INCREMENT PRIMARY KEY,
+  BranchID INT          NOT NULL,
+  Name     VARCHAR(60)  NOT NULL,
+  Active   TINYINT(1)   NOT NULL DEFAULT 1,
+  CONSTRAINT fk_bay_branch FOREIGN KEY (BranchID) REFERENCES Branch (BranchID) ON DELETE CASCADE,
+  INDEX idx_servicebay_branch (BranchID)
 ) ENGINE = InnoDB;
 
 -- ===================== PART 2: supporting tables ===========================

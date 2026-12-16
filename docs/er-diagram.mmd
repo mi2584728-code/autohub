@@ -177,6 +177,7 @@ erDiagram
     int Mileage
     decimal6 2 LabourHours
     decimal12 2 LabourRate
+    int BayID
   }
   JobPart {
     int PartID PK
@@ -190,6 +191,12 @@ erDiagram
     int MaintenanceID FK
     decimal12 2 Amount
     varchar200 Reason
+  }
+  ServiceBay {
+    int BayID PK
+    int BranchID FK
+    varchar60 Name
+    tinyint1 Active
   }
   StaffAccount {
     int EmployeeID PK FK
@@ -543,6 +550,7 @@ erDiagram
   Customer ||--o{ Maintenance : "CustomerID"
   Maintenance ||--o{ JobPart : "MaintenanceID"
   Maintenance ||--o{ JobAdjustment : "MaintenanceID"
+  Branch ||--o{ ServiceBay : "BranchID"
   Employee ||--o{ StaffAccount : "EmployeeID"
   Car ||--o{ PurchaseRequest : "CarID"
   Customer ||--o{ PurchaseRequest : "CustomerID"

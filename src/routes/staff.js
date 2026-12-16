@@ -2599,12 +2599,14 @@ function jobCard(ctx) {
       `SELECT m.*, COALESCE(s.Status, 'Scheduled') AS ServiceStatus,
               c.Brand, c.Model, c.Year, c.VIN, c.BranchID,
               cu.Name AS CustomerName, cu.Phone AS CustomerPhone,
-              b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone
+              b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
+              bay.Name AS BayName
        FROM Maintenance m
        LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
        JOIN Car c ON c.CarID = m.CarID
        JOIN Customer cu ON cu.CustomerID = m.CustomerID
        JOIN Branch b ON b.BranchID = c.BranchID
+       LEFT JOIN ServiceBay bay ON bay.BayID = m.BayID
        WHERE m.MaintenanceID = ?`,
     )
     .get(Number(ctx.params.id));
@@ -2630,6 +2632,9 @@ function jobCard(ctx) {
     // one, and a printed zero is a claim, so an unknown odometer has no row.
     ['Odometer', job.Mileage ? `${h(Number(job.Mileage).toLocaleString('en-US'))} km` : null],
     ['Status', statusPill(job.ServiceStatus)],
+    // 208: which bay the car is in, when it is in one. A car waiting for parts may
+    // have given its bay up, so the row is absent rather than printed empty.
+    ['Bay', job.BayName ? h(job.BayName) : null],
     // The header already says which branch this came from; on one side of A4 the
     // row was saying it twice and taking space from the parts list.
     /* 205: the sheet prints what makes up the total, then the total itself. A
@@ -2674,6 +2679,7 @@ function jobCard(ctx) {
     <p class="sheet-actions"><button class="btn btn-primary" type="button" data-print>Print this job card</button></p>
   </div>
   ${partsForm(ctx, job.MaintenanceID)}
+  ${bayForm(ctx, job)}
   ${labourForm(ctx, job)}
   ${adjustmentForm(ctx, job)}`;
 
@@ -2773,6 +2779,30 @@ function partsForm(ctx, jobId) {
   </div>`;
 }
 
+/** The bay the car is worked in: one of this branch's own, or none. */
+function bayForm(ctx, job) {
+  const bays = ctx.db
+    .prepare('SELECT BayID, Name FROM ServiceBay WHERE BranchID = ? AND Active = 1 ORDER BY Name')
+    .all(job.BranchID);
+  if (!bays.length) return '';
+  const options = bays
+    .map((bay) => `<option value="${bay.BayID}"${Number(job.BayID) === Number(bay.BayID) ? ' selected' : ''}>${h(bay.Name)}</option>`)
+    .join('');
+  return `<div class="card no-print sheet-add-part">
+    <h2 class="card-title">Bay</h2>
+    <form method="post" action="/staff/maintenance/${job.MaintenanceID}/bay" class="form-row">
+      ${csrfField(ctx)}
+      <label class="field"><span>Bay</span>
+        <select class="input" name="bayId">
+          <option value="">Not in a bay</option>
+          ${options}
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit">Save bay</button>
+    </form>
+  </div>`;
+}
+
 /** Hours and a rate, which is how a workshop actually charges for its time. */
 function labourForm(ctx, job) {
   const hours = Number(job.LabourHours || 0);
@@ -2864,6 +2894,34 @@ function jobInScope(ctx) {
   const branchId = scopeBranch(ctx);
   if (branchId && Number(branchId) !== Number(job.BranchID)) return null;
   return job;
+}
+
+function jobBay(ctx) {
+  const db = ctx.db;
+  const job = jobInScope(ctx);
+  if (!job) return ctx.notFound();
+  const wanted = String(ctx.body.bayId || '').trim();
+  let bay = null;
+  if (wanted) {
+    // Only a bay of this job's own branch: a job cannot be parked in another
+    // branch's workshop, whatever the form is made to say.
+    bay = db
+      .prepare('SELECT BayID, Name FROM ServiceBay WHERE BayID = ? AND BranchID = ?')
+      .get(Number(wanted), job.BranchID);
+    if (!bay) {
+      ctx.flash('error', 'That bay is not in this job\'s branch.');
+      return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+    }
+  }
+  db.prepare('UPDATE Maintenance SET BayID = ? WHERE MaintenanceID = ?').run(bay ? bay.BayID : null, job.MaintenanceID);
+  logUserActivity(
+    db,
+    ctx.user,
+    'Job bay changed',
+    `JOB-${String(job.MaintenanceID).padStart(5, '0')}: ${bay ? bay.Name : 'no bay'}`,
+  );
+  ctx.flash('success', bay ? 'The job is in a bay.' : 'The job is not in a bay.');
+  return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
 }
 
 function jobLabour(ctx) {
@@ -4606,6 +4664,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/maintenance/:id/card', requireStaff(jobCard));
   app.post('/staff/maintenance/:id/parts', requireStaff(jobPartAdd));
   app.post('/staff/maintenance/:id/parts/:partId/remove', requireStaff(jobPartRemove));
+  app.post('/staff/maintenance/:id/bay', requireStaff(jobBay));
   app.post('/staff/maintenance/:id/labour', requireStaff(jobLabour));
   app.post('/staff/maintenance/:id/adjustments', requireStaff(jobAdjustmentAdd));
   app.post('/staff/maintenance/:id/adjustments/:adjustmentId/remove', requireStaff(jobAdjustmentRemove));

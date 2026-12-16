@@ -202,7 +202,7 @@ const MAINTENANCE = [
   [12, 5, 3, 9, 'Full periodic service at 40,000 km', 6500, 'Scheduled'],
   [16, 6, -1, 10, 'Brake pads and discs replacement', 8900, 'In Progress'],
   [7, 4, 5, 11, 'Air conditioning service and gas refill', 2400, 'Scheduled'],
-  [3, 2, 2, 9, 'Brake fluid change and full inspection', 3100, 'Scheduled'],
+  [3, 2, 2, 9, 'Brake fluid change and full inspection', 3100, 'Waiting for parts'],
   [1, 1, -100, 9, 'Periodic maintenance at 20,000 km', 4200, 'Completed'],
   [1, 1, -35, 14, 'Tyre replacement, four tyres', 9800, 'Completed'],
   [14, 1, -18, 10, 'Software update and full diagnostics', 3600, 'Completed'],
@@ -446,12 +446,32 @@ function seed(db) {
     // demo data has to contain it or the button has nothing to point at.
     MAINTENANCE.push([carIds[12] || carIds[0], 4, -16, 9, 'Air conditioning service and gas refill', 0, 'Cancelled']);
 
+    /* 208: every branch workshop has three bays, and the two jobs that are in the
+       shop right now sit in one, so the card has something real to print. */
+    const insertBay = db.prepare('INSERT INTO ServiceBay (BranchID, Name, Active) VALUES (?, ?, 1)');
+    const baysByBranch = new Map();
+    for (const branch of db.prepare('SELECT BranchID FROM Branch ORDER BY BranchID').all()) {
+      const ids = [];
+      for (const name of ['Bay 1', 'Bay 2', 'Bay 3']) {
+        ids.push(Number(insertBay.run(branch.BranchID, name).lastInsertRowid));
+      }
+      baysByBranch.set(Number(branch.BranchID), ids);
+    }
+
     const insertJobPart = db.prepare('INSERT INTO JobPart (MaintenanceID, Description, Quantity, UnitPrice) VALUES (?, ?, ?, ?)');
     for (const [carId, customerId, dayOffset, hour, description, cost, status] of MAINTENANCE) {
       const when = at(dayOffset, hour);
       const result = insertMaintenance.run(carId, customerId, when, description, cost);
       const jobId = Number(result.lastInsertRowid);
       insertServiceStatus.run(jobId, status, when);
+      // 208: a job that is in the shop is in a bay of its own branch.
+      if (status === 'In Progress' || status === 'Waiting for parts') {
+        const branch = db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(carId);
+        const bays = baysByBranch.get(Number(branch.BranchID)) || [];
+        if (bays.length) {
+          db.prepare('UPDATE Maintenance SET BayID = ? WHERE MaintenanceID = ?').run(bays[0], jobId);
+        }
+      }
       // 204: two jobs carry the parts they used, so the card has a parts list on a
       // fresh install and the total on it is a real sum.
       if (description === 'Brake pads and discs replacement') {
