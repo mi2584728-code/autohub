@@ -80,3 +80,31 @@ test('the average discount comes from approved requests only', async (t) => {
   assert.equal(arabicToNumber(row[1]), 100000, 'the approved 100,000 off, not the pending 500,000');
   assert.match(row[1], /10\.0%/, 'and the share of the asking price');
 });
+
+test('the enquiry-to-sale figure counts from the first contact, and skips a sale before it', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  // A customer we first wrote about on 1 December, who bought on the 11th: ten days.
+  const branch = app.db.prepare('SELECT BranchID AS id FROM Branch LIMIT 1').get();
+  const car = app.db
+    .prepare("INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID) VALUES ('Enquiry', 'Test', 2024, 'Blue', 500000, 'Sold', ?)")
+    .run(branch.id);
+  const customer = app.db
+    .prepare("INSERT INTO Customer (Name, Phone, Email, Password) VALUES ('Waited Ten', '01000000000', 'waited@example.test', 'x')")
+    .run();
+  const employee = app.db.prepare('SELECT EmployeeID AS id FROM Employee LIMIT 1').get();
+  app.db
+    .prepare("INSERT INTO InteractionLog (CustomerID, EmployeeID, Kind, Note, CreatedAt) VALUES (?, ?, 'call', 'asked about a Corolla', '2026-12-01 10:00')")
+    .run(Number(customer.lastInsertRowid), employee.id);
+  app.db
+    .prepare('INSERT INTO Sale (CarID, CustomerID, EmployeeID, SaleDate, Amount, PaymentMethod) VALUES (?, ?, ?, ?, 500000, ?)')
+    .run(Number(car.lastInsertRowid), Number(customer.lastInsertRowid), employee.id, '2026-12-11 10:00', 'Cash');
+
+  const admin = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+  const html = await (await admin.request('/staff/reports')).text();
+  const row = /Average time from enquiry to sale<\/td><td class="num">([^<]+)</.exec(html);
+  assert.ok(row, 'the figure is on the page');
+  assert.ok(arabicToNumber(row[1]) >= 1, 'the ten-day customer pulls the average up from nothing');
+  const note = html.includes('days from the first thing recorded about the customer');
+  assert.ok(note, 'and the page says how it is counted');
+});

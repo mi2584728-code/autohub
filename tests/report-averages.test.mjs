@@ -33,7 +33,7 @@ test('the three averages match the database', async (t) => {
   t.after(() => app.close());
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const rows = averagesRows(await (await admin.request('/staff/reports')).text());
-  assert.equal(rows.length, 4, 'three averages and the discount');
+  assert.equal(rows.length, 5, 'three averages, the discount and the enquiry-to-sale time');
 
   const days = app.db
     .prepare("SELECT ROUND(AVG(julianday('now') - julianday(i.ArrivedAt))) AS d FROM Car c JOIN CarIntake i ON i.CarID = c.CarID WHERE c.Status = 'Available'")

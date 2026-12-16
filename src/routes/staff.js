@@ -4713,6 +4713,26 @@ function reports(ctx) {
   const discountOff = Number(discount.Approvals) ? Math.round(Number(discount.Off)) : null;
   const discountPct = Number(discount.Approvals) && Number(discount.Asking) ? ((Number(discount.Off) / Number(discount.Asking)) * 100).toFixed(1) : null;
 
+  /* 270: how long a customer takes from the first thing we recorded about them
+     to the day they bought. The first contact is the earliest of a note on their
+     record and a test drive they booked; a sale dated before any contact is a
+     record error, not a fast sale, so it is left out. */
+  const enquiry = db
+    .prepare(
+      `WITH first_contact AS (
+         SELECT CustomerID, MIN(at) AS at FROM (
+           SELECT CustomerID, CreatedAt AS at FROM InteractionLog
+           UNION ALL
+           SELECT CustomerID, DriveDate AS at FROM TestDrive
+         ) GROUP BY CustomerID
+       )
+       SELECT COUNT(*) AS Sales, AVG(julianday(s.SaleDate) - julianday(f.at)) AS Days
+       FROM LiveSale s JOIN first_contact f ON f.CustomerID = s.CustomerID
+       WHERE julianday(s.SaleDate) >= julianday(f.at)`,
+    )
+    .get();
+  const enquiryDays = Number(enquiry.Sales) ? Math.round(Number(enquiry.Days)) : null;
+
   const averagesCard = `<div class="table-wrap"><table class="data">
       <thead><tr><th>What</th><th class="num">Figure</th></tr></thead>
       <tbody>
@@ -4720,6 +4740,7 @@ function reports(ctx) {
         <tr><td>Average sale price</td><td class="num">${avgPrice.Sales ? money(avgPrice.Amount) : '-'}</td></tr>
         <tr><td>Test drives per sale</td><td class="num">${avgPrice.Sales ? (completedDrives / avgPrice.Sales).toFixed(1) : '-'}</td></tr>
         <tr><td>Average discount given</td><td class="num">${discountOff === null ? '-' : `${money(discountOff)} (${discountPct}%)`}</td></tr>
+        <tr><td>Average time from enquiry to sale</td><td class="num">${enquiryDays === null ? '-' : enquiryDays}</td></tr>
       </tbody>
     </table></div>`;
 
@@ -4969,6 +4990,7 @@ function reports(ctx) {
       <li>Average sale price: the mean of every live sale, all time.</li>
       <li>Test drives per sale: completed test drives divided by live sales.</li>
       <li>Average discount given: the agreed amount off the asking price on approved discount requests, and that as a share of the asking price.</li>
+      <li>Average time from enquiry to sale: days from the first thing recorded about the customer, a note on their record or a test drive they booked, to the day they bought.</li>
     </ul>
   </section>
   <section class="card"><h2>Branches, month by month</h2>${monthBranchTable}</section>

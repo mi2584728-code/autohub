@@ -2004,6 +2004,8 @@ Object.assign(EXACT, {
   'Average days in stock': 'متوسط الأيام في المخزون',
   'Average sale price': 'متوسط سعر البيع',
   'Average discount given': 'متوسط الخصم الممنوح',
+  'Average time from enquiry to sale': 'متوسط الوقت من الاستفسار للبيعة',
+  'Average time from enquiry to sale: days from the first thing recorded about the customer, a note on their record or a test drive they booked, to the day they bought.': 'متوسط الوقت من الاستفسار للبيعة: عدد الأيام من أول حاجة مسجلة عن العميل، ملاحظة في سجله أو تجربة قيادة حجزها، ليوم ما اشترى.',
   'This month against the same month last year': 'الشهر ده مقابل نفس الشهر السنة اللي فاتت',
   'The same month last year': 'نفس الشهر السنة اللي فاتت',
   'The same Cairo month one year earlier, so the comparison is like for like.': 'نفس شهر القاهرة قبل سنة، فالمقارنة زي زي.',
