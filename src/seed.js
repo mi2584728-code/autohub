@@ -494,6 +494,24 @@ function seed(db) {
       }
     }
 
+    /* 211: the demo customer has an open job with extra work waiting for their
+       answer, so the approval question is on their account page rather than
+       something a shop has to be told about. It goes on the tail of the list, so
+       no other job's id moves. */
+    const demoCar = db.prepare('SELECT CarID FROM Sale WHERE CustomerID = 1 ORDER BY SaleID LIMIT 1').get();
+    if (demoCar) {
+      const when = at(2, 10);
+      const demoJobId = Number(
+        insertMaintenance.run(demoCar.CarID, 1, when, 'Brake noise check', 0).lastInsertRowid,
+      );
+      insertServiceStatus.run(demoJobId, 'Scheduled', when);
+      db.prepare('INSERT INTO JobAdjustment (MaintenanceID, Amount, Reason) VALUES (?, ?, ?)').run(
+        demoJobId,
+        1250,
+        'Extra: front brake pads',
+      );
+    }
+
     // ---- Part 3: operations demo data (approved extras) ----
     const insertSupplier = db.prepare(
       'INSERT INTO Supplier (Name, ContactPerson, Phone, Email, Address, Category, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',

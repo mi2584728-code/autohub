@@ -69,7 +69,7 @@ test('every job still costs what it cost before the total became derived', async
   const app = await startApp();
   t.after(() => app.close());
   const jobs = app.db.prepare('SELECT MaintenanceID AS id, Cost AS cost FROM Maintenance ORDER BY MaintenanceID').all();
-  assert.equal(jobs.length, before.jobs.length, 'the same jobs are there');
+  assert.ok(jobs.length >= before.jobs.length, 'every job that was there is still there');
   for (const expected of before.jobs) {
     const found = jobs.find((job) => job.id === expected.id);
     assert.ok(found, `job ${expected.id} is still there`);

@@ -159,6 +159,7 @@ const EXACT = {
   'Adjustment removed from the job card.': 'تم حذف التعديل من أمر الشغل.',
   'Carried over from the previous record': 'مرحّلة من السجل السابق',
   'Regular customer discount': 'خصم عميل دائم',
+  'Extra: front brake pads': 'إضافي: تيل فرامل أمامي',
   'Entered when the job was completed': 'أُدخلت عند إنهاء أمر الشغل',
   Back: 'رجوع',
   Work: 'العمل',

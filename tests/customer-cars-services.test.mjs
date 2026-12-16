@@ -19,7 +19,8 @@ test('the customer file lists each car with its services and the total', async (
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
 
   const spend = app.db.prepare('SELECT COUNT(*) AS n, SUM(Cost) AS total FROM Maintenance WHERE CustomerID = 1').get();
-  assert.equal(spend.n, 3, 'customer 1 has three service jobs in the demo data');
+  // 211 added an open job with extra work waiting for this customer.
+  assert.equal(spend.n, 4, 'customer 1 has four service jobs in the demo data');
 
   // A job written in Arabic, so the test reads a description it knows the
   // wording of rather than depending on the dictionary's word list.
