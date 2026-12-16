@@ -486,6 +486,7 @@ table.data th.num, table.data td.num { text-align: right; white-space: nowrap; }
 .page-head h1 { margin-bottom: 2px; }
 .page-head p { margin: 0; }
 .main-actions { display: flex; gap: 10px; align-items: center; }
+.page-refreshed { margin: 20px 0 0; }
 /* 299: the print button says one short thing and should not be squeezed into
    three lines beside the branch picker on a phone. */
 .main-actions > [data-print] { white-space: nowrap; }

@@ -351,6 +351,13 @@ function flashBlock(flash) {
 /* 299: a page whose body is a list or a document can be printed as it stands.
    The print stylesheet takes the console off the page, so the button only has to
    call the browser's own print. */
+/* 306: the console is server-rendered, so the data on the page is exactly as
+   old as the page. Saying so takes the guesswork out of "is this figure from
+   now or from this morning?". */
+function pageRefreshed() {
+  return `<p class="page-refreshed muted small"><span>Data as of</span> <strong>${h(time.formatDateTime(new Date()))}</strong></p>`;
+}
+
 function printButton() {
   return '<button class="btn btn-ghost" type="button" data-print>Print this page</button>';
 }
@@ -869,6 +876,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
         : ''
     }
     ${body}
+    ${pageRefreshed()}
   </main>
 </div>
 ${installPrompt()}

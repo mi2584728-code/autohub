@@ -371,7 +371,7 @@ money or publish anything without the owner's yes.
 [x] 303. A first-run tour that points at the main pages
 [x] 304. A help panel that explains the current page
 [x] 305. A shortcut list page
-[ ] 306. A note on the page saying when the data was last refreshed
+[x] 306. A note on the page saying when the data was last refreshed (done: every console page ends with «البيانات محدّثة لغاية» and the Cairo date and time the page was read, because the console is rendered on the server and every figure on it is exactly as old as the page - a tab left open since the morning now says so. The public catalogue stays without one: it lists live stock with each car's own availability, so a page timestamp there would claim a freshness it cannot know. Seen at 1440 and 390)
 [ ] 307. A status bar that shows the branch and the role
 [x] 308. A visible sign that the app is a demo, not a real showroom
 [ ] 309. A check that no screen is empty with the demo data

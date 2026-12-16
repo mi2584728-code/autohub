@@ -2298,6 +2298,7 @@ Object.assign(EXACT, {
 
 Object.assign(EXACT, {
   'Search': 'بحث',
+  'Data as of': 'البيانات محدّثة لغاية',
   'Search the console': 'ابحث في اللوحة',
   'Cars, customers and parts in one place': 'السيارات والعملاء والقطع في مكان واحد',
   'A plate, a model, a customer name or phone number, or a part. Cars, customers and parts come back in one page.': 'نمرة لوحة، موديل، اسم عميل أو رقم تليفونه، أو اسم قطعة. النتايج كلها في صفحة واحدة.',
