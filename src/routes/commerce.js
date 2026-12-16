@@ -25,6 +25,7 @@ const documents = require('../documents');
 const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, emptyState, textField, selectField } = ui;
 const { translateText } = require('../i18n');
 const reports = require('../reports');
+const time = require('../time');
 const { requireStaff, requireAdmin } = require('../auth');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'public', 'uploads', 'receipts');
@@ -537,6 +538,22 @@ function ownerDashboard(ctx) {
     )
     .all(since);
   const margin = sold.revenueWithCost ? (sold.profit / sold.revenueWithCost) * 100 : 0;
+  /* 259 and 260: how fresh the figures are, and a way to ask for them again.
+     The dashboard is worked out on every request, so "calculated at" is the
+     truth rather than a cache stamp; the refresh is a plain reload of the same
+     page. The note appears when nothing has been sold for a week, because then
+     the money above describes last week and not today. */
+  const newest = db.prepare('SELECT MAX(SaleDate) AS at FROM LiveSale').get().at;
+  const newestDay = newest ? time.isoDate(newest) : null;
+  const daysSinceSale = newest
+    ? Math.floor((Date.now() - new Date(`${String(newest).replace(' ', 'T')}Z`).getTime()) / 86400000)
+    : null;
+  const stale = daysSinceSale !== null && daysSinceSale >= 7;
+  const freshness = `<p class="muted small">
+      <span>Figures calculated at</span> <strong>${h(time.formatTime(new Date().toISOString()))}</strong>
+      <a class="btn btn-ghost btn-sm" href="/staff/owner">Refresh</a>
+    </p>
+    ${stale ? `<p class="muted small"><span>The newest sale on record is from</span> <strong>${h(fmtDate(newest))}</strong> <span>so the profit above has not moved since then.</span></p>` : ''}`;
   const profitValue = Number(sold.counted) ? money(sold.profit) : 'Not recorded';
   const profitHint = Number(sold.counted)
     ? `${sold.counted} cars with a recorded cost, ${margin.toFixed(1)}% margin`
@@ -556,6 +573,7 @@ function ownerDashboard(ctx) {
     ${stat('Dead stock', Number(dead).toLocaleString('en-US'), 'over 90 days, still unsold')}
   </div>
   ${leftOutLine}
+  ${freshness}
 
   <div class="card">
     <h2 class="card-title">The cars that made the most</h2>
