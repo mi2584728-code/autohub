@@ -375,7 +375,7 @@ money or publish anything without the owner's yes.
 [x] 307. A status bar that shows the branch and the role (done: the line at the foot of every console page now reads «أوتو هب الإسكندرية · موظف مبيعات · البيانات محدّثة لغاية …», so a sales employee sees which showroom they are working in without opening the branch picker, a manager sees their own branch, and an admin sees «كل الفروع» until they pick one, then that branch. Seen at 1440 and 390)
 [x] 308. A visible sign that the app is a demo, not a real showroom
 [x] 309. A check that no screen is empty with the demo data (done: a test walks twenty-six console pages as an admin and again as a sales employee and fails if any of them shows an empty state, so a reviewer clicking through the menu cannot land on a card that says nothing is here. The deleted-cars page is left out on purpose: it is empty until something is deleted, and the demo never deletes a car. It found one thing on the way, that page, and confirmed every other page has rows on it)
-[ ] 310. A screenshot of every page kept in the repository
+[x] 310. A screenshot of every page kept in the repository (done: scripts/screenshots.mjs starts the app, signs in and writes one 1440-wide picture per page into docs/screenshots with a README listing what each one is - four shop pages and nineteen console pages, twenty-three pictures. Chrome does the rendering the way the icon script does, so nothing new to install, and each page gets one retry because Chrome sometimes drops a load mid-flight)
 
 
 ## The API and the code
