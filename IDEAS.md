@@ -545,7 +545,7 @@ money or publish anything without the owner's yes.
 ## More ideas, to reach five hundred
 
 [ ] 451. A saved-search digest page showing the last digest
-[ ] 452. A compare-three-cars table
+[x] 452. A compare-three-cars table (already there: /compare-cars puts up to three cars side by side as one table - the limit is COMPARE_LIMIT in src/routes/growth.js, and the tray in the session is capped at the same number, so the bar and the table cannot disagree. A link that names its cars fills the tray, and fewer than two is refused with a message rather than an empty table)
 [ ] 453. A monthly payment calculator on each car page
 [ ] 454. A trade-in estimate form with a rough formula
 [ ] 455. A test drive calendar that shows booked slots
@@ -563,25 +563,25 @@ money or publish anything without the owner's yes.
 [x] 467. A similar cars row (already there: "Cars like it" at the foot of a car page - same body type and a price band around this one, drawn from the same catalogue rather than a hand-picked list)
 [x] 468. A photo gallery with keyboard arrows (already there: the gallery moves with ArrowLeft and ArrowRight - and the arrows follow the page direction, so in Arabic the left arrow goes forward - in public/app.js)
 [x] 469. A 360 photo placeholder with a note (already there, and it does better than a placeholder: the car page turns through the car - a car with four or more photographs spins through those, and one with fewer falls back to six rendered views, so every car has something to turn. The control is a range slider, so it works with a keyboard and on a phone)
-[ ] 470. A colour swatch picker on the car page
-[ ] 471. A spec sheet table
+[x] 470. A colour swatch picker on the car page (done: the catalogue filters carry the colours as dots under the colour select - one dot per colour with its name for a screen reader and its own tooltip, and "Any colour" as a chip to get back to everything. Each dot is a plain link that keeps the rest of the search and changes only the colour, so it works with no script and the address it lands on can be sent to somebody. On a phone the dot grows to a thumb (28px of colour inside 8px of padding). Seen at 1440 in the sidebar and at 390 with the panel open)
+[x] 471. A spec sheet table (already there: /cars/:id/spec-sheet is an A4 sheet of the car's specification, and the same figures sit in the spec grid on the car page and in the comparison table. Held by tests/spec-sheet.test.mjs)
 [ ] 472. A safety rating block
 [ ] 473. A warranty block
 [ ] 474. A delivery estimate by branch
-[ ] 475. A WhatsApp share button
-[ ] 476. A copy-the-car-link button
+[x] 475. A WhatsApp share button (already there: Ask on WhatsApp on the car page opens the branch's number with the car, its year and its price already in the message, so the person does not retype what the page knows)
+[x] 476. A copy-the-car-link button (done: the car page carries its own address in a read-only field with a Copy the link button beside it, using the copy helper the console already had - one press where the browser allows it, and a selectable field where it does not, which is also what a person on a phone needs since the address bar is awkward to reach there)
 [ ] 477. A print stylesheet for the car page
-[ ] 478. A staff dashboard chart of sales by month
-[ ] 479. A branch comparison table
+[x] 478. A staff dashboard chart of sales by month (already there: the dashboard and the reports both draw the last six months as bars, from the same rows the table prints - the chart is a second reading of one set of numbers, not a second set)
+[x] 479. A branch comparison table (already there: the reports page prints each branch with its sales, revenue and share of the total, with a row of bars above it carrying the same figures)
 [ ] 480. A stock ageing list with days in stock
 [ ] 481. A price drop flag for cars over sixty days
 [ ] 482. A bulk price update for staff with a preview
-[ ] 483. A role switch button that signs in as each demo role
+[x] 483. A role switch button that signs in as each demo role (already there: the login page has one-press buttons for the admin, a sales employee, a customer and the read-only tour, each with a line saying what that role can do - and the manager, deliberately, has none and signs in through the form)
 [ ] 484. An activity log filter by user
 [ ] 485. A button that downloads a database backup
 [ ] 486. A restore-from-backup upload
-[ ] 487. A seed reset button that rebuilds the demo data
-[ ] 488. A demo banner that says this is a demo
+[x] 487. A seed reset button that rebuilds the demo data (already there: the button on /admin/demo rebuilds every table from src/seed.js, says how long the last one took and when it was, and the same thing runs from a terminal with node server.js --reset. It is manual on purpose)
+[x] 488. A demo banner that says this is a demo (already there: demoBanner() prints "Demo build: every car, price and name here is sample data." with a link to the tour, and only when the build is the demo)
 [ ] 489. A no-index meta so search engines skip the demo
 [ ] 490. A robots.txt that blocks crawlers
 [ ] 491. A security headers check page

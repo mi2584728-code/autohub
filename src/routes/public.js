@@ -553,6 +553,42 @@ function browse(ctx) {
    ? ''
    : `<p class="muted small save-search-hint">Signed in as a customer you can save this search and be told in your account when a matching car drops in price. <a href="/login?next=%2Fcars">Log in</a></p>`;
 
+ /**
+  * 470: the colours as swatches, not only as a list of names.
+  *
+  * A colour is the one filter a person picks by looking rather than reading, so
+  * the panel carries the dots as well as the select. Each swatch is a plain
+  * link that keeps the rest of the search and changes only the colour, which
+  * means it works with no script at all and the address it lands on can be sent
+  * to somebody.
+  */
+ function colourPickerLinks(q) {
+   const current = String(q.color || '');
+   const names = distinct('Color', 'Car');
+   const rest = { ...q };
+   delete rest.color;
+   delete rest.page;
+   const keep = Object.entries(rest).filter(([, value]) => value !== undefined && value !== '' && value !== null);
+   const href = (colour) => {
+     const params = new URLSearchParams();
+     for (const [key, value] of keep) params.set(key, String(value));
+     if (colour) params.set('color', colour);
+     const query = params.toString();
+     return `/cars${query ? `?${query}` : ''}`;
+   };
+   /* A dot carries its own name for a screen reader and its own tooltip; the
+      words would not fit in the 268px column the panel lives in. "Any colour"
+      keeps its words, because there is no dot for every colour at once. */
+   const dot = (colour) =>
+     `<a class="colour-dot${colour === current ? ' is-on' : ''}" href="${h(href(colour))}" title="${h(colour)}" aria-label="${h(
+       colour,
+     )}"${colour === current ? ' aria-current="true"' : ''}>${ui.colourSwatch(colour)}</a>`;
+   const any = `<a class="colour-swatch${current ? '' : ' is-on'}" href="${h(href(''))}"${
+     current ? '' : ' aria-current="true"'
+   }><span>Any colour</span></a>`;
+   return `${any}${names.map(dot).join('')}`;
+ }
+
  const body = `
  <section class="browse">
  <form class="filters" method="get" action="/cars">
@@ -565,6 +601,9 @@ function browse(ctx) {
  ${ui.selectField({ label: 'Fuel', name: 'fuel', value: q.fuel || '', options: withCurrent(fuelOptions, q.fuel) })}
  ${ui.selectField({ label: 'Gearbox', name: 'gearbox', value: q.gearbox || '', options: withCurrent(gearboxOptions, q.gearbox) })}
  ${ui.selectField({ label: 'Colour', name: 'color', value: q.color || '', options: withCurrent(colourOptions, q.color) })}
+ <div class="colour-picker" role="group" aria-label="Pick a colour">
+ ${colourPickerLinks(q)}
+ </div>
  ${ui.selectField({ label: 'Branch', name: 'branch', value: q.branch || (rememberedBranch ? String(rememberedBranch) : ''), options: withCurrent(branchOptions(db), q.branch) })}
  ${ui.selectField({ label: 'From year', name: 'yearMin', value: q.yearMin || '', options: withCurrent(yearOptions, q.yearMin) })}
  ${ui.selectField({ label: 'To year', name: 'yearMax', value: q.yearMax || '', options: withCurrent(yearOptions, q.yearMax) })}
@@ -671,6 +710,8 @@ function carGalleryBlock(ctx, car, carPhotos) {
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/qr.svg" download="autohub-${car.CarID}.svg">QR code</a>
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/spec-sheet">Printable spec sheet</a>
  <a class="btn btn-ghost btn-sm" href="/cars/${car.CarID}/sticker">Window sticker</a>
+ <input class="input input-sm car-link" id="car-link" type="text" readonly value="${h(ui.siteOrigin(ctx))}/cars/${car.CarID}" aria-label="Link to this car">
+ <button class="btn btn-ghost btn-sm" type="button" data-copy-target="car-link">Copy the link</button>
  </div>
  </div>`;
  return `${gallery}${ui.carSpin(frames, `${car.Brand} ${car.Model}`)}${videos}${share}`;

@@ -613,7 +613,9 @@ textarea.input { resize: vertical; min-height: 76px; }
 .duty-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .duty-person { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .duty-person strong { font-weight: 600; }
-.form-actions { display: flex; gap: 10px; margin-top: 8px; grid-column: 1 / -1; }
+/* A row of actions wraps rather than shrinking: a button squeezed narrow enough
+   clips its own label ("Printal spec sheet"), which reads as a broken control. */
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; grid-column: 1 / -1; }
 
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
 .toolbar .input { width: auto; min-width: 170px; }
@@ -1794,6 +1796,31 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 }
 .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
 .file-row.has-file .file-name { color: var(--ink); }
+
+/* ---------------------------------------------------------------------------
+   470: the colours as swatches.
+   A row of dots above the colour select, each one a plain link that keeps the
+   rest of the search. The row scrolls sideways on a phone rather than wrapping
+   into four lines, and the colour that is on says so to a screen reader.
+   --------------------------------------------------------------------------- */
+.colour-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.colour-swatch { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; color: var(--ink); text-decoration: none; background: var(--card); }
+.colour-swatch:hover { border-color: var(--accent); }
+.colour-swatch.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+.colour-dot { display: inline-flex; padding: 4px; border: 1px solid transparent; border-radius: 50%; line-height: 0; }
+.colour-dot .swatch { margin-inline-end: 0; width: 20px; height: 20px; }
+.colour-dot:hover { border-color: var(--line-strong); }
+.colour-dot.is-on { border-color: var(--accent); }
+
+/* On a phone the dot is a tap target, so it grows to a thumb: 28px of colour
+   inside 8px of padding is the 44 the rest of the form uses. */
+@media (max-width: 720px) {
+  .colour-dot { padding: 8px; }
+  .colour-dot .swatch { width: 28px; height: 28px; }
+}
+
+/* 476: the car's own link, ready to copy. */
+.car-link { max-width: 240px; }
 
 /* ---------------------------------------------------------------------------
    449: the schema page.
