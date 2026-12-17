@@ -19,7 +19,9 @@ const arabicToNumber = (text) =>
   );
 
 function averagesRows(html) {
-  const start = html.indexOf('المتوسطات');
+  // By id, not by the heading: the jump nav at the top of the page repeats the
+  // section names, and the heading is no longer the first place they appear.
+  const start = html.indexOf('id="averages"');
   assert.ok(start >= 0, 'the averages card is on the page');
   const block = html.slice(start, html.indexOf('</section>', start));
   return [...block.matchAll(/<tr><td>([^<]+)<\/td><td class="num">([^<]+)<\/td><\/tr>/g)].map((m) => ({

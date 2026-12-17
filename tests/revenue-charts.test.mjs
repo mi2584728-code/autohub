@@ -27,7 +27,9 @@ test('the month chart and its table carry the same revenue', async (t) => {
   t.after(() => app.close());
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const html = await (await admin.request('/staff/reports')).text();
-  const block = section(html, 'المبيعات شهريًا');
+  // The jump nav at the top repeats the section names, so the card is found by
+  // its id rather than by the first place its heading appears.
+  const block = section(html, 'id="sales-by-month"');
   assert.match(block, /<svg/, 'the months are drawn');
   const tableRevenue = [...block.matchAll(/<td class="num">ج\.م ([^<]+)<\/td>/g)].map((m) => arabicToNumber(m[1]));
   assert.ok(tableRevenue.length >= 6, 'six months of figures');
