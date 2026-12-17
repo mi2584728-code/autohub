@@ -2343,3 +2343,13 @@ input.tick-box:checked::after { content: "✓"; color: var(--white); font-size: 
 .sheet-parts-table tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid #0f172a; }
 .sheet-add-part { max-width: 210mm; margin: 16px auto 0; }
 @media print { .sheet-parts { break-inside: avoid; } }
+
+/* 456: the branch map. The land is a faint fill with a hairline edge, and the
+   pins are the accent so they read as the thing being pointed at. */
+.map-land { fill: var(--accent-soft); stroke: var(--line-strong); stroke-width: 1; }
+.map-pin circle { fill: var(--accent); stroke: var(--white); stroke-width: 2; }
+.map-pin text { font-size: 11px; }
+.map-pin text { fill: var(--white); font-size: 13px; font-weight: 700; }
+.map-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.map-legend li { display: flex; align-items: center; gap: 8px; }
+.map-legend-number { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--white); font-size: 12px; font-weight: 700; }

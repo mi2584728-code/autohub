@@ -29,7 +29,9 @@ CREATE TABLE Branch (
   Phone     TEXT NOT NULL,
   ClosedAt  TEXT NULL, -- 190: closed, not deleted: the cars, sales and staff stay
   CountEveryDays INTEGER NOT NULL DEFAULT 7, -- 195: how often the branch should be counted
-  DeliveryDays   INTEGER -- 474: days from a confirmed sale to the customer's door
+  DeliveryDays   INTEGER, -- 474: days from a confirmed sale to the customer's door
+  Latitude  REAL, -- 456: where the branch is, for the map; NULL until somebody knows
+  Longitude REAL
 );
 
 CREATE TABLE Employee (

@@ -25,12 +25,15 @@ function at(dayOffset, hour = 10, minute = 0) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(hour)}:${pad(minute)}`;
 }
 
+/* 456: name, address, phone, and where it is on the map. The positions are the
+   district each branch names, to two decimal places - enough for a pin on a
+   country-sized drawing, and not a claim about the front door. */
 const BRANCHES = [
-  ['Auto Hub Alexandria', '14 El Nasr Street, Smouha, Alexandria', '+20 3 425 7788'],
-  ['Auto Hub Cairo', '22 Abbas El Akkad Street, Nasr City, Cairo', '+20 2 2670 1144'],
-  ['Auto Hub Giza', '5 Mehwar El Sheikh Zayed, Giza', '+20 2 3850 9922'],
-  ['Auto Hub New Cairo', '90th Street, Fifth Settlement, New Cairo', '+20 2 2560 4477'],
-  ['Auto Hub 6th of October', 'Central Axis, 6th of October City, Giza', '+20 2 3836 2211'],
+  ['Auto Hub Alexandria', '14 El Nasr Street, Smouha, Alexandria', '+20 3 425 7788', 31.21, 29.94],
+  ['Auto Hub Cairo', '22 Abbas El Akkad Street, Nasr City, Cairo', '+20 2 2670 1144', 30.06, 31.33],
+  ['Auto Hub Giza', '5 Mehwar El Sheikh Zayed, Giza', '+20 2 3850 9922', 30.01, 30.97],
+  ['Auto Hub New Cairo', '90th Street, Fifth Settlement, New Cairo', '+20 2 2560 4477', 30.03, 31.47],
+  ['Auto Hub 6th of October', 'Central Axis, 6th of October City, Giza', '+20 2 3836 2211', 29.93, 30.92],
 ];
 
 const EMPLOYEES = [
@@ -225,7 +228,7 @@ function seed(db) {
     return { seeded: false, reason: 'the demo data is already here' };
   }
 
-  const insertBranch = db.prepare('INSERT INTO Branch (Name, Location, Phone, DeliveryDays) VALUES (?, ?, ?, ?)');
+  const insertBranch = db.prepare('INSERT INTO Branch (Name, Location, Phone, DeliveryDays, Latitude, Longitude) VALUES (?, ?, ?, ?, ?, ?)');
   /* 474: delivery days per branch. A city branch is quicker than one on the
      coast road, which is what a customer would expect to be told. */
   const DELIVERY_DAYS = [3, 2, 2, 2, 4];
@@ -310,7 +313,10 @@ function seed(db) {
 
   db.exec('BEGIN');
   try {
-    for (const [index, branch] of BRANCHES.entries()) insertBranch.run(...branch, DELIVERY_DAYS[index] ?? 3);
+    for (const [index, branch] of BRANCHES.entries()) {
+      const [name, location, phone, lat, lon] = branch;
+      insertBranch.run(name, location, phone, DELIVERY_DAYS[index] ?? 3, lat, lon);
+    }
 
     // Egyptian tax registration and commercial register numbers per branch.
     const TAX_INFO = [

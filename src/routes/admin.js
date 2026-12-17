@@ -5,6 +5,7 @@
  */
 const { Form } = require('../validate');
 const ui = require('../ui');
+const map = require('../map');
 const { h, money, fmtDateTime, icon, csrfField } = ui;
 const { requireAdmin, hashPassword } = require('../auth');
 const { checkPassword, MIN_LENGTH: PASSWORD_MIN } = require('../passwords');
@@ -356,7 +357,32 @@ function branchesPage(ctx, errors = {}, values = {}) {
     )
     .join('');
 
+  /* 456: where the branches are. The drawing is the country, not a road map, and
+     the legend under it names each pin with its stock count, in the same order -
+     five branches, four of them inside thirty kilometres, so numbered pins and a
+     list read better than five labels piled on top of each other. */
+  const drawn = map.branchMap(rows);
+  const legend = drawn.pins.length
+    ? `<ol class="map-legend">${drawn.pins
+        .map(
+          (pin) =>
+            `<li><span class="map-legend-number">${pin.number}</span> <a href="/b/${h(pin.branch.BranchID)}">${h(pin.branch.Name)}</a> <span class="muted small">${pin.branch.Cars} car${pin.branch.Cars === 1 ? '' : 's'}</span></li>`,
+        )
+        .join('')}</ol>`
+    : '<p class="muted">No branch has a position on record yet.</p>';
+  const missing = drawn.missing.length
+    ? `<p class="muted small">No position on record for ${drawn.missing.map((branch) => h(branch.Name)).join(', ')}, so ${drawn.missing.length === 1 ? 'it has' : 'they have'} no pin.</p>`
+    : '';
+  const mapCard = `<section class="card">
+    <div class="card-head"><h2>Where the branches are</h2></div>
+    ${drawn.svg}
+    ${legend}
+    ${missing}
+    <p class="muted small">Each pin is the latitude and longitude on the branch record, drawn on a plain outline of Egypt rather than a road map. Pins that land on top of one another are nudged a few pixels apart so every number can be read; the list above names the branch behind each one. Distances between pins are true to the coordinates; the roads, the city limits and the coastline are not.</p>
+  </section>`;
+
   const body = `
+  ${mapCard}
   <section class="card">
     <div class="card-head"><h2>Add a branch</h2></div>
     <form method="post" action="/admin/branches" class="form-grid form-grid-inline">
