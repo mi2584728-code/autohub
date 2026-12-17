@@ -977,6 +977,30 @@ textarea.input { resize: vertical; min-height: 76px; }
   .doc { box-shadow: none; padding: 0; max-width: none; }
 }
 
+/* ------------------------------------------------------------- 455: calendar */
+.cal-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Seven equal columns, and a cell that may be narrow without breaking a word
+   into a column of letters - which is what a plain .data table does to a month. */
+.cal-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.cal-head { margin: 0; padding: 8px 6px; background: var(--bg); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); text-align: center; }
+.cal-month > td, .cal-month > div, .cal-month > .cal-empty, .cal-month > .cal-day { background: var(--card); }
+.cal-empty { background: var(--bg) !important; min-height: 96px; }
+.cal-day { min-height: 96px; padding: 6px; }
+.cal-date { display: inline-block; font-weight: 700; color: var(--ink); text-decoration: none; margin-bottom: 4px; }
+.cal-today { background: var(--accent-soft); }
+.cal-today .cal-date { color: var(--accent-dark); }
+.cal-slot { display: block; font-size: 11px; line-height: 1.4; color: var(--ink-2); text-decoration: none; padding: 2px 4px; border-radius: 6px; }
+.cal-slot:hover { background: var(--accent-soft); }
+.cal-count { display: none; }
+/* On a phone seven columns are about 50px each: the bookings are a count there,
+   and the day itself is the link that opens the list. */
+@media screen and (max-width: 720px) {
+  .cal-day { min-height: 56px; padding: 4px; }
+  .cal-empty { min-height: 56px; }
+  .cal-slot, .cal-day .muted { display: none; }
+  .cal-count { display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent-dark); background: var(--accent-soft); border-radius: 999px; padding: 0 6px; }
+}
+
 /* ==========================================================================
    Car photos: the gallery on the car page and the staff photo manager
    ========================================================================== */

@@ -1479,9 +1479,16 @@ Object.assign(EXACT, {
   'Sales employee': 'موظف مبيعات',
 });
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 const PATTERNS = [
   // 445: the scanner page says which number it could not find.
   [/^No job with the number "(.+)" in this branch\.$/, (m) => `مفيش أمر شغل بالرقم "${m[1]}" في الفرع ده.`],
+  // 455: the calendar names its month and counts its bookings.
+  [/^(\d+) bookings? in (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/,
+    (m) => `${m[1]} حجز في ${['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][[...MONTH_NAMES].indexOf(m[2]) + 1]} ${m[3]}`],
+  [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/,
+    (m) => `${['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][[...MONTH_NAMES].indexOf(m[1]) + 1]} ${m[2]}`],
   // 458: the documents folder counts itself, "8 documents across 2 purchases".
   [/^(\d+) documents? across (\d+) purchases?$/, (m) => `${m[1]} مستند في ${m[2]} عملية شراء`],
   ...MESSAGES,
@@ -3495,6 +3502,11 @@ Object.assign(EXACT, {
 Object.assign(EXACT, {
   'Job card': 'أمر شغل',
   'Job number': 'رقم أمر الشغل',
+  'Test drive calendar': 'تقويم تجارب القيادة',
+  'Previous month': 'الشهر اللي فات',
+  'This month': 'الشهر ده',
+  'Next month': 'الشهر اللي جاي',
+  "Today's list": 'قائمة النهاردة',
   'Scan a job card': 'امسح أمر شغل',
   'The barcode on the card, straight to the job': 'الباركود اللي على الكارت، على طول لأمر الشغل',
   'Point the scanner at the barcode and it lands here by itself, or type the number from the card.': 'وجّه الماسح على الباركود وهو هيوصل هنا لوحده، أو اكتب الرقم اللي على الكارت.',

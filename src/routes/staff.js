@@ -1741,6 +1741,97 @@ function dayString(offset = 0) {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 }
 
+/* ---------------------------------------------------------------------------
+ * 455: the month, with the slots that are taken.
+ *
+ * The list answers "what is happening today". A customer on the phone asks
+ * "what have you got on Saturday", and that needs the month: a grid with each
+ * booking on its day, so a taken slot is visible before somebody is promised it.
+ * The week starts on Saturday, which is how the showroom reads a calendar.
+ * ------------------------------------------------------------------------- */
+function testDriveCalendar(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const asked = typeof ctx.query.month === 'string' && /^\d{4}-\d{2}$/.test(ctx.query.month) ? ctx.query.month : '';
+  const today = new Date();
+  const month = asked || `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const [year, monthNumber] = month.split('-').map(Number);
+  const first = new Date(year, monthNumber - 1, 1);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+
+  const rows = db
+    .prepare(
+      `SELECT t.TestDriveID, t.DriveDate, t.Status, c.Brand, c.Model, cu.Name AS CustomerName, b.Name AS BranchName
+       FROM TestDrive t
+       JOIN Car c ON c.CarID = t.CarID
+       JOIN Customer cu ON cu.CustomerID = t.CustomerID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE substr(t.DriveDate, 1, 7) = ? AND t.Status <> 'Cancelled'${branchId ? ' AND c.BranchID = ?' : ''}
+       ORDER BY t.DriveDate`,
+    )
+    .all(...(branchId ? [month, branchId] : [month]));
+
+  const byDay = new Map();
+  for (const row of rows) {
+    const day = Number(String(row.DriveDate).slice(8, 10));
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(row);
+  }
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const previous = new Date(year, monthNumber - 2, 1);
+  const next = new Date(year, monthNumber, 1);
+  const monthName = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  // Saturday first: getDay() is Sunday-first, so shift by one.
+  const lead = (first.getDay() + 1) % 7;
+
+  // One array per week, so a cell can never land in the wrong column: the row
+  // break is the array boundary, not a string pushed into the same list.
+  const weeks = [[]];
+  for (let i = 0; i < lead; i += 1) weeks[0].push('<div class="cal-empty"></div>');
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const key = `${year}-${pad(monthNumber)}-${pad(day)}`;
+    const slots = byDay.get(day) || [];
+    const shown = slots.slice(0, 3);
+    if (weeks[weeks.length - 1].length === 7) weeks.push([]);
+    weeks[weeks.length - 1].push(`<div class="cal-day${key === todayKey ? ' cal-today' : ''}">
+      <a class="cal-date" href="/staff/test-drives?day=${key}">${day}</a>
+      ${shown
+        .map(
+          (slot) => `<a class="cal-slot" href="/staff/test-drives/${slot.TestDriveID}">
+            <span dir="ltr">${h(String(slot.DriveDate).slice(11, 16))}</span> ${h(slot.Brand)} ${h(slot.Model)}
+            <bdi class="muted small">${h(slot.CustomerName)}</bdi>
+          </a>`,
+        )
+        .join('')}
+      ${slots.length > shown.length ? `<p class="muted small">+${slots.length - shown.length} more</p>` : ''}
+      ${slots.length ? `<span class="cal-count">${slots.length}</span>` : ''}
+    </div>`);
+  }
+  while (weeks[weeks.length - 1].length < 7) weeks[weeks.length - 1].push('<div class="cal-empty"></div>');
+
+  const grid = `<div class="cal-month">
+    ${['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day) => `<p class="cal-head">${h(day)}</p>`).join('')}
+    ${weeks.map((week) => week.join('')).join('')}
+  </div>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Test drive calendar',
+      subtitle: `${rows.length} booking${rows.length === 1 ? '' : 's'} in ${monthName}`,
+      body: `<section class="card"><div class="card-head"><h2>${h(monthName)}</h2>
+        <span class="cal-nav">
+          <a class="btn btn-ghost btn-sm" href="/staff/test-drives/calendar?month=${previous.getFullYear()}-${pad(previous.getMonth() + 1)}">Previous month</a>
+          <a class="btn btn-ghost btn-sm" href="/staff/test-drives/calendar">This month</a>
+          <a class="btn btn-ghost btn-sm" href="/staff/test-drives/calendar?month=${next.getFullYear()}-${pad(next.getMonth() + 1)}">Next month</a>
+        </span></div>${grid}</section>`,
+      active: '/staff/test-drives',
+      actions: '<a class="btn btn-ghost" href="/staff/test-drives">Today\'s list</a>',
+    }),
+  );
+}
+
 function testDriveList(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
@@ -1844,7 +1935,7 @@ function testDriveList(ctx) {
   <p class="muted small">Confirming a test drive reserves the car until the drive is completed or cancelled.</p>`;
 
   return ctx.html(
-    ui.staffLayout(ctx, { title: 'Test drives', subtitle: `The drives of ${fmtDate(day)}, earliest first`, body, active: '/staff/test-drives' }),
+    ui.staffLayout(ctx, { title: 'Test drives', subtitle: `The drives of ${fmtDate(day)}, earliest first`, body, active: '/staff/test-drives', actions: '<a class="btn btn-ghost" href="/staff/test-drives/calendar">The month</a>' }),
   );
 }
 
@@ -6460,6 +6551,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/cars/:id/photos/:photoId/primary', requireStaff(carPhotoPrimary));
   app.post('/staff/cars/:id/photos/:photoId/delete', requireStaff(carPhotoDelete));
   app.get('/staff/test-drives', requireStaff(testDriveList));
+  app.get('/staff/test-drives/calendar', requireStaff(testDriveCalendar));
   app.get('/staff/test-drives/:id', requireStaff(testDrivePage));
   app.post('/staff/test-drives/:id/status', requireStaff(testDriveStatus));
   app.post('/staff/test-drives/:id/note', requireStaff(addDriveNote));
