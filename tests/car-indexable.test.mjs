@@ -100,17 +100,17 @@ test('one switch keeps the whole demo out of search engines', async (t) => {
   t.after(() => app.close());
   const browser = client(app.base);
 
-  // 489: off by default, because the public pages and the sitemap are there to
-  // be found.
-  const open = await (await browser.request('/cars')).text();
-  assert.doesNotMatch(open, /<meta name="robots" content="noindex">/, 'a normal build stays indexable');
-
-  // On with one environment value, on every page of the site - the showroom and
-  // the shell pages alike, not a list of favourites.
-  process.env.AUTOHUB_NOINDEX = '1';
-  t.after(() => { delete process.env.AUTOHUB_NOINDEX; });
+  // 489: on for the demo, on every page of the site - the showroom and the shell
+  // pages alike, not a list of favourites. The owner took this call: a seeded
+  // fake showroom should not be indexed as a real business.
   for (const path of ['/', '/cars', '/login', '/this-page-does-not-exist']) {
     const html = await (await browser.request(path)).text();
     assert.match(html, /<meta name="robots" content="noindex">/, `${path} must carry the no-index meta`);
   }
+
+  // And one environment value lets a real site be found again.
+  process.env.AUTOHUB_NOINDEX = '0';
+  t.after(() => { delete process.env.AUTOHUB_NOINDEX; });
+  const open = await (await browser.request('/cars')).text();
+  assert.doesNotMatch(open, /<meta name="robots" content="noindex">/, 'AUTOHUB_NOINDEX=0 lets a page be indexed');
 });

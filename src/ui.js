@@ -720,7 +720,7 @@ function wallLayout(ctx, { title, body }) {
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ${robotsMeta()}
 <meta http-equiv="refresh" content="60">
 <title>${h(title)} &middot; Auto Hub</title>

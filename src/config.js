@@ -54,9 +54,12 @@ const config = {
   get dbPath() { return process.env.AUTOHUB_DB || ''; },
   get publicUrl() { return String(process.env.AUTOHUB_PUBLIC_URL || '').trim().replace(/\/+$/, ''); },
   get demo() { return process.env.AUTOHUB_DEMO === '1'; },
-  /* 489: the whole demo can be kept out of search engines with one switch,
-     rather than a page-by-page list of which ones a crawler may read. */
-  get noindex() { return process.env.AUTOHUB_NOINDEX === '1'; },
+  /* 489: the whole demo is kept out of search engines, rather than a page-by-page
+     list of which ones a crawler may read. A seeded fake showroom indexed as a
+     real business in Alexandria is a reputational problem, and one-click demo
+     logins should not be findable. This is the owner's call, taken 17 Dec:
+     AUTOHUB_NOINDEX=0 is the way back if a real site is ever served from here. */
+  get noindex() { return process.env.AUTOHUB_NOINDEX !== '0'; },
   get logRequests() { return process.env.AUTOHUB_LOG !== 'off'; },
   get slowQueryMs() { return wholeNumber('AUTOHUB_SLOW_QUERY_MS', process.env.AUTOHUB_SLOW_QUERY_MS, 50); },
   get slowQueries() { return process.env.AUTOHUB_SLOW_QUERIES !== 'off' && this.nodeEnv !== 'production'; },
