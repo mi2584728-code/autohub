@@ -1081,7 +1081,7 @@ function errorPage(ctx, status, title, message, options = {}) {
       <p class="muted">${h(message)}</p>
       <form class="error-search" method="get" action="/cars" role="search">
         <label class="sr-only" for="error-q">Search the showroom</label>
-        <input id="error-q" type="search" name="q" placeholder="Brand, model or body type">
+        <input id="error-q" type="search" name="q" aria-label="Brand, model or body type" placeholder="Brand, model or body type">
         <button class="btn btn-primary" type="submit">Search cars</button>
       </form>
       ${status === 500 ? contactLine(page) : ''}

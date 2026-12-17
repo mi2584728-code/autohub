@@ -255,7 +255,7 @@ function customersPage(ctx) {
 
   const body = `
   <form class="toolbar" method="get" action="/staff/customers">
-    <input class="input" type="search" name="phone" value="${h(typed)}" placeholder="Search by phone number">
+    <input class="input" type="search" name="phone" value="${h(typed)}" aria-label="Search by phone number" placeholder="Search by phone number">
     <button class="btn btn-ghost" type="submit">Search</button>
     ${typed ? '<a class="btn btn-ghost" href="/staff/customers">Show everyone</a>' : ''}
   </form>

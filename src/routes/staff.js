@@ -594,7 +594,7 @@ function carList(ctx) {
 
   const body = `
   <form class="toolbar" method="get" action="/staff/cars">
-    <input class="input" type="search" name="q" value="${h(search)}" placeholder="Brand, model or plate">
+    <input class="input" type="search" name="q" value="${h(search)}" aria-label="Brand, model or plate" placeholder="Brand, model or plate">
     <select class="input" name="status">
       <option value="">All statuses</option>
       ${CAR_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}

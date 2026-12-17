@@ -1914,7 +1914,7 @@ function customerApp(ctx) {
         <div class="main-actions"><a class="btn btn-ghost" href="/api">The API</a></div></div>
       <section class="card">
         <form class="toolbar" id="app-filters">
-          <input class="input" type="search" id="app-q" placeholder="Brand, model or plate" autocomplete="off">
+          <input class="input" type="search" id="app-q" aria-label="Brand, model or plate" placeholder="Brand, model or plate" autocomplete="off">
           <select class="input" id="app-branch"><option value="">All branches</option></select>
           <button class="btn btn-ghost" type="submit">Search</button>
         </form>
