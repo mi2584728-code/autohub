@@ -13,11 +13,27 @@
  * legend under the drawing names them, with their car counts, in the same order.
  */
 
-/* A coarse outline of Egypt, [latitude, longitude], clockwise from Salloum. */
+/* Egypt's border, as [latitude, longitude], clockwise from Salloum on the
+   Mediterranean. Twenty-eight points: enough that the Delta, the Gulf of Suez and
+   the Sinai read as themselves, few enough that the whole drawing is under a
+   kilobyte and needs no library. */
 const OUTLINE = [
-  [31.57, 25.15], [31.35, 27.24], [31.2, 29.92], [31.26, 32.3], [31.13, 34.25],
-  [30.0, 34.6], [28.5, 34.5], [27.73, 34.25], [27.25, 33.81], [24.7, 35.3],
-  [23.9, 35.79], [22.0, 36.9], [22.0, 25.0], [25.5, 25.0], [29.2, 25.15],
+  [31.57, 25.15], [31.61, 25.93], [31.35, 27.24], [30.83, 28.95], [31.20, 29.92],
+  [31.40, 30.42], [31.55, 31.10], [31.52, 31.82], [31.26, 32.30], [31.13, 33.80],
+  [31.29, 34.24], [29.49, 34.90], [27.91, 34.33], [27.73, 34.25], [28.24, 33.62],
+  [29.03, 33.10], [29.97, 32.55], [28.36, 33.08], [27.25, 33.81], [26.75, 33.94],
+  [26.10, 34.28], [25.07, 34.90], [23.90, 35.79], [22.00, 36.90], [22.00, 25.00],
+  [26.00, 25.00], [29.00, 25.15],
+];
+
+/* The country's own places, faint, so a pin has something to be near. */
+const CITIES = [
+  { name: 'Alexandria', lat: 31.20, lon: 29.92 },
+  { name: 'Cairo', lat: 30.04, lon: 31.24 },
+  { name: 'Luxor', lat: 25.69, lon: 32.64 },
+  { name: 'Aswan', lat: 24.09, lon: 32.90 },
+  { name: 'Hurghada', lat: 27.26, lon: 33.81 },
+  { name: 'Sharm el-Sheikh', lat: 27.92, lon: 34.33 },
 ];
 
 /** The window the drawing shows: Egypt and a little sea around it. */
@@ -81,10 +97,26 @@ function branchMap(branches, { width = 520, height = 470 } = {}) {
      numbers are in the legend - so it shows at every width. */
   const svg = `<div class="map-drawing"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where the branches are">
     <polygon class="map-land" points="${land}"></polygon>
+    ${CITIES.filter((city) => {
+      /* A city a branch already stands on needs no second mark: the pin is the
+         clearer one, and its label would sit under the number. */
+      const [cx, cy] = project(city.lat, city.lon);
+      return !pins.some((pin) => Math.hypot(pin.x - cx, pin.y - cy) < 26);
+    })
+      .map((city) => {
+        const [cx, cy] = project(city.lat, city.lon);
+        /* A label near the eastern edge would run off the drawing, so it turns
+           round and sits on the other side of its dot. */
+        const flip = cx > width * 0.72;
+        const x = flip ? cx - 7 : cx + 7;
+        const anchor = flip ? ' text-anchor="end"' : '';
+        return `<g class="map-city"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3"></circle><text x="${x.toFixed(1)}" y="${(cy + 4).toFixed(1)}"${anchor}>${city.name}</text></g>`;
+      })
+      .join('')}
     ${pins.map((pin) => pin.markup).join('')}
   </svg></div>`;
 
   return { svg, pins, missing };
 }
 
-module.exports = { branchMap, OUTLINE, BOUNDS };
+module.exports = { branchMap, OUTLINE, CITIES, BOUNDS };

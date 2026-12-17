@@ -2354,3 +2354,7 @@ input.tick-box:checked::after { content: "✓"; color: var(--white); font-size: 
 .map-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .map-legend li { display: flex; align-items: center; gap: 8px; }
 .map-legend-number { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--white); font-size: 12px; font-weight: 700; }
+/* 456: the country's own towns, faint, so a pin has something to sit near. The
+   labels are page text at a fixed size, not drawing text that scales away. */
+.map-city circle { fill: var(--muted); opacity: 0.5; }
+.map-city text { fill: var(--muted); font-size: 11px; opacity: 0.8; }
