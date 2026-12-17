@@ -851,6 +851,8 @@ const STAFF_NAV = [
 const REPORT_NAV = [
   { href: '/staff/schema', label: 'Database design', icon: 'box' },
   { href: '/staff/api', label: 'Developer API', icon: 'list' },
+  { href: '/staff/changelog', label: 'Changelog', icon: 'list' },
+  { href: '/staff/handover', label: 'Handover', icon: 'box' },
 ];
 
 const ADMIN_NAV = [

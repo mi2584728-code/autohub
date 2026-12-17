@@ -1789,6 +1789,22 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 }
 
 /* ---------------------------------------------------------------------------
+   499 and 500: a page that renders a file the repository already keeps - the
+   changelog and the handover note. The body keeps a reading width and the
+   headings get the same rhythm as the rest of the app, so a rendered file does
+   not read like an unstyled document pasted into a card.
+   --------------------------------------------------------------------------- */
+.doc-body { max-width: 76ch; }
+.doc-body h1 { font-size: 22px; margin: 0 0 8px; }
+.doc-body h2 { font-size: 18px; margin: 24px 0 8px; }
+.doc-body h3 { font-size: 16px; margin: 20px 0 6px; }
+.doc-body p { margin: 0 0 12px; }
+.doc-body ul, .doc-body ol { margin: 0 0 12px 20px; padding: 0; }
+.doc-body li { margin-bottom: 6px; }
+.doc-body hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+.doc-body code { font-size: 14px; }
+
+/* ---------------------------------------------------------------------------
    A file field drawn like the rest of the form.
    The native input keeps the focus, the keyboard and the phone's own picker: it
    is laid over the row and made invisible, so the row is what a person sees and

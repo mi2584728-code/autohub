@@ -2019,6 +2019,18 @@ Object.assign(EXACT, {
   'No backup taken yet': 'مفيش نسخة احتياطية لسه',
   'A monitor reads the same thing as JSON at': 'المونيتور بيقرأ نفس الحاجة JSON على',
   ', which answers 503 when the database cannot be read.': '، وبيرد 503 لما قاعدة البيانات متتقراش.',
+  // 499 and 500: the changelog and handover pages. The rendered file stays in
+  // the language it is written in; the chrome around it is translated.
+  Changelog: 'سجل التغييرات',
+  Handover: 'ملف التسليم',
+  'What each round was for': 'كل جولة كانت ليه',
+  'What is finished, and what is not': 'اللي خلص، واللي لسه',
+  'Rendered from CHANGELOG.md in the repository, so the page and the file are the same text.':
+    'متقرأ من CHANGELOG.md في المستودع، فالصفحة والملف نفس النص.',
+  'Items still open in the ideas file:': 'بنود لسه مفتوحة في ملف الأفكار:',
+  'The changelog file could not be read on this deployment.': 'ملف سجل التغييرات مقروش على النشر ده.',
+  'The handover file could not be read on this deployment.': 'ملف التسليم مقروش على النشر ده.',
+  'The list of items could not be read on this deployment.': 'قايمة البنود مقروتش على النشر ده.',
   "Days in stock": "أيام في المخزون",
   "Dead stock": "مخزون راكد",
   "Delivery centre for east Cairo and the new cities.": "مركز تسليم لشرق القاهرة والمدن الجديدة.",

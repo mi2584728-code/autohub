@@ -5295,6 +5295,71 @@ function activityFeed(ctx) {
   );
 }
 
+/**
+ * 499: the changelog, as a page.
+ *
+ * The file is the source: the page renders CHANGELOG.md itself, so a round that
+ * is written down is a round a reader can find in the app, and there is no
+ * second copy to keep in step.
+ */
+function changelogPage(ctx) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { toHtml } = require('../markdown');
+  let html = '';
+  let missing = '';
+  try {
+    html = toHtml(fs.readFileSync(path.join(__dirname, '..', '..', 'CHANGELOG.md'), 'utf8'));
+  } catch (err) {
+    missing = 'The changelog file could not be read on this deployment.';
+  }
+  const body = `
+  <section class="card doc-page">
+    <div class="card-head"><h2>Changelog</h2></div>
+    <p class="muted small">Rendered from CHANGELOG.md in the repository, so the page and the file are the same text.</p>
+    ${missing ? `<p class="muted">${h(missing)}</p>` : `<div class="doc-body">${html}</div>`}
+  </section>`;
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Changelog', subtitle: 'What each round was for', body, active: '/staff/changelog', actions: ui.printButton() }),
+  );
+}
+
+/**
+ * 500: the handover note, and the count behind it.
+ *
+ * The note is a file in the repository. The count of unfinished items is read
+ * from IDEAS.md when the page is opened, so it cannot say "a few left" while the
+ * file lists thirty.
+ */
+function handoverPage(ctx) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { toHtml } = require('../markdown');
+  let html = '';
+  let missing = '';
+  try {
+    html = toHtml(fs.readFileSync(path.join(__dirname, '..', '..', 'HANDOVER.md'), 'utf8'));
+  } catch (err) {
+    missing = 'The handover file could not be read on this deployment.';
+  }
+  let open = null;
+  try {
+    const ideas = fs.readFileSync(path.join(__dirname, '..', '..', 'IDEAS.md'), 'utf8');
+    open = (ideas.match(/^\[ \] /gm) || []).length;
+  } catch (err) {
+    open = null;
+  }
+  const body = `
+  <section class="card doc-page">
+    <div class="card-head"><h2>Handover note</h2></div>
+    <p class="muted small">${open === null ? 'The list of items could not be read on this deployment.' : `<span>Items still open in the ideas file:</span> <strong>${open}</strong>`}</p>
+    ${missing ? `<p class="muted">${h(missing)}</p>` : `<div class="doc-body">${html}</div>`}
+  </section>`;
+  return ctx.html(
+    ui.staffLayout(ctx, { title: 'Handover', subtitle: 'What is finished, and what is not', body, active: '/staff/handover', actions: ui.printButton() }),
+  );
+}
+
 /* 196: the training notes. One page per role, printable, so a person can be
    handed a login and a sheet of paper that says what the login is for. The
    allowed and refused lists come from the same matrix the guards follow. */
@@ -6170,6 +6235,8 @@ function consoleSearch(ctx) {
 
 module.exports = function registerStaff(app) {
   app.get('/staff', requireStaff(dashboard));
+  app.get('/staff/changelog', requireStaff(changelogPage));
+  app.get('/staff/handover', requireStaff(handoverPage));
   app.get('/staff/activity', requireStaff(activityFeed));
   app.get('/staff/search', requireStaff(consoleSearch));
   app.get('/staff/roles', requireStaff(roleMatrix));
