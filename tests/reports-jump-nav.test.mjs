@@ -42,6 +42,6 @@ test('the jump nav reads in Arabic', async (t) => {
   const html = await (await admin.request('/staff/reports')).text();
   const nav = /<nav class="jump-nav"[\s\S]*?<\/nav>/.exec(html)[0];
   assert.match(nav, /انتقل إلى تقرير/, 'the nav has an Arabic label');
-  assert.match(nav, />اليوم</, 'and Arabic section names');
+  assert.match(nav, />النهاردة</, 'and Arabic section names, in the showroom\'s own words');
   assert.ok(!/>Today</.test(nav), 'with no English left in it');
 });

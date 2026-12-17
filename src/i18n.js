@@ -3531,11 +3531,13 @@ Object.assign(EXACT, {
   'This month': 'الشهر ده',
   'Next month': 'الشهر اللي جاي',
   'Forecast revenue': 'الإيراد المتوقع',
+  /* The nav labels reuse words the dictionary already had ("Today", "Employees"),
+     so only the ones it did not have are added here. Adding "Today" again would
+     have quietly replaced the showroom's own word for it (النهاردة) with another
+     one, and the day view's test caught exactly that. */
   'Jump to a report': 'انتقل إلى تقرير',
-  Today: 'اليوم',
   'This year': 'هذا العام',
   Averages: 'المتوسطات',
-  Employees: 'الموظفون',
   /* 443: the confirmation ready to send from WhatsApp. */
   'Confirm on WhatsApp': 'تأكيد على واتساب',
   'Confirm on WhatsApp opens WhatsApp on your own phone with the message written for this customer: the car, the branch and the time, read from the booking. Nothing is sent from this app, and a customer with no number on file gets no button.':
