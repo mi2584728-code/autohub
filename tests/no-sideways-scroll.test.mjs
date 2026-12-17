@@ -71,11 +71,19 @@ test('no page scrolls sideways at phone width, in either language', async (t) =>
     for (const path of PAGES) {
       /* One retry: while the browser runs, the keep-alive connection the test
          client holds can be closed under it, and that is not a layout problem. */
+      /* Three tries, not two: while Chrome runs, the keep-alive connection the
+         test client holds can be closed under it, and under a loaded machine that
+         can happen twice in a row. A closed socket is not a layout problem, and a
+         layout test that fails for it teaches people to ignore the gate. */
       let html;
-      try {
-        html = await (await admin.request(path)).text();
-      } catch (err) {
-        html = await (await admin.request(path)).text();
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          html = await (await admin.request(path)).text();
+          break;
+        } catch (err) {
+          if (attempt >= 3) throw err;
+          await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
+        }
       }
       const page = html
         .replace(/<link rel="stylesheet" href="\/assets\/styles\.css[^"]*">/, `<style>${css}</style>`)
