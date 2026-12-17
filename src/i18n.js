@@ -2787,6 +2787,32 @@ PATTERNS.push([/^Warranty recorded on (JOB-\d+)\.$/, (m) => `الضمان اتس
    in. The number is live, so it is a pattern: "4 states" and "5 outcomes" were
    printed in English on an Arabic page. */
 PATTERNS.push([/^(\d+) states$/, (m) => `${m[1]} حالات`]);
+
+/* The message templates on the staff page are whole sentences with the customer,
+   the car and the appointment spliced into them, so no exact entry can hold one:
+   the Arabic page carried five English sentences ready to be pasted into a
+   customer's WhatsApp. Each shape is a pattern, and the spliced values go through
+   the same translation so a date or a car name reads in Arabic too. */
+PATTERNS.push([
+  /^Hello (.+), this is Auto Hub\. Your test drive of the (.+) is confirmed for (.+)\. Please bring your driving licence\. Reply here if you need to move it\.$/,
+  (m) => `أهلاً ${translateText(m[1])}، معاك أوتو هب. جربة قيادة ${translateText(m[2])} اتأكدت يوم ${translateText(m[3])}. خد رخصتك معاك. لو عايز تغيّر الميعاد، رد علينا هنا.`,
+]);
+PATTERNS.push([
+  /^Hello (.+), a reminder that your test drive of the (.+) is tomorrow at (.+)\. See you at the showroom\.$/,
+  (m) => `أهلاً ${translateText(m[1])}، فاكرينك بجربة قيادة ${translateText(m[2])} بكرة الساعة ${translateText(m[3])}. مستنيينك في المعرض.`,
+]);
+PATTERNS.push([
+  /^Hello (.+), thank you for choosing Auto Hub for your (.+)\. Your contract and invoice are ready, and your first service is on us\. Call us any time on (.+)\.$/,
+  (m) => `أهلاً ${translateText(m[1])}، شكراً إنك اخترت أوتو هب لـ ${translateText(m[2])}. العقد والفاتورة جاهزين، وأول صيانة علينا. كلمنا في أي وقت على ${m[3]}.`,
+]);
+PATTERNS.unshift([
+  /^Hello, your car is ready for collection from Auto Hub\. The workshop is open until (.+) today\. Thank you for choosing us\.$/,
+  (m) => `أهلاً، عربيتك جاهزة للاستلام من أوتو هب. الورشة فاتحة لحد ${m[1]} النهارده. شكراً لثقتك فينا.`,
+]);
+PATTERNS.unshift([
+  /^Hello, a quick reminder from Auto Hub: the insurance or licence on your car is about to expire\. Reply and we will renew it for you at the branch\.$/,
+  () => 'أهلاً، تذكير سريع من أوتو هب: التأمين أو الرخصة بتاعة عربيتك قرّبوا يخلصوا. رد علينا ونظبطهم لك في الفرع.',
+]);
 PATTERNS.push([/^(\d+) outcomes$/, (m) => `${m[1]} نتائج`]);
 PATTERNS.push([/^(JOB-\d+) is open again\.$/, (m) => `${m[1]} اتفتح تاني.`]);
 PATTERNS.push([/^Part added to (JOB-\d+)\.$/, (m) => `القطعة اتضافت على ${m[1]}.`]);
