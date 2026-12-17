@@ -3089,6 +3089,29 @@ Object.assign(EXACT, {
 Object.assign(EXACT, {
   'Read-only tour': 'جولة للقراءة بس',
   'Read-only': 'قراءة بس',
+  'What this demo does, and what it does not': 'النسخة دي بتعمل إيه وإيه اللي مش بتعمله',
+  'What this demo does': 'النسخة دي بتعمل إيه',
+  'What it does not do': 'وإيه اللي مش بتعمله',
+  "Browse, filter and compare the whole stock, and book a test drive that lands on the branch's desk.":
+    'تتصفح وتفلتر وتقارن كل المخزون، وتحجز تجربة قيادة بتوصل لمكتب الفرع.',
+  'Buy a car from the customer area: a purchase request, deposit instructions, and a contract and invoice you can print or download as PDF.':
+    'تشتري عربية من حساب العميل: طلب شراء، وتعليمات العربون، وعقد وفاتورة تطبعهم أو تنزلهم PDF.',
+  'Work the console: cars, test drives, sales, workshop jobs, the count sheet and the stock of every branch.':
+    'تشتغل على الكونسول: العربيات، تجارب القيادة، المبيعات، شغل الورشة، ورقة الجرد، ومخزون كل فرع.',
+  'Read every report and take it out as Excel, CSV or a print view you can save as PDF.':
+    'تقرا كل تقرير وتخرجه Excel أو CSV أو نسخة للطباعة تحفظها PDF.',
+  'Sign in as five roles, each with its own limits, and the server refuses what a role may not do.':
+    'تدخل بخمس أدوار، كل دور ليه حدوده، والسيرفر بيرفض اللي الدور مش مسموح له بيه.',
+  'Take a real payment. A deposit is a request with instructions; nothing is charged anywhere.':
+    'تاخد فلوس حقيقية. العربون طلب وتعليمات، ومفيش أي مبلغ بيتخصم.',
+  'Send email or SMS. What the app writes stays in the app.':
+    'تبعت إيميل أو رسالة. اللي التطبيق بيكتبه بيفضل جواه.',
+  'Show a second currency. Every price is in Egyptian pounds.':
+    'تعرض عملة تانية. كل الأسعار بالجنيه المصري.',
+  'Work without a connection. There is a read-only copy that opens offline and takes nothing from the server.':
+    'تشتغل من غير نت. فيه نسخة للقراءة بس بتفتح أوفلاين وما بتاخدش حاجة من السيرفر.',
+  'Clean the data by itself. Putting the demo data back is a button on the admin page, and it is manual on purpose.':
+    'تنضّف البيانات لوحدها. إرجاع بيانات العرض زرار في صفحة الأدمن، وهو يدوي عن قصد.',
   'How to sign in': 'طريقة الدخول',
   'The login form': 'فورم الدخول',
   'The demo accounts on paper': 'حسابات العرض على ورق',

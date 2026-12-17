@@ -2214,6 +2214,31 @@ function specSheet(ctx) {
  <ol class="tour-steps">${list}</ol>
  <p class="tour-print"><button class="btn btn-ghost" type="button" data-print>Print this page</button></p>
  <div class="tour-note">
+ <h2>What this demo does, and what it does not</h2>
+ <div class="doc-two">
+ <div>
+ <h3>What this demo does</h3>
+ <ul>
+ <li>Browse, filter and compare the whole stock, and book a test drive that lands on the branch's desk.</li>
+ <li>Buy a car from the customer area: a purchase request, deposit instructions, and a contract and invoice you can print or download as PDF.</li>
+ <li>Work the console: cars, test drives, sales, workshop jobs, the count sheet and the stock of every branch.</li>
+ <li>Read every report and take it out as Excel, CSV or a print view you can save as PDF.</li>
+ <li>Sign in as five roles, each with its own limits, and the server refuses what a role may not do.</li>
+ </ul>
+ </div>
+ <div>
+ <h3>What it does not do</h3>
+ <ul>
+ <li>Take a real payment. A deposit is a request with instructions; nothing is charged anywhere.</li>
+ <li>Send email or SMS. What the app writes stays in the app.</li>
+ <li>Show a second currency. Every price is in Egyptian pounds.</li>
+ <li>Work without a connection. There is a read-only copy that opens offline and takes nothing from the server.</li>
+ <li>Clean the data by itself. Putting the demo data back is a button on the admin page, and it is manual on purpose.</li>
+ </ul>
+ </div>
+ </div>
+ </div>
+ <div class="tour-note">
  <h2>Sample data, published passwords</h2>
  <p class="muted">Every car, price and name on this site is sample data. The demo accounts are printed here on purpose:</p>
  <ul class="tour-accounts">
