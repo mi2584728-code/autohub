@@ -666,24 +666,19 @@ function browse(ctx) {
 /* ---------------------------------------------------------------------------
  * The car gallery
  *
- * Six rendered views per car (front, side, rear, interior, engine, chassis)
- * drawn from the car's own record, or the real photographs staff uploaded,
- * which replace the renders for that car. Plus the share row: a WhatsApp
+ * The photographs staff uploaded for the car, with a main picture and
+ * thumbnails; a car with none falls back to the generated plate. Plus the share
+ * row: a WhatsApp
  * message pre-filled with the car and its price, the compare button, and the
  * QR code.
  * ------------------------------------------------------------------------- */
 
 function carGalleryBlock(ctx, car, carPhotos) {
- const art = require('../art');
- const views = art.VIEWS.map((view) => ({
- Url: `/car-art/${car.CarID}/${view.key}.svg`,
- Caption: `${car.Brand} ${car.Model} - ${view.label.toLowerCase()}`,
- }));
  const photos = carPhotos && carPhotos.length ? carPhotos : [];
- // The spin wants a sequence: a car with four or more photographs turns through
- // those, and one with fewer falls back to the six rendered views, so every car
- // has something to turn.
- const frames = photos.length >= 4 ? photos : views;
+ // Only real photographs are frames. A car with no photograph gets the one
+ // brand-and-model plate from ui.carArt, not six identical plates pretending to
+ // be views of a car turning.
+ const frames = photos;
  const gallery = ui.carGallery(car, frames);
  const videos = (() => {
  try {

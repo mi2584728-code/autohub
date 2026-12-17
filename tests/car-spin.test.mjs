@@ -7,14 +7,15 @@ import { startApp, client, root } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const ui = require('../src/ui');
+const carPhotos = require('../src/car-photos');
 
 /**
  * Idea 8: a spin built from a sequence of photos when they exist.
  *
- * The car page already has frames - the real photographs staff uploaded, or the
- * six rendered views when there are none - so the spin is a second way to read
- * the same sequence: drag the picture or the slider and the car turns. Fewer
- * than four frames is not a sequence worth a control, so nothing renders.
+ * The frames are the real photographs staff uploaded. A car with none shows the
+ * one generated plate instead: six identical plates are not a sequence, and a
+ * view name like "SIDE" in the middle of the picture reads as a bug. Fewer than
+ * four frames is not a sequence worth a control, so nothing renders.
  */
 
 const frames = (count) =>
@@ -35,21 +36,26 @@ test('three frames or fewer get nothing', () => {
   assert.equal(ui.carSpin([], 'Fiat 500'), '');
 });
 
-test('the car page carries the spin, and the slider reaches the last frame', async (t) => {
+test('a car with no photograph shows one plate, not six frames', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
 
-  const car = app.db.prepare('SELECT CarID FROM Car WHERE Status = ? LIMIT 1').get('Available');
+  // A car with no picture at all: no upload, and no catalogue photograph of the
+  // same model to borrow either, which is the only case that reaches the plate.
+  const car = app.db
+    .prepare('SELECT * FROM Car WHERE Status = ? ORDER BY CarID DESC')
+    .all('Available')
+    .find((row) => !carPhotos.photoFor(row) && !app.db.prepare('SELECT 1 FROM CarPhoto WHERE CarID = ?').get(row.CarID));
+  assert.ok(car, 'the demo has a car with no photograph');
   const browser = client(app.base);
   // The demo defaults to Arabic, so ask for English before checking English words.
   await browser.request('/language?lang=en&next=/cars');
   const body = await (await browser.request(`/cars/${car.CarID}`)).text();
 
-  const spin = /data-spin data-frames="([^"]+)"/.exec(body);
-  assert.ok(spin, 'the car page has no spin');
-  const urls = JSON.parse(spin[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
-  assert.equal(urls.length, 6, 'the six rendered views are the frames when there are no photographs');
-  assert.match(body, /Spin the car/);
+  assert.doesNotMatch(body, /data-spin/, 'there is nothing to turn, so no spin control');
+  assert.doesNotMatch(body, /gallery-thumb/, 'and no strip of identical thumbnails');
+  const art = /<img class="car-art[^"]*" src="([^"]+)"/.exec(body);
+  assert.equal(art && art[1], `/car-art/${car.CarID}.svg`, 'the page falls back to the one generated plate');
 });
 
 test('the enhancement is wired, and the Arabic page says it in Arabic', async (t) => {
@@ -59,6 +65,13 @@ test('the enhancement is wired, and the Arabic page says it in Arabic', async (t
   assert.match(script, /data-spin-range/, 'the slider must be wired to the picture');
 
   const car = app.db.prepare('SELECT CarID FROM Car WHERE Status = ? LIMIT 1').get('Available');
+  // A spin needs a sequence, so this car gets four photographs first.
+  app.db.prepare('DELETE FROM CarPhoto WHERE CarID = ?').run(car.CarID);
+  for (let i = 0; i < 4; i += 1) {
+    app.db
+      .prepare('INSERT INTO CarPhoto (CarID, Url, FileName, Caption, IsPrimary, SortOrder, UploadedAt) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(car.CarID, `/assets/photos/cars/ar-${i}.jpg`, `ar-${i}.jpg`, `angle ${i}`, i === 0 ? 1 : 0, i, '2026-12-01 10:00');
+  }
   const browser = client(app.base);
   await browser.request('/language?lang=ar&next=/cars');
   const body = await (await browser.request(`/cars/${car.CarID}`)).text();
@@ -92,4 +105,21 @@ test('real photographs become the sequence when a car has four or more', async (
   assert.equal(urls.length, 5, 'the five photographs are the sequence');
   assert.ok(urls.every((url) => /spin-\d\.jpg/.test(url)), 'and not the rendered views');
   assert.match(body, /1 \/ 5/, 'the counter starts on the first of the five');
+});
+
+test('the generated plate is the brand and the model, and nothing else', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+
+  const car = app.db.prepare('SELECT CarID, Brand, Model FROM Car WHERE Status = ? LIMIT 1').get('Available');
+  for (const path of [`/car-art/${car.CarID}.svg`, `/car-art/${car.CarID}/side.svg`, `/car-art/${car.CarID}/front.svg`]) {
+    const svg = await (await fetch(app.base + path)).text();
+    const words = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+    assert.deepEqual(
+      words,
+      [String(car.Brand).toUpperCase(), String(car.Model)],
+      `${path} should carry the brand wordmark and the model, and no view name`,
+    );
+    assert.doesNotMatch(svg, /\bSIDE\b|\bFRONT\b|\bREAR\b/, `${path} still names a view in the middle of the picture`);
+  }
 });
