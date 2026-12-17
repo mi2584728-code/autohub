@@ -40,6 +40,19 @@ function read(env = process.env) {
   };
 }
 
-const config = read();
+/* Two settings are read when they are used rather than once: the database file
+   and the public address are set by a test (and by a deployment that fills the
+   environment late), and a value captured at load time would ignore them. The
+   rest are read once and validated. */
+const snapshot = read();
+const config = {
+  ...snapshot,
+  get dbPath() {
+    return process.env.AUTOHUB_DB || '';
+  },
+  get publicUrl() {
+    return String(process.env.AUTOHUB_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  },
+};
 
 module.exports = { config, read, VARIABLES: ['NODE_ENV', 'PORT', 'HOST', 'AUTOHUB_DB', 'AUTOHUB_PUBLIC_URL', 'AUTOHUB_DEMO', 'AUTOHUB_LOG', 'AUTOHUB_SLOW_QUERY_MS', 'AUTOHUB_SLOW_QUERIES'] };
