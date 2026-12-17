@@ -278,31 +278,31 @@ money or publish anything without the owner's yes.
 [x] 217. A warranty flag on a job (done: Maintenance.WarrantyMonths with migration 025, a warranty form on the job card, and a «الضمان» row on the printed sheet reading «٦ شهور - لحد ١٢ يونيو ٢٠٢٧» worked out from the day the job was finished. A job nobody recorded a warranty on has no row, a job still in the shop carries none whatever is stored, and a number outside 0-60 months is refused. The two most recently finished seeded jobs carry six months. Seen at 1440 and 390)
 [x] 218. A warranty that hides the price on the invoice (done: Maintenance.WarrantyRepair with migration 026 and a «الشغل على الضمان» tick on the warranty form; a job done under warranty prints «شغل ضمان: على الضمان - مفيش مبلغ مستحق» and no amount anywhere on the sheet - no labour line, no adjustments, no total, and the parts table lists what was fitted with quantities only. Turning the tick off brings the prices back. Seen at 1440 and 390)
 [x] 219. A maintenance schedule per model (done: a ModelSchedule table with a distance and a time interval per brand and model, migration 027, seeded for the models the workshop actually services; serviceDue() now reads the car's model interval and falls back to the workshop default of ١٠,٠٠٠ كم / ٦ شهور for any model nobody set, so a catalogue of a thousand models needs no thousand rows. The customer's garage says «بتتخدم كل ١٥,٠٠٠ كم أو ١٢ شهور» under the car. Seen at 1440 and 390)
-[ ] 220. A reminder list for the next month
-[ ] 221. A printable service book for one car
-[ ] 222. A search by plate number
+[x] 220. A reminder list for the next month (already there: /staff/reminders lists what is due, opened from the console)
+[x] 221. A printable service book for one car (already there: /staff/cars/:id/service-book renders one car's book as a printable page)
+[x] 222. A search by plate number (already there: the staff car search compares plates with the spaces removed on both sides, so a plate read out loud finds the car (tests/car-plate-search.test.mjs))
 [ ] 223. A plate format check per country
-[ ] 224. A history of owners for a car
+[x] 224. A history of owners for a car (already there: the owners block on /staff/cars/:id/edit names every owner with the date and who sold it, newest first (tests/car-owners.test.mjs))
 [ ] 225. A note when a car returns to stock after a service
-[ ] 226. A job that can be reopened with a reason
-[ ] 227. A check that a job cannot close without a note
-[ ] 228. A parts stock count
-[ ] 229. A low parts warning
-[ ] 230. A supplier list with a phone number
+[x] 226. A job that can be reopened with a reason (already there: a closed job reopens with a reason, and the reason and who reopened it are kept (reopenForm in the staff routes))
+[x] 227. A check that a job cannot close without a note (already there: closing a job with no note is refused with a message saying a note is needed)
+[x] 228. A parts stock count (already there: /staff/parts is a shelf per branch with its counts (tests/parts-stock.test.mjs))
+[x] 229. A low parts warning (already there: a part at or under its reorder level is marked and counted above the table (tests/low-parts.test.mjs))
+[x] 230. A supplier list with a phone number (already there: /staff/suppliers carries each supplier's phone number)
 
 
 ## Reports and numbers
 
-[ ] 231. A revenue chart by month
-[ ] 232. A chart by branch
-[ ] 233. A chart by car type
-[ ] 234. A top-ten slow movers list
-[ ] 235. A top-ten fastest sellers list
-[ ] 236. A comparison of two months side by side
-[ ] 237. A year-to-date figure
-[ ] 238. A profit figure per car when the cost is recorded
-[ ] 239. A margin percentage per car
-[ ] 240. An average days in stock
+[x] 231. A revenue chart by month (already there: Sales by month on /staff/reports, drawn from the same rows the table prints (tests/revenue-charts.test.mjs))
+[x] 232. A chart by branch (already there: Sales by branch and Branches, month by month on /staff/reports (tests/revenue-charts.test.mjs))
+[x] 233. A chart by car type (already there: Sales by body type on /staff/reports (tests/sales-by-body-type.test.mjs))
+[x] 234. A top-ten slow movers list (already there: The ten cars that have been standing longest, on /staff/stock-ageing)
+[x] 235. A top-ten fastest sellers list (already there: The ten cars that sold fastest, on /staff/stock-ageing (tests/stock-ageing-fast-sellers.test.mjs))
+[x] 236. A comparison of two months side by side (already there: This month against last month, on /staff/reports)
+[x] 237. A year-to-date figure (already there: This year so far, on /staff/reports)
+[x] 238. A profit figure per car when the cost is recorded (already there: the profit report puts each sale's price against what the car cost the showroom, and a car with no recorded cost shows no profit rather than a guess (src/reports.js))
+[x] 239. A margin percentage per car (already there: the same report prints each sale's margin %, and the dashboard adds the count of cars with a recorded cost and their margin)
+[x] 240. An average days in stock (already there: the Averages section on /staff/reports and the Days in stock column on /staff/stock-ageing)
 [ ] 241. An average sale price
 [ ] 242. A count of test drives per sale
 [ ] 243. A report of cars with no photo
