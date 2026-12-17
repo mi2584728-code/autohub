@@ -26,7 +26,7 @@ test('456: a pin per branch that has a position, numbered in legend order', asyn
   const html = await (await admin.request('/admin/branches')).text();
   const card = html.slice(html.indexOf('Where the branches are'), html.indexOf('Add a branch'));
   assert.ok(card.length > 0, 'the map card is on the page');
-  const pins = [...card.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="10"><\/circle>\s*<text[^>]*>(\d+)<\/text>/g)];
+  const pins = [...card.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="15"><\/circle>\s*<text[^>]*>(\d+)<\/text>/g)];
   assert.equal(pins.length, placed, 'one pin per branch that has a position');
   assert.deepEqual(pins.map((pin) => pin[3]), pins.map((_, index) => String(index + 1)), 'the pins are numbered in order');
   assert.match(card, /<polygon class="map-land"/, 'the country is drawn');

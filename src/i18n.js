@@ -3491,6 +3491,11 @@ Object.assign(EXACT, {
   /* 451: the digest page. */
   'Your digest': 'ملخصك',
   'Every car': 'كل السيارات',
+  /* 456: the branch map. */
+  'Where the branches are': 'فين الفروع',
+  'No branch has a position on record yet.': 'مفيش فرع ليه موقع مسجل لحد الآن.',
+  'Each pin is the latitude and longitude on the branch record, drawn on a plain outline of Egypt rather than a road map. Pins that land on top of one another are nudged a few pixels apart so every number can be read; the list above names the branch behind each one. Distances between pins are true to the coordinates; the roads, the city limits and the coastline are not.':
+    'كل دبوس هو خط الطول والعرض المسجلين للفرع، مرسومين على شكل مبسط لمصر مش خريطة طرق. الدبابيس اللي بتقع فوق بعضها بتتزحزح شوية عشان كل رقم يبان، والقائمة اللي فوق بتقول كل رقم لأي فرع. المسافات بين الدبابيس مطابقة للإحداثيات، لكن الطرق وحدود المدن والساحل لأ.',
   /* The console's search button, which only appears when scripts are off. */
   Go: 'بحث',
   'The last digest': 'آخر ملخص',

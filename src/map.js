@@ -70,13 +70,16 @@ function branchMap(branches, { width = 520, height = 470 } = {}) {
       x,
       y,
       markup: `<g class="map-pin">
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"></circle>
-        <text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${index + 1}</text>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15"></circle>
+        <text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle">${index + 1}</text>
       </g>`,
     };
   });
 
-  const svg = `<div class="chart chart-wide"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where the branches are">
+  /* Not .chart-wide: that class is hidden under 720px because a chart with six
+     value labels cannot be read on a phone. A map has no labels to collide - the
+     numbers are in the legend - so it shows at every width. */
+  const svg = `<div class="map-drawing"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where the branches are">
     <polygon class="map-land" points="${land}"></polygon>
     ${pins.map((pin) => pin.markup).join('')}
   </svg></div>`;

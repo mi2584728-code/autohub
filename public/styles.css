@@ -2346,9 +2346,10 @@ input.tick-box:checked::after { content: "✓"; color: var(--white); font-size: 
 
 /* 456: the branch map. The land is a faint fill with a hairline edge, and the
    pins are the accent so they read as the thing being pointed at. */
+.map-drawing svg { width: 100%; height: auto; display: block; }
 .map-land { fill: var(--accent-soft); stroke: var(--line-strong); stroke-width: 1; }
 .map-pin circle { fill: var(--accent); stroke: var(--white); stroke-width: 2; }
-.map-pin text { font-size: 11px; }
+.map-pin text { font-size: 15px; }
 .map-pin text { fill: var(--white); font-size: 13px; font-weight: 700; }
 .map-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .map-legend li { display: flex; align-items: center; gap: 8px; }
