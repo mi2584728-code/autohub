@@ -578,7 +578,7 @@ function carList(ctx) {
 
   const body = `
   <form class="toolbar" method="get" action="/staff/cars">
-    <input class="input" type="search" name="q" value="${h(search)}" placeholder="Search brand, model or plate">
+    <input class="input" type="search" name="q" value="${h(search)}" placeholder="Brand, model or plate">
     <select class="input" name="status">
       <option value="">All statuses</option>
       ${CAR_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
@@ -592,7 +592,7 @@ function carList(ctx) {
       return text ? `?${text}` : '';
     })()}">Download these cars (CSV)</a>
     <a class="btn btn-ghost" href="/staff/cars/featured">Order the featured cars</a>
-    <span class="toolbar-count">${total.toLocaleString('en-US')} cars</span>
+    <span class="toolbar-count">${total.toLocaleString('en-US')} ${total === 1 ? 'car' : 'cars'}</span>
   </form>
   <form method="post" action="/staff/cars/bulk" class="card bulk-card" id="bulk-form">
     ${csrfField(ctx)}

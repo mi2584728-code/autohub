@@ -48,5 +48,5 @@ test('the search box says a plate is welcome', async (t) => {
   t.after(() => app.close());
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const html = await (await admin.request('/staff/cars')).text();
-  assert.match(html, /ابحث بالماركة أو الموديل أو رقم اللوحة/, 'the box invites a plate in Arabic');
+  assert.match(html, /الماركة أو الموديل أو رقم اللوحة/, 'the box invites a plate in Arabic');
 });

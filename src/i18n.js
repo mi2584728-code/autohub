@@ -460,7 +460,7 @@ const EXACT = {
   // Staff
   'Add a car': 'إضافة سيارة',
   'Search brand or model': 'ابحث بالماركة أو الموديل',
-  'Search brand, model or plate': 'ابحث بالماركة أو الموديل أو رقم اللوحة',
+  'Brand, model or plate': 'الماركة أو الموديل أو رقم اللوحة',
   'All statuses': 'كل الحالات',
   // 135: the day view of the test drives.
   'Show this day': 'اعرض اليوم ده',

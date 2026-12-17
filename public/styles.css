@@ -640,6 +640,11 @@ textarea.input { resize: vertical; min-height: 76px; }
 
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
 .toolbar .input { width: auto; min-width: 170px; }
+/* The search box in a toolbar carries a sentence, not a word ("Search brand,
+   model or plate"), and a browser's default twenty characters cut it mid-word at
+   every width. It takes the room it needs, and on a phone it takes the row. */
+.toolbar input[type="search"] { flex: 0 1 200px; min-width: 0; }
+@media (max-width: 520px) { .toolbar input[type="search"] { flex-basis: 100%; } }
 /* 198 follow-up: the count beside a filter row. It used to sit in the muted
    small text, where the Arabic zero - a dot at that size - made ٣٠٤٦ read as
    ٣٤٦. It gets its own size, never shrinks, and takes a line of its own on a

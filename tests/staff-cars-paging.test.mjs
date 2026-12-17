@@ -80,7 +80,7 @@ test('one car and no cars each read honestly', async (t) => {
   if (one) {
     const html = await (await admin.request(`/staff/cars?q=${encodeURIComponent(one.Model)}`)).text();
     assert.equal(editIds(html).length, 1, 'the one car is on the page');
-    assert.match(html, /1 car\b/, 'and the count says one car, not one cars');
+    assert.match(html, /toolbar-count">1 car</, 'and the count says one car, not one cars');
     assert.doesNotMatch(html, /class="pagination"/, 'a single page needs no pager');
   }
 
