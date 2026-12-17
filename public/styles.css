@@ -2346,7 +2346,11 @@ input.tick-box:checked::after { content: "✓"; color: var(--white); font-size: 
 
 /* 456: the branch map. The land is a faint fill with a hairline edge, and the
    pins are the accent so they read as the thing being pointed at. */
-.map-drawing svg { width: 100%; height: auto; display: block; }
+/* The drawing keeps its own size and sits in the middle of the card: stretched
+   across a wide card the country doubles in size, and a thirty-pixel pin on a
+   country drawing reads as a mistake rather than a marker. */
+.map-drawing { display: flex; justify-content: center; }
+.map-drawing svg { width: 100%; max-width: 620px; height: auto; display: block; }
 .map-land { fill: var(--accent-soft); stroke: var(--line-strong); stroke-width: 1; }
 .map-pin circle { fill: var(--accent); stroke: var(--white); stroke-width: 2; }
 .map-pin text { font-size: 15px; }
