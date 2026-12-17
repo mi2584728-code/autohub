@@ -902,7 +902,7 @@ function carDetail(ctx) {
  <p>This car is yours. Keep the service record up to date.</p>
  <h3>Service history</h3>
  ${serviceTimeline(db, car.CarID)}
- <p><a class="btn btn-ghost" href="/cars/${car.CarID}/service">Service history</a></p>
+ <p><a class="btn btn-ghost" href="/cars/${car.CarID}/history">Service history</a></p>
  <h3>Book a service</h3>
  <form method="post" action="/maintenance" class="stack">
  ${csrfField(ctx)}

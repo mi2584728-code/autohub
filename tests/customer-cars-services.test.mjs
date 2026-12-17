@@ -51,10 +51,11 @@ test('the car page shows the last visits as a timeline, newest first', async (t)
   const ids = [...new Set([...account.matchAll(/href="\/cars\/(\d+)"/g)].map((m) => m[1]))];
   assert.ok(ids.length > 0, 'the customer owns a car');
   let timeline = null;
+  let ownerCar = null;
   for (const id of ids) {
     const html = await (await customer.request(`/cars/${id}`)).text();
     const found = /<ol class="timeline">[\s\S]*?<\/ol>/.exec(html);
-    if (found && /timeline-when/.test(found[0])) { timeline = found[0]; break; }
+    if (found && /timeline-when/.test(found[0])) { timeline = found[0]; ownerCar = id; break; }
   }
   assert.ok(timeline, 'a car with service history draws the timeline on its page');
   const dates = [...timeline.matchAll(/<span class="timeline-when">([^<]*)<\/span>/g)].map((m) => m[1]);
@@ -62,6 +63,15 @@ test('the car page shows the last visits as a timeline, newest first', async (t)
   assert.ok(/[٠-٩]/.test(dates[0]), 'the date is written in Arabic digits');
   assert.ok(timeline.includes('timeline-dot'), 'and the line carries a dot per visit');
   assert.ok(timeline.includes('href="/cars/') === false, 'the timeline itself links nowhere');
+
+  /* The button under the timeline said "Service history" and pointed at
+     /cars/<id>/service, which is not a route: the owner's own record answered
+     404. It goes to the record it names. */
+  const page = await (await customer.request(`/cars/${ownerCar}`)).text();
+  assert.ok(page.includes(`href="/cars/${ownerCar}/history"`), 'the button goes to the service record');
+  assert.ok(!page.includes(`/cars/${ownerCar}/service"`), 'and not at a route that does not exist');
+  const record = await customer.request(`/cars/${ownerCar}/history`);
+  assert.equal(record.status, 200, 'the record it links to answers for the owner');
 
   // The one timeline on the site follows the reading direction now: the old rule
   // pinned the line to the left, so on an Arabic page it sat on the wrong side.
