@@ -415,12 +415,12 @@ money or publish anything without the owner's yes.
 [ ] 343. A single date format used everywhere
 [ ] 344. A single currency format used everywhere
 [ ] 345. A check that a number is never shown with the wrong currency
-[ ] 346. A guard against a form being submitted twice
-[ ] 347. A guard against an upload larger than the limit
-[ ] 348. A guard against a file that is not an image
+[x] 346. A guard against a form being submitted twice (done: the client refuses a second submit of a form that is already on its way and quiets the button, so a double click on Save cannot write the same note or the same sale twice. Nothing is disabled until the browser has started sending, so a form a confirmation dialog or a validation check stops keeps its button, and the back button gives it back)
+[x] 347. A guard against an upload larger than the limit (already there: the body reader stops at the limit and the app answers 413 with a page that says the photos can be up to 6 MB and to try a smaller one, rather than a 500)
+[x] 348. A guard against a file that is not an image (already there: a car photo or a job photo must be JPG, PNG or WebP, the form says so, and the upload path refuses anything else instead of storing it)
 [x] 349. A check that every route needs a login unless it is public on purpose (done: tests/public-routes.test.mjs asks the router for all 235 routes, calls every GET with no session and fails if one answers as readable without being on the public list - 31 routes are public, the other 99 reads answer 303, 401 or 403)
 [x] 350. A list of the public routes in the README (done: a "What is public" section groups the 31 open paths by why each is open - the shop window, the branch and model pages a crawler may index, the five things a visitor may ask for without an account, the health check and the public read side of the API - and a test holds that the section names them)
-[ ] 351. A note about how the demo data is reset
+[x] 351. A note about how the demo data is reset (already there: the README section on the demo reset describes both the command line and the button in the admin console, and the first section lists node server.js --reset beside the way to start the app)
 [ ] 352. A reset that runs on a schedule, if the host allows it
 [ ] 353. A backup script with a restore that has been tested
 [ ] 354. A note about where the backups live and for how long

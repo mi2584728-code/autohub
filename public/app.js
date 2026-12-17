@@ -1630,3 +1630,49 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
     });
   });
 })();
+
+/* ==========================================================================
+   346: a form that is already on its way cannot be sent twice.
+
+   A double click on Save posts the same form twice, which is how a customer ends
+   up with two of the same note and how a sale gets recorded twice. The second
+   submit is refused in the browser and the button goes quiet, so the person can
+   see it registered. Nothing is disabled until the browser has actually started
+   sending, so a form that a dialog or a validation check stops keeps its button.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (!form || form.tagName !== 'FORM') return;
+    if (form.dataset.ahSending === '1') {
+      event.preventDefault();
+      return;
+    }
+    if (event.defaultPrevented) return;
+    form.dataset.ahSending = '1';
+    var button = form.querySelector('button[type="submit"], button:not([type])');
+    if (!button) return;
+    window.setTimeout(function () {
+      if (form.dataset.ahSending !== '1') return;
+      button.disabled = true;
+      button.setAttribute('aria-disabled', 'true');
+      form.setAttribute('aria-busy', 'true');
+    }, 0);
+  });
+
+  /* Coming back with the back button leaves the form as it was sent; give it
+     its button again. */
+  window.addEventListener('pageshow', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('form[data-ah-sending]'), function (form) {
+      delete form.dataset.ahSending;
+      form.removeAttribute('aria-busy');
+      var button = form.querySelector('button[type="submit"], button:not([type])');
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute('aria-disabled');
+      }
+    });
+  });
+})();
