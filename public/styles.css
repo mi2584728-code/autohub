@@ -1765,6 +1765,19 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 }
 
 /* ---------------------------------------------------------------------------
+   395: a form a thumb can fill.
+   The forms already fold to one column on a phone; what they kept from the
+   desktop was the size of their controls, and a 30px button is a miss waiting
+   to happen. On a phone every control a person taps is at least 44px tall. The
+   small buttons that sit inside a table row keep their size, because a row of
+   them at 44px would be taller than the data it edits.
+   --------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  .btn:not(.btn-sm), .field .input, .field select, .field textarea { min-height: 44px; }
+  .nav a { min-height: 44px; display: flex; align-items: center; }
+}
+
+/* ---------------------------------------------------------------------------
    396: the date picker on a phone.
    Two things go wrong there. A field whose text is under 16px makes a phone
    zoom the whole page the moment it is focused, and the date parts the page

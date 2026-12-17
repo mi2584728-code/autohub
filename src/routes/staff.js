@@ -423,6 +423,7 @@ function dashboard(ctx) {
     if (!rows.length) return '';
     return `<section class="card">
     <div class="card-head"><h2>Stock by branch</h2></div>
+    <div class="table-wrap">
     <table class="data">
       <thead><tr><th>Branch</th><th>Available</th><th>Reserved</th><th>Workshop</th><th>Total</th></tr></thead>
       <tbody>
@@ -439,6 +440,7 @@ function dashboard(ctx) {
           .join('')}
       </tbody>
     </table>
+    </div>
   </section>`;
   })()}
 
@@ -4378,10 +4380,12 @@ curl -H "Authorization: Bearer &lt;token&gt;" http://localhost:3000/api/cars</pr
     </section>
     <section class="card">
       <div class="card-head"><h2>Endpoints</h2></div>
+      <div class="table-wrap">
       <table class="table data">
         <thead><tr><th>Method</th><th>Path</th><th>Who</th><th>What</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
+      </div>
     </section>`,
     }),
   );
@@ -4905,6 +4909,7 @@ function reports(ctx) {
   <section class="card">
     <div class="card-head"><h2>Every report as a file</h2></div>
     <p class="muted small">Each report leaves as Excel, CSV or a print view you can save as PDF.</p>
+    <div class="table-wrap">
     <table class="data">
       <thead><tr><th>Report</th><th>Excel</th><th>CSV</th><th>Print / PDF</th></tr></thead>
       <tbody>
@@ -4920,6 +4925,7 @@ function reports(ctx) {
           .join('')}
       </tbody>
     </table>
+    </div>
   </section>` : '';
 
   // 158: the day's takings, built before the body so it can sit at the top.

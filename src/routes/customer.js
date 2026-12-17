@@ -192,10 +192,12 @@ function approvalBlock(ctx, approvals) {
   return `<section id="approvals" class="card">
     <h2>Extra work waiting for your answer</h2>
     <p class="muted small">The workshop found more to do. Nothing is charged until you agree, and the job card shows what is waiting.</p>
+    <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Car</th><th>Work</th><th class="num">Amount</th><th class="no-print"></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
+    </div>
   </section>`;
 }
 
