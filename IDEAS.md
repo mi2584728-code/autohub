@@ -463,10 +463,10 @@ money or publish anything without the owner's yes.
 [x] 383. A cache-first strategy for the shell and network-first for the data (already there: public/sw.js keeps the shell - the offline page, the stylesheet, the script, the fonts, the icons, the manifest - cache first because it only changes with a new build, serves pages network first with the cached copy as the fallback so a signed-in screen is never stale, and leaves /api requests alone)
 [ ] 384. A safe-area inset under the bottom bar
 [ ] 385. A landscape layout for the dashboard tables
-[ ] 386. A check that the manifest icons exist at every declared size
+[x] 386. A check that the manifest icons exist at every declared size (done: a test reads the manifest, then reads the width and height out of each PNG header itself, so an icon that is missing or the wrong size fails - and holds that one icon is maskable and the theme colour is a colour)
 [ ] 387. A splash screen that matches the theme colour
 [ ] 388. A check that the app opens offline after one visit
-[ ] 389. A note on what the offline copy cannot do
+[x] 389. A note on what the offline copy cannot do (done: README-OFFLINE.md now says, in both halves, that the offline copy takes nothing from a server, sends no email or messages, cannot load pictures that live on the internet, and does not sync between two machines)
 [ ] 390. A mobile bottom bar with the four main pages
 [ ] 391. A mobile filter sheet instead of a column
 [ ] 392. A mobile car card that fits three to a screen

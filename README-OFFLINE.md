@@ -45,6 +45,14 @@ inside the folder.
 
 ---
 
+### اللي النسخة الأوفلاين مش بتعمله
+
+- مش بتستقبل بيانات من السيرفر: أي حاجة بتتغير في قاعدة البيانات بتحتاج إنك تشغّل
+  النسخة وتفتحها من المتصفح.
+- مش بتبعت إيميل ولا رسائل: التأكيدات بتتكتب جوه التطبيق نفسه.
+- الصور اللي جاية من النت (لو فيه) مش هتظهر؛ صور العربيات نفسها جوه المجلد.
+- المزامنة بين جهازين مش موجودة: كل نسخة ليها ملف قاعدة بياناتها.
+
 ## English
 
 ### What you need, once
@@ -66,6 +74,15 @@ A black window opens and, a few seconds later, your browser opens
 and close it when you are done.
 
 If the browser does not open by itself, type `http://localhost:3000` in it.
+
+### What the offline copy does not do
+
+- It does not take data from a server: anything that changes the database happens
+  in the copy you are running, on the machine you are running it on.
+- It does not send email or messages: confirmations are written inside the app.
+- Pictures that come from the internet (if any) will not load; the car photos
+  themselves are in the folder.
+- There is no sync between two machines: each copy has its own database file.
 
 ### Demo logins
 
