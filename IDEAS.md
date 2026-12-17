@@ -349,8 +349,8 @@ money or publish anything without the owner's yes.
 [x] 281. An error page that matches the site (already there: the error page is built on the site shell, with the logo, the menu, a search and the Arabic line (tests/error-pages.test.mjs))
 [x] 282. A 404 page that matches the site (already there: the 404 is the same shell, saying the page is not here and offering the search)
 [x] 283. A 500 page that says what to do next (already there: the 500 says the page did not finish loading, that the error was logged, and who to contact)
-[ ] 284. A consistent spacing scale across every page
-[ ] 285. A single colour palette documented in the CSS
+[x] 284. A consistent spacing scale across every page (done: the scale is written at the top of public/styles.css - steps of two, 1px for a hairline, a negative even value for a nudge - and the 34 odd values typed by hand are folded into the even step beside them, so none are left. tests/spacing.test.mjs holds it at zero: any new odd margin, padding or gap fails. Seen at 1440 and 390 on /staff/cars)
+[x] 285. A single colour palette documented in the CSS (done: every colour has a token in :root with the comment above naming what each is for; --white joins them for text on a dark or accent ground, and the 59 #fff literals written into rules now use it. Colours typed straight into rules: 248 became 189. tests/palette.test.mjs holds both halves - every token named, and the count can only fall)
 [x] 286. A consistent card shape on every list (done: every list sits in a section.card with a card-head holding its title, 81 cards across 8 route files. The activity log had its table in no card at all, the customer list used a div and had no head, and the report cards plus the users, branches, inventory and stock-ageing cards had a bare h2. The parts page subtitle was still English on the Arabic page and has its Arabic line now. Seen at 1440 and 390)
 [x] 287. A sticky table header on long lists
 [x] 288. A table that becomes cards on a phone
