@@ -1847,3 +1847,41 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
     });
   });
 })();
+
+/* ==========================================================================
+   A file field drawn like the rest of the form.
+
+   The browser's own control - a grey "Choose File" button beside "No file
+   chosen" - is the one piece of the interface nobody designed, and on a page of
+   bordered fields it reads as unfinished. The native input stays exactly where
+   it was, laid over the row and invisible, so it keeps the focus, the keyboard
+   and the phone's own picker; the row is what a person sees, and it says which
+   file was chosen.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var AR = document.documentElement.lang === 'ar';
+  var T = AR ? { choose: 'اختر صورة', none: 'مفيش ملف متختار' }
+             : { choose: 'Choose a photo', none: 'No file chosen' };
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[type="file"]'), function (input) {
+    if (input.closest('.file-row')) return;
+    var row = document.createElement('span');
+    row.className = 'file-row';
+    var action = document.createElement('span');
+    action.className = 'file-action';
+    action.textContent = T.choose;
+    var name = document.createElement('span');
+    name.className = 'file-name';
+    name.textContent = T.none;
+    input.parentNode.insertBefore(row, input);
+    row.appendChild(action);
+    row.appendChild(name);
+    row.appendChild(input);
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      name.textContent = file ? file.name : T.none;
+      row.classList.toggle('has-file', Boolean(file));
+    });
+  });
+})();

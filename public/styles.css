@@ -1765,6 +1765,27 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 }
 
 /* ---------------------------------------------------------------------------
+   A file field drawn like the rest of the form.
+   The native input keeps the focus, the keyboard and the phone's own picker: it
+   is laid over the row and made invisible, so the row is what a person sees and
+   the whole row is the tap target. The chosen file name replaces the hint.
+   --------------------------------------------------------------------------- */
+.file-row {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px;
+  padding: 6px 12px; background: var(--card); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); cursor: pointer;
+}
+.file-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 94, 255, 0.14); }
+.file-row .input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file-action {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  padding: 6px 12px; border-radius: 8px; background: var(--accent-soft);
+  color: var(--accent-dark); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.file-row.has-file .file-name { color: var(--ink); }
+
+/* ---------------------------------------------------------------------------
    400: the bar that shows a photo going up.
    A 5 MB picture over a weak connection is a wait with nothing on the screen,
    so the upload draws its own progress. The track is drawn from the palette

@@ -571,6 +571,8 @@ const EXACT = {
   'Pending requests': 'طلبات معلقة',
   Photos: 'الصور',
   'Add a photo': 'أضف صورة',
+  'Choose a photo': 'اختر صورة',
+  'No file chosen': 'مفيش ملف متختار',
   Caption: 'الوصف',
   'Upload photo': 'رفع الصورة',
   'Make main': 'اجعلها الرئيسية',
