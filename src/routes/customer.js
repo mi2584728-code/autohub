@@ -706,7 +706,7 @@ function requestPurchase(ctx) {
     actorId: ctx.user.id,
     actorName: ctx.user.name,
     action: 'Purchase requested',
-    details: `${car.Brand} ${car.Model} for EGP ${Number(car.Price).toLocaleString('en-US')} (${paymentMethod})`,
+    details: `${car.Brand} ${car.Model} for ${ui.money(car.Price)} (${paymentMethod})`,
   });
   ctx.flash('success', `Purchase request ${reference} sent to ${car.BranchName}. The car is reserved for you until they confirm.`);
   return ctx.redirect('/account');

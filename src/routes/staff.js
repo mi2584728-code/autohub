@@ -2383,7 +2383,7 @@ function saleCreate(ctx) {
       db,
       ctx.user,
       'Discount sent for approval',
-      `Car #${carId} at EGP ${Number(amount).toLocaleString('en-US')} against a price of EGP ${Number(car.Price).toLocaleString('en-US')}`,
+      `Car #${carId} at ${money(amount)} against a price of ${money(car.Price)}`,
     );
     ctx.flash(
       'success',
