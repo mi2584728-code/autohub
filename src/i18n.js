@@ -1461,6 +1461,12 @@ const PATTERNS = [
   [/^Reset the demo data \(about (\d+) seconds?\)$/, (m) => `إعادة ضبط بيانات الديمو (حوالي ${m[1]} ثانية)`],
   [/^Reset the demo data \(takes a few seconds\)$/, () => 'إعادة ضبط بيانات الديمو (بتحتاج كام ثانية)'],
   [/^The last reset on this server took ([\d.]+) seconds?\.$/, (m) => `آخر إعادة ضبط على السيرفر ده خدت ${m[1]} ثانية.`],
+  // 412: when the demo data was last put back, not only how long it took.
+  [/^The demo data was last put back on (.+?)\.$/, (m) => `بيانات العرض آخر مرة اترجعت في ${translateText(m[1])}.`],
+  [/^The demo data has not been put back since this database was made\.$/, () => 'بيانات العرض ما اترجعتش من ساعة ما الداتابيز دي اتعملت.'],
+  // 416: the measured cold start, so the strip at the top of the page can be checked.
+  [/^The first request after this server started took ([\d.]+) seconds?\.$/, (m) => `أول طلب بعد ما السيرفر قام خد ${m[1]} ثانية.`],
+  [/^The first request after the server starts is timed, and the figure appears here afterwards\.$/, () => 'أول طلب بعد ما السيرفر يقوم بيتقاس، والرقم بيظهر هنا بعدها.'],
   [/^Page (\d+) of (\d+) · ([\d,]+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
   [/^(\d+) cars$/, (m) => `${m[1]} سيارة`],
   // The ratio under a step of the sales funnel: "110% of drives". The number is

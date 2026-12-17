@@ -129,6 +129,23 @@ function demoPage(ctx) {
     ? `The last reset on this server took ${(measured / 1000).toFixed(1)} seconds.`
     : 'The first reset on this server times itself, and the figure appears here afterwards.';
 
+  /* 412: when, not only how long. The row that holds the measurement carries the
+     time it was written, and the reset rewrites that row. */
+  const resetRow = ctx.db.prepare("SELECT Value, UpdatedAt FROM Setting WHERE Key = 'demo.resetMs'").get();
+  const resetAt = resetRow && resetRow.UpdatedAt ? ui.fmtDateTime(resetRow.UpdatedAt) : '';
+  const resetWhen = resetAt
+    ? `The demo data was last put back on ${resetAt}.`
+    : 'The demo data has not been put back since this database was made.';
+
+  /* 416: the cold-start strip claims the server just woke up. This is the
+     measurement that keeps that claim honest: the first request after the
+     process started times itself, and the figure is written here. */
+  const coldRow = ctx.db.prepare("SELECT Value FROM Setting WHERE Key = 'demo.coldStartMs'").get();
+  const coldMs = Number((coldRow || {}).Value || 0);
+  const coldNote = coldMs > 0
+    ? `The first request after this server started took ${(coldMs / 1000).toFixed(1)} seconds.`
+    : 'The first request after the server starts is timed, and the figure appears here afterwards.';
+
   const body = `
   <div class="card">
     <div class="card-head"><h2>Demo data</h2></div>
@@ -149,6 +166,8 @@ function demoPage(ctx) {
       <button class="btn btn-danger" type="submit" data-reset-button>${h(resetLabel)}</button>
     </form>
     <p class="muted small">${h(resetNote)}</p>
+    <p class="muted small">${h(resetWhen)}</p>
+    <p class="muted small">${h(coldNote)}</p>
     <p class="muted small">The same thing from a terminal: <code>node server.js --reset</code></p>
   </div>`;
 

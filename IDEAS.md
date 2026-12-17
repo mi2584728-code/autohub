@@ -492,12 +492,12 @@ money or publish anything without the owner's yes.
 [x] 408. A demo script for a five-minute presentation (done: docs/DEMO-SCRIPT.md - nine timed beats from 0:00 to 5:00, each with the page to open, the button to press in Arabic and the English in brackets, what to say and what proves it, plus what to do when the host is asleep or the data is a mess, and the account table. Every address in it is checked against the app's own route table, every login against the seeded accounts, and the one-click labels against the login page, so the script cannot send you somewhere that does not exist. Linked from the README)
 [ ] 409. A short screen recording of that script
 [ ] 410. A page that lists what the demo can and cannot do
-[ ] 411. A check that every demo account can still log in
-[ ] 412. A note when the demo database was last reset
+[x] 411. A check that every demo account can still log in (already there: tests/test-accounts.test.mjs signs in as every role and fails if the account does not get in, then opens the page its training note points at and fails if it is empty - so a seed change that breaks a login or empties a demo screen is caught before a deploy. The other salespeople are covered too, each on a different branch)
+[x] 412. A note when the demo database was last reset (done: /admin/demo now says when, not only how long - "The demo data was last put back on Thu, 17 Dec 2026, 2:55 am" - read from the time the reset wrote its own measurement row, and before the first reset it says plainly that the data has not been put back since the database was made rather than printing an empty date. In Arabic the date reads in Arabic too)
 [ ] 413. A faster first paint while the server wakes
 [ ] 414. A friendly page instead of a host error page
 [ ] 415. A check of the first load on a phone connection
-[ ] 416. A measurement of the cold start, so the note is honest
+[x] 416. A measurement of the cold start, so the note is honest (done: the first request after the process starts times itself and writes the figure to Setting, and /admin/demo shows it - "The first request after this server started took 4.2 seconds." A request that arrives in a millisecond is a server that was already awake, so nothing is written over a real figure, and before there is one the page says the first request is timed and the figure appears afterwards)
 [ ] 417. A fallback page hosted elsewhere that explains the wait
 [ ] 418. A QR code for the demo link
 [ ] 419. A print sheet with the demo accounts

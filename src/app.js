@@ -404,6 +404,28 @@ class App {
    * answer - counts as an edit: a form refused for a missing field changed
    * nothing. The preference switches are not edits to the books either.
    */
+  /* 416: the cold-start strip says the server just woke up. This is what keeps
+     that sentence honest - the first request after the process started times
+     itself and leaves the figure in Setting, where /admin/demo shows it. A
+     request that arrives in a millisecond is a server that was already awake,
+     and nothing is written. */
+  recordColdStart(ctx) {
+    if (this.coldStartRecorded) return;
+    this.coldStartRecorded = true;
+    const tookMs = Date.now() - this.startedAt;
+    if (tookMs < 1000 || !ctx || !ctx.db) return;
+    try {
+      ctx.db
+        .prepare(
+          `INSERT INTO Setting (Key, Value, UpdatedAt) VALUES ('demo.coldStartMs', ?, ?)
+           ON CONFLICT (Key) DO UPDATE SET Value = excluded.Value, UpdatedAt = excluded.UpdatedAt`,
+        )
+        .run(String(tookMs), new Date().toISOString());
+    } catch (err) {
+      /* A database without the Setting table must never break a page. */
+    }
+  }
+
   recordSilentEdit(ctx, match, result, floor) {
     const quiet = new Set(['/logout', '/language', '/theme', '/branch', '/staff/branch']);
     if (quiet.has(match.pattern)) return;
@@ -576,6 +598,7 @@ class App {
 
       ctx.params = match.params;
       carPhotos.resetUsed();
+      this.recordColdStart(ctx);
       /* 186: the demo login may open every page and change nothing. The check
          sits here, before the route runs, so no handler can be forgotten: a
          form the page should not have shown is still refused by the server. */
