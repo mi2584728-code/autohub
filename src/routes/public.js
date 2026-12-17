@@ -696,7 +696,7 @@ function carGalleryBlock(ctx, car, carPhotos) {
  })();
  const waText = `${car.Brand} ${car.Model} ${car.Year} - ${money(car.Price)}`;
  const waPhone = String(car.BranchPhone || '').replace(/[^0-9]/g, '');
- const share = `<div class="card buy-card">
+ const share = `<div class="card buy-card share-card">
  <div class="form-actions">
  <a class="btn btn-ghost btn-sm" href="https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener">Ask on WhatsApp</a>
  ${ctx.session && (ctx.session.compare || []).map(Number).includes(Number(car.CarID))
@@ -1041,11 +1041,11 @@ function carDetail(ctx) {
  : null;
  const favouriteButton =
  ctx.user && ctx.user.role === 'customer'
- ? ` 
+ ? `<form class="card buy-card fav-card" method="post" action="/account/favourites/${h(String(car.CarID))}" data-favourite>
  ${csrfField(ctx)}
- 
- ${saved ? 'Saved to your cars' : 'Save this car'} 
- `
+ <input type="hidden" name="next" value="/cars/${h(String(car.CarID))}">
+ <button class="btn btn-ghost btn-sm" type="submit">${saved ? 'Saved to your cars' : 'Save this car'}</button>
+ </form>`
  : '';
 
  const body = `
@@ -1096,7 +1096,7 @@ function carDetail(ctx) {
  </div>
 
  <aside class="detail-side">
- <div class="card buy-card">
+ <div class="card buy-card price-card">
  <p class="big-price">${money(car.Price)}</p>
  ${
    priceHistory.length
@@ -1131,7 +1131,7 @@ function carDetail(ctx) {
  ${actions}
  ${favouriteButton}
 
- <div class="card buy-card">
+ <div class="card buy-card qr-card">
  <h3 class="form-title">Scan on your phone</h3>
  <p class="muted small">Opens this car's page. Useful on the showroom floor.</p>
  <p><img src="/cars/${car.CarID}/qr.svg" alt="QR code for ${h(car.Brand)} ${h(car.Model)}" width="132" height="132" loading="lazy"></p>

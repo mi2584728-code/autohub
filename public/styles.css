@@ -555,6 +555,25 @@ table.data th.num, table.data td.num { text-align: right; white-space: nowrap; }
 .spec-grid dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; }
 .spec-grid dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
 .detail-side { position: sticky; top: 88px; }
+/* 477: a car page on paper is the car, its price, its specification and where to
+   find it. The top bar, the share row, the instalment sliders, the spin control,
+   the thumbnails and the "similar cars" strips are screen furniture, and the
+   link field would print a localhost address. */
+@media print {
+  .topbar, .footer, .tabbar, .cold-start, .demo-banner, .skip-link, .toast, .breadcrumb, .ah-crumbs { display: none !important; }
+  body { background: none; }
+  .detail { display: block; }
+  .detail-side { position: static; }
+  .detail-side > :not(.price-card):not(.qr-card) { display: none !important; }
+  .share-card, .gallery-thumbs, .car-spin, [data-favourite] { display: none !important; }
+  .detail-art { box-shadow: none; margin-bottom: 12px; }
+  .detail-art .car-art { width: auto; max-width: 100%; max-height: 58mm; aspect-ratio: auto; object-fit: contain; }
+  .card { box-shadow: none; border-color: var(--line-strong); break-inside: avoid; }
+  .detail .btn { display: none !important; }
+  .spec-grid { break-inside: avoid; }
+  #recently-viewed, #similar { display: none !important; }
+  h1 { font-size: 21pt; }
+}
 .buy-card { display: flex; flex-direction: column; gap: 4px; }
 .price { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0; }
 .divider { height: 1px; background: var(--line); margin: 16px 0; }

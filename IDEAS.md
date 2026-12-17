@@ -570,7 +570,7 @@ money or publish anything without the owner's yes.
 [ ] 474. A delivery estimate by branch
 [x] 475. A WhatsApp share button (already there: Ask on WhatsApp on the car page opens the branch's number with the car, its year and its price already in the message, so the person does not retype what the page knows)
 [x] 476. A copy-the-car-link button (done: the car page carries its own address in a read-only field with a Copy the link button beside it, using the copy helper the console already had - one press where the browser allows it, and a selectable field where it does not, which is also what a person on a phone needs since the address bar is awkward to reach there)
-[ ] 477. A print stylesheet for the car page
+[x] 477. A print stylesheet for the car page
 [x] 478. A staff dashboard chart of sales by month (already there: the dashboard and the reports both draw the last six months as bars, from the same rows the table prints - the chart is a second reading of one set of numbers, not a second set)
 [x] 479. A branch comparison table (already there: the reports page prints each branch with its sales, revenue and share of the total, with a row of bars above it carrying the same figures)
 [x] 480. A stock ageing list with days in stock (already there: /staff/stock-ageing is a page of its own - every car standing now with a Days in stock column, banded by how long it has stood, and the dashboard prints the average days in stock next to it)
