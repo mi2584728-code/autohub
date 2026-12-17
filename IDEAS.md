@@ -496,11 +496,11 @@ money or publish anything without the owner's yes.
 [x] 412. A note when the demo database was last reset (done: /admin/demo now says when, not only how long - "The demo data was last put back on Thu, 17 Dec 2026, 2:55 am" - read from the time the reset wrote its own measurement row, and before the first reset it says plainly that the data has not been put back since the database was made rather than printing an empty date. In Arabic the date reads in Arabic too)
 [ ] 413. A faster first paint while the server wakes
 [ ] 414. A friendly page instead of a host error page
-[ ] 415. A check of the first load on a phone connection
+[x] 415. A check of the first load on a phone connection (done: a test measures what a phone really fetches for the first screen, over the wire and asking for gzip - the page, the stylesheet, the script, the icon and the one picture above the fold. It is about 70 KB today: 6.6 KB of HTML, 26.1 KB of CSS, 25.8 KB of script, 11.3 KB of icon and 0.6 KB of car art, with every other picture on the page lazy. The budget is 120 KB, so it may grow with care and a change that doubles it fails here rather than on somebody's phone)
 [x] 416. A measurement of the cold start, so the note is honest (done: the first request after the process starts times itself and writes the figure to Setting, and /admin/demo shows it - "The first request after this server started took 4.2 seconds." A request that arrives in a millisecond is a server that was already awake, so nothing is written over a real figure, and before there is one the page says the first request is timed and the figure appears afterwards)
 [ ] 417. A fallback page hosted elsewhere that explains the wait
 [ ] 418. A QR code for the demo link
-[ ] 419. A print sheet with the demo accounts
+[x] 419. A print sheet with the demo accounts (done: a card on /admin/demo lists every staff login read from the database - role, name, email and how to sign in - with a print button the print view hides. It prints no password and no hash: what is stored is a hash, which is no use on paper, so the sheet points at docs/test-accounts.md for the passwords and says which button signs you in. Printed to PDF and read page 2: the sidebar and the button are gone, the table is whole, and the footer carries the date)
 [ ] 420. A short list of what to say on each screen
 
 

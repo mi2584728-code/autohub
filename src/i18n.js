@@ -3089,6 +3089,14 @@ Object.assign(EXACT, {
 Object.assign(EXACT, {
   'Read-only tour': 'جولة للقراءة بس',
   'Read-only': 'قراءة بس',
+  'How to sign in': 'طريقة الدخول',
+  'The login form': 'فورم الدخول',
+  'The demo accounts on paper': 'حسابات العرض على ورق',
+  'Every staff login the demo has, read from the database rather than typed here, so a renamed account shows up on this sheet. Print it before a presentation and hand it out.':
+    'كل حساب في النسخة التجريبية، مقروء من الداتابيز مش مكتوب هنا، فلو حساب اتغيّر اسمه بيبان على الورقة دي. اطبعها قبل العرض ووزّعها.',
+  'The passwords themselves are in': 'كلمات السر نفسها موجودة في',
+  'and the login page signs you in with one press for every role except the manager.':
+    'وصفحة الدخول بتسجّلك بضغطة واحدة لكل دور ما عدا المدير.',
   "You read the numbers, and you keep your branch's cars right.":
     'بتقرا الأرقام، وبتخلّي عربيات فرعك مظبوطة.',
   'The reports, the money, the stock and its ageing, and what changed are all yours to read. You also edit the cars in your branch and their photos. Everything else - a sale, a transfer, a cancellation - is refused by the server.':

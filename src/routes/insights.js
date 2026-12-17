@@ -146,6 +146,38 @@ function demoPage(ctx) {
     ? `The first request after this server started took ${(coldMs / 1000).toFixed(1)} seconds.`
     : 'The first request after the server starts is timed, and the figure appears here afterwards.';
 
+  /* 419: the accounts on paper. Read from the database, so the sheet cannot
+     describe an account the demo does not have. */
+  /* The password column is deliberately not the stored value: what is kept is a
+     hash, and a hash on paper is no use to anybody. The sheet says how to get in
+     instead - the one-click button where the login page has one - and points at
+     the file that holds the passwords. */
+  const BUTTONS = {
+    admin: 'Log in as Admin',
+    manager: 'The login form',
+    employee: 'Log in as Sales employee',
+    customer: 'Log in as Customer',
+    viewer: 'Log in as Read-only tour',
+  };
+  const accountRows = ctx.db
+    .prepare(
+      `SELECT e.Name AS Name, e.Role AS Role, sa.Email AS Email, sa.ReadOnly AS ReadOnly
+       FROM StaffAccount sa JOIN Employee e ON e.EmployeeID = sa.EmployeeID
+       ORDER BY CASE e.Role WHEN 'Admin' THEN 0 WHEN 'Manager' THEN 1 ELSE 2 END, e.EmployeeID`,
+    )
+    .all()
+    .map((row) => {
+      const role = row.ReadOnly ? 'viewer' : String(row.Role || '').toLowerCase();
+      const how = row.ReadOnly ? BUTTONS.viewer : BUTTONS[role] || BUTTONS.employee;
+      return `<tr>
+        <td data-label="Role">${h(row.ReadOnly ? 'Read-only tour' : row.Role)}</td>
+        <td data-label="Name">${h(row.Name)}</td>
+        <td data-label="Email">${h(row.Email)}</td>
+        <td data-label="How to sign in">${h(how)}</td>
+      </tr>`;
+    })
+    .join('');
+
   const body = `
   <div class="card">
     <div class="card-head"><h2>Demo data</h2></div>
@@ -169,6 +201,19 @@ function demoPage(ctx) {
     <p class="muted small">${h(resetWhen)}</p>
     <p class="muted small">${h(coldNote)}</p>
     <p class="muted small">The same thing from a terminal: <code>node server.js --reset</code></p>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>The demo accounts on paper</h2></div>
+    <p class="muted small">Every staff login the demo has, read from the database rather than typed here, so a renamed account shows up on this sheet. Print it before a presentation and hand it out.</p>
+    <p class="muted small">The passwords themselves are in <code>docs/test-accounts.md</code>, and the login page signs you in with one press for every role except the manager.</p>
+    <p class="no-print">${ui.printButton()}</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Role</th><th>Name</th><th>Email</th><th>How to sign in</th></tr></thead>
+        <tbody>${accountRows}</tbody>
+      </table>
+    </div>
   </div>`;
 
   return ctx.html(
