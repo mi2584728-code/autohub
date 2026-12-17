@@ -1896,6 +1896,111 @@ function themeSwitch(ctx) {
  return ctx.redirect(safeNext(ctx.query.next));
 }
 
+/* ---------------------------------------------------------------------------
+ * 442: the customer app, which is the website's data read by a browser client.
+ *
+ * The catalogue pages are drawn on the server. This one is not: the page is a
+ * shell, and the cars arrive from the public REST API in the browser, exactly as
+ * they would in a phone app. It exists to prove the API is enough on its own -
+ * if the API could not carry a catalogue, this page could not exist.
+ * ------------------------------------------------------------------------- */
+function customerApp(ctx) {
+  return ctx.html(
+    ui.layout(ctx, {
+      title: 'Auto Hub app',
+      subtitle: 'The same cars, read from the API',
+      body: `<div class="page-head"><div><h1>Auto Hub app</h1>
+        <p class="muted">This page is a client. It draws nothing on the server: the cars arrive from the public API in your browser.</p></div>
+        <div class="main-actions"><a class="btn btn-ghost" href="/api">The API</a></div></div>
+      <section class="card">
+        <form class="toolbar" id="app-filters">
+          <input class="input" type="search" id="app-q" placeholder="Brand, model or plate" autocomplete="off">
+          <select class="input" id="app-branch"><option value="">All branches</option></select>
+          <button class="btn btn-ghost" type="submit">Search</button>
+        </form>
+        <p class="muted small" id="app-status">Loading cars from the API.</p>
+        <div class="garage" id="app-cars"></div>
+        <p class="muted small" id="app-more-line" hidden><button class="btn btn-ghost btn-sm" type="button" id="app-more">Show more cars</button></p>
+        <p class="muted small">Everything above came from GET /api/cars and GET /api/branches, the same two endpoints the documentation at /api describes. The page is a shell with a script; the server sent no car in it. A phone app would do exactly this.</p>
+      </section>
+      <script>
+        (function () {
+          var PAGE = 12;
+          var shown = 0;
+          var cars = document.getElementById('app-cars');
+          var status = document.getElementById('app-status');
+          var moreLine = document.getElementById('app-more-line');
+          var more = document.getElementById('app-more');
+          var money = function (value) {
+            return 'EGP ' + Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+          };
+          function card(car) {
+            var art = car.photo
+              ? '<img class="garage-art" src="' + car.photo + '" alt="" loading="lazy">'
+              : '';
+            return '<div class="garage-item">' + art +
+              '<div class="garage-body"><p class="garage-title">' + car.brand + ' ' + car.model + ' ' + car.year + '</p>' +
+              '<p class="muted small">' + car.colour + ' &middot; ' + car.branch + '</p>' +
+              '<p><strong>' + money(car.price) + '</strong></p></div>' +
+              '<div class="garage-actions"><a class="btn btn-ghost btn-sm" href="/cars/' + car.id + '">Open the car</a></div>' +
+              '</div>';
+          }
+          function query(offset) {
+            var params = new URLSearchParams();
+            params.set('status', 'Available');
+            params.set('limit', String(PAGE));
+            params.set('offset', String(offset));
+            var q = document.getElementById('app-q').value.trim();
+            var branch = document.getElementById('app-branch').value;
+            if (q) params.set('q', q);
+            if (branch) params.set('branch', branch);
+            return '/api/cars?' + params.toString();
+          }
+          function load(reset) {
+            status.textContent = 'Loading cars from the API.';
+            if (reset) { shown = 0; cars.innerHTML = ''; }
+            fetch(query(shown))
+              .then(function (response) { return response.json(); })
+              .then(function (data) {
+                var found = data.cars || [];
+                cars.insertAdjacentHTML('beforeend', found.map(card).join(''));
+                shown += found.length;
+                status.textContent = shown === 0
+                  ? 'No car matches that search.'
+                  : 'Showing ' + shown + ' of ' + data.total + ' cars, read from the API just now.';
+                moreLine.hidden = shown >= data.total;
+              })
+              .catch(function () {
+                status.textContent = 'The API did not answer. Reload the page to try again.';
+              });
+          }
+          fetch('/api/branches')
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+              var select = document.getElementById('app-branch');
+              (data.branches || []).forEach(function (branch) {
+                var option = document.createElement('option');
+                /* The API filters by branch id, not by name, so the option
+                   carries the id and shows the name. */
+                option.value = branch.id;
+                option.textContent = branch.name;
+                select.appendChild(option);
+              });
+            })
+            .catch(function () {});
+          document.getElementById('app-filters').addEventListener('submit', function (event) {
+            event.preventDefault();
+            load(true);
+          });
+          document.getElementById('app-branch').addEventListener('change', function () { load(true); });
+          more.addEventListener('click', function () { load(false); });
+          load(true);
+        })();
+      </script>`,
+    }),
+  );
+}
+
 module.exports = function registerPublic(app) {
  app.get('/', landing);
  /* 122: a share link opens the same search for whoever has it. It carries the
@@ -2178,6 +2283,7 @@ function specSheet(ctx) {
  return { kind: 'binary', body: Buffer.from(svg, 'utf8'), contentType: 'image/svg+xml' };
  });
  app.get('/language', languageSwitch);
+ app.get('/app', customerApp);
  app.get('/theme', themeSwitch);
  app.post('/cars/:id/hold', holdCar);
  app.post('/cars/:id/hold/release', releaseHold);
