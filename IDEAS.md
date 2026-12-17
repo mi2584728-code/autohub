@@ -336,19 +336,19 @@ money or publish anything without the owner's yes.
 
 ## The interface and the theme
 
-[ ] 271. A dark and light switch that remembers the choice on the server
+[x] 271. A dark and light switch that remembers the choice on the server (already there: the dark and light switch is stored on the account, so the choice follows the person to another device (tests/theme.test.mjs))
 [x] 272. A tap target audit on every button under 40 pixels
 [x] 273. A focus ring that is visible on the dark theme
 [x] 274. Keyboard navigation through the car grid
-[ ] 275. A skip link to the main content
+[x] 275. A skip link to the main content (already there: the skip link is the first thing in the page, points at the main region and stays out of sight until focused, clipped rather than parked off-screen so it cannot widen a right-to-left page (tests/skip-link.test.mjs))
 [x] 276. A loading skeleton for the car grid instead of a spinner
-[ ] 277. A toast that names what was saved, with an undo where it is safe
-[ ] 278. A confirmation dialog written in the app's own style
-[ ] 279. Right-to-left fixes in the tables and the invoice
+[x] 277. A toast that names what was saved, with an undo where it is safe (already there: a save flashes a line naming what was saved, and the bulk car delete offers the removed cars back in one click)
+[x] 278. A confirmation dialog written in the app's own style (already there: any form carrying data-confirm asks in the app's own dialog rather than the browser's grey box)
+[x] 279. Right-to-left fixes in the tables and the invoice (already there: the right-to-left rules cover the data tables and the invoice, and the Arabic invoice is printed and checked (tests/invoice.test.mjs))
 [x] 280. A font that renders Arabic numerals consistently across systems
-[ ] 281. An error page that matches the site
-[ ] 282. A 404 page that matches the site
-[ ] 283. A 500 page that says what to do next
+[x] 281. An error page that matches the site (already there: the error page is built on the site shell, with the logo, the menu, a search and the Arabic line (tests/error-pages.test.mjs))
+[x] 282. A 404 page that matches the site (already there: the 404 is the same shell, saying the page is not here and offering the search)
+[x] 283. A 500 page that says what to do next (already there: the 500 says the page did not finish loading, that the error was logged, and who to contact)
 [ ] 284. A consistent spacing scale across every page
 [ ] 285. A single colour palette documented in the CSS
 [x] 286. A consistent card shape on every list (done: every list sits in a section.card with a card-head holding its title, 81 cards across 8 route files. The activity log had its table in no card at all, the customer list used a div and had no head, and the report cards plus the users, branches, inventory and stock-ageing cards had a bare h2. The parts page subtitle was still English on the Arabic page and has its Arabic line now. Seen at 1440 and 390)
