@@ -604,6 +604,12 @@ honest half of that job). WhatsApp Business messages are written to the outbox
 and marked "Not connected" until a Meta business account exists; the connections
 page lists exactly what each integration needs.
 
+## Licence
+
+MIT. The code is the team's own; the photographs carry their sources and
+licences in `docs/PHOTO-CREDITS.md`. The demo data - branches, cars, customers,
+prices - is invented for the assignment and is not real.
+
 ## Running it
 
 One environment variable changes what the site claims about itself. `AUTOHUB_DEMO=1` turns on the "demo build, every car and price here is sample data" banner; with it unset the banner is off, so a deployment that forgets to set anything serves the honest shop site. The public demo sets it to `1`.
