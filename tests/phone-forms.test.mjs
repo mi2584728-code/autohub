@@ -15,13 +15,13 @@ import { root } from './helpers.mjs';
 const css = fs.readFileSync(nodePath.join(root, 'public', 'styles.css'), 'utf8');
 
 test('on a phone the controls a person taps are a thumb high', () => {
-  const block = /@media \(max-width: 720px\) \{\s*\.btn:not\(\.btn-sm\), \.field \.input, \.field select, \.field textarea \{ min-height: 44px; \}/.exec(css);
+  const block = /@media screen and \(max-width: 720px\) \{\s*\.btn:not\(\.btn-sm\), \.field \.input, \.field select, \.field textarea \{ min-height: 44px; \}/.exec(css);
   assert.ok(block, 'the thumb-height rule is missing');
   assert.match(css, /\.nav a \{ min-height: 44px;/, 'the menu links are a thumb high too');
 });
 
 test('a small button inside a table row keeps its size', () => {
-  const block = /@media \(max-width: 720px\) \{\s*\.btn:not\(\.btn-sm\)[\s\S]*?\n\}/.exec(css)[0];
+  const block = /@media screen and \(max-width: 720px\) \{\s*\.btn:not\(\.btn-sm\)[\s\S]*?\n\}/.exec(css)[0];
   assert.match(block, /:not\(\.btn-sm\)/, 'the small button is left out of the rule');
 });
 

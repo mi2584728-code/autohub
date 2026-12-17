@@ -17,7 +17,7 @@ import { root } from './helpers.mjs';
 const css = fs.readFileSync(nodePath.join(root, 'public', 'styles.css'), 'utf8');
 
 function block() {
-  const match = /@media \(orientation: landscape\) and \(max-height: 560px\) \{([\s\S]*?)\n\}/.exec(css);
+  const match = /@media screen and \(orientation: landscape\) and \(max-height: 560px\) \{([\s\S]*?)\n\}/.exec(css);
   assert.ok(match, 'the landscape rule is missing');
   return match[1];
 }
