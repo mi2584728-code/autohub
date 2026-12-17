@@ -1154,6 +1154,16 @@ figure.chart-card { margin: 0 0 20px; }
    card. */
 .chart-value { font-size: calc(14px / var(--chart-scale, 1)); }
 .chart-label { font-size: calc(12px / var(--chart-scale, 1)); }
+/* 504: a phone shows the same rows as horizontal bars instead of the drawing.
+   Six value labels across 293 pixels collide at any size a person can read, so
+   the narrow version gives every label a line of its own, in ordinary page text
+   that never scales with a drawing. Both are in the markup and the stylesheet
+   picks one, which also means neither needs a script to be right. */
+.chart-narrow { display: none; }
+@media (max-width: 720px) {
+  .chart-wide { display: none; }
+  .chart-narrow { display: block; }
+}
 .chart-axis { stroke: var(--line); stroke-width: 1; }
 
 /* Horizontal bars: the name gets its own column, so a long branch name is never

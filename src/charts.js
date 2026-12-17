@@ -61,10 +61,15 @@ function barChart(rows, { format = (value) => String(value), height = 206 } = {}
     })
     .join('');
 
-  return `<div class="chart"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bar chart">
+  /* 504: a phone cannot hold six value labels across 293 pixels - at a size a
+     person can read they collide with each other. So the drawing is the wide
+     one, and a phone gets the same rows as horizontal bars, where every label
+     has a line of its own and is ordinary page text that never scales. Both are
+     drawn from the same rows, and the stylesheet decides which one shows. */
+  return `<div class="chart chart-wide"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bar chart">
     <line class="chart-axis" x1="${pad.left}" y1="${pad.top + innerH}" x2="${width - pad.right}" y2="${pad.top + innerH}"></line>
     ${bars}
-  </svg></div>`;
+  </svg></div><div class="chart-narrow">${hBarChart(rows, { format })}</div>`;
 }
 
 /**
