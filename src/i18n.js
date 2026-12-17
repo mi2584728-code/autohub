@@ -24,6 +24,7 @@ const EXACT = {
   // Navigation and shell
   'Video': 'فيديو',
   'Browse cars': 'تصفح السيارات',
+  'If it keeps happening, call the showroom:': 'لو بتتكرر، كلّم المعرض:',
   Services: 'الخدمات',
   Branches: 'الفروع',
   'Log in': 'تسجيل الدخول',
@@ -1404,6 +1405,12 @@ const PATTERNS = [
   [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
   // 153: the heading of a sale's own page, "Sale #1".
   [/^Sale #(\d+)$/, (m) => `بيعة #${m[1]}`],
+  // 495: the lock-out rule stated up front on the login page. The numbers are
+  // the guard's own, so the sentence is a pattern rather than a fixed string.
+  [
+    /^(\d+) wrong passwords on one address lock it for (\d+) minutes\. A right password clears the count\.$/,
+    (m) => `${m[1]} كلمات سر غلط على نفس العنوان بتقفلها ${m[2]} دقيقة. كلمة السر الصح بتصفّر العداد.`,
+  ],
   // 151: the count above the customer list once a phone number is typed. A
   // count-and-of line has no plural agreement to get wrong in either language.
   [/^Matching customers: (\d+) of (\d+)$/, (m) => `عدد العملاء المطابقين: ${m[1]} من ${m[2]}`],

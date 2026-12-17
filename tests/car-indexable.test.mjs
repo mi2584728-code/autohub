@@ -94,3 +94,23 @@ test('the sitemap lists the car page a crawler would be given', async (t) => {
   assert.match(robots, /Sitemap: .*\/sitemap\.xml/, 'and robots.txt points at the sitemap');
   assert.match(robots, /Disallow: \/staff/, 'while the staff area stays out of it');
 });
+
+test('one switch keeps the whole demo out of search engines', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+
+  // 489: off by default, because the public pages and the sitemap are there to
+  // be found.
+  const open = await (await browser.request('/cars')).text();
+  assert.doesNotMatch(open, /<meta name="robots" content="noindex">/, 'a normal build stays indexable');
+
+  // On with one environment value, on every page of the site - the showroom and
+  // the shell pages alike, not a list of favourites.
+  process.env.AUTOHUB_NOINDEX = '1';
+  t.after(() => { delete process.env.AUTOHUB_NOINDEX; });
+  for (const path of ['/', '/cars', '/login', '/this-page-does-not-exist']) {
+    const html = await (await browser.request(path)).text();
+    assert.match(html, /<meta name="robots" content="noindex">/, `${path} must carry the no-index meta`);
+  }
+});

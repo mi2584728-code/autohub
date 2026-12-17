@@ -573,24 +573,24 @@ money or publish anything without the owner's yes.
 [ ] 477. A print stylesheet for the car page
 [x] 478. A staff dashboard chart of sales by month (already there: the dashboard and the reports both draw the last six months as bars, from the same rows the table prints - the chart is a second reading of one set of numbers, not a second set)
 [x] 479. A branch comparison table (already there: the reports page prints each branch with its sales, revenue and share of the total, with a row of bars above it carrying the same figures)
-[ ] 480. A stock ageing list with days in stock
+[x] 480. A stock ageing list with days in stock (already there: /staff/stock-ageing is a page of its own - every car standing now with a Days in stock column, banded by how long it has stood, and the dashboard prints the average days in stock next to it)
 [ ] 481. A price drop flag for cars over sixty days
 [ ] 482. A bulk price update for staff with a preview
 [x] 483. A role switch button that signs in as each demo role (already there: the login page has one-press buttons for the admin, a sales employee, a customer and the read-only tour, each with a line saying what that role can do - and the manager, deliberately, has none and signs in through the form)
 [ ] 484. An activity log filter by user
-[ ] 485. A button that downloads a database backup
+[x] 485. A button that downloads a database backup (already there: /admin/backups makes a backup and lists it, and each one downloads from /admin/backups/:fileName behind the admin sign-in)
 [ ] 486. A restore-from-backup upload
 [x] 487. A seed reset button that rebuilds the demo data (already there: the button on /admin/demo rebuilds every table from src/seed.js, says how long the last one took and when it was, and the same thing runs from a terminal with node server.js --reset. It is manual on purpose)
 [x] 488. A demo banner that says this is a demo (already there: demoBanner() prints "Demo build: every car, price and name here is sample data." with a link to the tour, and only when the build is the demo)
-[ ] 489. A no-index meta so search engines skip the demo
-[ ] 490. A robots.txt that blocks crawlers
+[x] 489. A no-index meta so search engines skip the demo (done: one switch, AUTOHUB_NOINDEX=1, puts the no-index meta on every page of the site - showroom, login and the error page alike - and it is off by default, because the public pages and the sitemap are there to be found. A test flips it and reads four pages. Which way it should be set on the live demo is the owner's call, so the switch is there and the default is the current behaviour)
+[x] 490. A robots.txt that blocks crawlers (already there: /robots.txt answers with a real file - /staff, /admin, /account and /api disallowed, the showroom allowed, and the sitemap named at the bottom)
 [ ] 491. A security headers check page
-[ ] 492. A password change flow for the customer
-[ ] 493. A session list with sign-out everywhere
+[x] 492. A password change flow for the customer (already there: /password is a page for any signed-in person, customers included - the current password is checked, a new one is held to the same minimum length, and the change is written to the activity log)
+[x] 493. A session list with sign-out everywhere (already there: /sessions lists the signed-in devices with the browser and the time, ends one with a press, and has Sign out everywhere for the rest)
 [ ] 494. A two-factor placeholder with a note
-[ ] 495. A rate limit note on the login page
-[ ] 496. A 404 page with a search box
-[ ] 497. A 500 page with a contact link
+[x] 495. A rate limit note on the login page (done: the login page now states the rule before anyone hits it - how many wrong passwords lock an address and for how long - and the numbers come from login-guard.js itself (MAX_FAILS, LOCK_MINUTES), so the page cannot promise a limit the code does not keep; a test reads both and fails if they drift, and the Arabic sentence is a live-value pattern, not a fixed string)
+[x] 496. A 404 page with a search box (already there: the error page - 404 included - carries a search box that goes to the catalogue with ?q=, so a dead link still ends in a car)
+[x] 497. A 500 page with a contact link (done: the crash page now ends with a phone number to call - the first open branch's own phone from the database, as a tel: link - and a dead link does not, because a 404 is not an emergency; when the database is what broke the line is left out rather than invented. Seen at 390: Auto Hub Alexandria - +20 3 425 7788 under the search box)
 [ ] 498. A status page that lists the app health
 [ ] 499. A changelog page
 [ ] 500. A handover note that lists what is unfinished

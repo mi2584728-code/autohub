@@ -1358,6 +1358,7 @@ function loginPage(ctx) {
  ${ui.textField({ label: 'Password', name: 'password', type: 'password', error: ctx.formErrors && ctx.formErrors.password })}
  <button class="btn btn-primary btn-block" type="submit">Log in</button>
  </form>
+ <p class="muted small">${loginGuard.MAX_FAILS} wrong passwords on one address lock it for ${loginGuard.LOCK_MINUTES} minutes. A right password clears the count.</p>
 
  <p class="muted small">New here? <a href="/register">Create a customer account</a></p>
  </div>

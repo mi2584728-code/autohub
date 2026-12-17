@@ -138,6 +138,16 @@ test('a page that throws answers 500 and leaves the server running', async (t) =
   const html = await response.text();
   assert.match(html, /<header class="topbar">/, 'the error page still wears the site');
 
+  // 497: a page that crashed leaves a person someone to call. The number is a
+  // branch's own phone from the database, dialable, not a dead end.
+  const tel = html.match(/href="tel:([0-9+]+)">([^<]+)<\/a>/);
+  assert.ok(tel, 'a crash must offer a phone number to call');
+  assert.ok(tel[1].length >= 8, `the number must be dialable: ${tel && tel[1]}`);
+  assert.match(html, /If it keeps happening, call the showroom:/, 'the line must say what the number is for');
+  // A missing page is not a crash, so it does not ask anyone to phone.
+  const missing = await (await browser.request('/no-such-page')).text();
+  assert.doesNotMatch(missing, /href="tel:/, 'a dead link must not ask the visitor to phone');
+
   // The next request is answered normally: the server did not go down.
   const after = await browser.request('/cars');
   assert.equal(after.status, 200, 'the server keeps serving');

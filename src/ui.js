@@ -721,6 +721,7 @@ function wallLayout(ctx, { title, body }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${robotsMeta()}
 <meta http-equiv="refresh" content="60">
 <title>${h(title)} &middot; Auto Hub</title>
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
@@ -743,6 +744,7 @@ function layout(ctx, { title, body, active = '', meta = '', section = '' }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${robotsMeta()}
 <title>${h(title)}${section ? ` &middot; ${h(section)}` : ''} &middot; Auto Hub</title>
 ${meta || socialMeta(ctx, { title, description: DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
@@ -889,6 +891,7 @@ function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${robotsMeta()}
 <title>${h(title)}${section ? ` &middot; ${h(section)}` : ''} &middot; Auto Hub</title>
 ${socialMeta(ctx, { title, description: subtitle || DEFAULT_DESCRIPTION, lang })}
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
@@ -986,6 +989,34 @@ function footerBranchLinks(ctx) {
   return rows.map((row) => `<a href="/b/${h(row.Slug)}">${h(row.Name)}</a>`).join('');
 }
 
+/**
+ * 489: the demo can be kept out of search engines from the environment, so a
+ * showcase build is not competing with the real site in a search result. Off by
+ * default, because the public pages and the sitemap are there to be found.
+ */
+function robotsMeta() {
+  return config.noindex ? '<meta name="robots" content="noindex">' : '';
+}
+
+/**
+ * 497: a page that crashed should still leave a person a way to reach someone.
+ * The number is the first open branch's own phone, read from the database; when
+ * the database is what broke, the line is absent rather than invented.
+ */
+function contactLine(ctx) {
+  const db = ctx && ctx.db;
+  if (!db) return '';
+  let row = null;
+  try {
+    row = db.prepare('SELECT Name, Phone FROM Branch WHERE ClosedAt IS NULL ORDER BY BranchID LIMIT 1').get();
+  } catch (err) {
+    return '';
+  }
+  if (!row || !row.Phone) return '';
+  const dial = String(row.Phone).replace(/[^0-9+]/g, '');
+  return `<p class="muted small">If it keeps happening, call the showroom: <a href="tel:${h(dial)}">${h(row.Name)} - ${h(row.Phone)}</a></p>`;
+}
+
 function errorPage(ctx, status, title, message, options = {}) {
   const page = ctx || { user: null, path: '', csrf: '', session: {}, takeFlash: () => null };
   const path = page.path || '';
@@ -1007,6 +1038,7 @@ function errorPage(ctx, status, title, message, options = {}) {
         <input id="error-q" type="search" name="q" placeholder="Brand, model or body type">
         <button class="btn btn-primary" type="submit">Search cars</button>
       </form>
+      ${status === 500 ? contactLine(page) : ''}
       <div class="error-links">
         <a class="btn btn-ghost" href="/cars">Browse cars</a>
         <a class="btn btn-ghost" href="/">Back to Auto Hub</a>

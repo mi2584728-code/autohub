@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { startApp, client, ACCOUNTS } from './helpers.mjs';
 
 /**
@@ -58,4 +59,27 @@ test('after the wait the right password works and the count starts over', async 
   const inside = await guest.request('/staff');
   assert.equal(inside.status, 200, 'and the right password signs in');
   assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM LoginAttempt WHERE Email = ?').get(ACCOUNTS.sales.email).n, 0, 'the count is cleared');
+});
+
+test('the login page states the rule before anyone hits it', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=en&next=%2F');
+
+  const html = await (await browser.request('/login')).text();
+  // 495: the numbers in the sentence are the guard's own, so the page cannot
+  // promise a limit the code does not keep.
+  const require = createRequire(import.meta.url);
+  const { MAX_FAILS, LOCK_MINUTES } = require('../src/login-guard');
+  assert.match(
+    html,
+    new RegExp(`${MAX_FAILS} wrong passwords on one address lock it for ${LOCK_MINUTES} minutes`),
+    'the login page must say how many tries and how long',
+  );
+
+  // And in Arabic too, since the sentence is a live-value pattern.
+  await browser.request('/language?lang=ar&next=%2F');
+  const arabic = await (await browser.request('/login')).text();
+  assert.match(arabic, /كلمات سر غلط/, 'the rule must be in Arabic for an Arabic visitor');
 });
