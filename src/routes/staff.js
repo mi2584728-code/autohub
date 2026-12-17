@@ -5143,7 +5143,21 @@ function reports(ctx) {
     .map((row) => `<tr><td>${h(row.Name)}</td><td class="num">${row.Sales}</td><td class="num">${money(row.Taken)}</td></tr>`)
     .join('');
 
+  /* 266: what the numbers on this page are not. A report that looks like a
+     showroom's own figures should say plainly that the showroom is invented. */
+  const notCard = `
+  <section class="card">
+    <div class="card-head"><h2>What this data is not</h2></div>
+    <ul class="doc-terms muted">
+      <li>Every car, customer, price and sale here was generated for the demo. Nothing on this page describes a real person or a real car.</li>
+      <li>Payments are recorded, not taken: there is no card or bank connection, so a sale here never moves money.</li>
+      <li>Part prices, labour rates and warranty terms are sample values, not a manufacturer's.</li>
+      <li>Nothing is imported from outside the app, so a figure is only as complete as what staff typed in.</li>
+    </ul>
+  </section>`;
+
   const body = `
+  ${notCard}
   ${exportRow}
   <section class="card">
     <div class="card-head">

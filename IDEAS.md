@@ -314,10 +314,10 @@ money or publish anything without the owner's yes.
 [x] 249. A print stylesheet for every report (already there: every report has that print view, so each one prints as its own sheet)
 [x] 250. A date range picker that remembers the last choice (already there: the reports page carries a date range, and the console remembers the last choice)
 [ ] 251. A report that loads fast even with many rows
-[ ] 252. A note under each number saying how it is calculated
-[ ] 253. A check that the numbers match the rows they came from
-[ ] 254. A chart that can be read without colour alone
-[ ] 255. A table view of every chart, for printing
+[x] 252. A note under each number saying how it is calculated (already there: every figure on /staff/reports carries a line under it saying what it counts - the month chart, the comparisons, the averages - and tests/report-notes.test.mjs holds them)
+[x] 253. A check that the numbers match the rows they came from (already there: tests/revenue-charts.test.mjs reads each bar back and asserts it equals the figure in the table below it, in Arabic money format)
+[x] 254. A chart that can be read without colour alone (already there: every bar prints its own value, and the label sits under it in ordinary text, so nothing depends on the fill colour)
+[x] 255. A table view of every chart, for printing (already there: each chart sits above the table it was drawn from, and the reports print view carries those tables - see 249)
 [x] 256. A report of staff activity per day (already there: Staff activity per day is one of the reports)
 [ ] 257. A report of exports, for the audit
 [x] 258. A report of failed logins (already there: Failed logins is one of the reports)
@@ -325,10 +325,10 @@ money or publish anything without the owner's yes.
 [ ] 260. A refresh button that says when it last ran
 [ ] 261. A cached report with a timestamp
 [ ] 262. A scheduled report that writes a file, if the host allows it
-[ ] 263. A chart that works on a phone
-[ ] 264. A single number summary at the top of the reports page
+[x] 263. A chart that works on a phone (already there: under 560px each chart swaps to .chart-narrow, a horizontal bar per row with the label on its own line, so nothing is squeezed into a column)
+[x] 264. A single number summary at the top of the reports page (already there: Today's takings opens the page with taken today and cars sold today, before the branch breakdown)
 [x] 265. A comparison against the same month last year (already there: This month against the same month last year, on /staff/reports)
-[ ] 266. A note about what the demo data does not include
+[x] 266. A note about what the demo data does not include (built: a 'What this data is not' card opens /staff/reports, four bullets - every car, customer, price and sale is generated; payments are recorded not taken; rates and warranty terms are samples; nothing is imported - in Arabic too, tests/report-notes.test.mjs)
 [x] 267. A filter by branch on every report (already there: the reports filter by branch)
 [x] 268. A filter by staff member on the sales report (already there: and the sales report filters by staff member)
 [x] 269. A figure for the average discount given (already there: the average discount given is on /staff/reports)

@@ -37,3 +37,25 @@ test('the notes are translated too', async (t) => {
   assert.ok(html.includes('كل شهر بيعدّ البيعات'), 'the month note is in Arabic');
   assert.ok(html.includes('متوسط سعر البيع: متوسط كل بيعة سارية'), 'and the averages notes');
 });
+
+/**
+ * 266: the reports page says what the data is not. A page that looks like a
+ * showroom's own figures has to say plainly that the showroom is invented, that
+ * no money moves, and that the workshop's rates are sample values.
+ */
+test('the reports page says what the data is not, in both languages', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+
+  const html = await (await admin.request('/staff/reports')).text();
+  assert.match(html, /What this data is not/, 'the card is on the page');
+  assert.match(html, /generated for the demo/, 'and says the data is invented');
+  assert.match(html, /never moves money/, 'that no money moves');
+  assert.match(html, /sample values, not a manufacturer/, 'and that the rates are samples');
+
+  const arabic = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const arHtml = await (await arabic.request('/staff/reports')).text();
+  assert.match(arHtml, /البيانات دي مش إيه/, 'the card is in Arabic on the Arabic console');
+  assert.doesNotMatch(arHtml, /What this data is not/, 'with no English heading left');
+});

@@ -661,6 +661,16 @@ const EXACT = {
   'Sales': 'المبيعات',
   'Employees': 'الموظفين',
   'Service jobs': 'أوامر الصيانة',
+  // 266: what the demo data is not.
+  'What this data is not': 'البيانات دي مش إيه',
+  'Every car, customer, price and sale here was generated for the demo. Nothing on this page describes a real person or a real car.':
+    'كل عربية وعميل وسعر وبيعة هنا متولّدين للديمو. مفيش حاجة في الصفحة دي بتوصف شخص حقيقي أو عربية حقيقية.',
+  'Payments are recorded, not taken: there is no card or bank connection, so a sale here never moves money.':
+    'المدفوعات بتتسجل، مش بتتحصّل: مفيش ربط بكارت أو بنك، فالبيعة هنا مش بتحرّك فلوس.',
+  "Part prices, labour rates and warranty terms are sample values, not a manufacturer's.":
+    'أسعار قطع الغيار وأسعار الساعات وشروط الضمان قيم تجريبية، مش بتاعة المصنّع.',
+  'Nothing is imported from outside the app, so a figure is only as complete as what staff typed in.':
+    'مفيش حاجة بتتستورد من برّه التطبيق، فالرقم كامل بقدر اللي الموظفين كتبوه.',
   'In the database now': 'في قاعدة البيانات دلوقتي',
   'In the file': 'في الملف',
   'more': 'أكتر',
