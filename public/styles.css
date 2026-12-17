@@ -1733,6 +1733,51 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   justify-content: center;
 }
 
+/* ---------------------------------------------------------------------------
+   392: a car card on a phone, sized so three are on the screen at once.
+   The card was drawn for a three-across grid: the picture sits on top of the
+   words, so on a phone one card took most of the screen and the third car was
+   a scroll away. On a phone the picture moves to the start of the row at a
+   fixed width and the words fill what is left, which brings a card down to
+   roughly a third of the screen without dropping anything the card carries.
+   The row direction follows the page, so an Arabic card puts the picture on
+   the right by itself.
+   --------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  .car-grid { gap: 12px; }
+  .car-card { flex-direction: row; align-items: stretch; }
+  .car-card-media { flex: 0 0 128px; }
+  /* The picture fills the row's height rather than setting it, so a long
+     specification line makes the photo taller instead of leaving a gap. */
+  .car-card-media .car-art { height: 100%; aspect-ratio: auto; }
+  .car-card-body { padding: 10px 12px; gap: 2px; min-width: 0; }
+  .car-card-body h3 { font-size: 15px; line-height: 1.3; }
+  .car-card-body p { font-size: 12.5px; }
+  /* The notes are chips, so on a narrow card they stay on one line and end in
+     an ellipsis rather than stacking into three rows. */
+  .car-card-notes { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The age chip was drawn for a full-width picture; on a 128px one it broke
+     into three lines and covered the car. It stays on one line here. */
+  .car-card-age { font-size: 11px; padding: 2px 6px; bottom: 6px; left: 6px;
+    max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .car-card-foot { padding-top: 6px; }
+  .car-card-foot strong { font-size: 15px; }
+}
+
+/* ---------------------------------------------------------------------------
+   396: the date picker on a phone.
+   Two things go wrong there. A field whose text is under 16px makes a phone
+   zoom the whole page the moment it is focused, and the date parts the page
+   builds are selects, which need a thumb's height to be tapped reliably. On a
+   phone every field is 16px and the date parts are 44px tall. The native date
+   input stays underneath, so where the page has not replaced it the phone's
+   own picker still opens.
+   --------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  .input, .input-sm, select.input, textarea.input { font-size: 16px; }
+  .when-part { min-height: 44px; }
+}
+
 /* A phone held sideways is short, not narrow: the console tables are the thing
    that suffers, because a header row and two rows of data fill the screen and
    the column headings scroll away with them. In landscape the padding shrinks,
