@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import fs from 'node:fs';
+import { startApp, login, ACCOUNTS, root } from './helpers.mjs';
 
 /**
  * 143 and 144: the printable invoice with the branch stamp area, and the
@@ -74,4 +75,51 @@ test('a customer prints their own documents and nobody else’s', async (t) => {
   const other = await login(app.base, 'hassan.ali@example.com', 'Customer@123');
   const theirs = await other.request(`/account/sales/${sale.SaleID}/invoice`);
   assert.ok([403, 404].includes(theirs.status), 'another customer’s invoice does not');
+});
+
+/**
+ * 393: a mobile invoice prints the same as the desktop one.
+ *
+ * A printed sheet is laid out for paper, not for the window it was started
+ * from. Two things could make a phone print something else: markup that forks
+ * on the device, and a stylesheet whose narrow-window rules are not told to stay
+ * on the screen. A4 is 794 CSS pixels wide with its default margins, so a bare
+ * `max-width: 720px` block would fire on paper and print the phone layout.
+ */
+test('a printed sheet never depends on how wide the window was', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const sale = saleOf(app);
+  const staff = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
+  const queries = [...css.matchAll(/@media\s+([^{]+)\{/g)].map((m) => m[1].trim());
+  assert.ok(queries.length > 20, 'the stylesheet has media queries to check');
+  const windowDependent = queries.filter(
+    (query) => /(max|min)-(width|height)|orientation/.test(query) && !/^screen\s+and\s/.test(query) && !/^print\b/.test(query),
+  );
+  assert.deepEqual(windowDependent, [], 'every width or orientation query is screen and (...)');
+  // A feature needs its colon: `(max-width 720px)` is a query the browser
+  // throws away, which silently switches a phone layout off everywhere.
+  const malformed = queries.filter((query) => /\((max|min)-(width|height)\s|\borientation\s[^:]/.test(query));
+  assert.deepEqual(malformed, [], 'every media feature is written name: value');
+
+  const sheetOf = (html) => {
+    const start = html.search(/<article class="doc">/);
+    assert.ok(start >= 0, 'the page carries the document sheet');
+    return html.slice(start, html.indexOf('</article>', start)).replace(/\s+/g, ' ');
+  };
+  const asDesktop = await staff.request(`/staff/sales/${sale.SaleID}/invoice`, {
+    headers: { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36' },
+  });
+  const asPhone = await staff.request(`/staff/sales/${sale.SaleID}/invoice`, {
+    headers: { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' },
+  });
+  assert.equal(asDesktop.status, 200);
+  assert.equal(asPhone.status, 200);
+  const desktop = sheetOf(await asDesktop.text());
+  const phone = sheetOf(await asPhone.text());
+  assert.ok(desktop.length > 500, 'the sheet has content');
+  assert.equal(phone, desktop, 'a phone is served the same sheet, line for line');
+  assert.ok(/doc-items|doc-table|sheet-parts-table/.test(desktop), 'and it is the paper table, not the phone card layout');
 });

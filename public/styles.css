@@ -364,7 +364,7 @@ ul { margin: 0; padding: 0; }
 .install-prompt[hidden] { display: none; }
 .install-prompt-copy { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .install-prompt-actions { display: flex; gap: 8px; flex: none; }
-@media (max-width: 520px) { .install-prompt { flex-direction: column; align-items: stretch; } .install-prompt-actions { justify-content: flex-end; } }
+@media screen and (max-width: 520px) { .install-prompt { flex-direction: column; align-items: stretch; } .install-prompt-actions { justify-content: flex-end; } }
 
 .car-spin { margin-top: 14px; }
 .car-spin img { width: 100%; height: auto; border-radius: 14px; display: block; cursor: grab; touch-action: pan-y; }
@@ -503,7 +503,7 @@ table.data th.num, table.data td.num { text-align: right; white-space: nowrap; }
 /* 299: the print button says one short thing and should not be squeezed into
    three lines beside the branch picker on a phone. */
 .main-actions > [data-print] { white-space: nowrap; }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .main-actions { flex-wrap: wrap; }
   .main-actions > .branch-pick { flex: 1 1 100%; }
 }
@@ -647,7 +647,7 @@ textarea.input { resize: vertical; min-height: 76px; }
    model or plate"), and a browser's default twenty characters cut it mid-word at
    every width. It takes the room it needs, and on a phone it takes the row. */
 .toolbar input[type="search"] { flex: 0 1 200px; min-width: 0; }
-@media (max-width: 520px) { .toolbar input[type="search"] { flex-basis: 100%; } }
+@media screen and (max-width: 520px) { .toolbar input[type="search"] { flex-basis: 100%; } }
 /* 198 follow-up: the count beside a filter row. It used to sit in the muted
    small text, where the Arabic zero - a dot at that size - made ٣٠٤٦ read as
    ٣٤٦. It gets its own size, never shrinks, and takes a line of its own on a
@@ -655,7 +655,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 /* The count is read, not skimmed: the Arabic-Indic zero is a dot, and at 13.5px
    ٣٠٤٦ reads as ٣٤٦. Its own size, weight and spacing keep every digit visible. */
 .toolbar-count { flex: 0 0 auto; white-space: nowrap; font-size: 17px; font-weight: 700; letter-spacing: 0.03em; color: var(--ink, #12202e); background: #eef2f8; border-radius: 999px; padding: 4px 14px; }
-@media (max-width: 520px) { .toolbar-count { flex-basis: 100%; text-align: center; } }
+@media screen and (max-width: 520px) { .toolbar-count { flex-basis: 100%; text-align: center; } }
 
 /* ---------------------------------------------------------------- auth */
 .auth { display: grid; grid-template-columns: 1fr 420px; gap: 48px; align-items: start; padding: 24px 0 20px; }
@@ -715,7 +715,7 @@ textarea.input { resize: vertical; min-height: 76px; }
    384: the bar clears the phone's own gesture area, so the home indicator never
    sits on the last label. Hidden above 720px, where the header menu does the job. */
 .tabbar { display: none; }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .tabbar {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -817,7 +817,7 @@ textarea.input { resize: vertical; min-height: 76px; }
    is not drawn at all; the phone rule below turns it on. */
 .side-toggle { display: none; }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .sidebar { align-items: center; }
   .side-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
     border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; background: rgba(255, 255, 255, 0.08);
@@ -831,11 +831,11 @@ textarea.input { resize: vertical; min-height: 76px; }
 /* A tablet keeps the wrapped row of links it had: the wrapper has to disappear
    from the box tree for them to join the sidebar's own row. On a phone the rule
    above wins because it comes after this one. */
-@media (min-width: 901px) and (max-width: 1080px) {
+@media screen and (min-width: 901px) and (max-width: 1080px) {
   .side-nav { display: contents; }
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   /* The top bar carries the menu button, the brand, the demo badge and the
      account buttons. The tagline is the first thing to go: at 390 it ran into
      the badge and made the row unreadable. */
@@ -893,7 +893,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .error-search input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font: inherit; background: var(--bg); color: var(--ink); }
 .error-search .btn { flex: 0 0 auto; }
 .error-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 10px; }
-@media (max-width: 520px) {
+@media screen and (max-width: 520px) {
   .error-box { padding: 28px 20px; margin: 24px auto; }
   .error-search { flex-direction: column; }
   .error-links .btn { width: 100%; }
@@ -910,7 +910,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .footer .muted { color: rgba(255, 255, 255, 0.5); }
 
 /* ---------------------------------------------------------------- responsive */
-@media (max-width: 1080px) {
+@media screen and (max-width: 1080px) {
   .hero { grid-template-columns: 1fr; gap: 30px; }
   .hero h1 { font-size: 38px; }
   .car-grid, .grid-3 { grid-template-columns: repeat(2, 1fr); }
@@ -934,7 +934,7 @@ textarea.input { resize: vertical; min-height: 76px; }
   .main { padding: 20px 18px 44px; }
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .wrap { padding: 0 16px; }
   h1 { font-size: 24px; }
   .hero h1 { font-size: 31px; }
@@ -966,6 +966,10 @@ textarea.input { resize: vertical; min-height: 76px; }
 @media print {
   body { background: var(--white); }
   .doc-toolbar { display: none; }
+  /* 393: a link inside the sheet - "Tax invoice", "Invoice", "Back to the
+     invoice" - is a way through the app, not part of the document. It stays on
+     the screen and comes off the paper. */
+  .doc .btn { display: none !important; }
   .doc { box-shadow: none; padding: 0; max-width: none; }
 }
 
@@ -1158,7 +1162,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .input-sm { padding: 4px 8px; font-size: 13px; width: auto; }
 .hours-note { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; font-size: 13px; }
 .hours-label { color: var(--muted); }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .funnel { grid-template-columns: 1fr; }
 }
 
@@ -1175,7 +1179,7 @@ textarea.input { resize: vertical; min-height: 76px; }
   color: var(--ink);
   max-width: 170px;
 }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .branch-pick { width: 100%; }
   .branch-pick select { max-width: none; width: 100%; }
 }
@@ -1199,7 +1203,7 @@ figure.chart-card { margin: 0 0 20px; }
    that never scales with a drawing. Both are in the markup and the stylesheet
    picks one, which also means neither needs a script to be right. */
 .chart-narrow { display: none; }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .chart-wide { display: none; }
   .chart-narrow { display: block; }
 }
@@ -1213,7 +1217,7 @@ figure.chart-card { margin: 0 0 20px; }
 .hbar-track { display: block; height: 14px; background: var(--line); border-radius: 7px; overflow: hidden; }
 .hbar-fill { display: block; height: 100%; background: var(--accent); border-radius: 7px; }
 .hbar-value { font-size: 14px; font-weight: 700; color: var(--ink); }
-@media (max-width: 480px) {
+@media screen and (max-width: 480px) {
   /* Two lines per branch on a phone: name, then bar and value under it. */
   .hbar-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; row-gap: 6px; }
   .hbar-label { grid-area: label; }
@@ -1230,7 +1234,7 @@ figure.chart-card { margin: 0 0 20px; }
 .legend-label { color: var(--muted); }
 .legend-value { font-weight: 700; color: var(--ink); margin-inline-start: auto; }
 
-@media (max-width: 1080px) {
+@media screen and (max-width: 1080px) {
   .chart-row { grid-template-columns: 1fr; }
 }
 
@@ -1660,7 +1664,7 @@ summary:focus-visible,
 .hero-sound[aria-pressed="true"] .snd-on { display: inline; }
 .hero-sound[aria-pressed="true"] .snd-off { display: none; }
 .hero-credit { margin: 8px 4px 0; font-size: 11px; color: var(--muted); }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .hero-has-video { padding: 34px 18px 64px; min-height: 0; border-radius: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1669,7 +1673,7 @@ summary:focus-visible,
 
 /* Header: below 1100px the full menu row no longer fits beside the buttons,
    so it folds into the menu button (same rules the phone layout uses). */
-@media (min-width: 721px) and (max-width: 1100px) {
+@media screen and (min-width: 721px) and (max-width: 1100px) {
   /* vertical padding only: a shorthand here would wipe the wrap's side
      padding and push the whole bar flush to the screen edges. */
   .topbar-inner { height: auto; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; gap: 10px; }
@@ -1683,7 +1687,7 @@ html, body { overflow-x: clip; }
 
 /* Phones: every tap target is at least 40px tall, and the header and wide
    buttons can never push past the screen edge (320px phones included). */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .btn, .menu-btn, .pref-btn, .side-link, .btn-link, .topbar a.btn, select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea { min-height: 40px; }
   .btn, .menu-btn, .pref-btn { display: inline-flex; align-items: center; justify-content: center; }
   .topbar-inner { flex-wrap: wrap; row-gap: 8px; }
@@ -1699,7 +1703,7 @@ html, body { overflow-x: clip; }
   .main .btn-primary, .main .btn { min-width: 0; }
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .footer-cols { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 18px 16px; max-width: 100%; }
   .footer-cols > div { min-width: 0; }
   .footer-cols a, .footer a { display: block; padding: 8px 0; overflow-wrap: anywhere; }
@@ -1708,16 +1712,16 @@ html, body { overflow-x: clip; }
   .breadcrumbs a, .crumbs a { display: inline-block; padding: 10px 2px; }
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   h3 > a { display: block; padding: 10px 0; }
   .breadcrumb a { display: inline-block; padding: 10px 4px; }
   p.muted a, p.small a { display: inline-block; padding: 10px 2px; }
   .side-link { display: flex; align-items: center; min-height: 40px; }
 }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .main li > a, main li > a { display: block; padding: 8px 0; }
 }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .tab { min-height: 40px; display: inline-flex; align-items: center; }
 }
 
@@ -1727,11 +1731,11 @@ html, body { overflow-x: clip; }
 .similar .car-grid { grid-template-columns: repeat(4, 1fr); }
 .similar-more { margin: 20px 0 0; }
 
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .similar .car-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .similar .car-grid { grid-template-columns: 1fr; }
 }
 
@@ -1741,7 +1745,7 @@ html, body { overflow-x: clip; }
    car below the fold. On phones the panel now starts closed and its own title
    is the button that opens it. Wider screens keep the panel exactly as it was.
    --------------------------------------------------------------------------- */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   /* Every rule below is scoped to .filters.js, a class the script adds. If the
      script never runs - an old cached copy, JavaScript off - the panel simply
      stays open as it always was, so the filters can never be locked away. */
@@ -1804,7 +1808,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
    The row direction follows the page, so an Arabic card puts the picture on
    the right by itself.
    --------------------------------------------------------------------------- */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .car-grid { gap: 12px; }
   .car-card { flex-direction: row; align-items: stretch; }
   .car-card-media { flex: 0 0 128px; }
@@ -1881,7 +1885,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 
 /* On a phone the dot is a tap target, so it grows to a thumb: 28px of colour
    inside 8px of padding is the 44 the rest of the form uses. */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .colour-dot { padding: 8px; }
   .colour-dot .swatch { width: 28px; height: 28px; }
 }
@@ -1936,7 +1940,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .wall-value { margin-top: 8px !important; font-size: 64px; font-weight: 700; line-height: 1.05; color: var(--wall-fg); font-variant-numeric: tabular-nums; }
 .wall-foot { margin-top: auto; font-size: 15px; color: var(--wall-fg); opacity: 0.65; }
 .wall-foot p { margin: 0; }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .wall { padding: 20px 20px; gap: 20px; }
   .wall-head h1 { font-size: 24px; }
   .wall-value { font-size: 44px; }
@@ -1962,7 +1966,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
    small buttons that sit inside a table row keep their size, because a row of
    them at 44px would be taller than the data it edits.
    --------------------------------------------------------------------------- */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .btn:not(.btn-sm), .field .input, .field select, .field textarea { min-height: 44px; }
   .nav a { min-height: 44px; display: flex; align-items: center; }
 }
@@ -1976,7 +1980,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
    input stays underneath, so where the page has not replaced it the phone's
    own picker still opens.
    --------------------------------------------------------------------------- */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .input, .input-sm, select.input, textarea.input { font-size: 16px; }
   .when-part { min-height: 44px; }
 }
@@ -1986,7 +1990,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
    the column headings scroll away with them. In landscape the padding shrinks,
    the header sticks to the top of the scrolling box, and the table keeps its
    own horizontal scroll instead of squeezing the columns. */
-@media (orientation: landscape) and (max-height: 560px) {
+@media screen and (orientation: landscape) and (max-height: 560px) {
   table.data { font-size: 13px; }
   table.data th, table.data td { padding: 6px 10px; }
   .table-wrap { overflow: auto; max-height: calc(100vh - 140px); }
@@ -2045,7 +2049,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   gap: 8px;
   margin-inline-start: auto;
 }
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .compare-tray-inner { gap: 8px; }
   .compare-tray-actions { margin-inline-start: 0; width: 100%; }
 }
@@ -2118,7 +2122,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
   .sheet-title { font-size: 22px; }
   .sticker { break-inside: avoid; margin: 0; }
 }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .sheet-body { grid-template-columns: 1fr; }
 }
 
@@ -2157,7 +2161,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .profile-row:last-child { border-bottom: 0; }
 .profile-row dt { color: var(--muted, #64748b); font-size: 13.5px; }
 .profile-row dd { margin: 0; font-weight: 600; }
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .profile-row { grid-template-columns: 1fr; gap: 2px; }
 }
 
@@ -2191,7 +2195,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .transfer-actions .transfer-cancel .input { flex: 1 1 150px; min-width: 0; width: auto; }
 .transfer-actions .btn { white-space: nowrap; }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   /* the car is the card's heading, not another label-and-value line */
   table.data td.transfer-car { display: block; font-weight: 700; font-size: 15px; padding-bottom: 2px !important; }
   table.data td.transfer-car::before { content: none; }

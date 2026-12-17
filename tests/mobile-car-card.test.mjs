@@ -17,7 +17,7 @@ import { root } from './helpers.mjs';
 const css = fs.readFileSync(nodePath.join(root, 'public', 'styles.css'), 'utf8');
 
 function phoneBlock() {
-  const match = /@media \(max-width: 720px\) \{\s*\.car-grid \{ gap: 12px; \}[\s\S]*?\n\}/.exec(css);
+  const match = /@media screen and \(max-width: 720px\) \{\s*\.car-grid \{ gap: 12px; \}[\s\S]*?\n\}/.exec(css);
   assert.ok(match, 'the phone car card rule is missing');
   return match[0];
 }
@@ -48,6 +48,6 @@ test('nothing the card carries is dropped on a phone', () => {
 });
 
 test('the rule is a phone rule, not a rule for every screen', () => {
-  const wide = /\.car-card \{ flex-direction: row/.test(css.slice(0, css.indexOf('@media (max-width: 720px) {\n  .car-grid { gap: 12px;')));
+  const wide = /\.car-card \{ flex-direction: row/.test(css.slice(0, css.indexOf('@media screen and (max-width: 720px) {\n  .car-grid { gap: 12px;')));
   assert.equal(wide, false, 'a wide screen keeps the picture on top');
 });

@@ -36,7 +36,7 @@ test('the shop carries a four-tab bar, with the account tab matching who is look
 
 test('the bar clears the phone gesture area and stays off a wide screen', () => {
   const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
-  const block = /@media \(max-width: 720px\) \{\s*\.tabbar \{[\s\S]*?\n\}/.exec(css);
+  const block = /@media screen and \(max-width: 720px\) \{\s*\.tabbar \{[\s\S]*?\n\}/.exec(css);
   assert.ok(block, 'the bar has its own phone block');
   assert.match(block[0], /env\(safe-area-inset-bottom\)/, 'it clears the home indicator');
   assert.match(css, /\.tabbar \{ display: none; \}/, 'and is hidden by default, so a wide screen never shows it');
