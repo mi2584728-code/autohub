@@ -448,7 +448,7 @@ money or publish anything without the owner's yes.
 [x] 372. A one-page 'what to click in five minutes' sheet (already there: /tour, «خمس دقايق في أوتو هب», a five-stop walk through the site that a visitor can follow without an account)
 [x] 373. A troubleshooting section for the common failures (done: a table in the README of the ten failures a person actually meets - an old Node, a port already taken, a bad environment value, a cached stylesheet, a picture over 6 MB, the free host waking up, test rows left in the demo, a locked login, a restore that did nothing because the app was running, a table missing after an update - each with what it means and what to do. A test checks the messages quoted are the ones the code prints)
 [x] 374. A note about the free host's cold start (done: the troubleshooting section explains that the free instance sleeps, that the first visit takes a few seconds and the page says so, and that a screenshot taken then is a slow page rather than a broken one. A test holds that the banner the app shows really says "The server just woke up")
-[ ] 375. A note about the photo sources and credits, which already exists
+[x] 375. A note about the photo sources and credits (already there: docs/PHOTO-CREDITS.md lists every photograph with its source and licence, and the README points at it from the car photos section)
 [ ] 376. A note on what was cut and why
 [ ] 377. A note on what the team would do with another month
 [!] 378. The team's names and the course wording, which need his approval
@@ -458,9 +458,9 @@ money or publish anything without the owner's yes.
 
 ## Phone, PWA and offline
 
-[ ] 381. An install prompt that appears once and can be dismissed for good
-[ ] 382. An offline page that explains what still works
-[ ] 383. A cache-first strategy for the shell and network-first for the data
+[x] 381. An install prompt that appears once and can be dismissed for good (already there: the prompt waits for the browser's own beforeinstallprompt, is never shown inside the installed app or in a browser that cannot install, and remembers either choice in localStorage so it does not ask again)
+[x] 382. An offline page that explains what still works (already there: /offline is in the service worker's shell and answers a navigation that fails, saying what is still readable and what needs a connection)
+[x] 383. A cache-first strategy for the shell and network-first for the data (already there: public/sw.js keeps the shell - the offline page, the stylesheet, the script, the fonts, the icons, the manifest - cache first because it only changes with a new build, serves pages network first with the cached copy as the fallback so a signed-in screen is never stale, and leaves /api requests alone)
 [ ] 384. A safe-area inset under the bottom bar
 [ ] 385. A landscape layout for the dashboard tables
 [ ] 386. A check that the manifest icons exist at every declared size
