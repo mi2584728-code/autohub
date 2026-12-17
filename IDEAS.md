@@ -422,19 +422,19 @@ money or publish anything without the owner's yes.
 [x] 350. A list of the public routes in the README (done: a "What is public" section groups the 31 open paths by why each is open - the shop window, the branch and model pages a crawler may index, the five things a visitor may ask for without an account, the health check and the public read side of the API - and a test holds that the section names them)
 [x] 351. A note about how the demo data is reset (already there: the README section on the demo reset describes both the command line and the button in the admin console, and the first section lists node server.js --reset beside the way to start the app)
 [ ] 352. A reset that runs on a schedule, if the host allows it
-[ ] 353. A backup script with a restore that has been tested
-[ ] 354. A note about where the backups live and for how long
-[ ] 355. A single place for the Arabic strings, ready for translation
+[x] 353. A backup script with a restore that has been tested (done: the script and its --list and --restore were already there and the README documented them, but nothing proved a restore worked. A test now takes a backup of a real database, changes a branch name and a car price, restores, and finds both back - and checks the copy the script keeps of the file it replaced, so a restore can itself be undone)
+[x] 354. A note about where the backups live and for how long (already there: the README says the snapshots go to data/backups, that --list shows them, that --restore copies the current database aside first, and that the same folder feeds the /admin/backups page)
+[x] 355. A single place for the Arabic strings, ready for translation (already there: src/i18n.js holds the exact-string dictionary and the patterns, one page is translated in one pass at the end of a request, and every heading, sentence, placeholder, title and aria-label goes through it)
 
 
 ## Documents and the repository
 
-[ ] 356. A README section that maps each screen to the requirement it answers
+[x] 356. A README section that maps each screen to the requirement it answers (already there: section 4 walks the requirements - entities, CRUD, the reservation flow, the reports, the API - and names the screen that answers each one)
 [ ] 357. A screenshot in the README taken from the live demo
-[ ] 358. A short changelog per round
+[x] 358. A short changelog per round (already there: CHANGELOG.md, held in step by tests/changelog.test.mjs)
 [ ] 359. The walkthrough video linked from the README
 [ ] 360. An English and an Arabic run guide kept in step
-[ ] 361. A CONTRIBUTING note naming the team roles
+[x] 361. A CONTRIBUTING note naming the team roles (already there: CONTRIBUTING.md, with tests/contributing.test.mjs holding what it promises)
 [ ] 362. A licence line
 [ ] 363. A note on the browser versions tested
 [ ] 364. A note on the database versions tested
