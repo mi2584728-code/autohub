@@ -629,6 +629,18 @@ const EXACT = {
   "Technician's note": 'ملاحظة الفني',
   'Technician recorded on the job card.': 'تم تسجيل الفني على أمر الشغل.',
   'Not recorded': 'غير مسجل',
+  /* The security page explains each header it sends and each one it does not;
+     the whole page was Arabic except the explanations, which is the part a
+     reader actually needs. */
+  'Stops a browser guessing that a file is a script when the server said it was text or an image.': 'بيمنع المتصفح إنه يخمّن إن الملف سكريبت والسيرفر قال إنه نص أو صورة.',
+  'Stops another site putting this one in a frame and dressing it up as its own page.': 'بيمنع أي موقع تاني إنه يحط الموقع ده جوه فريم ويقدّمه كأنه صفحته.',
+  'Lets this site ask for the camera - the parts counter reads a job card barcode - and refuses the microphone and every other feature to anything embedded here.': 'بيسمح للموقع ده يطلب الكاميرا - كاونتر قطع الغيار بيقرا باركود كارت الشغل - وبيرفض المايك وأي حاجة تانية لأي حاجة متضمّنة هنا.',
+  'Every page carries inline style and script blocks, so a policy needs a nonce threaded through the templates first. Adding one now would break the pages it is meant to protect.': 'كل صفحة فيها بلوكات ستايل وسكريبت جوه الصفحة نفسها، فأي سياسة محتاجة nonce يعدّي على كل القوالب الأول. لو حطيناها دلوقتي هتكسر الصفحات اللي المفروض تحميها.',
+  'Set by the host on the https service, not by the app. The app has no way to know whether it is being served over https.': 'بيتحط من الاستضافة على خدمة https، مش من التطبيق. والتطبيق ماعندوش طريقة يعرف بيها إذا كان بيتقدّم على https ولا لأ.',
+  'Nothing here links out with a token in the address, but a no-referrer policy is still missing.': 'مفيش حاجة هنا بتطلّع لينك فيه توكن في العنوان، بس سياسة no-referrer لسه ناقصة.',
+  /* This one is a sentence split by a <code> tag, so the text node starts with a
+     comma and never matched the entry that has no comma. */
+  ', and the login page signs you in with one press for every role except the manager.': '، وصفحة الدخول بتسجّلك بضغطة واحدة لكل دور ما عدا المدير.',
   /* The settings page lists every key with a plain-words label; the labels were
      English on the Arabic page, so the person who changes a setting read the
      help in a language the rest of the page is not in. */
