@@ -163,4 +163,4 @@ function reseedDatabase(db) {
   return db;
 }
 
-module.exports = { openDatabase, resetDatabase, reseedDatabase, DB_PATH, instrumentSlowQueries };
+module.exports = { openDatabase, resetDatabase, reseedDatabase, DB_PATH, instrumentSlowQueries, loadDriver };

@@ -648,6 +648,34 @@ const EXACT = {
   'Price now': 'السعر دلوقتي',
   'Price after': 'السعر بعد',
   'Up': 'زيادة',
+  // 486: putting a backup file back from the console.
+  'Put a backup file back': 'رجّع ملف نسخة احتياطية',
+  'Choose an Auto Hub database file. Nothing is replaced until you have seen what the file holds and said yes, and the database as it is now is backed up first.':
+    'اختار ملف قاعدة بيانات من أوتو هب. مفيش حاجة هتتبدل قبل ما تشوف اللي في الملف وتوافق، وقاعدة البيانات الحالية هتتاخد منها نسخة الأول.',
+  'Backup file to restore': 'ملف النسخة الاحتياطية',
+  'Look inside the file': 'بص جوه الملف',
+  'What this file holds': 'الملف ده فيه إيه',
+  'Table': 'الجدول',
+  'Cars': 'العربيات',
+  'Customers': 'العملاء',
+  'Sales': 'المبيعات',
+  'Employees': 'الموظفين',
+  'Service jobs': 'أوامر الصيانة',
+  'In the database now': 'في قاعدة البيانات دلوقتي',
+  'In the file': 'في الملف',
+  'more': 'أكتر',
+  'fewer': 'أقل',
+  'the same': 'نفس العدد',
+  'Replace the database with this file': 'استبدل قاعدة البيانات بالملف ده',
+  'A backup of the database as it is now is written first, so this can itself be undone.':
+    'هتتكتب نسخة من قاعدة البيانات الحالية الأول، فالخطوة دي نفسها ممكن تترجع.',
+  'Choose a backup file first.': 'اختار ملف نسخة احتياطية الأول.',
+  'That file is not a SQLite database, so it cannot be a backup of this showroom.':
+    'الملف ده مش قاعدة بيانات SQLite، فمينفعش يكون نسخة احتياطية للمعرض ده.',
+  'That file is not an Auto Hub database: it has no Car and Customer tables.':
+    'الملف ده مش قاعدة بيانات أوتو هب: مفيش فيه جدولي العربيات والعملاء.',
+  'That file could not be read as a database.': 'الملف ده مقدرناش نقراه كقاعدة بيانات.',
+  'That uploaded file is no longer here. Upload it again.': 'الملف المرفوع مش موجود دلوقتي. ارفعه تاني.',
   'Down': 'خصم',
   'Cancel': 'إلغاء',
   'Save technician': 'حفظ الفني',
@@ -2904,6 +2932,27 @@ PATTERNS.push(
     (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'سعر هيتغير' : 'أسعار هتتغير'}، و${arNum(m[2])} ${Number(m[2]) === 1 ? 'عربية هتتنقل فرع' : 'عربيات هتتنقل فرع'}`,
   ],
   [/^(\d+) prices? will change\.$/, (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'سعر هيتغير' : 'أسعار هتتغير'}.`],
+  // 486: what the uploaded file holds, and what happened when it was put back.
+  [
+    /^Nothing has been replaced yet\. (.+) was uploaded and read; the database is still the one you are using\.$/,
+    (m) => `لسه مفيش حاجة اتبدلت. الملف ${m[1]} اترفع واتقرا، وقاعدة البيانات لسه هي اللي شغالة.`,
+  ],
+  [
+    /^(\d+) tables in the file, (\d+) migrations recorded(?:, newest sale (.+))?\.$/,
+    (m) => `${arNum(m[1])} جدول في الملف، و${arNum(m[2])} ترقية مسجلة${m[3] ? `، وأحدث بيعة ${translateText(m[3])}` : ''}.`,
+  ],
+  [
+    /^The database was not replaced: the safety backup failed \((.+)\)\.$/,
+    (m) => `قاعدة البيانات مااتبدلتش: النسخة الاحتياطية اللي قبل التبديل فشلت (${m[1]}).`,
+  ],
+  [
+    /^The database was not replaced: (.+)\. The safety backup (.+) is still there\.$/,
+    (m) => `قاعدة البيانات مااتبدلتش: ${m[1]}. النسخة الاحتياطية ${m[2]} لسه موجودة.`,
+  ],
+  [
+    /^Database restored from (.+)\. The database as it was is saved as (.+)\.$/,
+    (m) => `اترجعت قاعدة البيانات من ${m[1]}. وقاعدة البيانات اللي كانت موجودة اتحفظت في ${m[2]}.`,
+  ],
   // 225: a car back on the floor after a service, with the date the job finished.
   [/^Back in stock after a service on (.+)\.$/, (m) => `رجعت للمخزن بعد صيانة يوم ${translateText(m[1])}.`],
   // 482: how far a price moved, "Down EGP 105,000".

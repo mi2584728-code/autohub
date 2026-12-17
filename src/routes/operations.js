@@ -884,6 +884,15 @@ function backupsPage(ctx) {
   const body = `
   <p class="muted small">A copy of the database you can download and keep. A scheduled backup runs automatically every 24 hours while the app is running.</p>
   <div class="card">
+    <div class="card-head"><h2>Put a backup file back</h2></div>
+    <p class="muted small">Choose an Auto Hub database file. Nothing is replaced until you have seen what the file holds and said yes, and the database as it is now is backed up first.</p>
+    <form method="post" action="/admin/backups/restore" enctype="multipart/form-data" class="form-row">
+      ${csrfField(ctx)}
+      <input class="input" type="file" name="backupfile" accept=".db,application/vnd.sqlite3,application/octet-stream" aria-label="Backup file to restore">
+      <button class="btn btn-primary" type="submit">Look inside the file</button>
+    </form>
+  </div>
+  <div class="card">
     <div class="card-head"><h2>Stored backups</h2></div>
     <p class="muted small">Kept in data/backups, newest first, and the oldest are deleted once there are more than ${backups.MAX_BACKUPS}.</p>
     <div class="table-wrap">
@@ -903,6 +912,126 @@ function backupsPage(ctx) {
       actions: `<form method="post" action="/admin/backups" class="inline">${csrfField(ctx)}<button class="btn btn-primary" type="submit">Back up now</button></form>`,
     }),
   );
+}
+
+/**
+ * 486: a backup file uploaded from the console, looked at before it is used.
+ *
+ * The file is saved next to the other backups under a name this app chose, never
+ * the one the browser sent, so an upload cannot name its own path. What it holds
+ * is read and put beside what the database holds now; the swap is a second step
+ * the person has to ask for.
+ */
+function backupRestoreUpload(ctx) {
+  const file = (ctx.files || []).find((entry) => entry.field === 'backupfile');
+  if (!file || !file.data || !file.data.length) {
+    ctx.flash('error', 'Choose a backup file first.');
+    return ctx.redirect('/admin/backups');
+  }
+  if (!backups.looksLikeSqlite(file.data)) {
+    ctx.flash('error', 'That file is not a SQLite database, so it cannot be a backup of this showroom.');
+    return ctx.redirect('/admin/backups');
+  }
+  const saved = backups.saveUpload(file.data);
+  const inside = backups.inspectCandidate(saved.path);
+  if (!inside.ok) {
+    try {
+      require('node:fs').rmSync(saved.path);
+    } catch (err) {
+      // A file we cannot delete is not worth a second error message.
+    }
+    ctx.flash('error', inside.reason);
+    return ctx.redirect('/admin/backups');
+  }
+  ctx.session.restoreFile = saved.fileName;
+
+  const live = (table) => {
+    try {
+      return Number(ctx.db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get().n);
+    } catch (err) {
+      return 0;
+    }
+  };
+  /* The rows are named in the reader's language; the table itself is a
+     database table, so the English name is what the query counts. */
+  const TABLE_NAMES = { Car: 'Cars', Customer: 'Customers', Sale: 'Sales', Employee: 'Employees', Maintenance: 'Service jobs' };
+  const rows = ['Car', 'Customer', 'Sale', 'Employee', 'Maintenance']
+    .map((table) => {
+      const before = live(table);
+      const after = inside.counts[table];
+      const word = after > before ? 'more' : after < before ? 'fewer' : 'the same';
+      return `<tr><td>${h(TABLE_NAMES[table])}</td><td class="num">${before.toLocaleString('en-US')}</td><td class="num">${after.toLocaleString('en-US')}</td><td>${h(word)}</td></tr>`;
+    })
+    .join('');
+
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>What this file holds</h2></div>
+    <p class="muted small">Nothing has been replaced yet. ${h(saved.fileName)} was uploaded and read; the database is still the one you are using.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Table</th><th class="num">In the database now</th><th class="num">In the file</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p class="muted small">${inside.tables} tables in the file, ${inside.schemaVersion} migrations recorded${inside.newestSale ? `, newest sale ${h(fmtDate(inside.newestSale))}` : ''}.</p>
+    <form method="post" action="/admin/backups/restore/confirm">
+      ${csrfField(ctx)}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Replace the database with this file</button>
+        <a class="btn btn-ghost" href="/admin/backups">Cancel</a>
+      </div>
+    </form>
+    <p class="muted small">A backup of the database as it is now is written first, so this can itself be undone.</p>
+  </section>`;
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Backups',
+      subtitle: 'Put a backup file back',
+      body,
+      active: '/admin/backups',
+    }),
+  );
+}
+
+/** 486: the second step. A safety backup, then the tables are copied in. */
+function backupRestoreConfirm(ctx) {
+  const fileName = ctx.session && ctx.session.restoreFile;
+  const filePath = fileName ? backups.uploadPath(fileName) : null;
+  if (!filePath) {
+    ctx.flash('error', 'That uploaded file is no longer here. Upload it again.');
+    return ctx.redirect('/admin/backups');
+  }
+  const inside = backups.inspectCandidate(filePath);
+  if (!inside.ok) {
+    ctx.flash('error', inside.reason);
+    return ctx.redirect('/admin/backups');
+  }
+
+  let safety;
+  try {
+    safety = backups.createBackup(ctx.db, 'manual');
+  } catch (err) {
+    ctx.flash('error', `The database was not replaced: the safety backup failed (${err.message}).`);
+    return ctx.redirect('/admin/backups');
+  }
+
+  let copied;
+  try {
+    copied = backups.replaceFrom(ctx.db, filePath);
+  } catch (err) {
+    ctx.flash('error', `The database was not replaced: ${err.message}. The safety backup ${safety.fileName} is still there.`);
+    return ctx.redirect('/admin/backups');
+  }
+  ctx.session.restoreFile = null;
+  try {
+    require('node:fs').rmSync(filePath);
+  } catch (err) {
+    // The restore worked; a leftover upload is not a failure.
+  }
+  logUserActivity(ctx.db, ctx.user, 'Database restored from a file', `${fileName}, ${copied.length} tables; the database before it was saved as ${safety.fileName}`);
+  ctx.flash('success', `Database restored from ${fileName}. The database as it was is saved as ${safety.fileName}.`);
+  return ctx.redirect('/admin/backups');
 }
 
 /**
@@ -1092,4 +1221,6 @@ module.exports = function registerOperations(app) {
   app.get('/admin/backups', requireAdmin(backupsPage));
   app.post('/admin/backups', requireAdmin(backupCreate));
   app.get('/admin/backups/:fileName', requireAdmin(backupDownload));
+  app.post('/admin/backups/restore', requireAdmin(backupRestoreUpload));
+  app.post('/admin/backups/restore/confirm', requireAdmin(backupRestoreConfirm));
 };
