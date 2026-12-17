@@ -24,13 +24,13 @@ test('the console menu is a disclosure, not a wall', async (t) => {
   assert.match(nav[1], /side-link/, 'the links must still be there, just inside the disclosure');
 
   const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
-  const block = /@media \(max-width: 900px\) \{[\s\S]*?\n\}/.exec(css);
+  const block = /@media screen and \(max-width: 900px\) \{[\s\S]*?\n\}/.exec(css);
   assert.ok(block, 'a 900px block must exist');
   assert.match(block[0], /\.side-nav \{ display: none/, 'closed by default on a phone');
   assert.match(block[0], /\.side-nav\.open \{ display: flex/, 'and opens on a tap');
   assert.match(block[0], /\.side-toggle \{[^}]*display: inline-flex/, 'the button shows on a phone');
   // and nothing later in the sheet may hide it again
-  const after = css.slice(css.indexOf('@media (min-width: 901px)'));
+  const after = css.slice(css.indexOf('@media screen and (min-width: 901px)'));
   assert.doesNotMatch(after, /\.side-toggle \{[^}]*display: none/, 'a later rule hides the menu button');
 
   const script = fs.readFileSync(`${root}/public/app.js`, 'utf8');
@@ -45,7 +45,7 @@ test('a wide screen still shows the menu without a tap', async (t) => {
   const html = await (await session.request('/staff')).text();
   // The disclosure container is only hidden inside the phone block.
   const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
-  const wide = /@media \(min-width: 901px\) and \(max-width: 1080px\) \{[\s\S]*?\n\}/.exec(css);
+  const wide = /@media screen and \(min-width: 901px\) and \(max-width: 1080px\) \{[\s\S]*?\n\}/.exec(css);
   assert.ok(wide, 'a tablet band must exist');
   assert.match(wide[0], /\.side-nav \{ display: contents/, 'on a tablet the links flow as before');
   assert.match(html, /id="side-nav"/);

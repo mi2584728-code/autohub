@@ -27,6 +27,10 @@ const EXACT = {
   'If it keeps happening, call the showroom:': 'لو بتتكرر، كلّم المعرض:',
   Services: 'الخدمات',
   Branches: 'الفروع',
+  // 390: the phone bar's short labels, one word per tab.
+  Service: 'خدمة',
+  Branch: 'فرع',
+  Account: 'حسابي',
   'Log in': 'تسجيل الدخول',
   'Log out': 'تسجيل الخروج',
   'Create account': 'إنشاء حساب',
@@ -2473,6 +2477,9 @@ Object.assign(EXACT, {
   'Main pages': 'الصفحات الأساسية',
   'Tour': 'جولة',
   'Console': 'لوحة الموظفين',
+  // 390: the phone bar's console tab. The full word for the console is too wide
+  // for a 360-wide bar, so the tab carries the short one.
+  Console: 'الكونسول',
   'Log in': 'تسجيل الدخول',
   'What each car, job and test drive status means': 'معنى كل حالة للعربية وأمر الشغل وتجربة القيادة',
   'What each state means, and what may move it': 'كل حالة معناها إيه، وإيه اللي بيحرّكها',

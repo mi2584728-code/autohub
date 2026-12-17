@@ -707,14 +707,16 @@ function tabBar(ctx) {
   };
   const account =
     user && user.role === 'customer'
-      ? item('/account', 'My account', 'users')
+      ? item('/account', 'Account', 'users')
       : user
         ? item('/staff', 'Console', 'dashboard')
         : item('/login', 'Log in', 'key');
+  // 390: one short word per tab. "Branches" and "Services" are cut with an
+  // ellipsis on a 360-wide phone, and a label that ends in "..." is not a label.
   return `<nav class="tabbar" aria-label="Main pages">
     ${item('/cars', 'Cars', 'car')}
-    ${item('/branches', 'Branches', 'pin')}
-    ${item('/#services', 'Services', 'wrench')}
+    ${item('/branches', 'Branch', 'pin')}
+    ${item('/#services', 'Service', 'wrench')}
     ${account}
   </nav>`;
 }

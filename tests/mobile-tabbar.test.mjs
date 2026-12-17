@@ -42,3 +42,56 @@ test('the bar clears the phone gesture area and stays off a wide screen', () => 
   assert.match(css, /\.tabbar \{ display: none; \}/, 'and is hidden by default, so a wide screen never shows it');
   assert.match(css, /body\.site \{ padding-bottom: calc\(64px \+ env\(safe-area-inset-bottom\)\)/, 'the footer is not hidden behind it');
 });
+
+/**
+ * 390: no label in the bar is ever cut.
+ *
+ * Measured in a 360-wide viewport, the narrowest phone the demo meets, the four
+ * labels need 35, 55, 58 and 62 pixels ("Cars", "Branch", "Service",
+ * "Console"), and the bar gives each tab the width its own label asks for. Four
+ * equal columns of 56 pixels were why "Branches" ended in an ellipsis before.
+ */
+test('every tab carries a short label, and none of them is ellipsised', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+
+  const css = fs.readFileSync(`${root}/public/styles.css`, 'utf8');
+  const label = /\.tab-label \{([^}]*)\}/.exec(css);
+  assert.ok(label, 'the label has its own rule');
+  assert.ok(!/text-overflow/.test(label[1]), 'a tab label is never ellipsised');
+  assert.match(label[1], /white-space: nowrap/, 'and stays on one line');
+  const phoneBlock = /@media screen and \(max-width: 720px\) \{\s*\.tabbar \{([^}]*)\}/.exec(css);
+  assert.ok(phoneBlock, 'the bar has its phone block');
+  assert.ok(!/repeat\(4, 1fr\)/.test(phoneBlock[1]), 'the tabs are not four equal columns that squeeze a long word');
+  assert.match(phoneBlock[1], /display: flex/, 'each tab takes the width its own label needs');
+
+  const visitor = client(app.base);
+  await useEnglish(visitor);
+  const shop = await (await visitor.request('/cars')).text();
+  const guest = bar(shop)[0];
+  for (const text of ['>Cars<', '>Branch<', '>Service<', '>Log in<']) {
+    assert.ok(guest.includes(text), `a guest's bar reads ${text}`);
+  }
+  for (const text of ['Branches', 'Services']) {
+    assert.ok(!guest.includes(`>${text}<`), `${text} is not on the bar: it does not fit a 360-wide phone`);
+  }
+
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  await useEnglish(customer);
+  assert.ok(bar(await (await customer.request('/cars')).text())[0].includes('>Account<'), 'a customer sees Account');
+
+  const staff = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  await useEnglish(staff);
+  assert.ok(bar(await (await staff.request('/cars')).text())[0].includes('>Console<'), 'staff see Console');
+});
+
+test('the Arabic bar carries the short labels too', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const guest = bar(await (await client(app.base).request('/cars')).text())[0];
+  for (const text of ['السيارات', 'الفرع', 'الخدمة', 'تسجيل الدخول']) {
+    assert.ok(guest.includes(text), `the Arabic bar reads ${text}`);
+  }
+  const staff = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  assert.ok(bar(await (await staff.request('/cars')).text())[0].includes('الكونسول'), 'and the console tab is the short word');
+});
