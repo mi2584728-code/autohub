@@ -815,6 +815,20 @@ function carDetail(ctx) {
  .sort((a, b) => before.indexOf(Number(a.CarID)) - before.indexOf(Number(b.CarID)))
  : [];
 
+ /* 225: a car that has been through the workshop and is back on the floor says
+   so, with the date the job finished. It reads the latest finished job rather
+   than a flag, because the status itself is derived (src/cars.js): a car with no
+   open job is Available again the moment the work is closed. */
+ const lastService = db
+ .prepare(
+ `SELECT m.ServiceDate, s.UpdatedAt
+ FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+ WHERE m.CarID = ? AND s.Status = 'Completed'
+ ORDER BY s.UpdatedAt DESC, m.MaintenanceID DESC LIMIT 1`,
+ )
+ .get(car.CarID);
+ const backFromService = car.Status === 'Available' && lastService ? lastService : null;
+
  const carPhotos = photos.photosForCar(db, car.CarID);
  const user = ctx.user;
  const isStaff = user && (user.role === 'admin' || user.role === 'employee' || user.role === 'manager');
@@ -1060,6 +1074,7 @@ function carDetail(ctx) {
  <p class="eyebrow">${h(car.BodyType || 'Car')} · ${h(car.BranchName)} · stock AH-${String(car.CarID).padStart(4, '0')}</p>
  <h1>${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</h1>
  <p>${car.Featured ? '<span class="pill pill-featured">Featured</span> ' : ''}${statusPill(car.Status)}</p>
+ ${backFromService ? `<p class="muted small" data-back-from-service>Back in stock after a service on ${h(fmtDate(backFromService.UpdatedAt || backFromService.ServiceDate))}.</p>` : ''}
  </header>
 
  ${carGalleryBlock(ctx, car, carPhotos)}

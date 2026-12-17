@@ -2904,6 +2904,8 @@ PATTERNS.push(
     (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'سعر هيتغير' : 'أسعار هتتغير'}، و${arNum(m[2])} ${Number(m[2]) === 1 ? 'عربية هتتنقل فرع' : 'عربيات هتتنقل فرع'}`,
   ],
   [/^(\d+) prices? will change\.$/, (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'سعر هيتغير' : 'أسعار هتتغير'}.`],
+  // 225: a car back on the floor after a service, with the date the job finished.
+  [/^Back in stock after a service on (.+)\.$/, (m) => `رجعت للمخزن بعد صيانة يوم ${translateText(m[1])}.`],
   // 482: how far a price moved, "Down EGP 105,000".
   [/^(Up|Down) (EGP [\d,]+)$/, (m) => `${translateText(m[1])} ${translateText(m[2])}`],
   [/^Covered until (.+)\.$/, (m) => `الضمان ساري لحد ${translateText(m[1])}.`],

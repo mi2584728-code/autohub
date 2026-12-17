@@ -283,7 +283,7 @@ money or publish anything without the owner's yes.
 [x] 222. A search by plate number (already there: the staff car search compares plates with the spaces removed on both sides, so a plate read out loud finds the car (tests/car-plate-search.test.mjs))
 [ ] 223. A plate format check per country
 [x] 224. A history of owners for a car (already there: the owners block on /staff/cars/:id/edit names every owner with the date and who sold it, newest first (tests/car-owners.test.mjs))
-[ ] 225. A note when a car returns to stock after a service
+[x] 225. A note when a car returns to stock after a service (done: a car that has been through the workshop and is back on the floor carries one line under its title - "Back in stock after a service on 10 Nov 2026." - read from the latest completed job, with the Arabic line for the Arabic page. A car with an open job shows nothing, because it is still in the workshop (tests/pages.test.mjs))
 [x] 226. A job that can be reopened with a reason (already there: a closed job reopens with a reason, and the reason and who reopened it are kept (reopenForm in the staff routes))
 [x] 227. A check that a job cannot close without a note (already there: closing a job with no note is refused with a message saying a note is needed)
 [x] 228. A parts stock count (already there: /staff/parts is a shelf per branch with its counts (tests/parts-stock.test.mjs))

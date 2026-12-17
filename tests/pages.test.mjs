@@ -217,3 +217,37 @@ test('the car page says the safety rating, the warranty and the delivery estimat
   assert.doesNotMatch(arHtml, /Safety rating|Delivery from this branch|Ask the branch/, 'with no English left in it');
   assert.match(arHtml, /<span dir="ltr">[^<]*\/ 5<\/span>/, 'the rating keeps its order on a right-to-left page instead of reading 5 / 3');
 });
+
+/**
+ * 225: a car that has been through the workshop and is back on the floor says
+ * so, with the date the job finished. A car with an open job does not: it is in
+ * the workshop, and the note would be a lie.
+ */
+test('a car back from a service says so, and one in the workshop does not', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const visitor = await useEnglish(client(app.base));
+
+  const back = app.db
+    .prepare(
+      `SELECT m.CarID FROM Maintenance m
+         JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+         JOIN Car c ON c.CarID = m.CarID
+        WHERE s.Status = 'Completed' AND c.Status = 'Available' AND c.DeletedAt IS NULL
+        ORDER BY s.UpdatedAt DESC LIMIT 1`,
+    )
+    .get();
+  const html = await (await visitor.request(`/cars/${back.CarID}`)).text();
+  assert.match(html, /Back in stock after a service on .+/, 'the note is under the title');
+
+  const open = app.db
+    .prepare(
+      `SELECT m.CarID FROM Maintenance m JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+        WHERE s.Status IN ('Scheduled', 'In Progress') LIMIT 1`,
+    )
+    .get();
+  if (open) {
+    const busy = await (await visitor.request(`/cars/${open.CarID}`)).text();
+    assert.doesNotMatch(busy, /Back in stock after a service/, 'a car in the workshop is not back in stock');
+  }
+});
