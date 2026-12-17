@@ -1269,7 +1269,9 @@ const MESSAGES = [
   [/^A search someone shared: (.+)\.$/, (m) => `بحث حد شاركه: ${m[1]}.`],
 
   // Signing in and out.
-  [/^Welcome back, (.+)\.$/, (m) => `أهلاً بعودتك، ${m[1]}.`],
+  // The full stop is left off in Arabic: after a Latin name it was being drawn at
+  // the far end of the line, away from the sentence it ends.
+  [/^Welcome back, (.+)\.$/, (m) => `أهلاً بعودتك، ${m[1]}`],
   [/^Welcome to Auto Hub, (.+)\. Your account is ready\.$/, (m) => `أهلاً بك في أوتو هب، ${m[1]}. حسابك جاهز.`],
   [/^(.+) can now log in as an administrator\.$/, (m) => `${m[1]} يقدر دلوقتي يدخل كمدير.`],
   [/^(.+) can now log in as a sales employee\.$/, (m) => `${m[1]} يقدر دلوقتي يدخل كموظف مبيعات.`],
