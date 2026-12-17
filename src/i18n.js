@@ -1505,6 +1505,9 @@ const PATTERNS = [
   [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/,
     (m) => `${['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][[...MONTH_NAMES].indexOf(m[1]) + 1]} ${m[2]}`],
   // 448: the forecast, and the refusal when the history is shorter than a year.
+  /* 451: the digest's own counts, which carry live numbers. */
+  [/^(\d+) price drops? across (\d+) days?, newest first\.$/, (m) => `${m[1]} انخفاض سعر في ${m[2]} يوم، الأحدث أولًا.`],
+  [/^(\d+) drops?, (EGP [\d,]+) off in total$/, (m) => `${m[1]} انخفاض، بإجمالي ${translateText(m[2])} خصم`],
   [/^No forecast: (\d+) months? of recorded sales, and a forecast needs (\d+)\. The app will not guess a figure from less than a year of history\.$/,
     (m) => `لا يوجد توقع: ${m[1]} شهرًا من المبيعات المسجلة، والتوقع يحتاج ${m[2]}. والتطبيق لا يخمّن رقمًا من تاريخ أقصر من سنة.`],
   [/^(\d+) months? of recorded sales, and a forecast needs (\d+)\. The app will not guess a figure from less than a year of history\.$/,
@@ -3538,6 +3541,20 @@ Object.assign(EXACT, {
      have quietly replaced the showroom's own word for it (النهاردة) with another
      one, and the day view's test caught exactly that. */
   'Jump to a report': 'انتقل إلى تقرير',
+  /* 451: the digest page. */
+  'Your digest': 'ملخصك',
+  'The last digest': 'آخر ملخص',
+  /* Car, Was and Now already had entries ("Back to my account" too), so only the
+     words the dictionary did not have are added here. A second key silently
+     replaces the first, and the whole-gate run is the only thing that notices. */
+  Off: 'الخصم',
+  'The search it matched': 'البحث اللي طابقه',
+  'No digest yet': 'لا يوجد ملخص بعد',
+  'The price drops your saved searches found.': 'انخفاضات الأسعار اللي لقيتها عمليات البحث المحفوظة عندك.',
+  'When a car matching one of your saved searches drops in price, it appears here the same day.':
+    'لما عربية تطابق أحد عمليات بحثك المحفوظة ينزل سعرها، تظهر هنا في نفس اليوم.',
+  'Each row is a car that dropped in price while it matched one of your saved searches, recorded on the server when the price changed. A day with no drop is not listed, and nothing is emailed: this page is the digest.':
+    'كل صف عربية نزل سعرها وهي مطابقة لواحد من عمليات بحثك المحفوظة، واتسجلت على الخادم وقت تغيير السعر. اليوم اللي مفيش فيه انخفاض مبيظهرش، ومفيش إيميل بيتبعت: الصفحة دي هي الملخص.',
   'This year': 'هذا العام',
   Averages: 'المتوسطات',
   /* 443: the confirmation ready to send from WhatsApp. */

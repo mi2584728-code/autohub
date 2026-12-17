@@ -6,7 +6,7 @@
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { queueMessage } = require('./commerce');
-const { h, money, fmtDateTime, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
+const { h, money, fmtDate, fmtDateTime, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { requireCustomer } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, holdRemaining, holdLeftText, driveConflict } = require('../cars');
 const { driveStatusLabel } = require('../statuses');
@@ -527,6 +527,7 @@ function accountPage(ctx) {
 
   <section class="card" id="saved-searches">
     <h2>Saved searches${unseenDrops ? ` <span class="pill pill-available">${unseenDrops} new price drop${unseenDrops === 1 ? '' : 's'}</span>` : ''}</h2>
+    <a class="btn btn-ghost btn-sm" href="/account/digest">The last digest</a>
     ${savedSearchBlock}
   </section>
 
@@ -722,6 +723,58 @@ function requestPurchase(ctx) {
   });
   ctx.flash('success', `Purchase request ${reference} sent to ${car.BranchName}. The car is reserved for you until they confirm.`);
   return ctx.redirect('/account');
+}
+
+/* ---------------------------------------------------------------------------
+ * 451: the digest, as a page.
+ *
+ * A digest is normally an email sent once a day. The demo sends no mail, so this
+ * is the page such an email would link to: the price drops found for the
+ * customer's saved searches, grouped by the day they were recorded, newest day
+ * first. The line under each day says how many drops it holds and what they came
+ * to, because a list of prices is not the same as knowing whether it was worth
+ * opening.
+ * ------------------------------------------------------------------------- */
+function digestPage(ctx) {
+  const db = ctx.db;
+  const data = savedSearches.digest(db, ctx.user.id);
+
+  const dayBlocks = data.days
+    .map((entry) => {
+      const rows = entry.hits
+        .map(
+          (hit) => `<tr>
+        <td><a href="/cars/${hit.CarID}">${h(hit.Brand)} ${h(hit.Model)} ${h(hit.Year)}</a></td>
+        <td class="num">${money(hit.OldPrice)}</td>
+        <td class="num"><strong>${money(hit.NewPrice)}</strong></td>
+        <td class="num">${money(hit.drop)}</td>
+        <td class="muted small">${h(hit.searchLabel)}</td>
+      </tr>`,
+        )
+        .join('');
+      return `<section class="card">
+        <div class="card-head"><h2>${h(fmtDate(entry.day))}</h2>
+          <span class="muted small">${entry.hits.length} drop${entry.hits.length === 1 ? '' : 's'}, ${money(entry.drop)} off in total</span></div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Car</th><th class="num">Was</th><th class="num">Now</th><th class="num">Off</th><th>The search it matched</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+      </section>`;
+    })
+    .join('');
+
+  const body = data.days.length
+    ? `<div class="page-head"><div><h1>Your digest</h1>
+        <p class="muted">${data.total} price drop${data.total === 1 ? '' : 's'} across ${data.days.length} day${data.days.length === 1 ? '' : 's'}, newest first.</p></div>
+        <div class="main-actions"><a class="btn btn-ghost" href="/account">Back to my account</a></div></div>
+      ${dayBlocks}
+      <p class="muted small">Each row is a car that dropped in price while it matched one of your saved searches, recorded on the server when the price changed. A day with no drop is not listed, and nothing is emailed: this page is the digest.</p>`
+    : `<div class="page-head"><div><h1>Your digest</h1>
+        <p class="muted">The price drops your saved searches found.</p></div>
+        <div class="main-actions"><a class="btn btn-ghost" href="/account">Back to my account</a></div></div>
+      <section class="card">${ui.emptyState('No digest yet', 'When a car matching one of your saved searches drops in price, it appears here the same day.')}</section>`;
+
+  return ctx.html(ui.layout(ctx, { title: 'Your digest', body }));
 }
 
 /* ---------------------------------------------------------------------------
@@ -993,6 +1046,7 @@ function customerDriveCancel(ctx) {
 
 module.exports = function registerCustomer(app) {
   app.get('/account', requireCustomer(accountPage));
+  app.get('/account/digest', requireCustomer(digestPage));
   app.post('/saved-searches', requireCustomer(saveSearch));
   app.post('/saved-searches/:id/share', requireCustomer(shareSavedSearch));
   app.post('/saved-searches/:id/close', requireCustomer(closeSavedSearch));

@@ -168,6 +168,55 @@ function findByToken(db, token) {
   return search || null;
 }
 
+/* ---------------------------------------------------------------------------
+ * 451: the digest, on a page.
+ *
+ * A digest is normally an email: the price drops found for your saved searches,
+ * once a day. This demo sends no mail, so the digest is the page an email would
+ * have linked to - the same hits, grouped by the Cairo day they were recorded,
+ * newest day first. Nothing is invented: a day with no drop is not a day with a
+ * zero, it is simply not in the list.
+ * ------------------------------------------------------------------------- */
+function digest(db, customerId) {
+  const rows = db
+    .prepare(
+      `SELECT h.HitID, h.OldPrice, h.NewPrice, h.CreatedAt, h.SeenAt,
+              c.CarID, c.Brand, c.Model, c.Year,
+              s.SearchID, s.Brand AS SearchBrand, s.Model AS SearchModel,
+              s.BodyType AS SearchBody, s.MaxPrice AS SearchMaxPrice
+       FROM SavedSearchHit h
+       JOIN SavedSearch s ON s.SearchID = h.SearchID
+       JOIN Car c ON c.CarID = h.CarID
+       WHERE s.CustomerID = ?
+       ORDER BY h.CreatedAt DESC, h.HitID DESC`,
+    )
+    .all(customerId);
+
+  const days = [];
+  const byDay = new Map();
+  for (const row of rows) {
+    const day = String(row.CreatedAt).slice(0, 10);
+    if (!byDay.has(day)) {
+      byDay.set(day, { day, hits: [], drop: 0 });
+      days.push(byDay.get(day));
+    }
+    const entry = byDay.get(day);
+    const drop = Number(row.OldPrice) - Number(row.NewPrice);
+    entry.hits.push({
+      ...row,
+      drop,
+      searchLabel: describe({
+        brand: row.SearchBrand,
+        model: row.SearchModel,
+        bodyType: row.SearchBody,
+        maxPrice: row.SearchMaxPrice,
+      }),
+    });
+    entry.drop += drop;
+  }
+  return { days, lastDay: days.length ? days[0].day : null, total: rows.length };
+}
+
 module.exports = {
   createSearch,
   shareToken,
@@ -175,6 +224,7 @@ module.exports = {
   describe,
   matches,
   onPriceDrop,
+  digest,
   listForCustomer,
   unseenCount,
   markSeen,
