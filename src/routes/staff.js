@@ -548,6 +548,18 @@ function carList(ctx) {
   const cars = db.prepare(`${sql} LIMIT ? OFFSET ?`).all(...params, STOCK_PER_PAGE, (page - 1) * STOCK_PER_PAGE);
   photos.attachPhotos(db, cars);
 
+  /* 464: how many times a customer has opened each of these cars. One query for
+     the page rather than one per row, and only for the cars on this page, so the
+     list costs the same whether the stock is fifty cars or six thousand. */
+  const viewCounts = new Map();
+  if (cars.length) {
+    const marks = cars.map(() => '?').join(',');
+    const counted = db
+      .prepare(`SELECT CarID, COUNT(*) AS n FROM CarView WHERE CarID IN (${marks}) GROUP BY CarID`)
+      .all(...cars.map((car) => car.CarID));
+    for (const row of counted) viewCounts.set(Number(row.CarID), Number(row.n));
+  }
+
   const rows = cars.length
     ? cars
         .map(
@@ -559,6 +571,7 @@ function carList(ctx) {
             <td class="num">${money(car.Price)}</td>
             <td>${statusPill(car.Status)}${reservedNote(db, car)}</td>
             <td>${h(car.BranchName)}</td>
+            <td class="num">${viewCounts.get(Number(car.CarID)) || 0}</td>
             <td class="row-actions">
               <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/edit">Edit</a>
               <a class="btn btn-ghost btn-sm" href="/staff/cars/${car.CarID}/service-book">Service book</a>
@@ -572,7 +585,7 @@ function carList(ctx) {
           </tr>`,
         )
         .join('')
-    : `<tr><td colspan="8" class="muted">No cars match. <a class="link" href="/staff/cars">Clear the filters</a>.</td></tr>`;
+    : `<tr><td colspan="9" class="muted">No cars match. <a class="link" href="/staff/cars">Clear the filters</a>.</td></tr>`;
 
   // 111: the bulk form offers the branches this person may move cars to.
   const branchChoices = branchId ? branches(db).filter((branch) => branch.BranchID === branchId) : branches(db);
@@ -626,11 +639,12 @@ function carList(ctx) {
   <div class="card">
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th class="pick-cell"><input type="checkbox" aria-label="Pick every car on this page" data-bulk-all></th><th>Car</th><th>Year</th><th class="num">Price</th><th>Status</th><th>Branch</th><th></th></tr></thead>
+        <thead><tr><th class="pick-cell"><input type="checkbox" aria-label="Pick every car on this page" data-bulk-all></th><th>Car</th><th>Year</th><th class="num">Price</th><th>Status</th><th>Branch</th><th class="num">Views</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
     ${ui.pagination(ctx, { page, pages, total, unit: 'car' })}
+    <p class="muted small">Views counts the times a customer opened this car's page, recorded on the server. Staff previews are not counted, so a car nobody has opened reads 0.</p>
   </div>
   <script>
     (function () {

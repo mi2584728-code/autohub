@@ -1705,6 +1705,10 @@ Object.assign(EXACT, {
   'No views yet.': 'لا توجد مشاهدات بعد.',
   'Views are recorded on the server when a customer opens a car page. Staff previews are not counted.':
     'تُسجَّل المشاهدات على الخادم عند فتح العميل لصفحة السيارة، ولا تُحسب معاينات الموظفين.',
+  /* 464: the same sentence beside the stock list, where the number sits next to
+     each car rather than at the top of the analytics page. */
+  "Views counts the times a customer opened this car's page, recorded on the server. Staff previews are not counted, so a car nobody has opened reads 0.":
+    'المشاهدات هي عدد مرات فتح العميل لصفحة السيارة، وتُسجَّل على الخادم. لا تُحسب معاينات الموظفين، والسيارة التي لم يفتحها أحد تظهر بصفر.',
 
   // Demo data
   'Demo data': 'بيانات العرض',
