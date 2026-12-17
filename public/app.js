@@ -578,7 +578,13 @@ if ('serviceWorker' in navigator) {
   /* ---------------------------------------------------------------------
      10 / 13 / 15 - a clean link, the match count, and a grid or list switch
      --------------------------------------------------------------------- */
-  if (firstCard && firstCard.parentNode) {
+  /* The bar belongs to the catalogue: a clean link, a match count and a grid or
+     list switch are about a list of cars being browsed. A car page also carries
+     a grid - the similar cars, and the recently viewed strip - and the bar used
+     to land above whichever card came first, saying "0 cars match" in the middle
+     of a section that was not a search. */
+  var isCatalogue = !!document.querySelector('.pagination, .filters, .filters-actions, .toolbar-count');
+  if (firstCard && firstCard.parentNode && isCatalogue) {
     var bar = document.createElement('div');
     bar.className = 'ah-row';
     bar.id = 'ah-bar';

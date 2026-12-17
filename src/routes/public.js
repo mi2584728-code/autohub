@@ -798,6 +798,27 @@ function carDetail(ctx) {
  .get(Number(ctx.params.id));
  if (!car) return ctx.notFound();
 
+ /* 466: the cars this visitor looked at before this one. The trail is kept in
+ the session, most recent first, so it belongs to whoever is looking and not to
+ the shop: a shared showroom computer does not hand one customer another's
+ browsing, and nothing is written to the database for it. */
+ const trail = Array.isArray(ctx.session && ctx.session.recentCars) ? ctx.session.recentCars.map(Number) : [];
+ const before = trail.filter((id) => Number.isFinite(id) && id !== Number(car.CarID)).slice(0, 6);
+ if (ctx.session) ctx.session.recentCars = [Number(car.CarID), ...before].slice(0, 8);
+ const recentCars = before.length
+ ? db
+ .prepare(
+ `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Price, c.Status, c.BranchID,
+ b.Name AS BranchName, sp.BodyType
+ FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+ LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
+ WHERE c.CarID IN (${before.map(() => '?').join(',')}) AND c.DeletedAt IS NULL
+ AND c.Status IN ('Available', 'Reserved')`,
+ )
+ .all(...before)
+ .sort((a, b) => before.indexOf(Number(a.CarID)) - before.indexOf(Number(b.CarID)))
+ : [];
+
  const carPhotos = photos.photosForCar(db, car.CarID);
  const user = ctx.user;
  const isStaff = user && (user.role === 'admin' || user.role === 'employee' || user.role === 'manager');
@@ -1123,6 +1144,17 @@ function carDetail(ctx) {
  </div>
  </aside>
  </div>
+
+ ${
+   recentCars.length
+     ? `<section class="section" id="recently-viewed">
+ <div class="section-head">
+ <h2>Recently viewed</h2>
+ </div>
+ <div class="car-grid">${recentCars.map(carCard).join('')}</div>
+ </section>`
+     : ''
+ }
 
  ${
    similar.length

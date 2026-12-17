@@ -2033,6 +2033,8 @@ Object.assign(EXACT, {
   'The changelog file could not be read on this deployment.': 'ملف سجل التغييرات مقروش على النشر ده.',
   'The handover file could not be read on this deployment.': 'ملف التسليم مقروش على النشر ده.',
   'The list of items could not be read on this deployment.': 'قايمة البنود مقروتش على النشر ده.',
+  // 466: the strip at the foot of a car page.
+  'Recently viewed': 'شوفتها قريب',
   "Days in stock": "أيام في المخزون",
   "Dead stock": "مخزون راكد",
   "Delivery centre for east Cairo and the new cities.": "مركز تسليم لشرق القاهرة والمدن الجديدة.",
