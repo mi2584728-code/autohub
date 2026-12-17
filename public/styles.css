@@ -1241,6 +1241,12 @@ figure.chart-card { margin: 0 0 20px; }
    the branch names it already knows. */
 .chart-key { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 14px; color: var(--ink); }
 .chart-key-dot { display: inline-block; width: 10px; height: 10px; border-radius: 4px; margin-inline-end: 6px; vertical-align: middle; }
+/* The reports page is long; this row of anchors sits at the top so the two cards
+   a manager opens it for are one click away. Not sticky: the page already has a
+   sticky filter bar, and a second stuck row would eat a phone's height. */
+.jump-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.jump-link { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 14px; }
+.jump-link:hover { border-color: var(--accent); color: var(--accent); }
 /* 447: the phone version of a two-series chart. The month gets a line of its own
    and each branch gets one, so a long branch name is never squeezed into a
    column wide enough for a single letter. */

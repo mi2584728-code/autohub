@@ -5455,10 +5455,29 @@ function reports(ctx) {
     </ul>
   </section>`;
 
+  /* The page grew to nine thousand pixels of reports, and the two things a manager
+     opens it for - today's numbers and the two-branch comparison - ended up far
+     down it. A row of anchors at the top gets them there in one click, and the
+     order of the page is left as staff already know it. */
+  const jumpNav = `<nav class="jump-nav" id="jump-nav" aria-label="Jump to a report">
+    ${[
+      ['#today-takings', 'Today'],
+      ['#sales-by-month', 'Sales by month'],
+      ['#forecast-next-month', 'Next month'],
+      ['#compare-branches', 'Two branches'],
+      ['#this-year', 'This year'],
+      ['#averages', 'Averages'],
+      ['#employees', 'Employees'],
+    ]
+      .map(([href, label]) => `<a class="jump-link" href="${href}">${h(label)}</a>`)
+      .join('')}
+  </nav>`;
+
   const body = `
+  ${jumpNav}
   ${notCard}
   ${exportRow}
-  <section class="card">
+  <section class="card" id="today-takings">
     <div class="card-head">
       <h2>Today's takings</h2>
       <span class="muted small">${fmtDate(today)}</span>
@@ -5491,7 +5510,7 @@ function reports(ctx) {
   </div>
 
   <div class="grid-2">
-    <section class="card"><div class="card-head"><h2>Sales by month</h2></div>${revenueChart}${monthTable}<p class="muted small">Each month counts the sales dated inside it, in Cairo months.</p></section>
+    <section class="card" id="sales-by-month"><div class="card-head"><h2>Sales by month</h2></div>${revenueChart}${monthTable}<p class="muted small">Each month counts the sales dated inside it, in Cairo months.</p></section>
     <section class="card"><div class="card-head"><h2>Sales by branch</h2></div>${branchChart}${branchTable}</section>
   </div>
   <section class="card" id="forecast-next-month">
@@ -5540,9 +5559,9 @@ function reports(ctx) {
 
   <section class="card"><div class="card-head"><h2>This month against the same month last year</h2></div>${yearCompare}<p class="muted small">The same Cairo month one year earlier, so the comparison is like for like.</p></section>
 
-  <section class="card"><div class="card-head"><h2>This year so far</h2></div><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}<p class="muted small">Every live sale dated this year, added up. A voided sale is not counted.</p></section>
+  <section class="card" id="this-year"><div class="card-head"><h2>This year so far</h2></div><p class="muted">From 1 January to today, counted in Cairo months.</p>${yearCard}<p class="muted small">Every live sale dated this year, added up. A voided sale is not counted.</p></section>
 
-  <section class="card"><div class="card-head"><h2>Averages</h2></div><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}
+  <section class="card" id="averages"><div class="card-head"><h2>Averages</h2></div><p class="muted">Cars on the floor today, every sale on record, and completed test drives for each car sold.</p>${averagesCard}
     <ul class="muted small notes">
       <li>Average days in stock: the days from each car's arrival to today, averaged over the cars for sale now.</li>
       <li>Average sale price: the mean of every live sale, all time.</li>
@@ -5555,7 +5574,7 @@ function reports(ctx) {
   <section class="card"><div class="card-head"><h2>Takings by branch, month by month</h2></div>${monthBranchMoneyTable}</section>
   <section class="card"><div class="card-head"><h2>Sales by brand</h2></div>${brandTable}</section>
   <section class="card"><div class="card-head"><h2>Sales by body type</h2></div>${bodyTypeChart}${bodyTypeTable}</section>
-  <section class="card"><div class="card-head"><h2>Employee performance</h2></div>${employeeTable}</section>
+  <section class="card" id="employees"><div class="card-head"><h2>Employee performance</h2></div>${employeeTable}</section>
   <div class="grid-2">
     <section class="card"><div class="card-head"><h2>Maintenance cost by branch</h2></div>${maintenanceBranchTable}</section>
     <section class="card"><div class="card-head"><h2>Most expensive cars to service</h2></div>${serviceCarTable}</section>
