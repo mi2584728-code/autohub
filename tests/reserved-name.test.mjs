@@ -21,6 +21,20 @@ function freeCar(app) {
   return car.CarID;
 }
 
+/**
+ * 251: the staff list prints fifty cars a page, so the car these tests reserve is
+ * not always on the first one. This walks to the page that holds it, and stops
+ * where the pager does.
+ */
+async function staffPageWith(session, carId) {
+  for (let page = 1; page <= 400; page += 1) {
+    const html = await (await session.request(`/staff/cars?page=${page}`)).text();
+    if (html.includes(`/staff/cars/${carId}/edit`)) return html;
+    if (/class="page-btn is-disabled"[^>]*>(?:Next|التالي)</.test(html)) break;
+  }
+  return '';
+}
+
 function aCustomer(app) {
   const row = app.db.prepare('SELECT CustomerID, Name FROM Customer ORDER BY CustomerID LIMIT 1').get();
   assert.ok(row, 'the demo should hold a customer');
@@ -39,7 +53,8 @@ test('a car held by a customer names the holder in the staff list, and only ther
   assert.deepEqual(reservedFor(app.db, carId), { name: customer.Name, kind: 'hold', until });
 
   const session = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
-  const staffList = await (await session.request('/staff/cars')).text();
+  const staffList = await staffPageWith(session, carId);
+  assert.ok(staffList, 'the list reaches the reserved car');
   assert.match(staffList, /Reserved for/, 'the console should say who the car is reserved for');
   assert.match(staffList, new RegExp(customer.Name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'with the customer name');
   assert.match(staffList, /on hold until/, 'and what is holding it');
@@ -94,7 +109,8 @@ test('the Arabic console says who it is reserved for in Arabic', async (t) => {
   refreshCarStatus(app.db, carId);
 
   const session = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
-  const arabic = await (await session.request('/staff/cars')).text();
+  const arabic = await staffPageWith(session, carId);
+  assert.ok(arabic, 'the list reaches the reserved car');
   assert.match(arabic, /محجوزة لـ/, 'the label is Arabic');
   assert.doesNotMatch(arabic, /Reserved for/, 'with no English line left behind');
   assert.match(arabic, /محجوزة لحد/, 'and the reason is Arabic too');

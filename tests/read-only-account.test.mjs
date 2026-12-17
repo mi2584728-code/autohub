@@ -183,18 +183,21 @@ test('the car count is readable in full, at every width', async (t) => {
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const page = await (await admin.request('/staff/cars')).text();
   const total = app.db.prepare('SELECT COUNT(*) AS n FROM Car WHERE DeletedAt IS NULL').get().n;
-  const shown = /<span class="toolbar-count">([٠-٩]+)\s*\S*<\/span>/.exec(page);
+  /* 251: the count carries its thousands separator now ("٣,٠٤٦ عربية"), so the
+     digits are read past the comma; nothing else about the check changes. */
+  const shown = /<span class="toolbar-count">([٠-٩,]+)\s*\S*<\/span>/.exec(page);
   assert.ok(shown, 'the count has its own element');
-  assert.equal(toNumber(shown[1]), total, 'and the number on the page is the number in the database');
-  assert.equal(shown[1].length, String(total).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).length, 'no digit is dropped');
+  const digits = shown[1].replace(/,/g, '');
+  assert.equal(toNumber(digits), total, 'and the number on the page is the number in the database');
+  assert.equal(digits.length, String(total).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).length, 'no digit is dropped');
 
   const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
   const branchPage = await (await manager.request('/staff/cars')).text();
   const branchTotal = app.db
     .prepare('SELECT COUNT(*) AS n FROM Car WHERE DeletedAt IS NULL AND BranchID = 1')
     .get().n;
-  const branchShown = /<span class="toolbar-count">([٠-٩]+)\s*\S*<\/span>/.exec(branchPage);
-  assert.equal(toNumber(branchShown[1]), branchTotal, "the manager's count is their own branch");
+  const branchShown = /<span class="toolbar-count">([٠-٩,]+)\s*\S*<\/span>/.exec(branchPage);
+  assert.equal(toNumber(branchShown[1].replace(/,/g, '')), branchTotal, "the manager's count is their own branch");
 
   /* The text can be complete and still unreadable. The Arabic-Indic zero is a
      dot: at 13.5px the page said ٣٠٤٦ and the screen read ٣٤٦. The chip keeps a
