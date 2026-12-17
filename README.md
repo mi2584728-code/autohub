@@ -626,6 +626,41 @@ nobody has asked for a page for a while. The first visit after that takes a few
 seconds and the page says so; every visit after it is quick. A screenshot taken
 during the cold start is a screenshot of a slow page, not a broken one.
 
+## What was left out, and why
+
+These are decisions, not oversights. Each one is here because doing it properly
+would have meant something the project does not have.
+
+| Left out | Why |
+| --- | --- |
+| PostgreSQL as a second runtime | It needs a driver and a second code path through every query. The submission carries `db/schema.sql` for MySQL and the app runs on SQLite; one data layer, two schema files. |
+| A scheduled demo reset | A demo that wipes itself takes a visitor's work out from under them mid-visit, and the host offers no scheduler. The reset is a button and a command on purpose. |
+| Sending email or SMS | The app has no provider configured and no dependencies to add one. Confirmations and reminders are written into the app: the customer's messages page, the console's message list. |
+| Taking a real payment | The demo records a transfer reference and a deposit, and reconciles it by hand. Card data never touches the app, which is also why nothing here needs a secret. |
+| A second currency or a second language | Prices are EGP and the interface is Arabic and English. A currency picker would need exchange rates from somewhere. |
+| A mobile app | The site installs to a phone home screen and works offline; that was the cheaper way to the same place. |
+| A walkthrough video | It is being made separately, so the README does not carry a placeholder for it. |
+
+## What another month would buy
+
+The list of open ideas is the honest answer, and it clusters:
+
+* **Reports, deeper.** Filters by branch and by staff member on every report,
+  side-by-side months, a comparison with the same month last year, average
+  discount and average time from enquiry to sale, and a single summary figure at
+  the top of the reports page.
+* **Phones, properly.** A bottom bar with the four main pages, a filter sheet
+  instead of a column, a car card that fits three to a screen, and checks that
+  no table scrolls sideways and every form can be filled with one thumb.
+* **The offline copy, proven.** A check that the app opens with no network after
+  one visit, a note on what the offline copy cannot do, and a splash screen that
+  matches the theme colour.
+* **Small proofs rather than features.** A check that the manifest icons exist at
+  every declared size, that the date picker works on a phone, and that the photo
+  upload works from a phone camera.
+
+None of those are blocked by anything but time.
+
 ## Tested on
 
 Node 22.24 with its built-in SQLite 3.54, on Linux. The pages were checked in

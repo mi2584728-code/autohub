@@ -449,8 +449,8 @@ money or publish anything without the owner's yes.
 [x] 373. A troubleshooting section for the common failures (done: a table in the README of the ten failures a person actually meets - an old Node, a port already taken, a bad environment value, a cached stylesheet, a picture over 6 MB, the free host waking up, test rows left in the demo, a locked login, a restore that did nothing because the app was running, a table missing after an update - each with what it means and what to do. A test checks the messages quoted are the ones the code prints)
 [x] 374. A note about the free host's cold start (done: the troubleshooting section explains that the free instance sleeps, that the first visit takes a few seconds and the page says so, and that a screenshot taken then is a slow page rather than a broken one. A test holds that the banner the app shows really says "The server just woke up")
 [x] 375. A note about the photo sources and credits (already there: docs/PHOTO-CREDITS.md lists every photograph with its source and licence, and the README points at it from the car photos section)
-[ ] 376. A note on what was cut and why
-[ ] 377. A note on what the team would do with another month
+[x] 376. A note on what was cut and why (done: a table in the README of seven things deliberately left out - PostgreSQL as a second runtime, a scheduled demo reset, sending email or SMS, taking a real payment, a second currency or language, a mobile app, and the walkthrough video - each with the reason. A test checks the claims that can be checked: no provider in the code, no dependencies, prices in EGP only)
+[x] 377. A note on what the team would do with another month (done: the README groups the open ideas into four themes - deeper reports, phones done properly, the offline copy proven, and small proofs rather than features - and says plainly that none of them is blocked by anything but time)
 [!] 378. The team's names and the course wording, which need his approval
 [!] 379. A public description of the project in his voice
 [!] 380. A decision on whether the repository stays public
