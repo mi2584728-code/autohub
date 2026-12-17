@@ -1013,6 +1013,29 @@ function seed(db) {
     db.exec('ROLLBACK');
     throw err;
   }
+    /* 481: a few cars that have stood over sixty days and were marked down for
+       it, so the aged-and-marked-down report has something real to show on a
+       fresh install. Each cut ends at the price the car carries now, so no
+       current price, total or report moves. */
+  /* It has to run after the sales, because a sale is what turns a car from
+     available to sold: picking the aged stock earlier picked cars that were
+     about to be sold. */
+  const insertMarkdown = db.prepare(
+    'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  const slowToSell = db
+    .prepare(
+      `SELECT CarID, Price FROM Car
+       WHERE Status = 'Available' AND DeletedAt IS NULL AND ArrivalDate IS NOT NULL
+         AND julianday('now') - julianday(ArrivalDate) > 60
+         AND NOT EXISTS (SELECT 1 FROM LiveSale s WHERE s.CarID = Car.CarID)
+       ORDER BY CarID LIMIT 3`,
+    )
+    .all();
+  const cuts = [40000, 25000, 60000];
+  slowToSell.forEach((car, index) => {
+    insertMarkdown.run(car.CarID, Number(car.Price) + cuts[index], Number(car.Price), 'Slow seller markdown', 1, at(-(15 + index * 4), 12));
+  });
   return { seeded: true };
 }
 

@@ -1953,6 +1953,15 @@ Object.assign(EXACT, {
   "Created": "تاريخ الإنشاء",
   "Customer requests": "طلبات العملاء",
   "Customers transfer to 01223291624 and upload the receipt; staff confirm each one by hand.": "العميل يحوّل على 01223291624 ويرفع صورة الإيصال، والموظف يراجع كل إيصال بيده.",
+  // 481: the aged-and-marked-down card on the stock ageing page.
+  'Aged and marked down': 'عربيات قديمة ونزل سعرها',
+  'Cars that have stood more than sixty days and whose last price change was a cut. The oldest are first, because waiting has already cost the most there.':
+    'عربيات قعدت أكتر من ستين يوم وآخر تغيير في سعرها كان تخفيض. الأقدم الأول، لأن الانتظار كلّف أكتر فيها.',
+  Was: 'كان',
+  Now: 'بقى',
+  Cut: 'التخفيض',
+  Changed: 'اتغير',
+  'No car over sixty days has been marked down.': 'مفيش عربية فوق الستين يوم اتخفض سعرها.',
   "Days in stock": "أيام في المخزون",
   "Dead stock": "مخزون راكد",
   "Delivery centre for east Cairo and the new cities.": "مركز تسليم لشرق القاهرة والمدن الجديدة.",

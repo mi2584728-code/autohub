@@ -38,7 +38,10 @@ test('the price history screen reads in Arabic, including its empty state', asyn
   t.after(() => app.close());
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
 
-  const html = await (await admin.request('/staff/cars/1/price-history')).text();
+  // 481 gave a few aged cars a markdown in the seed, so the car read here is one
+  // that has no price history - the point of this test is the empty state.
+  const car = app.db.prepare('SELECT CarID FROM Car WHERE CarID NOT IN (SELECT CarID FROM CarPriceHistory) LIMIT 1').get();
+  const html = await (await admin.request(`/staff/cars/${car.CarID}/price-history`)).text();
   assert.ok(html.includes('سجل السعر'), 'the title is Arabic');
   assert.ok(html.includes('السعر القديم'), 'the old price column is Arabic');
   // The empty state is one sentence. It ends in "added.", which used to match

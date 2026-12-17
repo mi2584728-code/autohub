@@ -5618,7 +5618,54 @@ function stockAgeing(ctx) {
         .join('')
     : '<tr><td colspan="4" class="muted">No car has sold yet, so there is nothing to compare.</td></tr>';
 
+  /* 481: the cars where waiting has already cost money. A car over sixty days
+     old whose most recent price change was a cut is the one a manager should see
+     first: the floor has been paid for and the sticker has already come down.
+     Only the latest change counts, so a car marked down and later put back up
+     does not sit here as if it were still reduced. */
+  const marked = db
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Price, b.Name AS BranchName,
+              CAST(julianday('now') - julianday(c.ArrivalDate) AS INTEGER) AS Days,
+              ph.OldPrice, ph.NewPrice, ph.ChangedAt
+       FROM Car c
+       JOIN Branch b ON b.BranchID = c.BranchID
+       JOIN CarPriceHistory ph ON ph.PriceHistoryID = (
+         SELECT p2.PriceHistoryID FROM CarPriceHistory p2
+         WHERE p2.CarID = c.CarID
+         ORDER BY p2.ChangedAt DESC, p2.PriceHistoryID DESC LIMIT 1)
+       WHERE c.DeletedAt IS NULL AND c.Status = 'Available' AND c.ArrivalDate IS NOT NULL
+         AND julianday('now') - julianday(c.ArrivalDate) > 60
+         AND ph.NewPrice < ph.OldPrice${scope}
+       ORDER BY Days DESC, c.Price DESC LIMIT 12`,
+    )
+    .all(...params);
+
+  const markedRows = marked.length
+    ? marked
+        .map(
+          (car) => `<tr>
+        <td><a href="/cars/${car.CarID}">${h(car.Brand)} ${h(car.Model)}</a><div class="muted small">${h(car.BranchName)}</div></td>
+        <td class="num">${car.Days}</td>
+        <td class="num">${money(car.OldPrice)}</td>
+        <td class="num">${money(car.NewPrice)}</td>
+        <td class="num">${money(car.OldPrice - car.NewPrice)}</td>
+        <td class="nowrap">${h(fmtDate(car.ChangedAt))}</td>
+      </tr>`,
+        )
+        .join('')
+    : '<tr><td colspan="6" class="muted">No car over sixty days has been marked down.</td></tr>';
+
   const body = `
+  <section class="card">
+    <div class="card-head"><h2>Aged and marked down</h2></div>
+    <p class="muted">Cars that have stood more than sixty days and whose last price change was a cut. The oldest are first, because waiting has already cost the most there.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Car</th><th class="num">Days in stock</th><th class="num">Was</th><th class="num">Now</th><th class="num">Cut</th><th>Changed</th></tr></thead>
+      <tbody>${markedRows}</tbody>
+    </table></div>
+  </section>
+
   <section class="card">
     <div class="card-head"><h2>How long the stock has been standing</h2></div>
     <p class="muted">Counted from the day each car arrived at the showroom, for the cars on sale today. A reserved car is not counted here, so the total matches the catalogue.</p>
