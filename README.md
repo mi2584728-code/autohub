@@ -496,6 +496,7 @@ a visitor who has not signed in still has to be able to look:
 | `/s/:token` | A shared short link to one car |
 | `/health` `/sitemap.xml` `/robots.txt` | The health check and what a crawler reads |
 | `/api` `/api/cars` `/api/cars/:id` `/api/branches` | The public read side of the API; the rest needs a bearer token |
+| `/app` | A customer page drawn in the browser from that API, to show the API can carry a catalogue on its own |
 
 `tests/public-routes.test.mjs` asks the router for every route, calls each one with
 no session, and fails if a page answers as readable without being on this list.

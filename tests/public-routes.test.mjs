@@ -43,6 +43,7 @@ const PUBLIC = [
   '/sitemap.xml',
   '/robots.txt',
   '/health',
+  '/app',
   '/api',
   '/api/cars',
   '/api/cars/:id',
