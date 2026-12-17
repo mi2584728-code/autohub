@@ -66,6 +66,11 @@ app being used role by role: [`docs/walkthrough.mp4`](docs/walkthrough.mp4) (128
 notes behind the recording, and what each part of it shows, are in
 [`WALKTHROUGH.md`](WALKTHROUGH.md).
 
+For showing the demo to somebody who has five minutes, there is a script:
+[`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md) - timed beats, the exact button to
+press on each page in Arabic and English, what to say, and what to do if the
+host is asleep or somebody left the data in a mess.
+
 ## 2. Demo accounts
 
 | Role | Email | Password | What they can do |
