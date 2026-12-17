@@ -26,6 +26,7 @@ const photos = require('../photos');
 const savedSearches = require('../saved-searches');
 const charts = require('../charts');
 const forecast = require('../forecast');
+const whatsapp = require('../whatsapp');
 const discounts = require('../discounts');
 const exportPolicy = require('../exports');
 
@@ -1893,6 +1894,22 @@ function testDriveList(ctx) {
   const rows = drives.length
     ? drives
         .map((drive) => {
+          /* 443: the confirmation, ready to send. The link opens WhatsApp on the
+             desk's own phone with the message written; this app never sends it. */
+          const confirm = whatsapp.confirmLink(
+            {
+              phone: drive.CustomerPhone,
+              customer: drive.CustomerName,
+              brand: drive.Brand,
+              model: drive.Model,
+              when: fmtWallDateTime(drive.DriveDate),
+              branch: drive.BranchName,
+            },
+            ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en',
+          );
+          const confirmAction = confirm
+            ? `<a class="btn btn-ghost btn-sm" href="${h(confirm)}" target="_blank" rel="noopener">Confirm on WhatsApp</a>`
+            : '';
           const actions = DRIVE_TRANSITIONS[drive.Status]
             .map(
               (next) => `<form method="post" action="/staff/test-drives/${drive.TestDriveID}/status" class="inline">
@@ -1908,7 +1925,7 @@ function testDriveList(ctx) {
             <td>${h(drive.CustomerName)}<div class="muted small">${ui.phoneText(drive.CustomerPhone)}</div></td>
             <td>${h(drive.BranchName)}</td>
             <td>${statusPill(driveStatusLabel(drive.Status))}${drive.NoteCount ? '<div class="muted small">Note</div>' : ''}</td>
-            <td class="row-actions">${actions || '<span class="muted small">No action</span>'}</td>
+            <td class="row-actions">${confirmAction}${actions || (confirmAction ? '' : '<span class="muted small">No action</span>')}</td>
           </tr>`;
         })
         .join('')
@@ -1950,7 +1967,8 @@ function testDriveList(ctx) {
       </table>
     </div>
   </div>
-  <p class="muted small">Confirming a test drive reserves the car until the drive is completed or cancelled.</p>`;
+  <p class="muted small">Confirming a test drive reserves the car until the drive is completed or cancelled.</p>
+  <p class="muted small">Confirm on WhatsApp opens WhatsApp on your own phone with the message written for this customer: the car, the branch and the time, read from the booking. Nothing is sent from this app, and a customer with no number on file gets no button.</p>`;
 
   return ctx.html(
     ui.staffLayout(ctx, { title: 'Test drives', subtitle: `The drives of ${fmtDate(day)}, earliest first`, body, active: '/staff/test-drives', actions: '<a class="btn btn-ghost" href="/staff/test-drives/calendar">The month</a>' }),

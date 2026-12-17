@@ -3531,6 +3531,10 @@ Object.assign(EXACT, {
   'This month': 'الشهر ده',
   'Next month': 'الشهر اللي جاي',
   'Forecast revenue': 'الإيراد المتوقع',
+  /* 443: the confirmation ready to send from WhatsApp. */
+  'Confirm on WhatsApp': 'تأكيد على واتساب',
+  'Confirm on WhatsApp opens WhatsApp on your own phone with the message written for this customer: the car, the branch and the time, read from the booking. Nothing is sent from this app, and a customer with no number on file gets no button.':
+    'زر التأكيد على واتساب يفتح واتساب على تليفونك والرسالة مكتوبة لهذا العميل: العربية والفرع والميعاد، مقروءة من الحجز. التطبيق لا يرسل شيئًا، والعميل اللي مفيش له رقم مسجل مبيظهرش له زر.',
   "Today's list": 'قائمة النهاردة',
   'Scan a job card': 'امسح أمر شغل',
   'The barcode on the card, straight to the job': 'الباركود اللي على الكارت، على طول لأمر الشغل',
