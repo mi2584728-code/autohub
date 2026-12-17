@@ -309,3 +309,33 @@ test('a signed-out visitor on the catalogue is told about saving a search in Ara
   assert.ok(html.includes('سجّل دخول كعميل وتحفظ البحث ده'), 'the hint reads in Arabic');
   assert.ok(!html.includes('Signed in as a customer you can save this search'), 'and no English is left beside it');
 });
+
+/**
+ * A phone number on a right-to-left page.
+ *
+ * The bidi algorithm reads "+20 3 425 7788" inside an Arabic paragraph and puts
+ * the plus at the end of the run, which reads as a broken number to anyone who
+ * would dial it. Every number on an Arabic page is therefore isolated left to
+ * right - the same rule the safety rating follows.
+ */
+test('every phone number on an Arabic page reads left to right', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const browser = client(app.base);
+  await browser.request('/language?lang=ar&next=/cars');
+
+  const car = app.db.prepare('SELECT CarID FROM Car WHERE Status = ? AND DeletedAt IS NULL LIMIT 1').get('Available');
+  const slug = app.db.prepare('SELECT Slug FROM BranchDetail WHERE Slug IS NOT NULL LIMIT 1').get();
+  const paths = [`/cars/${car.CarID}`, '/branches', `/b/${slug.Slug}`];
+
+  for (const path of paths) {
+    const html = await (await browser.request(path)).text();
+    assert.match(html, /dir="ltr">\+20/, `${path} should show a phone number, isolated left to right`);
+    // Every number that is wrapped comes out first; an attribute value cannot
+    // reorder anything, so it is dropped too. What is left must hold no number.
+    const loose = html
+      .replace(/<(bdi|span)[^>]*dir="ltr"[^>]*>\+20[^<]*<\/\1>/g, '')
+      .replace(/\s[a-zA-Z-]+="[^"]*"/g, '');
+    assert.doesNotMatch(loose, /\+20[\s\d]{4,}/, `${path}: a phone number is outside a left-to-right wrapper, so the plus jumps to the end`);
+  }
+});

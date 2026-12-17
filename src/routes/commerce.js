@@ -259,7 +259,7 @@ function staffPayments(ctx) {
         <tbody>${rows
           .map(
             (row) => `<tr>
-          <td>${h(row.CustomerName)}<br><span class="muted small">${h(row.CustomerPhone)}</span></td>
+          <td>${h(row.CustomerName)}<br><span class="muted small">${ui.phoneText(row.CustomerPhone)}</span></td>
           <td>${
             row.CarID
               ? `<a href="/staff/cars/${row.CarID}/edit">${h(row.Brand)} ${h(row.Model)}</a>`
@@ -735,7 +735,7 @@ function messagesPage(ctx) {
         <tbody>${rows
           .map(
             (row) => `<tr>
-          <td>${h(row.ToPhone)}</td>
+          <td>${ui.phoneText(row.ToPhone)}</td>
           <td class="cell-clip">${h(row.Body)}</td>
           <td><code>${h(row.Template)}</code></td>
           <td>${statusPill(row.Status)}</td>

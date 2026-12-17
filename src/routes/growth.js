@@ -244,7 +244,7 @@ function customersPage(ctx) {
       (row) => `<tr>
       <td><a href="/staff/customers/${row.CustomerID}"><strong>${h(row.Name)}</strong></a>
         <div class="muted small">${h(row.Email)}</div></td>
-      <td>${h(row.Phone)}</td>
+      <td>${ui.phoneText(row.Phone)}</td>
       <td class="num">${row.Purchases}</td>
       <td class="num">${row.Saved}</td>
       <td class="num">${row.Notes}</td>
@@ -402,7 +402,7 @@ function customerPage(ctx) {
   </div>
   <div class="card">
     <div class="card-head"><h2>Contact</h2></div>
-    <p>${h(customer.Name)} &middot; ${h(customer.Email)} &middot; ${h(customer.Phone)}</p>
+    <p>${h(customer.Name)} &middot; ${h(customer.Email)} &middot; ${ui.phoneText(customer.Phone)}</p>
   </div>
   <div class="card">
     <div class="card-head"><h2>Purchases</h2></div>

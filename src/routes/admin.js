@@ -334,7 +334,7 @@ function branchesPage(ctx, errors = {}, values = {}) {
       (branch) => `<tr>
         <td><strong>${h(branch.Name)}</strong>${branch.ClosedAt ? ' <span class="pill pill-warn">Closed</span>' : ''}</td>
         <td>${h(branch.Location)}</td>
-        <td>${h(branch.Phone)}</td>
+        <td>${ui.phoneText(branch.Phone)}</td>
         <td class="num">${branch.Cars}</td>
         <td class="num">${branch.Employees}</td>
         <td class="row-actions">

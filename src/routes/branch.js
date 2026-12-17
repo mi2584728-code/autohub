@@ -40,7 +40,7 @@ function branchCard(branch) {
     <p class="muted">${h(branch.Tagline || branch.Location)}</p>
     <dl class="detail-list">
       <div><dt>Address</dt><dd>${h(branch.Location)}</dd></div>
-      <div><dt>Phone</dt><dd><a href="tel:${h(branch.Phone)}">${h(branch.Phone)}</a></dd></div>
+      <div><dt>Phone</dt><dd><a href="tel:${h(branch.Phone)}">${ui.phoneText(branch.Phone)}</a></dd></div>
       <div><dt>Hours</dt><dd>${h(hoursLine(branch))}</dd></div>
       <div><dt>In stock</dt><dd>${h(String(branch.InStock))} cars</dd></div>
     </dl>
@@ -95,7 +95,7 @@ function branchPage(ctx) {
     <p class="branch-tagline">${h(branch.Tagline || branch.Location)}</p>
     <div class="branch-facts">
       <div><span class="muted small">Address</span><strong>${h(branch.Location)}</strong></div>
-      <div><span class="muted small">Phone</span><strong><a href="tel:${h(branch.Phone)}">${h(branch.Phone)}</a></strong></div>
+      <div><span class="muted small">Phone</span><strong><a href="tel:${h(branch.Phone)}">${ui.phoneText(branch.Phone)}</a></strong></div>
       <div><span class="muted small">Hours</span><strong>${h(hoursLine(branch))}</strong></div>
       <div><span class="muted small">In stock</span><strong>${h(String(branch.InStock))} cars</strong></div>
     </div>

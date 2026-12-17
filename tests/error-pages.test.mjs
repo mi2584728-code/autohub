@@ -140,8 +140,8 @@ test('a page that throws answers 500 and leaves the server running', async (t) =
 
   // 497: a page that crashed leaves a person someone to call. The number is a
   // branch's own phone from the database, dialable, not a dead end.
-  const tel = html.match(/href="tel:([0-9+]+)">([^<]+)<\/a>/);
-  assert.ok(tel, 'a crash must offer a phone number to call');
+  const tel = html.match(/href="tel:([0-9+]+)">[^<]*<bdi dir="ltr">([^<]+)<\/bdi>/);
+  assert.ok(tel, 'a crash must offer a phone number to call, isolated left to right so the plus cannot jump to the end of the run');
   assert.ok(tel[1].length >= 8, `the number must be dialable: ${tel && tel[1]}`);
   assert.match(html, /If it keeps happening, call the showroom:/, 'the line must say what the number is for');
   // A missing page is not a crash, so it does not ask anyone to phone.

@@ -1681,7 +1681,7 @@ function testDriveList(ctx) {
           return `<tr>
             <td><a href="/staff/test-drives/${drive.TestDriveID}">${h(fmtWallDateTime(drive.DriveDate))}</a></td>
             <td><strong>${h(drive.Brand)} ${h(drive.Model)}</strong><div class="muted small">${statusPill(drive.CarStatus)}</div></td>
-            <td>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div></td>
+            <td>${h(drive.CustomerName)}<div class="muted small">${ui.phoneText(drive.CustomerPhone)}</div></td>
             <td>${h(drive.BranchName)}</td>
             <td>${statusPill(driveStatusLabel(drive.Status))}${drive.NoteCount ? '<div class="muted small">Note</div>' : ''}</td>
             <td class="row-actions">${actions || '<span class="muted small">No action</span>'}</td>
@@ -1812,7 +1812,7 @@ function testDrivePage(ctx) {
   <section class="card">
     <dl class="detail-list">
       <div><dt>Car</dt><dd><a href="/cars/${h(String(drive.CarID))}">${h(drive.Brand)} ${h(drive.Model)} ${h(String(drive.Year))}</a> ${statusPill(drive.CarStatus)}</dd></div>
-      <div><dt>Customer</dt><dd>${h(drive.CustomerName)}<div class="muted small">${h(drive.CustomerPhone)}</div><div class="muted small">${h(drive.CustomerEmail)}</div></dd></div>
+      <div><dt>Customer</dt><dd>${h(drive.CustomerName)}<div class="muted small">${ui.phoneText(drive.CustomerPhone)}</div><div class="muted small">${h(drive.CustomerEmail)}</div></dd></div>
       <div><dt>Branch</dt><dd>${h(drive.BranchName)}</dd></div>
       <div><dt>When</dt><dd>${h(fmtWallDateTime(drive.DriveDate))}</dd></div>
       <div><dt>Status</dt><dd>${statusPill(driveStatusLabel(drive.Status))}</dd></div>
@@ -2218,7 +2218,7 @@ function salePage(ctx) {
   <div class="card">
     <div class="card-head"><h2>${h(sale.Brand)} ${h(sale.Model)} ${sale.Year}</h2></div>
     <p class="muted">${h(sale.Color)} &middot; AH-${String(sale.CarID).padStart(4, '0')}${sale.VIN ? ` &middot; ${h(sale.VIN)}` : ''}</p>
-    <p>${h(sale.CustomerName)} &middot; ${h(sale.CustomerPhone)} &middot; ${h(sale.CustomerEmail)}</p>
+    <p>${h(sale.CustomerName)} &middot; ${ui.phoneText(sale.CustomerPhone)} &middot; ${h(sale.CustomerEmail)}</p>
   </div>
   <div class="card">
     <div class="card-head"><h2>Every step</h2></div>

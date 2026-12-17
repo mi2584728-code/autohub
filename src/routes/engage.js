@@ -626,7 +626,7 @@ const REQUEST_TABLES = {
     statuses: ['Waiting', 'Notified', 'Closed'],
     sql: `SELECT s.*, b.Name AS BranchName FROM StockAlert s LEFT JOIN Branch b ON b.BranchID = s.BranchID ORDER BY s.AlertID DESC LIMIT 60`,
     row: (row) =>
-      `<tr><td>${h(row.Name)}<br><span class="muted small">${h(row.Phone)}</span></td>
+      `<tr><td>${h(row.Name)}<br><span class="muted small">${ui.phoneText(row.Phone)}</span></td>
        <td>${h([row.Brand, row.Model].filter(Boolean).join(' ') || 'Any car')}<br><span class="muted small">${h([row.BodyType, row.BranchName].filter(Boolean).join(' · ') || 'Any branch')}</span></td>
        <td>${h(fmtDate(row.CreatedAt))}</td>`,
   },
@@ -637,7 +637,7 @@ const REQUEST_TABLES = {
     statuses: ['Watching', 'Notified', 'Cancelled'],
     sql: `SELECT p.*, c.Brand, c.Model, c.Price FROM PriceAlert p JOIN Car c ON c.CarID = p.CarID ORDER BY p.PriceAlertID DESC LIMIT 60`,
     row: (row) =>
-      `<tr><td>${h(row.Brand)} ${h(row.Model)}<br><span class="muted small">${h(row.Phone)}</span></td>
+      `<tr><td>${h(row.Brand)} ${h(row.Model)}<br><span class="muted small">${ui.phoneText(row.Phone)}</span></td>
        <td>${money(row.Price)}${row.TargetPrice ? `<br><span class="muted small">target ${money(row.TargetPrice)}</span>` : ''}</td>
        <td>${h(fmtDate(row.CreatedAt))}</td>`,
   },
@@ -649,7 +649,7 @@ const REQUEST_TABLES = {
     sql: 'SELECT * FROM ImportRequest ORDER BY ImportRequestID DESC LIMIT 60',
     row: (row) =>
       `<tr><td>${h(row.Brand)} ${h(row.Model)}${row.ModelYear ? ` (${h(row.ModelYear)})` : ''}<br><span class="muted small">${h(row.Notes || '')}</span></td>
-       <td>${h(row.Name)}<br><span class="muted small">${h(row.Phone)}</span></td>
+       <td>${h(row.Name)}<br><span class="muted small">${ui.phoneText(row.Phone)}</span></td>
        <td>${row.Budget ? money(row.Budget) : '—'}</td>`,
   },
   tradeins: {
@@ -661,7 +661,7 @@ const REQUEST_TABLES = {
     row: (row) =>
       `<tr><td>${h(row.Brand)} ${h(row.Model)} ${h(row.ModelYear)}<br><span class="muted small">${h(Number(row.Mileage).toLocaleString('en-US'))} km · ${h(row.Condition)}</span></td>
        <td>${money(row.OfferLow)} – ${money(row.OfferHigh)}</td>
-       <td>${h(row.Name)}<br><span class="muted small">${h(row.Phone)}</span></td>`,
+       <td>${h(row.Name)}<br><span class="muted small">${ui.phoneText(row.Phone)}</span></td>`,
   },
   finance: {
     table: 'FinanceApplication',
@@ -672,7 +672,7 @@ const REQUEST_TABLES = {
     row: (row) =>
       `<tr><td>${h([row.Brand, row.Model].filter(Boolean).join(' ') || 'No car chosen')}<br><span class="muted small">${h(row.Employer || '')}</span></td>
        <td>${money(row.DownPayment)} down<br><span class="muted small">${h(String(Math.round(row.Months / 12)))} years · income ${money(row.MonthlyIncome)}</span></td>
-       <td>${h(row.Name)}<br><span class="muted small">${h(row.Phone)}</span></td>`,
+       <td>${h(row.Name)}<br><span class="muted small">${ui.phoneText(row.Phone)}</span></td>`,
   },
 };
 

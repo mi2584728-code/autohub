@@ -974,6 +974,18 @@ ${installPrompt()}
  */
 /* 190: the footer links the branches that are open. A closed branch keeps its
    page (its cars and history are still there) but is not advertised here. */
+/**
+ * A phone number as it should read on a page.
+ *
+ * On a right-to-left page a bare "+20 3 425 7788" is reordered by the bidi
+ * algorithm and the plus lands at the end of the run, which reads as a broken
+ * number. Isolating the number left to right keeps every digit and the plus in
+ * the order a person would dial. It is inline, so nothing about the layout moves.
+ */
+function phoneText(value) {
+  return `<bdi dir="ltr">${h(String(value == null ? '' : value))}</bdi>`;
+}
+
 function footerBranchLinks(ctx) {
   const db = ctx && ctx.db;
   if (!db) return '';
@@ -1018,7 +1030,7 @@ function contactLine(ctx) {
   }
   if (!row || !row.Phone) return '';
   const dial = String(row.Phone).replace(/[^0-9+]/g, '');
-  return `<p class="muted small">If it keeps happening, call the showroom: <a href="tel:${h(dial)}">${h(row.Name)} - ${h(row.Phone)}</a></p>`;
+  return `<p class="muted small">If it keeps happening, call the showroom: <a href="tel:${h(dial)}">${h(row.Name)} - ${phoneText(row.Phone)}</a></p>`;
 }
 
 function errorPage(ctx, status, title, message, options = {}) {
@@ -1174,4 +1186,5 @@ module.exports = {
   notFoundPage,
   serverErrorPage,
   forbiddenPage,
+  phoneText,
 };

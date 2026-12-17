@@ -249,7 +249,7 @@ function landing(ctx) {
  <h3>${h(branch.Name)}</h3>
  <p>${h(branch.Location)}</p>
  <p class="branch-meta">
- <span>${icon('phone')} ${h(branch.Phone)}</span>
+ <span>${icon('phone')} ${ui.phoneText(branch.Phone)}</span>
  <span>${branch.InStock} cars in stock</span>
  </p>
  </div>`,
@@ -1099,7 +1099,7 @@ function carDetail(ctx) {
  <section class="card">
  <div class="card-head"><h2>Where to find it</h2></div>
  <p>${h(car.BranchLocation)}</p>
- <p>${icon('phone')} ${h(car.BranchPhone)} · ${h(car.BranchName)}</p>
+ <p>${icon('phone')} ${ui.phoneText(car.BranchPhone)} · ${h(car.BranchName)}</p>
  </section>
 
  ${serviceSection}
