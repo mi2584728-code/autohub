@@ -663,6 +663,14 @@ textarea.input { resize: vertical; min-height: 76px; }
 }
 .logo-light { margin-bottom: 22px; padding-left: 6px; }
 .side-title { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.38); font-weight: 700; margin: 16px 0 6px; padding-left: 10px; }
+/* 369: the status rules page draws each state as a chip and each allowed move
+   as an arrow between them. */
+.status-flow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-start; margin: 14px 0 0; }
+.status-flow > * { min-width: 0; max-width: 220px; }
+.status-chip { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft, #e8efff); color: var(--ink); font-size: 14px; font-weight: 600; }
+.status-chip-now { background: var(--accent); color: #fff; }
+.status-arrow { color: var(--muted); font-size: 18px; line-height: 1.2; }
+
 /* 296: the console search sits above the menu on every console page, so it is
    reachable from wherever the person already is. It wears the sidebar's own
    colours rather than the page's white field. */

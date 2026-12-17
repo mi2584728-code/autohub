@@ -5185,6 +5185,71 @@ function trainingNote(ctx) {
  * The role matrix: what each of the three roles may do, with the route that
  * enforces it next to the row. Read this before handing someone a login.
  */
+
+/* 369: the status rules, with a picture of them.
+ *
+ * The four car states, the five a test drive can end in, and the moves a service
+ * job may make are written in three places in the code; this page draws them from
+ * those same constants, so the explanation cannot describe a rule the app does
+ * not keep. Every state is a chip, every allowed move an arrow, and the sentence
+ * under each row says what causes it.
+ */
+function statusRulesPage(ctx) {
+  const { CAR_STATUSES, DRIVE_STATUSES, driveStatusLabel } = require('../statuses');
+  const chip = (value, kind = '') => `<span class="status-chip${kind ? ` status-chip-${kind}` : ''}">${h(value)}</span>`;
+  const arrow = '<span class="status-arrow" aria-hidden="true">&rarr;</span>';
+
+  const CAR_WHY = {
+    Available: 'On the floor: nobody holds it and no job is open on it.',
+    Reserved: 'A customer asked for it or holds it for a few hours while they decide.',
+    Sold: 'A sale is recorded. The car leaves the catalogue and cannot be booked again.',
+    'In Maintenance': 'A service job is open on it, so it is in the workshop and not for sale.',
+  };
+  const carFlow = CAR_STATUSES.map((status) => `${chip(status)}<div class="muted small">${h(CAR_WHY[status] || '')}</div>`).join('');
+
+  const jobRows = Object.entries(JOB_TRANSITIONS)
+    .map(
+      ([from, moves]) => `<tr>
+        <td>${chip(from)}</td>
+        <td>${moves.length ? moves.map((to) => chip(to)).join(' ') : '<span class="muted">Nowhere: a finished job does not move again.</span>'}</td>
+      </tr>`,
+    )
+    .join('');
+
+  const driveFlow = DRIVE_STATUSES.map((status) => chip(driveStatusLabel(status))).join(' ');
+
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>A car</h2><span class="muted small">${CAR_STATUSES.length} states</span></div>
+    <p class="muted">The state is stored on the car and re-derived whenever something that affects it changes, so a car cannot sit in the wrong one.</p>
+    <div class="status-flow">${carFlow}</div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>A service job</h2><span class="muted small">${Object.keys(JOB_TRANSITIONS).length} states</span></div>
+    <p class="muted">The moves below are the only ones the console offers and the only ones the server accepts.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>From</th><th>May move to</th></tr></thead>
+      <tbody>${jobRows}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>A test drive</h2><span class="muted small">${DRIVE_STATUSES.length} outcomes</span></div>
+    <p class="muted">A no-show is an outcome of its own: the customer did not arrive, which is neither a drive that happened nor a cancellation they asked for.</p>
+    <div class="status-flow">${driveFlow}</div>
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Status rules',
+      subtitle: 'What each state means, and what may move it',
+      body,
+      active: '/staff/status-rules',
+    }),
+  );
+}
+
 function roleMatrix(ctx) {
   const { ROLES: R, CAPABILITIES } = require('../permissions');
   const label = { admin: 'Admin', manager: 'Manager', employee: 'Sales employee', customer: 'Customer' };
@@ -5199,7 +5264,7 @@ function roleMatrix(ctx) {
     </tr>`,
   ).join('');
   const body = `
-  <p class="muted">Three roles, and the route that enforces each line. A sales employee sees only their own branch; an admin sees every branch.</p>
+  <p class="muted">Three roles, and the route that enforces each line. A sales employee sees only their own branch; an admin sees every branch. <a href="/staff/status-rules">What each car, job and test drive status means</a>.</p>
   <div class="table-wrap"><table class="data role-matrix">
     <thead><tr><th>What</th>${R.map((role) => `<th>${h(label[role])}</th>`).join('')}</tr></thead>
     <tbody>${rows}</tbody>
@@ -5888,6 +5953,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/activity', requireStaff(activityFeed));
   app.get('/staff/search', requireStaff(consoleSearch));
   app.get('/staff/roles', requireStaff(roleMatrix));
+  app.get('/staff/status-rules', requireStaff(statusRulesPage));
   app.get('/staff/guide', requireStaff(trainingIndex));
   app.get('/staff/guide/:role', requireStaff(trainingNote));
   app.get('/staff/shift-note', requireStaff(shiftNotePage));
