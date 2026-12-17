@@ -1469,6 +1469,7 @@ const PATTERNS = [
   [/^The first request after the server starts is timed, and the figure appears here afterwards\.$/, () => 'أول طلب بعد ما السيرفر يقوم بيتقاس، والرقم بيظهر هنا بعدها.'],
   [/^Page (\d+) of (\d+) · ([\d,]+) cars$/, (m) => `صفحة ${m[1]} من ${m[2]} · ${m[3]} سيارة`],
   [/^(\d+) cars$/, (m) => `${m[1]} سيارة`],
+  [/^(\d+) tables$/, (m) => `${m[1]} جدول`],
   // The ratio under a step of the sales funnel: "110% of drives". The number is
   // the live one, so a dictionary entry cannot hold the line; the whole line is
   // one string so the number keeps its place at the start of the Arabic.
@@ -3119,6 +3120,15 @@ Object.assign(EXACT, {
   'Requests waiting': 'طلبات مستنية',
   'Refreshes every minute. Nothing on this screen can be changed.':
     'بتتحدث كل دقيقة. مفيش حاجة على الشاشة دي تتغيّر.',
+  'Every table, as the database has it': 'كل جدول زي ما الداتابيز فيه',
+  'Read out of the database itself, so this page cannot describe a table the build does not have. Type in the box to find a table or a column; the name in the diagram is the name here.':
+    'مقروء من الداتابيز نفسها، فالصفحة دي مش ممكن تصف جدول مش موجود في النسخة. اكتب في الخانة عشان تلاقي جدول أو عمود؛ الاسم في الرسم هو الاسم هنا.',
+  'Find a table or a column': 'دور على جدول أو عمود',
+  Column: 'العمود',
+  Type: 'النوع',
+  Null: 'فاضي؟',
+  'Points at': 'بيشاور على',
+  key: 'مفتاح',
   'How to sign in': 'طريقة الدخول',
   'The login form': 'فورم الدخول',
   'The demo accounts on paper': 'حسابات العرض على ورق',

@@ -1796,6 +1796,24 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .file-row.has-file .file-name { color: var(--ink); }
 
 /* ---------------------------------------------------------------------------
+   449: the schema page.
+   The diagram says what the tables mean; the cards under it say what the
+   database actually holds. The jump list is a row of chips that scrolls
+   sideways on a phone rather than wrapping into six lines.
+   --------------------------------------------------------------------------- */
+.schema-search-field { max-width: 420px; margin-bottom: 10px; }
+.schema-jump { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 0; scrollbar-width: thin; }
+.schema-jump .chip { flex: 0 0 auto; }
+/* A chip carries its own display, so the browser's [hidden] rule loses to it;
+   the filter's hiding has to be said in the same breath. */
+.schema-jump .chip[hidden], [data-schema-table][hidden] { display: none; }
+.schema-tables { display: grid; gap: 16px; }
+.schema-table h2 code { font-size: 16px; }
+.schema-keys-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 14px 0 6px; }
+.schema-keys { margin: 0; padding-inline-start: 18px; }
+.schema-keys li { font-size: 14px; margin-bottom: 4px; }
+
+/* ---------------------------------------------------------------------------
    444: the barcode on the job card.
    The parts store reads the card off the paper, so the number is drawn as Code
    39 beside it. It prints at a fixed size - a barcode that shrinks with the

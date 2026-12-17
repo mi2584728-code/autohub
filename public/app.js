@@ -1885,3 +1885,45 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
     });
   });
 })();
+
+/* ==========================================================================
+   449: the schema page, filtered as you type.
+
+   Thirty-odd tables is a wall of cards, and the person looking usually has one
+   name in mind - a table, or a column they saw in a query. Typing filters the
+   cards and says how many are left. Without the script the page is simply the
+   whole list, which is what it was before.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var input = document.querySelector('[data-schema-search]');
+  if (!input) return;
+  var cards = Array.prototype.slice.call(document.querySelectorAll('[data-schema-table]'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('[data-schema-jump]'));
+  var count = document.querySelector('[data-schema-count]');
+  var total = cards.length;
+  var AR = document.documentElement.lang === 'ar';
+
+  function apply() {
+    var needle = input.value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (card) {
+      var match = !needle || (card.getAttribute('data-search') || '').indexOf(needle) !== -1;
+      card.hidden = !match;
+      if (match) shown += 1;
+    });
+    /* The jump list follows the same filter: a chip that points at a hidden card
+       is a dead end. */
+    chips.forEach(function (chip) {
+      chip.hidden = Boolean(needle) && (chip.getAttribute('data-schema-jump') || '').indexOf(needle) === -1;
+    });
+    if (count) {
+      count.textContent = needle
+        ? (AR ? shown + ' من ' + total + ' جدول' : shown + ' of ' + total + ' tables')
+        : (AR ? total + ' جدول' : total + ' tables');
+    }
+  }
+
+  input.addEventListener('input', apply);
+  input.addEventListener('search', apply);
+})();

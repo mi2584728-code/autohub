@@ -4370,6 +4370,67 @@ function inventoryCountView(ctx) {
 const DOCS_DIR = path.join(__dirname, '..', '..', 'public', 'docs');
 
 function schema(ctx) {
+  /* 449: the page also reads the schema out of the live database, so it shows
+     the tables this build actually has rather than the ones a diagram was drawn
+     from. Columns, primary keys and foreign keys come from PRAGMA, which is the
+     database describing itself. */
+  const names = ctx.db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+    .all()
+    .map((row) => row.name);
+  const tables = names.map((name) => {
+    const columns = ctx.db.prepare(`PRAGMA table_info(${JSON.stringify(name)})`).all();
+    const keys = ctx.db.prepare(`PRAGMA foreign_key_list(${JSON.stringify(name)})`).all();
+    const indexes = ctx.db
+      .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL")
+      .all(name);
+    return { name, columns, keys, indexes };
+  });
+  const columnRows = (table) =>
+    table.columns
+      .map(
+        (column) => `<tr>
+          <td data-label="Column"><code>${h(column.name)}</code>${column.pk ? ' <span class="pill pill-available">key</span>' : ''}</td>
+          <td data-label="Type"><span class="muted small">${h(column.type || 'any')}</span></td>
+          <td data-label="Null">${column.notnull || column.pk ? '<span class="muted small">no</span>' : '<span class="muted small">yes</span>'}</td>
+        </tr>`,
+      )
+      .join('');
+  const keyRows = (table) =>
+    table.keys
+      .map(
+        (key) =>
+          `<li><code>${h(key.from)}</code> &rarr; <code>${h(key.table)}.${h(key.to)}</code></li>`,
+      )
+      .join('');
+  const tableCards = tables
+    .map(
+      (table) => `<section class="card schema-table" id="table-${h(table.name)}" data-schema-table data-search="${h(
+        [table.name, ...table.columns.map((c) => c.name)].join(' ').toLowerCase(),
+      )}">
+      <div class="card-head"><h2><code>${h(table.name)}</code></h2></div>
+      <p class="muted small">${table.columns.length} column${table.columns.length === 1 ? '' : 's'}${
+        table.keys.length ? `, ${table.keys.length} reference${table.keys.length === 1 ? '' : 's'} to another table` : ''
+      }</p>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Column</th><th>Type</th><th>Null</th></tr></thead>
+          <tbody>${columnRows(table)}</tbody>
+        </table>
+      </div>
+      ${table.keys.length ? `<h3 class="schema-keys-title">Points at</h3><ul class="schema-keys">${keyRows(table)}</ul>` : ''}
+    </section>`,
+    )
+    .join('');
+  const jump = tables
+    .map(
+      (table) =>
+        `<a class="chip" href="#table-${h(table.name)}" data-schema-jump="${h(
+          [table.name, ...table.columns.map((c) => c.name)].join(' ').toLowerCase(),
+        )}"><code>${h(table.name)}</code></a>`,
+    )
+    .join('');
+
   const read = (name) => {
     try {
       return fs.readFileSync(path.join(DOCS_DIR, name), 'utf8');
@@ -4393,7 +4454,17 @@ function schema(ctx) {
       <div class="card-head"><h2>Supporting tables</h2></div>
       <p class="muted">Everything the application needs beyond the diagram lives in its own table and points back at the seven, so no entity and no attribute of the document is altered.</p>
       <div class="diagram">${read('er-supporting.svg')}</div>
-    </section>`,
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Every table, as the database has it</h2></div>
+      <p class="muted">Read out of the database itself, so this page cannot describe a table the build does not have. Type in the box to find a table or a column; the name in the diagram is the name here.</p>
+      <label class="field schema-search-field"><span class="field-label">Find a table or a column</span>
+        <input class="input" type="search" data-schema-search placeholder="Customer, Price, BranchID" aria-label="Find a table or a column">
+      </label>
+      <p class="muted small" data-schema-count>${tables.length} tables</p>
+      <p class="schema-jump">${jump}</p>
+    </section>
+    <div class="schema-tables">${tableCards}</div>`,
     }),
   );
 }
