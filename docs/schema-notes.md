@@ -29,6 +29,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `Phone` | VARCHAR(30) | not null |
 | `ClosedAt` | DATETIME |  |
 | `CountEveryDays` | INT | not null |
+| `DeliveryDays` | TINYINT |  |
 
 ### Employee
 
@@ -69,6 +70,7 @@ foreign keys and attributes are reproduced here without a single addition or ren
 | `FeaturedRank` | INT |  |
 | `Mileage` | INT |  |
 | `Plate` | VARCHAR(20) |  |
+| `PlateCountry` | VARCHAR(2) | not null |
 | `HoldUntil` | DATETIME |  |
 | `HoldCustomerID` | INT |  |
 | `DeletedAt` | DATETIME |  |
@@ -445,6 +447,8 @@ visible as extra tables.
 | `EngineCC` | INT | not null |
 | `Power` | INT | not null |
 | `Origin` | VARCHAR(40) |  |
+| `SafetyRating` | TINYINT |  |
+| `WarrantyMonths` | SMALLINT |  |
 
 ### Supplier
 

@@ -242,6 +242,7 @@ const EXACT = {
   'Max mileage': 'أقصى عداد',
   'Mileage': 'العداد',
   'Mileage (km, optional)': 'العداد (كم، اختياري)',
+  'VIN (optional)': 'رقم الهيكل (اختياري)',
   'Up to 20,000 km': 'حتى 20,000 كم',
   'Up to 50,000 km': 'حتى 50,000 كم',
   'Up to 100,000 km': 'حتى 100,000 كم',
@@ -729,6 +730,12 @@ const EXACT = {
   'This car has not been sold yet.': 'العربية دي ما اتباعتش لسه.',
   'An Egyptian plate is three Arabic letters and four digits, like أ ب ج 1234.':
     'اللوحة المصرية تلات حروف عربي وأربع أرقام، زي أ ب ج ١٢٣٤.',
+  'A Saudi plate is three letters and four digits, like ABC 1234 or أ ب ج 1234.':
+    'اللوحة السعودية تلات حروف وأربع أرقام، زي ABC 1234 أو أ ب ج ١٢٣٤.',
+  'Plate country': 'بلد اللوحة',
+  'Saudi Arabia': 'السعودية',
+  'The country whose plate shape the number above is checked against.':
+    'البلد اللي بيتأكد عليها شكل رقم اللوحة اللي فوق.',
   'A plate is required.': 'رقم اللوحة مطلوب.',
   'Service book': 'دفتر الصيانة',
   Visits: 'الزيارات',

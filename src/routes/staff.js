@@ -15,7 +15,7 @@ const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { CARRIED_OVER, jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
 const { serviceDue } = require('../service-due');
-const { checkPlate } = require('../plate');
+const { checkPlate, countries: plateCountries, DEFAULT_COUNTRY } = require('../plate');
 const { requireStaff, readNamedPreference, saveNamedPreference } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor, backFromService } = require('../cars');
 const { logUserActivity } = require('../activity');
@@ -735,7 +735,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
   // The database columns are Brand, Model, ... while the form fields are lower
   // case, so map them explicitly; reading car[field] left every edit form blank.
   const current = car
-    ? { brand: car.Brand, model: car.Model, year: car.Year, color: car.Color, price: car.Price, branchId: car.BranchID, vin: car.VIN || '', plate: car.Plate || '', mileage: car.Mileage === null || car.Mileage === undefined ? '' : car.Mileage }
+    ? { brand: car.Brand, model: car.Model, year: car.Year, color: car.Color, price: car.Price, branchId: car.BranchID, vin: car.VIN || '', plate: car.Plate || '', plateCountry: car.PlateCountry || DEFAULT_COUNTRY, mileage: car.Mileage === null || car.Mileage === undefined ? '' : car.Mileage }
     : {};
   const value = (field, fallback) => (values[field] !== undefined ? values[field] : current[field] !== undefined ? current[field] : fallback);
   const branchChoices = branchId ? branches(db).filter((branch) => branch.BranchID === branchId) : branches(db);
@@ -752,6 +752,14 @@ function carForm(ctx, car, errors = {}, values = {}) {
       ${ui.textField({ label: 'Price (EGP)', name: 'price', value: value('price', ''), placeholder: '1150000', error: errors.price })}
       ${ui.textField({ label: 'Mileage (km, optional)', name: 'mileage', type: 'number', value: value('mileage', ''), placeholder: '0', attrs: 'min="0" max="900000" step="1000" dir="ltr"', error: errors.mileage })}
       ${ui.textField({ label: 'Plate', name: 'plate', value: value('plate', ''), placeholder: 'أ ب ج 1234', attrs: 'maxlength="20" autocomplete="off" spellcheck="false"', error: errors.plate })}
+      ${ui.selectField({
+        label: 'Plate country',
+        name: 'plateCountry',
+        value: value('plateCountry', DEFAULT_COUNTRY),
+        options: plateCountries(),
+        error: errors.plateCountry,
+        hint: 'The country whose plate shape the number above is checked against.',
+      })}
       ${ui.textField({ label: 'VIN (optional)', name: 'vin', value: value('vin', ''), placeholder: '1HGBH41JXMN109186', attrs: 'maxlength="17" autocomplete="off" spellcheck="false"', error: errors.vin })}
       ${ui.selectField({
         label: 'Branch',
@@ -854,9 +862,14 @@ function validateCar(ctx, { carId = null } = {}) {
   }
   // 223: a plate is checked against its country's shape, not just for being there.
   const plateRaw = String(ctx.body.plate === undefined ? '' : ctx.body.plate).trim();
+  // The country decides the shape, so it is read before the plate is judged and
+  // anything this file does not describe falls back to the default rather than
+  // silently skipping the check.
+  const askedCountry = String(ctx.body.plateCountry === undefined ? '' : ctx.body.plateCountry).toUpperCase();
+  const plateCountry = plateCountries().some((choice) => choice.value === askedCountry) ? askedCountry : DEFAULT_COUNTRY;
   let plate = null;
   if (plateRaw) {
-    const checked = checkPlate(plateRaw, 'EG');
+    const checked = checkPlate(plateRaw, plateCountry);
     if (checked.ok) plate = checked.plate;
     else form.fail('plate', checked.reason);
   }
@@ -864,7 +877,7 @@ function validateCar(ctx, { carId = null } = {}) {
   if (chosenBranch && !db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(chosenBranch)) {
     form.fail('branchId', 'Choose an existing branch.');
   }
-  return { form, values: { brand, model, year, color, price, branchId: chosenBranch, vin, plate, mileage } };
+  return { form, values: { brand, model, year, color, price, branchId: chosenBranch, vin, plate, plateCountry, mileage } };
 }
 
 /**
@@ -1261,9 +1274,9 @@ function carCreate(ctx) {
 
   const result = db
     .prepare(
-      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN, Plate, Mileage) VALUES (?, ?, ?, ?, ?, 'Available', ?, ?, ?, ?, ?)",
+      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, VIN, Plate, PlateCountry, Mileage) VALUES (?, ?, ?, ?, ?, 'Available', ?, ?, ?, ?, ?, ?)",
     )
-    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, time.today(), values.vin, values.plate, values.mileage);
+    .run(values.brand, values.model, values.year, values.color, values.price, values.branchId, time.today(), values.vin, values.plate, values.plateCountry, values.mileage);
   const carId = Number(result.lastInsertRowid);
   refreshCarStatus(db, carId);
   logUserActivity(db, ctx.user, 'Car added', `${values.brand} ${values.model} ${values.year} at branch #${values.branchId}`);
@@ -1532,7 +1545,7 @@ function carUpdate(ctx) {
       'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
     ).run(car.CarID, car.Price, values.price, 'Edited on the car form', ctx.user.id, new Date().toISOString().slice(0, 16).replace('T', ' '));
   }
-  db.prepare('UPDATE Car SET Brand = ?, Model = ?, Year = ?, Color = ?, Price = ?, BranchID = ?, VIN = ?, Plate = ?, Mileage = ? WHERE CarID = ?').run(
+  db.prepare('UPDATE Car SET Brand = ?, Model = ?, Year = ?, Color = ?, Price = ?, BranchID = ?, VIN = ?, Plate = ?, PlateCountry = ?, Mileage = ? WHERE CarID = ?').run(
     values.brand,
     values.model,
     values.year,
@@ -1541,6 +1554,7 @@ function carUpdate(ctx) {
     values.branchId,
     values.vin,
     values.plate,
+    values.plateCountry,
     values.mileage,
     car.CarID,
   );

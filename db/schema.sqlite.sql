@@ -74,6 +74,7 @@ CREATE TABLE Car (
   FeaturedRank INTEGER, -- 115: the order among the featured cars; lower first
   Mileage INTEGER, -- 120: the odometer reading in km; NULL when nobody recorded one
   Plate TEXT, -- 222: the registration plate, so a car can be found by the number on it
+  PlateCountry TEXT NOT NULL DEFAULT 'EG', -- 223: whose plate shape the number is checked against
   HoldUntil TEXT, -- a customer can hold the car for a few hours while they decide
   HoldCustomerID INTEGER, -- who holds it; cleared when the hold expires or is released
   DeletedAt TEXT -- set when a car is removed; a restore clears it

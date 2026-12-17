@@ -58,6 +58,42 @@ test('the car form refuses a bad plate and stores a good one the same way', asyn
   assert.equal(saved.Plate, 'أ ب ج 1234', 'stored in one shape, whatever was typed');
 });
 
+test('the same number is judged by the country it belongs to', () => {
+  // A Latin-letter plate is not an Egyptian one, and it is a Saudi one.
+  assert.equal(checkPlate('ABC 1234', 'EG').ok, false, 'Egypt wants Arabic letters');
+  const saudi = checkPlate('ABC 1234', 'SA');
+  assert.equal(saudi.ok, true, 'Saudi Arabia accepts the Latin half of the plate');
+  assert.equal(saudi.plate, 'ABC 1234', 'and keeps the letters together as a word');
+  assert.equal(checkPlate('أ ب ج ١٢٣٤', 'SA').plate, 'أ ب ج 1234', 'the Arabic half too, digits normalised');
+  assert.match(checkPlate('ABC 12345', 'SA').reason, /three letters and four digits/, 'the reason names the shape');
+});
+
+test('the car form offers both countries and stores the one that was picked', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const page = await (await admin.request('/staff/cars/new')).text();
+  assert.match(page, /name="plateCountry"/, 'the form asks which country the plate is from');
+  assert.match(page, /<option value="SA"/, 'and offers Saudi Arabia beside Egypt');
+
+  const posted = await admin.request('/staff/cars', {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(page), brand: 'Toyota', model: 'LandCruiser223', year: '2025', color: 'White', price: '4000000', plate: 'abc1234', plateCountry: 'SA', branchId: '1' }),
+  });
+  assert.ok([302, 303, 200].includes(posted.status));
+  const saved = app.db.prepare("SELECT Plate, PlateCountry FROM Car WHERE Model = 'LandCruiser223' ORDER BY CarID DESC LIMIT 1").get();
+  assert.equal(saved.Plate, 'ABC 1234', 'the Latin plate is stored one way');
+  assert.equal(saved.PlateCountry, 'SA', 'and the country it was checked against is kept');
+
+  // A Saudi number is refused when the form says Egypt, so the pick is doing the work.
+  const edit = await (await admin.request(`/staff/cars/${app.db.prepare("SELECT CarID FROM Car WHERE Model = 'LandCruiser223'").get().CarID}/edit`)).text();
+  const refused = await admin.request('/staff/cars/' + app.db.prepare("SELECT CarID FROM Car WHERE Model = 'LandCruiser223'").get().CarID, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrfOf(edit), brand: 'Toyota', model: 'LandCruiser223', year: '2025', color: 'White', price: '4000000', plate: 'ABC 1234', plateCountry: 'EG', branchId: '1' }),
+  });
+  assert.match(await refused.text(), /اللوحة المصرية/, 'Egypt refuses the Latin plate');
+});
+
 test('a car can be found by the plate that was just saved', async (t) => {
   const app = await startApp();
   t.after(() => app.close());

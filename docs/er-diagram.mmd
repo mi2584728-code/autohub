@@ -6,6 +6,7 @@ erDiagram
     varchar30 Phone
     datetime ClosedAt
     int CountEveryDays
+    tinyint DeliveryDays
   }
   Employee {
     int EmployeeID PK
@@ -42,6 +43,7 @@ erDiagram
     int FeaturedRank
     int Mileage
     varchar20 Plate
+    varchar2 PlateCountry
     datetime HoldUntil
     int HoldCustomerID
     datetime DeletedAt
@@ -297,6 +299,8 @@ erDiagram
     int EngineCC
     int Power
     varchar40 Origin
+    tinyint SafetyRating
+    smallint WarrantyMonths
   }
   Supplier {
     int SupplierID PK

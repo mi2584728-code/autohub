@@ -98,6 +98,7 @@ CREATE TABLE Car (
   FeaturedRank INT NULL, -- 115: the order among the featured cars; lower first
   Mileage INT NULL, -- 120: the odometer reading in km; NULL when nobody recorded one
   Plate   VARCHAR(20) NULL, -- 222: the registration plate, so a car can be found by the number on it
+  PlateCountry VARCHAR(2) NOT NULL DEFAULT 'EG', -- 223: whose plate shape the number is checked against
   HoldUntil DATETIME NULL, -- a customer can hold the car for a few hours while they decide
   HoldCustomerID INT NULL, -- who holds it; cleared when the hold expires or is released
   DeletedAt DATETIME NULL -- soft delete: set when a car is removed, cleared on restore
