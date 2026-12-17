@@ -339,3 +339,23 @@ test('every phone number on an Arabic page reads left to right', async (t) => {
     assert.doesNotMatch(loose, /\+20[\s\d]{4,}/, `${path}: a phone number is outside a left-to-right wrapper, so the plus jumps to the end`);
   }
 });
+
+test('no word is translated twice in the dictionary', () => {
+  // A second entry for the same English word does not fail loudly: the later one
+  // simply wins, so a page somewhere starts saying something else. It happened
+  // twice in one day here - "Today" and "Back to my account" - and only a whole
+  // run noticed. This catches it in the file instead.
+  const source = readFileSync(`${root}/src/i18n.js`, 'utf8');
+  const start = source.indexOf('const EXACT = {');
+  const block = source.slice(start, source.indexOf('\n});', start));
+  const keys = [...block.matchAll(/^\s{2}(?:'([^']+)'|"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))\s*:/gm)].map(
+    (m) => m[1] || m[2] || m[3],
+  );
+  const seen = new Map();
+  const twice = [];
+  for (const key of keys) {
+    if (seen.has(key)) twice.push(key);
+    seen.set(key, true);
+  }
+  assert.deepEqual(twice, [], `words translated more than once: ${twice.join(', ')}`);
+});
