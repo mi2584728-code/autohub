@@ -71,3 +71,17 @@ test('it says what the demo does not do', () => {
   assert.match(doc, /sends no email or SMS/i, 'nothing is sent out');
   assert.match(doc, /sample data/i, 'and the data is sample data');
 });
+
+test('there is a one-line-per-screen table, and it covers the tour', () => {
+  const table = /## One line per screen([\s\S]*)$/.exec(doc);
+  assert.ok(table, 'the short list is at the end of the script');
+  const rows = [...table[1].matchAll(/^\| ([^|]+) \| "([^"]+)" \|$/gm)];
+  assert.ok(rows.length >= 8, `the table has ${rows.length} screens`);
+  for (const [, screen, line] of rows) {
+    assert.ok(screen.trim().length > 2, 'every row names a screen');
+    assert.ok(line.trim().split(' ').length >= 6, `"${screen}" has a sentence to say, not a label`);
+  }
+  const screens = rows.map(([, screen]) => screen);
+  assert.ok(screens.some((s) => s.includes('/cars')), 'the catalogue is in it');
+  assert.ok(screens.some((s) => s.includes('/admin/demo')), 'and the demo page');
+});

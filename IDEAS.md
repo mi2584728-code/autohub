@@ -501,7 +501,7 @@ money or publish anything without the owner's yes.
 [ ] 417. A fallback page hosted elsewhere that explains the wait
 [ ] 418. A QR code for the demo link
 [x] 419. A print sheet with the demo accounts (done: a card on /admin/demo lists every staff login read from the database - role, name, email and how to sign in - with a print button the print view hides. It prints no password and no hash: what is stored is a hash, which is no use on paper, so the sheet points at docs/test-accounts.md for the passwords and says which button signs you in. Printed to PDF and read page 2: the sidebar and the button are gone, the table is whole, and the footer carries the date)
-[ ] 420. A short list of what to say on each screen
+[x] 420. A short list of what to say on each screen (done: the demo script ends with a table of eleven screens and one sentence for each, in the order you meet them - the catalogue, the filters, one car, the test-drive form, the customer account, the sales dashboard, the reports, the role matrix, the activity log, the read-only tour and the demo page. For the seconds between clicks. A test holds it: at least eight rows, every row a real sentence rather than a label, and the catalogue and the demo page both in it)
 
 
 ## Ideas that need him, a device or a decision

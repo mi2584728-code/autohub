@@ -158,3 +158,22 @@ every name and price here is sample data."
 
 The one-click buttons are on the login page. The manager signs in through the
 form, which is why it is the one account whose password you should have to hand.
+
+## One line per screen
+
+If you only have the seconds between clicks, this is the whole script in a
+table: one sentence for each screen, in the order you meet it.
+
+| Screen | Say |
+| --- | --- |
+| The catalogue (`/cars`) | "Every car on the floor, with its price and the branch it sits in." |
+| Filters | "The search lives in the address, so it can be sent to somebody." |
+| One car | "Photos, the full specification, the instalment and the test-drive form on one page." |
+| The test-drive form | "A booking lands on the branch's desk, and a car cannot be in two places at once." |
+| The customer's account | "Two cars bought, two drives open, an alert and a chat - nothing here is an empty state." |
+| The sales dashboard | "One branch, one day: who is on service, what is due, the funnel and the stock." |
+| The reports | "Every report leaves as Excel, CSV or a print view you can save as PDF." |
+| The role matrix | "The page the server agrees with: each role's limit is enforced, not just hidden." |
+| The activity log | "Who changed what, with their name on it - every edit leaves a line." |
+| The read-only tour | "The login to hand a reviewer: every page open, every write refused." |
+| The demo page (`/admin/demo`) | "Putting the data back is one button, and it is manual on purpose." |
