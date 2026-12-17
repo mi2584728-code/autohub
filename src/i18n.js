@@ -1502,6 +1502,13 @@ const PATTERNS = [
     (m) => `${m[1]} حجز في ${['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][[...MONTH_NAMES].indexOf(m[2]) + 1]} ${m[3]}`],
   [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/,
     (m) => `${['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][[...MONTH_NAMES].indexOf(m[1]) + 1]} ${m[2]}`],
+  // 448: the forecast, and the refusal when the history is shorter than a year.
+  [/^No forecast: (\d+) months? of recorded sales, and a forecast needs (\d+)\. The app will not guess a figure from less than a year of history\.$/,
+    (m) => `لا يوجد توقع: ${m[1]} شهرًا من المبيعات المسجلة، والتوقع يحتاج ${m[2]}. والتطبيق لا يخمّن رقمًا من تاريخ أقصر من سنة.`],
+  [/^(\d+) months? of recorded sales, and a forecast needs (\d+)\. The app will not guess a figure from less than a year of history\.$/,
+    (m) => `${m[1]} شهرًا من المبيعات المسجلة، والتوقع يحتاج ${m[2]}. والتطبيق لا يخمّن رقمًا من تاريخ أقصر من سنة.`],
+  [/^The average of the twelve months from (\w{3,4} \d{4}) to (\w{3,4} \d{4}), and nothing more than that: no seasonal adjustment, and a month with no sale counts as zero\.$/,
+    (m) => `متوسط الاثني عشر شهرًا من ${translateText(m[1])} إلى ${translateText(m[2])}، ولا شيء أكثر من ذلك: بلا تعديل موسمي، والشهر الذي لا بيع فيه يُحسب صفرًا.`],
   // 458: the documents folder counts itself, "8 documents across 2 purchases".
   [/^(\d+) documents? across (\d+) purchases?$/, (m) => `${m[1]} مستند في ${m[2]} عملية شراء`],
   ...MESSAGES,
@@ -3523,6 +3530,7 @@ Object.assign(EXACT, {
   'Previous month': 'الشهر اللي فات',
   'This month': 'الشهر ده',
   'Next month': 'الشهر اللي جاي',
+  'Forecast revenue': 'الإيراد المتوقع',
   "Today's list": 'قائمة النهاردة',
   'Scan a job card': 'امسح أمر شغل',
   'The barcode on the card, straight to the job': 'الباركود اللي على الكارت، على طول لأمر الشغل',

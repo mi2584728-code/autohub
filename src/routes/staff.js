@@ -25,6 +25,7 @@ const growth = require('./growth');
 const photos = require('../photos');
 const savedSearches = require('../saved-searches');
 const charts = require('../charts');
+const forecast = require('../forecast');
 const discounts = require('../discounts');
 const exportPolicy = require('../exports');
 
@@ -4892,6 +4893,37 @@ function reports(ctx) {
     .map((branch, index) => (branch ? { name: branch.Name, color: charts.PALETTE[index] } : null))
     .filter(Boolean);
 
+  /* 448: next month's sales, or a refusal. The months run from the first sale
+     this database records to this month, so an empty month counts as a month of
+     history with nothing in it rather than being skipped - otherwise four busy
+     months a year apart would look like a year of trading. */
+  const currentMonth = time.monthOf(new Date());
+  const firstSale = db
+    .prepare(`SELECT MIN(s.SaleDate) AS first FROM LiveSale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`)
+    .get(...params).first;
+  const shiftMonth = (key, by) => {
+    const [year, month] = key.split('-').map(Number);
+    const index = month - 1 + by;
+    return `${year + Math.floor(index / 12)}-${String(((index % 12) + 12) % 12 + 1).padStart(2, '0')}`;
+  };
+  let historyMonths = [];
+  if (firstSale) {
+    const span = forecast.monthsBetween(String(firstSale).slice(0, 7), currentMonth) + 1;
+    const taken = db
+      .prepare(
+        `SELECT substr(s.SaleDate, 1, 7) AS Month, COALESCE(SUM(s.Amount), 0) AS Revenue
+         FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+         WHERE 1 = 1${scope} GROUP BY Month`,
+      )
+      .all(...params);
+    const byMonth = new Map(taken.map((row) => [row.Month, Number(row.Revenue) || 0]));
+    for (let back = span - 1; back >= 0; back -= 1) {
+      const key = shiftMonth(currentMonth, -back);
+      historyMonths.push({ key, revenue: byMonth.get(key) || 0 });
+    }
+  }
+  const forecasted = forecast.forecastNextMonth(historyMonths);
+
   const byBrand = db
     .prepare(
       `SELECT c.Brand, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
@@ -5444,6 +5476,18 @@ function reports(ctx) {
     <section class="card"><div class="card-head"><h2>Sales by month</h2></div>${revenueChart}${monthTable}<p class="muted small">Each month counts the sales dated inside it, in Cairo months.</p></section>
     <section class="card"><div class="card-head"><h2>Sales by branch</h2></div>${branchChart}${branchTable}</section>
   </div>
+  <section class="card" id="forecast-next-month">
+    <div class="card-head"><h2>Next month</h2></div>
+    ${forecasted.ok
+      ? `<div class="stat-row"><div class="stat"><span class="stat-label">Forecast revenue</span><strong>${money(forecasted.value)}</strong></div></div>
+    ${table(
+      ['Month', 'Revenue'],
+      [...forecasted.months].reverse().map((row) => `<tr><td>${h(fmtMonth(row.key))}</td><td class="num">${money(row.revenue)}</td></tr>`),
+      'No sales yet.',
+    )}
+    <p class="muted small">The average of the twelve months from ${h(fmtMonth(forecasted.first))} to ${h(fmtMonth(forecasted.last))}, and nothing more than that: no seasonal adjustment, and a month with no sale counts as zero.</p>`
+      : `<p class="muted">No forecast: ${forecasted.have} month${forecasted.have === 1 ? '' : 's'} of recorded sales, and a forecast needs ${forecasted.need}. The app will not guess a figure from less than a year of history.</p>`}
+  </section>
   <section class="card" id="compare-branches">
     <div class="card-head"><h2>Two branches, one chart</h2></div>
     <form class="toolbar" method="get" action="/staff/reports">
