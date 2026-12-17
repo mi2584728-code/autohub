@@ -225,7 +225,10 @@ function seed(db) {
     return { seeded: false, reason: 'the demo data is already here' };
   }
 
-  const insertBranch = db.prepare('INSERT INTO Branch (Name, Location, Phone) VALUES (?, ?, ?)');
+  const insertBranch = db.prepare('INSERT INTO Branch (Name, Location, Phone, DeliveryDays) VALUES (?, ?, ?, ?)');
+  /* 474: delivery days per branch. A city branch is quicker than one on the
+     coast road, which is what a customer would expect to be told. */
+  const DELIVERY_DAYS = [3, 2, 2, 2, 4];
   const insertEmployee = db.prepare(
     'INSERT INTO Employee (Name, Role, Salary, Phone, BranchID) VALUES (?, ?, ?, ?, ?)',
   );
@@ -307,7 +310,7 @@ function seed(db) {
 
   db.exec('BEGIN');
   try {
-    for (const branch of BRANCHES) insertBranch.run(...branch);
+    for (const [index, branch] of BRANCHES.entries()) insertBranch.run(...branch, DELIVERY_DAYS[index] ?? 3);
 
     // Egyptian tax registration and commercial register numbers per branch.
     const TAX_INFO = [
@@ -361,6 +364,16 @@ function seed(db) {
       carIds.push(carId);
       insertSpec.run(carId, 'SUV', 'Electric', 'Automatic', 5, 0, 402, 'Vietnam');
     }
+
+    /* 472 and 473: a safety rating and a warranty for the cars the showroom has
+       a record for. Both are left blank on every eleventh car, because the page
+       has to say "not recorded" rather than invent a figure - and the demo
+       should show that state too. */
+    const insertRating = db.prepare('UPDATE CarSpec SET SafetyRating = ?, WarrantyMonths = ? WHERE CarID = ?');
+    carIds.forEach((carId, index) => {
+      if (index % 11 === 7) return;
+      insertRating.run(5 - (index % 3), [36, 24, 12][index % 3], carId);
+    });
 
     // Two cars that arrived from another branch, so the card's From note has
     // something to say on a fresh install (idea 130). The car does not move: the

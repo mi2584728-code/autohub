@@ -28,7 +28,8 @@ CREATE TABLE Branch (
   Location  TEXT NOT NULL,
   Phone     TEXT NOT NULL,
   ClosedAt  TEXT NULL, -- 190: closed, not deleted: the cars, sales and staff stay
-  CountEveryDays INTEGER NOT NULL DEFAULT 7 -- 195: how often the branch should be counted
+  CountEveryDays INTEGER NOT NULL DEFAULT 7, -- 195: how often the branch should be counted
+  DeliveryDays   INTEGER -- 474: days from a confirmed sale to the customer's door
 );
 
 CREATE TABLE Employee (
@@ -331,7 +332,9 @@ CREATE TABLE CarSpec (
   Seats        INTEGER NOT NULL DEFAULT 5,
   EngineCC     INTEGER NOT NULL DEFAULT 0,
   Power        INTEGER NOT NULL DEFAULT 0,
-  Origin       TEXT
+  Origin       TEXT,
+  SafetyRating   INTEGER, -- 472: 1 to 5, NULL when the showroom has no record
+  WarrantyMonths INTEGER  -- 473: months of warranty, NULL when none is recorded
 );
 
 -- ================= PART 3: operations (approved extras) =====================

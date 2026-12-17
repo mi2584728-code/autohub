@@ -783,7 +783,8 @@ function carDetail(ctx) {
  `SELECT c.*, b.Name AS BranchName, b.Location AS BranchLocation, b.Phone AS BranchPhone,
  COALESCE(bd.OpensAt, '09:00') AS OpensAt, COALESCE(bd.ClosesAt, '21:00') AS ClosesAt,
  COALESCE(bd.FridayOpensAt, '14:00') AS FridayOpensAt,
- sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.EngineCC, sp.Power, sp.Origin
+ sp.BodyType, sp.Fuel, sp.Transmission, sp.Seats, sp.EngineCC, sp.Power, sp.Origin,
+ sp.SafetyRating, sp.WarrantyMonths, b.DeliveryDays
  FROM Car c
  JOIN Branch b ON b.BranchID = c.BranchID
  LEFT JOIN CarSpec sp ON sp.CarID = c.CarID
@@ -1083,6 +1084,15 @@ function carDetail(ctx) {
  <div><dt>Status</dt><dd>${statusPill(car.Status)}</dd></div>
  <div><dt>Branch</dt><dd>${h(car.BranchName)}</dd></div>
  <div><dt>Stock number</dt><dd>AH-${String(car.CarID).padStart(4, '0')}</dd></div>
+ </dl>
+ </section>
+
+ <section class="card">
+ <div class="card-head"><h2>Safety and warranty</h2></div>
+ <dl class="spec-grid">
+ <div><dt>Safety rating</dt><dd>${car.SafetyRating ? `<span dir="ltr">${h(String(car.SafetyRating))} / 5</span>` : 'Not recorded'}</dd></div>
+ <div><dt>Warranty</dt><dd>${car.WarrantyMonths ? `${h(String(car.WarrantyMonths))} months` : 'Not recorded'}</dd></div>
+ <div><dt>Delivery from this branch</dt><dd>${car.DeliveryDays ? `About ${h(String(car.DeliveryDays))} days` : 'Ask the branch'}</dd></div>
  </dl>
  </section>
 

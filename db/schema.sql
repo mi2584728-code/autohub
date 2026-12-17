@@ -49,7 +49,8 @@ CREATE TABLE Branch (
   Location  VARCHAR(200) NOT NULL,
   Phone     VARCHAR(30)  NOT NULL,
   ClosedAt  DATETIME NULL, -- 190: closed, not deleted: the cars, sales and staff stay
-  CountEveryDays INT NOT NULL DEFAULT 7 -- 195: how often the branch should be counted
+  CountEveryDays INT NOT NULL DEFAULT 7, -- 195: how often the branch should be counted
+  DeliveryDays   TINYINT NULL -- 474: days from a confirmed sale to the customer's door
 ) ENGINE = InnoDB;
 
 CREATE TABLE Employee (
@@ -492,6 +493,8 @@ CREATE TABLE CarSpec (
   EngineCC     INT          NOT NULL DEFAULT 0,
   Power        INT          NOT NULL DEFAULT 0,
   Origin       VARCHAR(40)  NULL,
+  SafetyRating   TINYINT    NULL, -- 472: 1 to 5, NULL when the showroom has no record
+  WarrantyMonths SMALLINT   NULL, -- 473: months of warranty, NULL when none is recorded
   CONSTRAINT fk_spec_car FOREIGN KEY (CarID) REFERENCES Car (CarID) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 

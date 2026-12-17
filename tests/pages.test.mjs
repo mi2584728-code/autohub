@@ -183,3 +183,37 @@ test('only an admin can cancel a sale', async (t) => {
   const still = app.db.prepare('SELECT COUNT(*) AS c FROM Sale WHERE SaleID = ?').get(sale.SaleID).c;
   assert.equal(still, 1, 'the sale is still there after a sales account tried to cancel it');
 });
+
+/**
+ * 472-474: what a buyer asks before the price - how safe the car is, what
+ * warranty comes with it, and how long delivery takes from the branch it stands
+ * in. A car with no record says so; it never shows a zero or a guess.
+ */
+test('the car page says the safety rating, the warranty and the delivery estimate', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const visitor = await useEnglish(client(app.base));
+
+  const rated = app.db
+    .prepare('SELECT CarID, SafetyRating, WarrantyMonths FROM CarSpec WHERE SafetyRating IS NOT NULL ORDER BY CarID LIMIT 1')
+    .get();
+  const html = await (await visitor.request(`/cars/${rated.CarID}`)).text();
+  assert.match(html, /Safety and warranty/, 'the block is on the page');
+  assert.ok(html.includes(`${rated.SafetyRating} / 5`), 'the rating the record holds');
+  assert.ok(html.includes(`${rated.WarrantyMonths} months`), 'and the warranty');
+  assert.match(html, /Delivery from this branch/);
+  assert.match(html, /About \d+ days/, 'and how long delivery takes');
+
+  const blank = app.db.prepare('SELECT CarID FROM CarSpec WHERE SafetyRating IS NULL ORDER BY CarID LIMIT 1').get();
+  const blankHtml = await (await visitor.request(`/cars/${blank.CarID}`)).text();
+  const card = blankHtml.slice(blankHtml.indexOf('Safety and warranty')).slice(0, 500);
+  assert.match(card, /Not recorded/, 'a car with no record says so');
+  assert.doesNotMatch(card, /0 \/ 5/, 'and never invents a rating of zero');
+
+  const arabic = client(app.base);
+  await arabic.request('/language?lang=ar&next=/cars');
+  const arHtml = await (await arabic.request(`/cars/${rated.CarID}`)).text();
+  assert.match(arHtml, /الأمان والضمان/, 'the block is in Arabic');
+  assert.doesNotMatch(arHtml, /Safety rating|Delivery from this branch|Ask the branch/, 'with no English left in it');
+  assert.match(arHtml, /<span dir="ltr">[^<]*\/ 5<\/span>/, 'the rating keeps its order on a right-to-left page instead of reading 5 / 3');
+});

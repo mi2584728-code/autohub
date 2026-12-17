@@ -634,6 +634,12 @@ const EXACT = {
   "Technician's note": 'ملاحظة الفني',
   'Technician recorded on the job card.': 'تم تسجيل الفني على أمر الشغل.',
   'Not recorded': 'غير مسجل',
+  // 472-474: what a buyer asks before the price.
+  'Safety and warranty': 'الأمان والضمان',
+  'Safety rating': 'تقييم الأمان',
+  'Warranty': 'الضمان',
+  'Delivery from this branch': 'التسليم من هذا الفرع',
+  'Ask the branch': 'اسأل الفرع',
   'Save technician': 'حفظ الفني',
   'Waiting since': 'منتظر من',
   'Service revenue': 'إيراد الصيانة',
@@ -2880,6 +2886,8 @@ PATTERNS.push(
     (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'شهر' : 'شهور'} - لحد ${translateText(m[2])}`,
   ],
   [/^(\d+) months?$/, (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'شهر' : 'شهور'}`],
+  // 474: how long delivery takes, "About 3 days".
+  [/^About (\d+) days?$/, (m) => `حوالي ${arNum(m[1])} ${Number(m[1]) === 1 ? 'يوم' : 'أيام'}`],
   [/^Covered until (.+)\.$/, (m) => `الضمان ساري لحد ${translateText(m[1])}.`],
   [/^just now$/, () => 'دلوقتي'],
   [/^(\d+) min ago$/, (m) => `قبل ${arMinutes(Number(m[1]))}`],
