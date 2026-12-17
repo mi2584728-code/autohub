@@ -39,7 +39,11 @@ test('the picture comes first in the markup, so an Arabic card puts it on the ri
 test('nothing the card carries is dropped on a phone', () => {
   const rules = phoneBlock();
   assert.match(rules, /\.car-card-notes \{[^}]*text-overflow: ellipsis/, 'the notes stay on one line instead of being hidden');
-  assert.match(rules, /\.car-card-age \{[^}]*white-space: nowrap/, 'and the age chip stays on one line');
+  // 503 changed this one: the age chip was kept on one line by dropping to 11px,
+  // and a count a person reads cannot go below the 14px floor. It keeps its size
+  // and wraps to two lines instead - still on the picture, still nothing hidden.
+  assert.match(rules, /\.car-card-age \{[^}]*font-size: 14px/, 'the age chip keeps its figure at the floor');
+  assert.doesNotMatch(rules, /\.car-card-age \{[^}]*text-overflow: ellipsis/, 'and it wraps rather than cutting the count off');
   assert.doesNotMatch(rules, /display: none/, 'the phone rule hides nothing');
 });
 
