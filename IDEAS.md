@@ -483,12 +483,12 @@ money or publish anything without the owner's yes.
 ## The demo experience
 
 [!] 401. The keep-alive workflow is committed but GitHub Actions has never run it; he has to enable it or accept the cold start
-[ ] 402. A demo banner that says the data is sample data
-[ ] 403. A reset button that says how long the reset takes
-[ ] 404. A 'cold start' note that appears only while the server is waking
-[ ] 405. Sample photos that load fast on a phone connection
-[ ] 406. A seeded dataset that covers every status
-[ ] 407. A guest login that lands on a read-only dashboard
+[x] 402. A demo banner that says the data is sample data (already there: demoBanner() prints "Demo build: every car, price and name here is sample data." with a link to the tour, and only when the build is the demo - config.demo - so a real showroom never carries it. Held by tests/demo-banner.test.mjs and demo-banner-flag.test.mjs)
+[x] 403. A reset button that says how long the reset takes (already there: the button is labelled with the last reset's own figure - "The last reset on this server took 4.2 seconds" - read from the demo.resetMs setting, and before the first reset it says the first one times itself and the figure appears here afterwards, rather than showing a zero. It sits behind a confirmation and is manual on purpose)
+[x] 404. A 'cold start' note that appears only while the server is waking (already there: ctx.coldStart is true only while Date.now() - startedAt is inside the cold-start window, and the strip is printed on both shells from that flag, so it is gone once the server has been up. Measured at 390: 57px tall for two lines; at 1440: 37px for one. A test holds it to its own text, so a second line can never be cut)
+[x] 405. Sample photos that load fast on a phone connection (already there and measured by tests/photos-weight.test.mjs: the catalogue is 800x600 at about 87 KB a photo, only the first card is eager, everything else is lazy with decoding async, and the size a page declares is the size the file really has, so the grid does not shift as pictures land. The car art itself is drawn in the page, so a card with no photo costs nothing)
+[x] 406. A seeded dataset that covers every status (already there: tests/seed-coverage.test.mjs asks the seeded database for every status the screens offer - the four car states, the five service states and the five test-drive outcomes - and fails when one is missing, so no screen in the demo is empty. Green now)
+[x] 407. A guest login that lands on a read-only dashboard (already there: "Enter as a guest" on the login page posts to /guest/enter and lands on a dashboard built from read-only queries, with the page saying you are browsing as a guest and nothing here can be changed, and a way back out. Held by tests/guest-mode.test.mjs)
 [ ] 408. A demo script for a five-minute presentation
 [ ] 409. A short screen recording of that script
 [ ] 410. A page that lists what the demo can and cannot do
