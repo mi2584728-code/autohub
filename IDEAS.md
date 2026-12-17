@@ -465,7 +465,7 @@ money or publish anything without the owner's yes.
 [ ] 385. A landscape layout for the dashboard tables
 [x] 386. A check that the manifest icons exist at every declared size (done: a test reads the manifest, then reads the width and height out of each PNG header itself, so an icon that is missing or the wrong size fails - and holds that one icon is maskable and the theme colour is a colour)
 [x] 387. A splash screen that matches the theme colour (done: the manifest's background and theme colours were typed in separately from the stylesheet and had drifted - #f6f8fb against a page that is #f5f7fb, and #0f172a against an ink of #0d1b2a, so the phone opened on a flash of a colour the app does not use. Both now match the tokens, the meta theme-color in both shells matches the manifest, and a test reads the tokens out of the CSS and holds them)
-[ ] 388. A check that the app opens offline after one visit
+[x] 388. A check that the app opens offline after one visit (done: a test reads the service worker - the shell list has its files and every one of them is a file the app serves, the offline page is in the list, a navigation that fails falls back to it, /api is left alone, and the static files carry a cache header. A real offline run needs a browser with a service worker, so this holds the worker rather than pretending to click through it)
 [x] 389. A note on what the offline copy cannot do (done: README-OFFLINE.md now says, in both halves, that the offline copy takes nothing from a server, sends no email or messages, cannot load pictures that live on the internet, and does not sync between two machines)
 [ ] 390. A mobile bottom bar with the four main pages
 [ ] 391. A mobile filter sheet instead of a column
