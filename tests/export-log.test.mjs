@@ -83,7 +83,9 @@ test('the owner reads the log on its own page, in Arabic', async (t) => {
   const latin = [...new Set(words.match(/\b[A-Za-z]{3,}\b/g) || [])];
   /* A person's name and the format name are the only things allowed to stay in
      Latin; every label around them reads in Arabic. */
-  const allowed = ['Auto', 'Hub', 'csv', 'Mohamed', 'Ibrahem', 'Karim', 'Adel'];
+  /* 286 wrapped the card title in a card head, so the slice now carries the
+     closing tag and the &middot; entity the head prints: markup, not prose. */
+  const allowed = ['Auto', 'Hub', 'csv', 'Mohamed', 'Ibrahem', 'Karim', 'Adel', 'middot'];
   assert.deepEqual(latin.filter((word) => !allowed.includes(word)), [], `the page reads in Arabic: ${latin.join(', ')}`);
   for (const heading of ['الصيغة', 'السطور', 'الوقت', 'قائمة المخزون']) {
     assert.ok(html.includes(heading), `the page carries ${heading}`);

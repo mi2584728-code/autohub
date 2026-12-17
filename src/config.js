@@ -40,19 +40,25 @@ function read(env = process.env) {
   };
 }
 
-/* Two settings are read when they are used rather than once: the database file
-   and the public address are set by a test (and by a deployment that fills the
-   environment late), and a value captured at load time would ignore them. The
-   rest are read once and validated. */
-const snapshot = read();
+/* The values are read when they are used, not captured at load. A test sets
+   AUTOHUB_DB and AUTOHUB_DEMO inside the test body, and a deployment may fill
+   the environment late; a snapshot taken when the module happened to load would
+   quietly ignore both. read() still runs once at load, so a value that is wrong
+   fails at start-up rather than on the page that first asks for it. */
+const checked = read();
 const config = {
-  ...snapshot,
-  get dbPath() {
-    return process.env.AUTOHUB_DB || '';
-  },
-  get publicUrl() {
-    return String(process.env.AUTOHUB_PUBLIC_URL || '').trim().replace(/\/+$/, '');
-  },
+  get nodeEnv() { return process.env.NODE_ENV || 'development'; },
+  get isProduction() { return this.nodeEnv === 'production'; },
+  get port() { return wholeNumber('PORT', process.env.PORT, 3000, { min: 1, max: 65535 }); },
+  get host() { return process.env.HOST || '0.0.0.0'; },
+  get dbPath() { return process.env.AUTOHUB_DB || ''; },
+  get publicUrl() { return String(process.env.AUTOHUB_PUBLIC_URL || '').trim().replace(/\/+$/, ''); },
+  get demo() { return process.env.AUTOHUB_DEMO === '1'; },
+  get logRequests() { return process.env.AUTOHUB_LOG !== 'off'; },
+  get slowQueryMs() { return wholeNumber('AUTOHUB_SLOW_QUERY_MS', process.env.AUTOHUB_SLOW_QUERY_MS, 50); },
+  get slowQueries() { return process.env.AUTOHUB_SLOW_QUERIES !== 'off' && this.nodeEnv !== 'production'; },
+  /* What read() saw at load, kept so a test can assert the defaults. */
+  atLoad: checked,
 };
 
 module.exports = { config, read, VARIABLES: ['NODE_ENV', 'PORT', 'HOST', 'AUTOHUB_DB', 'AUTOHUB_PUBLIC_URL', 'AUTOHUB_DEMO', 'AUTOHUB_LOG', 'AUTOHUB_SLOW_QUERY_MS', 'AUTOHUB_SLOW_QUERIES'] };
