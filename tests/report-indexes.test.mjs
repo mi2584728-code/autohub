@@ -70,3 +70,26 @@ test('the review is written down, with its numbers', () => {
   assert.match(review, /20,011 sales/, 'the review should carry the measurement it decided on');
   assert.match(review, /What would change the answer/, 'the review should say when the decision would be revisited');
 });
+
+test('asking whether a car has sold walks the sale-by-car index', async (t) => {
+  // 251: measured at 6,046 cars and 20,013 sales, the stock ageing page took 1.6
+  // seconds because this question read the whole sale table once per car. The
+  // index is what makes it a lookup, so the plan is what the test holds.
+  const app = await startApp();
+  t.after(() => app.close());
+  const plan = app.db
+    .prepare(
+      `EXPLAIN QUERY PLAN
+       SELECT c.CarID FROM Car c
+       WHERE c.DeletedAt IS NULL AND c.Status = 'Available'
+         AND NOT EXISTS (SELECT 1 FROM LiveSale s WHERE s.CarID = c.CarID)`,
+    )
+    .all()
+    .map((row) => row.detail);
+  assert.ok(
+    plan.some((line) => /idx_sale_car/.test(line)),
+    `the sale lookup should use idx_sale_car, got: ${plan.join(' | ')}`,
+  );
+  const schema = fs.readFileSync(nodePath.join(root, 'db', 'schema.sqlite.sql'), 'utf8');
+  assert.match(schema, /CREATE INDEX idx_sale_car\s+ON Sale \(CarID\)/, 'and a fresh database gets the same index');
+});

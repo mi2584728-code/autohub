@@ -60,3 +60,28 @@ measured in microseconds.
   the sort, or it would be dead weight.
 * If the request tables grew into the thousands, they would need the same
   review; today they hold tens of rows.
+
+## Measured with a desk-sized database (251)
+
+The review above judged the plans; this measures the clock. A test database was
+grown to 6,046 cars, 20,013 sales and 6,011 test drives, and the heavy staff
+pages were requested five times each as the admin account:
+
+| Page | Before | After |
+| --- | --- | --- |
+| `/staff/reports` | 127 ms | 126 ms |
+| `/staff/stock-ageing` | 1,577 ms | 12 ms |
+| `/staff/cars` | 683 ms (8.3 MB of HTML) | unchanged |
+| `/staff/reminders` | 166 ms | 166 ms |
+| `/staff/activity` | 2 ms | 2 ms |
+| `/cars` (public catalogue) | 12 ms | 12 ms |
+
+Stock ageing was the one that broke: it asks "has this car sold?" for every car
+on the floor, and there was no index on `Sale (CarID)`, so each of six thousand
+cars read twenty thousand sales. Migration 035 adds `idx_sale_car`, and the
+same question is now a lookup. The reports page was already inside a fifth of a
+second at twenty thousand sales.
+
+`/staff/cars` is the remaining number: it prints every car on one page, so its
+weight is the whole stock in HTML rather than a slow query. That is a listing
+question (pages, or a cap with a count), not an index one.
