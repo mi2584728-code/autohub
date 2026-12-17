@@ -19,6 +19,16 @@ Reset the data first if you have been poking at it: sign in as the admin, open
 manual on purpose - nothing resets itself behind your back - and it takes a few
 seconds.
 
+## Watch it instead of reading it
+
+A recording of the first beats is in `docs/screenshots/autohub-demo.mp4` - half a
+minute, silent, the catalogue and one car and the sales dashboard, in the order
+below. It is made from the app itself, not from slides: `node scripts/record-demo.mjs`
+drives a real Chrome over the DevTools protocol, keeps the frames the browser
+sends while the pages load, and ffmpeg holds each frame for as long as it was on
+screen. Add `--warm=92` to let the cold-start strip pass first, which is what the
+committed file did.
+
 ## The beats
 
 ### 0:00 - 0:20 Open on the catalogue
