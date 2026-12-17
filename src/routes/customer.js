@@ -486,6 +486,7 @@ function accountPage(ctx) {
       <p class="muted">Your cars, bookings and documents in one place.</p>
     </div>
     <div class="main-actions">
+      <a class="btn btn-ghost" href="/account/documents">My documents</a>
       <a class="btn btn-primary" href="/cars">${icon('search')} Browse cars</a>
     </div>
   </div>
@@ -731,6 +732,77 @@ function scheduleLine(db, carId) {
   return `<p class="muted small">Serviced every ${Number(interval.km).toLocaleString('en-US')} km or ${interval.months} months</p>`;
 }
 
+/* ---------------------------------------------------------------------------
+ * 458: the customer's documents in one place.
+ *
+ * The invoice, the contract, the receipt and the tax invoice already existed,
+ * one link at a time on the sale that produced them. A folder is the other way
+ * round: every document this customer has, oldest to newest, each with the car
+ * it belongs to and a way to read it or take the PDF. Nothing is copied - the
+ * links point at the same documents the sale row points at, so a document can
+ * never exist in the folder and not on its sale.
+ * ------------------------------------------------------------------------- */
+function documentsFolder(ctx) {
+  const db = ctx.db;
+  const sales = db
+    .prepare(
+      `SELECT s.SaleID, s.SaleDate, s.Amount, s.PaymentMethod, c.CarID, c.Brand, c.Model, c.Year,
+              b.Name AS BranchName
+       FROM LiveSale s
+       JOIN Car c ON c.CarID = s.CarID
+       JOIN Branch b ON b.BranchID = c.BranchID
+       WHERE s.CustomerID = ? ORDER BY s.SaleDate DESC`,
+    )
+    .all(ctx.user.id);
+
+  const DOCS = [
+    ['Invoice', 'invoice'],
+    ['Contract', 'contract'],
+    ['Receipt', 'receipt'],
+    ['Tax invoice', 'tax-invoice'],
+  ];
+
+  const rows = [];
+  for (const sale of sales) {
+    for (const [label, slug] of DOCS) {
+      rows.push({ sale, label, slug });
+    }
+  }
+
+  const table = `<div class="table-wrap"><table class="data">
+    <thead><tr><th>Document</th><th>Car</th><th>Sold</th><th class="row-actions">Read it</th></tr></thead>
+    <tbody>${
+      rows.length
+        ? rows
+            .map(
+              ({ sale, label, slug }) => `<tr>
+        <td><strong>${h(label)}</strong></td>
+        <td><a href="/cars/${sale.CarID}">${h(sale.Brand)} ${h(sale.Model)} ${h(sale.Year)}</a>
+          <span class="muted small">AH-${String(sale.CarID).padStart(4, '0')}</span></td>
+        <td>${h(fmtWallDate(sale.SaleDate))}</td>
+        <td class="row-actions">
+          <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/${slug}">View</a>
+          <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/${slug}.pdf">PDF</a>
+        </td>
+      </tr>`,
+            )
+            .join('')
+        : '<tr><td colspan="4">No documents yet. They appear here after a purchase.</td></tr>'
+    }</tbody>
+  </table></div>`;
+
+  return ctx.html(
+    ui.layout(ctx, {
+      title: 'My documents',
+      body: `<div class="page-head"><div><h1>My documents</h1>
+        <p class="muted">Every invoice, contract and receipt in one place.</p></div>
+        <div class="main-actions"><a class="btn btn-ghost" href="/account">Back to my account</a></div></div>
+      <section class="card"><div class="card-head"><h2>Documents</h2>
+        <span class="muted small">${rows.length} document${rows.length === 1 ? '' : 's'} across ${sales.length} purchase${sales.length === 1 ? '' : 's'}</span></div>${table}</section>`,
+    }),
+  );
+}
+
 function serviceDueText(db, carId) {
   return dueNote(serviceDue(db, carId));
 }
@@ -922,6 +994,7 @@ module.exports = function registerCustomer(app) {
   app.post('/account/service-approvals/:id/approve', requireCustomer(serviceApprovalApprove));
   app.post('/account/service-approvals/:id/decline', requireCustomer(serviceApprovalDecline));
   app.post('/maintenance', requireCustomer(bookMaintenance));
+  app.get('/account/documents', requireCustomer(documentsFolder));
   app.get('/account/sales/:id/contract', requireCustomer(documents.contract));
   app.get('/account/sales/:id/invoice', requireCustomer(documents.invoice));
   app.get('/account/sales/:id/receipt', requireCustomer(documents.saleReceipt));

@@ -35,6 +35,14 @@ const EXACT = {
   'Log out': 'تسجيل الخروج',
   'Create account': 'إنشاء حساب',
   'My account': 'حسابي',
+  'My documents': 'مستنداتي',
+  'Every invoice, contract and receipt in one place.': 'كل الفواتير والعقود والإيصالات في مكان واحد.',
+  'Back to my account': 'رجوع لحسابي',
+  Documents: 'المستندات',
+  Document: 'مستند',
+  'No documents yet. They appear here after a purchase.': 'مفيش مستندات لسه. هتظهر هنا بعد أول عملية شراء.',
+  'Read it': 'اقرأه',
+  View: 'اعرض',
   Menu: 'القائمة',
   'Staff console': 'لوحة الموظفين',
   Deleted: 'محذوفة',
@@ -1474,6 +1482,8 @@ Object.assign(EXACT, {
 const PATTERNS = [
   // 445: the scanner page says which number it could not find.
   [/^No job with the number "(.+)" in this branch\.$/, (m) => `مفيش أمر شغل بالرقم "${m[1]}" في الفرع ده.`],
+  // 458: the documents folder counts itself, "8 documents across 2 purchases".
+  [/^(\d+) documents? across (\d+) purchases?$/, (m) => `${m[1]} مستند في ${m[2]} عملية شراء`],
   ...MESSAGES,
 
   // 141: the plan's own count line, "60 instalments." The number is the live one.
