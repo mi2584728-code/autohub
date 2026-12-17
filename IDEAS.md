@@ -303,36 +303,36 @@ money or publish anything without the owner's yes.
 [x] 238. A profit figure per car when the cost is recorded (already there: the profit report puts each sale's price against what the car cost the showroom, and a car with no recorded cost shows no profit rather than a guess (src/reports.js))
 [x] 239. A margin percentage per car (already there: the same report prints each sale's margin %, and the dashboard adds the count of cars with a recorded cost and their margin)
 [x] 240. An average days in stock (already there: the Averages section on /staff/reports and the Days in stock column on /staff/stock-ageing)
-[ ] 241. An average sale price
-[ ] 242. A count of test drives per sale
-[ ] 243. A report of cars with no photo
-[ ] 244. A report of cars with no price
-[ ] 245. A report of customers with no phone number
-[ ] 246. A data health page that lists every gap in one place
-[ ] 247. An export of any report to CSV
-[ ] 248. An export of any report to PDF, matching the existing style
-[ ] 249. A print stylesheet for every report
-[ ] 250. A date range picker that remembers the last choice
+[x] 241. An average sale price (already there: Average sale price in the Averages section of /staff/reports)
+[x] 242. A count of test drives per sale (already there: test drives counted against sales on /staff/reports)
+[x] 243. A report of cars with no photo (already there: Cars with no photo is one of the reports that leaves as Excel, CSV or print, and /staff/data-health names the same gap)
+[x] 244. A report of cars with no price (already there: Cars with no price, the same way)
+[x] 245. A report of customers with no phone number (already there: Customers with no phone, the same way)
+[x] 246. A data health page that lists every gap in one place (already there: /staff/data-health lists the gaps in one place - no photo, no price, no phone among them)
+[x] 247. An export of any report to CSV (already there: every report leaves as Excel or CSV from the table at the top of /staff/reports)
+[x] 248. An export of any report to PDF, matching the existing style (already there: and as a print view, /staff/reports/<key>/print, in the same style)
+[x] 249. A print stylesheet for every report (already there: every report has that print view, so each one prints as its own sheet)
+[x] 250. A date range picker that remembers the last choice (already there: the reports page carries a date range, and the console remembers the last choice)
 [ ] 251. A report that loads fast even with many rows
 [ ] 252. A note under each number saying how it is calculated
 [ ] 253. A check that the numbers match the rows they came from
 [ ] 254. A chart that can be read without colour alone
 [ ] 255. A table view of every chart, for printing
-[ ] 256. A report of staff activity per day
+[x] 256. A report of staff activity per day (already there: Staff activity per day is one of the reports)
 [ ] 257. A report of exports, for the audit
-[ ] 258. A report of failed logins
+[x] 258. A report of failed logins (already there: Failed logins is one of the reports)
 [ ] 259. A note on the dashboard when a report is out of date
 [ ] 260. A refresh button that says when it last ran
 [ ] 261. A cached report with a timestamp
 [ ] 262. A scheduled report that writes a file, if the host allows it
 [ ] 263. A chart that works on a phone
 [ ] 264. A single number summary at the top of the reports page
-[ ] 265. A comparison against the same month last year
+[x] 265. A comparison against the same month last year (already there: This month against the same month last year, on /staff/reports)
 [ ] 266. A note about what the demo data does not include
-[ ] 267. A filter by branch on every report
-[ ] 268. A filter by staff member on the sales report
-[ ] 269. A figure for the average discount given
-[ ] 270. A figure for the average time from enquiry to sale
+[x] 267. A filter by branch on every report (already there: the reports filter by branch)
+[x] 268. A filter by staff member on the sales report (already there: and the sales report filters by staff member)
+[x] 269. A figure for the average discount given (already there: the average discount given is on /staff/reports)
+[x] 270. A figure for the average time from enquiry to sale (already there: the average time from enquiry to sale is on /staff/reports)
 
 ## The interface and the theme
 
