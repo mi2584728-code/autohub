@@ -1782,7 +1782,7 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
      into three lines and covered the car. 503: the count in it is a figure a
      person reads, so it cannot shrink below the 14px floor - it wraps to two
      lines instead, and the full wording stays in the title. */
-  .car-card-age { font-size: 14px; padding: 2px 7px; bottom: 6px; left: 6px;
+  .car-card-age { font-size: 14px; padding: 2px 8px; bottom: 6px; left: 6px;
     max-width: calc(100% - 12px); white-space: normal; line-height: 1.15; }
   .car-card-foot { padding-top: 6px; }
   .car-card-foot strong { font-size: 15px; }
