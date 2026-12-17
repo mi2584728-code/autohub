@@ -57,6 +57,9 @@ iOS. It is asked for by code point only, so it never touches a letter. */
      --accent, --accent-dark, --accent-soft   the racing blue: links and the
                          primary button, its pressed state, and the pale wash
                          behind a selected row or an info note
+     --partner-accent, --partner-accent-dark, --partner-accent-soft   the same
+                         three roles in the partner showroom's teal (441), used
+                         only when the theme is "partner"
      --success, --success-soft   money in, a saved state
      --warning, --warning-soft   something to look at soon
      --danger, --danger-soft     a loss, a refusal, a deletion
@@ -87,6 +90,12 @@ iOS. It is asked for by code point only, so it never touches a letter. */
   --accent: #1f5eff;
   --accent-dark: #1645c0;
   --accent-soft: #eaf0ff;
+  /* 441: the partner showroom's own three colours, in the same three roles. The
+     theme block below only points --accent at them, so no rule elsewhere has to
+     know a partner exists. */
+  --partner-accent: #0f6b5c;
+  --partner-accent-dark: #0a4f44;
+  --partner-accent-soft: #e3f2ee;
   --success: #0a7a44;
   --success-soft: #e6f6ec;
   --warning: #a86400;
@@ -1081,6 +1090,16 @@ textarea.input { resize: vertical; min-height: 76px; }
 /* ==========================================================================
    Dark theme
    ========================================================================== */
+
+/* 441: a second showroom look, for a showroom running under a partner's brand.
+   It changes the accent and nothing else: the layout, the spacing and the
+   wording are the ones staff already know, because a partner brand is about
+   colour, not about a different app. */
+[data-theme="partner"] {
+  --accent: var(--partner-accent);
+  --accent-dark: var(--partner-accent-dark);
+  --accent-soft: var(--partner-accent-soft);
+}
 
 [data-theme="dark"] {
   --ink: #e9eefb;

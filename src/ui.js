@@ -581,14 +581,27 @@ function staffBranchPick(ctx) {
     </form>`;
 }
 
+/* 441: the themes the app offers. "partner" is a second showroom look - the
+   partner's accent on the same layout - so it is a theme like the other two
+   rather than a separate build. The order is the order the switch cycles in. */
+const THEMES = ['light', 'dark', 'partner'];
+const THEME_LABELS = { light: 'Light', dark: 'Dark', partner: 'Partner' };
+
+/** The theme this page should wear: one of THEMES, never anything else. */
+function resolveTheme(ctx) {
+  const asked = ctx && ctx.session && ctx.session.theme;
+  return THEMES.includes(asked) ? asked : 'light';
+}
+
 /** Language and theme switches. Kept in the session, so they survive navigation. */
 function prefsLinks(ctx) {
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
-  const theme = ctx.session && ctx.session.theme === 'dark' ? 'dark' : 'light';
+  const theme = resolveTheme(ctx);
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   const next = encodeURIComponent(ctx.path || '/');
   return `<div class="prefs">
     <a class="pref-btn" href="/language?lang=${lang === 'ar' ? 'en' : 'ar'}&next=${next}" title="Switch language">${lang === 'ar' ? 'English' : 'العربية'}</a>
-    <a class="pref-btn" href="/theme?theme=${theme === 'dark' ? 'light' : 'dark'}&next=${next}" title="Switch theme">${theme === 'dark' ? 'Light' : 'Dark'}</a>
+    <a class="pref-btn" href="/theme?theme=${nextTheme}&next=${next}" title="Switch theme">${THEME_LABELS[nextTheme]}</a>
   </div>`;
 }
 
@@ -755,7 +768,7 @@ function layout(ctx, { title, body, active = '', meta = '', section = '' }) {
   const user = ctx.user;
   const { links, actions } = navFor(user, ctx.path, ctx.csrf);
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
-  const theme = ctx.session && ctx.session.theme === 'dark' ? 'dark' : 'light';
+  const theme = resolveTheme(ctx);
   return `<!doctype html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="${theme}">
 <head>
@@ -895,7 +908,7 @@ function demoBanner() {
 function staffLayout(ctx, { title, subtitle = '', body, active = '', actions = '', section = 'Staff console' }) {
   const user = ctx.user;
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
-  const theme = ctx.session && ctx.session.theme === 'dark' ? 'dark' : 'light';
+  const theme = resolveTheme(ctx);
   const link = (item) => `<a class="side-link${active === item.href ? ' active' : ''}" href="${item.href}">
       <span class="side-dot"></span>${h(item.label)}</a>`;
   const adminSection =
@@ -1187,6 +1200,8 @@ module.exports = {
   carCard,
   carGallery,
   prefsLinks,
+  THEMES,
+  resolveTheme,
   staffBranchPick,
   flashBlock,
   emptyState,

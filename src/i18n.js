@@ -142,6 +142,8 @@ const EXACT = {
   'Sales, inventory, employee performance and maintenance costs in one place.':
     'المبيعات والمخزون وأداء الموظفين وتكاليف الصيانة في مكان واحد.',
   Dark: 'ليلي',
+  /* 441: the partner showroom's theme, named in the switch beside Light and Dark. */
+  Partner: 'شريك',
   Light: 'نهاري',
 
   'Sale completed': 'تم البيع',

@@ -1889,7 +1889,9 @@ function languageSwitch(ctx) {
 
 /** Light / dark switch, remembered on the server when someone is signed in. */
 function themeSwitch(ctx) {
- ctx.session.theme = ctx.query.theme === 'dark' ? 'dark' : 'light';
+ /* 441: three themes now, and the address bar is not the place to invent a
+    fourth: anything that is not one of them falls back to light. */
+ ctx.session.theme = ui.THEMES.includes(ctx.query.theme) ? ctx.query.theme : 'light';
  if (ctx.user) savePreference(ctx.db, ctx.user, ctx.session.theme);
  return ctx.redirect(safeNext(ctx.query.next));
 }
