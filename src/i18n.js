@@ -545,6 +545,9 @@ const EXACT = {
   'Sales by branch': 'المبيعات حسب الفرع',
   /* 447: two branches on one chart. */
   'Two branches, one chart': 'فرعان في رسم واحد',
+  /* The jump nav names the same section in fewer words, and it had no entry, so
+     an Arabic page carried an English chip. */
+  'Two branches': 'فرعان',
   'First branch': 'الفرع الأول',
   'Second branch': 'الفرع الثاني',
   Compare: 'قارن',
@@ -626,6 +629,11 @@ const EXACT = {
   "Technician's note": 'ملاحظة الفني',
   'Technician recorded on the job card.': 'تم تسجيل الفني على أمر الشغل.',
   'Not recorded': 'غير مسجل',
+  'Nothing yet': 'لسه مفيش',
+  /* The backups page, before the first backup has been taken. */
+  'No backup yet. Take the first one above.': 'مفيش نسخة احتياطية لسه. خد أول واحدة من فوق.',
+  /* The year-ago column of the report table, when that month had no sale. */
+  'None recorded': 'مفيش حاجة متسجلة',
   // 472-474: what a buyer asks before the price.
   'Safety and warranty': 'الأمان والضمان',
   'Safety rating': 'تقييم الأمان',
