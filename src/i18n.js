@@ -629,6 +629,20 @@ const EXACT = {
   "Technician's note": 'ملاحظة الفني',
   'Technician recorded on the job card.': 'تم تسجيل الفني على أمر الشغل.',
   'Not recorded': 'غير مسجل',
+  /* The settings page lists every key with a plain-words label; the labels were
+     English on the Arabic page, so the person who changes a setting read the
+     help in a language the rest of the page is not in. */
+  'Showroom name': 'اسم المعرض',
+  'Website address': 'عنوان الموقع',
+  'Accept deposit transfers (1 = on, 0 = off)': 'استقبال تحويلات الحجز (1 = مفتوح، 0 = مقفول)',
+  'InstaPay address / wallet number that receives deposits': 'عنوان إنستاباي أو رقم المحفظة اللي بتستقبل الحجوزات',
+  'Bank name shown with the transfer instructions': 'اسم البنك اللي يظهر مع تعليمات التحويل',
+  'WhatsApp Business connected (1 = yes, 0 = no)': 'واتساب بزنس متوصل (1 = أيوه، 0 = لأ)',
+  'WhatsApp Business number': 'رقم واتساب بزنس',
+  'Version shown in the footer': 'الإصدار اللي يظهر في الفوتر',
+  'Discount over this amount needs a manager (EGP, empty = no limit)': 'خصم أكبر من المبلغ ده محتاج مدير (بالجنيه، فاضي = مفيش حد)',
+  'A discount over the limit: approval (waits for a manager) or refuse (blocked)': 'خصم فوق الحد: موافقة (يستنى مدير) أو رفض (يتقفل)',
+  'Who may export a report (comma list: admin, employee, manager)': 'مين يقدر ينزّل تقرير (بفاصلة: admin، employee، manager)',
   /* The test-drives page's button to the month view. */
   'The month': 'الشهر',
   /* Payment review states, printed raw by the status pill until now. */
