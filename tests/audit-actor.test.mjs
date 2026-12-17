@@ -20,11 +20,11 @@ test('a price change names the person who made it', async (t) => {
   const csrf = csrfOf(await (await admin.request('/staff/cars')).text());
   const car = app.db.prepare('SELECT CarID, Price FROM Car WHERE DeletedAt IS NULL ORDER BY CarID LIMIT 1').get();
 
-  const done = await admin.request('/staff/cars/bulk', {
-    method: 'POST',
-    body: new URLSearchParams({ _csrf: csrf, ids: String(car.CarID), priceMode: 'percent', priceValue: '5' }),
-  });
-  assert.equal(done.status, 303, 'the bulk edit goes through');
+  const plan = new URLSearchParams({ _csrf: csrf, ids: String(car.CarID), priceMode: 'percent', priceValue: '5' });
+  const preview = await admin.request('/staff/cars/bulk', { method: 'POST', body: plan });
+  assert.equal(preview.status, 200, 'the bulk edit shows its preview first');
+  const done = await admin.request('/staff/cars/bulk/apply', { method: 'POST', body: plan });
+  assert.equal(done.status, 303, 'and goes through when confirmed');
 
   const row = app.db.prepare('SELECT * FROM CarPriceHistory WHERE CarID = ? ORDER BY ChangedAt DESC LIMIT 1').get(car.CarID);
   assert.equal(Number(row.ChangedBy), 1, 'the change is recorded against the admin who made it');

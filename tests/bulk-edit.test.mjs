@@ -31,6 +31,23 @@ function post(session, body) {
   });
 }
 
+/**
+ * 482: the bulk form shows what it will do before it does it. These tests walk
+ * the same two steps a person does - the preview, then the confirm - so a change
+ * that skipped the preview would fail here.
+ */
+async function previewThenApply(session, body) {
+  const preview = await post(session, body);
+  assert.equal(preview.status, 200, 'the bulk edit answers with a preview, not a write');
+  const html = await preview.text();
+  assert.match(html, /Apply these changes/, 'and offers a button to confirm');
+  return session.request('/staff/cars/bulk/apply', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(body),
+  });
+}
+
 test('the list offers a bulk form and a tick box on every car', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
@@ -49,8 +66,8 @@ test('setting a price on three cars writes three history rows', async (t) => {
 
   const body = [['_csrf', token], ['priceMode', 'set'], ['priceValue', '777000'], ['branchId', '']];
   for (const car of cars) body.push(['ids', String(car.CarID)]);
-  const response = await post(session, body);
-  assert.equal(response.status, 303, 'the batch is accepted');
+  const response = await previewThenApply(session, body);
+  assert.equal(response.status, 303, 'the batch is accepted once it is confirmed');
 
   for (const car of cars) {
     const now = app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID);
@@ -71,7 +88,7 @@ test('a percentage change is worked out per car', async (t) => {
   const car = app.db.prepare('SELECT CarID, Price FROM Car WHERE DeletedAt IS NULL ORDER BY CarID LIMIT 1').get();
   const before = Number(car.Price);
 
-  await post(session, [['_csrf', token], ['priceMode', 'percent'], ['priceValue', '-10'], ['branchId', ''], ['ids', String(car.CarID)]]);
+  await previewThenApply(session, [['_csrf', token], ['priceMode', 'percent'], ['priceValue', '-10'], ['branchId', ''], ['ids', String(car.CarID)]]);
   const after = Number(app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price);
   assert.equal(after, Math.round(before * 0.9), 'ten percent off this car');
 });
@@ -87,7 +104,7 @@ test('a branch move takes only the ticked cars', async (t) => {
 
   const body = [['_csrf', token], ['priceMode', 'none'], ['priceValue', ''], ['branchId', String(target)]];
   for (const car of cars) body.push(['ids', String(car.CarID)]);
-  await post(session, body);
+  await previewThenApply(session, body);
 
   for (const car of cars) {
     assert.equal(Number(app.db.prepare('SELECT BranchID FROM Car WHERE CarID = ?').get(car.CarID).BranchID), target, 'the ticked car moved');
@@ -124,4 +141,32 @@ test('the bulk form is Arabic on the Arabic console', async (t) => {
   }
   // The amount takes a price or a negative percentage, so it is not flipped by RTL.
   assert.match(html, /name="priceValue"[^>]*dir="ltr"|dir="ltr"[^>]*name="priceValue"/, 'the amount field stays left to right');
+});
+
+test('the preview shows every car, old price and new, and writes nothing', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const { session, token } = await staffPage(app);
+  const cars = app.db.prepare('SELECT CarID, Price FROM Car WHERE DeletedAt IS NULL ORDER BY CarID LIMIT 2').all();
+
+  const body = [['_csrf', token], ['priceMode', 'percent'], ['priceValue', '-10'], ['branchId', '']];
+  for (const car of cars) body.push(['ids', String(car.CarID)]);
+  const preview = await post(session, body);
+  assert.equal(preview.status, 200);
+  const html = await preview.text();
+
+  for (const car of cars) {
+    const after = Math.round(Number(car.Price) * 0.9).toLocaleString('en-US');
+    const before = Number(car.Price).toLocaleString('en-US');
+    assert.ok(html.includes(before), `the preview shows the price the car has now (${before})`);
+    assert.ok(html.includes(after), `and the price it would get (${after})`);
+    assert.equal(Number(app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price), Number(car.Price), 'nothing is written by the preview');
+  }
+  assert.match(html, /Nothing has been written yet/, 'and the page says so');
+
+  // Walking away leaves the prices where they were.
+  await session.request('/staff/cars');
+  for (const car of cars) {
+    assert.equal(Number(app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price), Number(car.Price), 'cancelling changes nothing');
+  }
 });

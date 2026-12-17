@@ -1364,86 +1364,158 @@ function carEdit(ctx) {
  * price change writes its own history row, so the car's own page still explains
  * where the number came from, and the whole batch leaves one audit line.
  */
-function carBulkUpdate(ctx) {
+/**
+ * 482: the plan behind a bulk price change, worked out and shown before
+ * anything is written.
+ *
+ * The preview and the apply step run the same function over the same inputs, so
+ * what a person approves is what the database gets - the numbers are never
+ * carried in the form and trusted on the way back.
+ */
+function bulkEditPlan(ctx) {
   const db = ctx.db;
-  const branchId = scopeBranch(ctx);
+  const branchId = ctx.user && ctx.user.role === 'sales' ? ctx.user.branchId : null;
   const raw = ctx.body && ctx.body.ids;
   const ids = (Array.isArray(raw) ? raw : raw ? [raw] : [])
     .map((value) => Number(value))
     .filter((value) => Number.isInteger(value) && value > 0);
-  if (!ids.length) {
-    ctx.flash('error', 'Pick at least one car first.');
-    return ctx.redirect('/staff/cars');
-  }
+  if (!ids.length) return { error: 'Pick at least one car first.' };
 
   const priceMode = String((ctx.body && ctx.body.priceMode) || 'none');
   const branchTarget = Number((ctx.body && ctx.body.branchId) || 0);
-  if (priceMode === 'none' && !branchTarget) {
-    ctx.flash('error', 'Choose a price change or a branch to move the cars to.');
-    return ctx.redirect('/staff/cars');
-  }
+  if (priceMode === 'none' && !branchTarget) return { error: 'Choose a price change or a branch to move the cars to.' };
 
   let amount = 0;
   if (priceMode !== 'none') {
     amount = Number(String((ctx.body && ctx.body.priceValue) || '').replace(/[^0-9.+-]/g, ''));
-    if (!isFinite(amount) || amount === 0) {
-      ctx.flash('error', 'That price amount is not a number.');
-      return ctx.redirect('/staff/cars');
-    }
-    if (priceMode === 'set' && amount < 0) {
-      ctx.flash('error', 'A price cannot be below zero.');
-      return ctx.redirect('/staff/cars');
-    }
-    if (priceMode === 'percent' && (amount <= -100 || amount > 200)) {
-      ctx.flash('error', 'A percentage change has to be between -99% and +200%.');
-      return ctx.redirect('/staff/cars');
-    }
+    if (!isFinite(amount) || amount === 0) return { error: 'That price amount is not a number.' };
+    if (priceMode === 'set' && amount < 0) return { error: 'A price cannot be below zero.' };
+    if (priceMode === 'percent' && (amount <= -100 || amount > 200)) return { error: 'A percentage change has to be between -99% and +200%.' };
   }
-  if (branchTarget && !db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(branchTarget)) {
-    ctx.flash('error', 'That branch does not exist.');
-    return ctx.redirect('/staff/cars');
-  }
+  const targetBranch = branchTarget ? db.prepare('SELECT BranchID, Name FROM Branch WHERE BranchID = ?').get(branchTarget) : null;
+  if (branchTarget && !targetBranch) return { error: 'That branch does not exist.' };
 
-  // Only the cars this person can see: a sales employee works in one branch.
   const placeholders = ids.map(() => '?').join(',');
   const cars = db
-    .prepare(`SELECT CarID, Brand, Model, Price, BranchID FROM Car WHERE CarID IN (${placeholders}) AND DeletedAt IS NULL`)
+    .prepare(
+      `SELECT c.CarID, c.Brand, c.Model, c.Year, c.Price, c.BranchID, b.Name AS BranchName
+         FROM Car c JOIN Branch b ON b.BranchID = c.BranchID
+        WHERE c.CarID IN (${placeholders}) AND c.DeletedAt IS NULL
+        ORDER BY c.Brand, c.Model, c.CarID`,
+    )
     .all(...ids)
     .filter((car) => !branchId || Number(car.BranchID) === Number(branchId));
-  if (!cars.length) {
-    ctx.flash('error', 'None of the ticked cars are yours to change.');
+  if (!cars.length) return { error: 'None of the ticked cars are yours to change.' };
+
+  const rows = cars.map((car) => {
+    const next = priceMode === 'none' ? Number(car.Price) : priceMode === 'set' ? Math.round(amount) : Math.round(Number(car.Price) * (1 + amount / 100));
+    return {
+      car,
+      oldPrice: Number(car.Price),
+      newPrice: next,
+      priceChanged: priceMode !== 'none' && next !== Number(car.Price) && next >= 0,
+      moveTo: branchTarget && Number(car.BranchID) !== branchTarget ? targetBranch : null,
+    };
+  });
+  const priceChanges = rows.filter((row) => row.priceChanged);
+  const moves = rows.filter((row) => row.moveTo);
+  if (!priceChanges.length && !moves.length) {
+    return { error: 'Nothing to change: those cars already have that price and that branch.' };
+  }
+  return { priceMode, amount, rows, priceChanges, moves, targetBranch, ids };
+}
+
+/** The preview: what will change, car by car, with nothing written yet. */
+function carBulkPreview(ctx) {
+  const plan = bulkEditPlan(ctx);
+  if (plan.error) {
+    ctx.flash('error', plan.error);
+    return ctx.redirect('/staff/cars');
+  }
+  const hidden = `
+    ${csrfField(ctx)}
+    <input type="hidden" name="priceMode" value="${h(plan.priceMode)}">
+    <input type="hidden" name="priceValue" value="${h(String(plan.amount))}">
+    <input type="hidden" name="branchId" value="${h(String(plan.targetBranch ? plan.targetBranch.BranchID : ''))}">
+    ${plan.ids.map((id) => `<input type="hidden" name="ids" value="${h(String(id))}">`).join('')}`;
+  /* The change reads as a word and a number rather than a sign in front of the
+     money: on a right-to-left page a leading minus jumps to the end of the run,
+     and "Down EGP 105,000" is what a person says out loud anyway. */
+  const delta = (row) => {
+    const diff = row.newPrice - row.oldPrice;
+    return `${diff > 0 ? 'Up' : 'Down'} ${money(Math.abs(diff))}`;
+  };
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>Check the new prices before they are saved</h2></div>
+    <p class="muted small">Nothing has been written yet. This is what the database will hold if you press Apply.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Car</th><th class="num">Price now</th><th class="num">Price after</th><th class="num">Change</th><th>Branch</th></tr></thead>
+        <tbody>
+          ${plan.rows
+            .map(
+              (row) => `<tr>
+            <td>${h(row.car.Brand)} ${h(row.car.Model)} <span class="muted small">AH-${String(row.car.CarID).padStart(4, '0')}</span></td>
+            <td class="num">${money(row.oldPrice)}</td>
+            <td class="num">${row.priceChanged ? money(row.newPrice) : `<span class="muted">${money(row.oldPrice)}</span>`}</td>
+            <td class="num">${row.priceChanged ? delta(row) : '<span class="muted">-</span>'}</td>
+            <td>${row.moveTo ? `${h(row.car.BranchName)} &rarr; ${h(row.moveTo.Name)}` : h(row.car.BranchName)}</td>
+          </tr>`,
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">${plan.priceChanges.length} price${plan.priceChanges.length === 1 ? '' : 's'} will change${plan.moves.length ? `, and ${plan.moves.length} car${plan.moves.length === 1 ? '' : 's'} will move branch` : ''}.</p>
+    <form method="post" action="/staff/cars/bulk/apply">
+      ${hidden}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Apply these changes</button>
+        <a class="btn btn-ghost" href="/staff/cars">Cancel</a>
+      </div>
+    </form>
+  </section>`;
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Bulk edit',
+      subtitle: 'Check before saving',
+      body,
+      active: '/staff/cars',
+    }),
+  );
+}
+
+/** The write step: the same plan, worked out again, then saved. */
+function carBulkApply(ctx) {
+  const db = ctx.db;
+  const plan = bulkEditPlan(ctx);
+  if (plan.error) {
+    ctx.flash('error', plan.error);
     return ctx.redirect('/staff/cars');
   }
 
   const changedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
   let priced = 0;
   let moved = 0;
-  for (const car of cars) {
-    if (priceMode !== 'none') {
-      const next = priceMode === 'set' ? Math.round(amount) : Math.round(Number(car.Price) * (1 + amount / 100));
-      if (next !== Number(car.Price) && next >= 0) {
-        db.prepare(
-          'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
-        ).run(car.CarID, car.Price, next, priceMode === 'set' ? 'Bulk edit' : `Bulk edit, ${amount > 0 ? '+' : ''}${amount}%`, ctx.user.id, changedAt);
-        db.prepare('UPDATE Car SET Price = ? WHERE CarID = ?').run(next, car.CarID);
-        priced += 1;
-      }
+  for (const row of plan.rows) {
+    if (row.priceChanged) {
+      db.prepare(
+        'INSERT INTO CarPriceHistory (CarID, OldPrice, NewPrice, Reason, ChangedBy, ChangedAt) VALUES (?, ?, ?, ?, ?, ?)',
+      ).run(row.car.CarID, row.oldPrice, row.newPrice, plan.priceMode === 'set' ? 'Bulk edit' : `Bulk edit, ${plan.amount > 0 ? '+' : ''}${plan.amount}%`, ctx.user.id, changedAt);
+      db.prepare('UPDATE Car SET Price = ? WHERE CarID = ?').run(row.newPrice, row.car.CarID);
+      priced += 1;
     }
-    if (branchTarget && Number(car.BranchID) !== branchTarget) {
-      db.prepare('UPDATE Car SET BranchID = ? WHERE CarID = ?').run(branchTarget, car.CarID);
+    if (row.moveTo) {
+      db.prepare('UPDATE Car SET BranchID = ? WHERE CarID = ?').run(row.moveTo.BranchID, row.car.CarID);
       moved += 1;
     }
   }
 
-  const branchName = branchTarget ? (db.prepare('SELECT Name FROM Branch WHERE BranchID = ?').get(branchTarget) || {}).Name || '' : '';
   const parts = [];
   if (priced) parts.push(`${priced} price${priced === 1 ? '' : 's'} changed`);
-  if (moved) parts.push(`${moved} car${moved === 1 ? '' : 's'} moved to ${branchName}`);
-  if (!parts.length) {
-    ctx.flash('error', 'Nothing changed: those cars already have that price and branch.');
-    return ctx.redirect('/staff/cars');
-  }
-  logUserActivity(db, ctx.user, 'Cars edited in bulk', `${cars.length} car(s) ticked: ${parts.join(', ')}`);
+  if (moved) parts.push(`${moved} car${moved === 1 ? '' : 's'} moved to ${plan.targetBranch.Name}`);
+  logUserActivity(db, ctx.user, 'Cars edited in bulk', `${plan.rows.length} car(s) ticked: ${parts.join(', ')}`);
   ctx.flash('success', `Bulk edit done: ${parts.join(', ')}.`);
   return ctx.redirect('/staff/cars');
 }
@@ -6261,7 +6333,8 @@ module.exports = function registerStaff(app) {
   app.post('/staff/cars/:id/restore', requireStaff(carRestore));
   app.get('/staff/cars/new', requireStaff(carNew));
   app.post('/staff/cars', requireStaff(carCreate));
-  app.post('/staff/cars/bulk', requireStaff(carBulkUpdate));
+  app.post('/staff/cars/bulk', requireStaff(carBulkPreview));
+  app.post('/staff/cars/bulk/apply', requireStaff(carBulkApply));
   app.get('/staff/cars/import', requireStaff((ctx) => carImportPage(ctx)));
   app.post('/staff/cars/import', requireStaff(carImport));
   app.get('/staff/cars/:id/service-book', requireStaff(carServiceBook));

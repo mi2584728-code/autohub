@@ -640,6 +640,16 @@ const EXACT = {
   'Warranty': 'الضمان',
   'Delivery from this branch': 'التسليم من هذا الفرع',
   'Ask the branch': 'اسأل الفرع',
+  // 482: the bulk price preview.
+  'Check before saving': 'راجع قبل الحفظ',
+  'Check the new prices before they are saved': 'راجع الأسعار الجديدة قبل ما تتحفظ',
+  'Nothing has been written yet. This is what the database will hold if you press Apply.': 'لسه مفيش حاجة اتكتبت. ده اللي قاعدة البيانات هتحتفظ بيه لو ضغطت تطبيق.',
+  'Apply these changes': 'طبّق التغييرات دي',
+  'Price now': 'السعر دلوقتي',
+  'Price after': 'السعر بعد',
+  'Up': 'زيادة',
+  'Down': 'خصم',
+  'Cancel': 'إلغاء',
   'Save technician': 'حفظ الفني',
   'Waiting since': 'منتظر من',
   'Service revenue': 'إيراد الصيانة',
@@ -2888,6 +2898,14 @@ PATTERNS.push(
   [/^(\d+) months?$/, (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'شهر' : 'شهور'}`],
   // 474: how long delivery takes, "About 3 days".
   [/^About (\d+) days?$/, (m) => `حوالي ${arNum(m[1])} ${Number(m[1]) === 1 ? 'يوم' : 'أيام'}`],
+  // 482: how much the preview is about to change.
+  [
+    /^(\d+) prices? will change, and (\d+) cars? will move branch$/,
+    (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'سعر هيتغير' : 'أسعار هتتغير'}، و${arNum(m[2])} ${Number(m[2]) === 1 ? 'عربية هتتنقل فرع' : 'عربيات هتتنقل فرع'}`,
+  ],
+  [/^(\d+) prices? will change\.$/, (m) => `${arNum(m[1])} ${Number(m[1]) === 1 ? 'سعر هيتغير' : 'أسعار هتتغير'}.`],
+  // 482: how far a price moved, "Down EGP 105,000".
+  [/^(Up|Down) (EGP [\d,]+)$/, (m) => `${translateText(m[1])} ${translateText(m[2])}`],
   [/^Covered until (.+)\.$/, (m) => `الضمان ساري لحد ${translateText(m[1])}.`],
   [/^just now$/, () => 'دلوقتي'],
   [/^(\d+) min ago$/, (m) => `قبل ${arMinutes(Number(m[1]))}`],
