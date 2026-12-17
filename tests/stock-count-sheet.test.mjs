@@ -74,7 +74,9 @@ test('the sheet prints: the paper carries the boxes and the signature line, the 
   assert.ok(page.includes('print-sheet'), 'the sheet uses the print layout');
   assert.ok(page.includes('class="print-toolbar no-print"'), 'the print button stays off the paper');
   assert.ok(page.includes('عدّها:') && page.includes('التوقيع:'), 'there is somewhere to sign');
-  assert.ok(page.includes('window.print()'), 'the button prints the page');
+  /* 299: the sheet uses the app's own print button (data-print, handled in
+     app.js) rather than an inline window.print(). */
+  assert.ok(page.includes('data-print'), 'the button prints the page');
   const english = ['Stock count sheet', 'Print the sheet', 'Tick every car you see on the floor.', 'Counted by', 'Signature', 'Seen']
     .filter((word) => page.includes(word));
   assert.deepEqual(english, [], 'no English is left on the rendered sheet');
