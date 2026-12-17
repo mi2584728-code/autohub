@@ -4862,6 +4862,36 @@ function reports(ctx) {
     )
     .all(...params);
 
+  /* 447: two branches on one chart. The page opens on the two that have taken the
+     most, so it says something before anyone picks, and the choice travels in the
+     query string so a link to a comparison can be sent to somebody. */
+  const compareChoices = branchId ? branches(db).filter((branch) => branch.BranchID === branchId) : branches(db);
+  const asked = [Number(ctx.query.a) || 0, Number(ctx.query.b) || 0];
+  const busiestBranches = byBranch.filter((row) => Number(row.Revenue) > 0).map((row) => row.Name);
+  const pair = [0, 1].map((slot) => {
+    const chosen = compareChoices.find((branch) => Number(branch.BranchID) === asked[slot]);
+    if (chosen) return chosen;
+    const named = compareChoices.find((branch) => branch.Name === busiestBranches[slot]);
+    return named || compareChoices[slot] || null;
+  });
+  const compareMonths = time.monthWindows(6).map((window) => ({
+    Month: window.key,
+    values: pair.map((branch) => {
+      if (!branch) return 0;
+      const row = db
+        .prepare(
+          `SELECT COALESCE(SUM(s.Amount), 0) AS Revenue
+           FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+           WHERE s.SaleDate >= ? AND s.SaleDate < ? AND c.BranchID = ?`,
+        )
+        .get(window.start, window.end, branch.BranchID);
+      return Number(row.Revenue) || 0;
+    }),
+  }));
+  const compareSeries = pair
+    .map((branch, index) => (branch ? { name: branch.Name, color: charts.PALETTE[index] } : null))
+    .filter(Boolean);
+
   const byBrand = db
     .prepare(
       `SELECT c.Brand, COUNT(*) AS Sales, SUM(s.Amount) AS Revenue
@@ -5045,6 +5075,19 @@ function reports(ctx) {
   const revenueChart = charts.barChart(
     [...byMonth].reverse().map((row) => ({ label: fmtMonth(row.Month), value: Number(row.Revenue) || 0 })),
     { format: charts.fullNumber },
+  );
+
+  const compareTable = table(
+    ['Month', ...compareSeries.map((line) => line.name), 'Difference'],
+    [...compareMonths].reverse().map((row) => {
+      const difference = row.values[0] - row.values[1];
+      /* The difference is money like the other two cells, negative when the second
+         branch took more. Writing it as a signed string of my own ("+EGP ...") put
+         an English EGP and a stray plus into the Arabic page, because the
+         dictionary knows "EGP 1,234" and "EGP -1,234" and not a third shape. */
+      return `<tr><td>${h(fmtMonth(row.Month))}</td><td class="num">${money(row.values[0])}</td><td class="num">${money(row.values[1])}</td><td class="num">${money(difference)}</td></tr>`;
+    }),
+    'No sales yet.',
   );
 
   const monthTable = table(
@@ -5401,6 +5444,26 @@ function reports(ctx) {
     <section class="card"><div class="card-head"><h2>Sales by month</h2></div>${revenueChart}${monthTable}<p class="muted small">Each month counts the sales dated inside it, in Cairo months.</p></section>
     <section class="card"><div class="card-head"><h2>Sales by branch</h2></div>${branchChart}${branchTable}</section>
   </div>
+  <section class="card" id="compare-branches">
+    <div class="card-head"><h2>Two branches, one chart</h2></div>
+    <form class="toolbar" method="get" action="/staff/reports">
+      <label class="muted small" for="compare-a">First branch</label>
+      <select class="input" id="compare-a" name="a">${compareChoices
+        .map((branch) => `<option value="${branch.BranchID}"${pair[0] && pair[0].BranchID === branch.BranchID ? ' selected' : ''}>${h(branch.Name)}</option>`)
+        .join('')}</select>
+      <label class="muted small" for="compare-b">Second branch</label>
+      <select class="input" id="compare-b" name="b">${compareChoices
+        .map((branch) => `<option value="${branch.BranchID}"${pair[1] && pair[1].BranchID === branch.BranchID ? ' selected' : ''}>${h(branch.Name)}</option>`)
+        .join('')}</select>
+      <button class="btn btn-ghost" type="submit">Compare</button>
+    </form>
+    ${compareSeries.length === 2 ? charts.groupedBarChart(
+      compareMonths.map((row) => ({ label: fmtMonth(row.Month), values: row.values })),
+      { series: compareSeries, format: charts.fullNumber },
+    ) : '<p class="muted">There is only one branch in scope, so there is nothing to compare it with.</p>'}
+    ${compareSeries.length === 2 ? compareTable : ''}
+    <p class="muted small">Each pair of bars counts the live sales dated inside that Cairo month, one bar per branch, and the table repeats the same figures so the chart can be checked. A month with no sale reads 0. The demo's recorded sales start in August 2026, so the months before that are empty in this database rather than missing from the chart.</p>
+  </section>
   <section class="card">
       <div class="card-head"><h2>How leads convert</h2></div>
       <div class="stat-row">

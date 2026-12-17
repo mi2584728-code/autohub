@@ -1236,6 +1236,18 @@ figure.chart-card { margin: 0 0 20px; }
   .chart-narrow { display: block; }
 }
 .chart-axis { stroke: var(--line); stroke-width: 1; }
+/* 447: the key for a chart that draws two series. Each swatch carries the colour
+   of the bars it names, and the names are ordinary text so the translator sees
+   the branch names it already knows. */
+.chart-key { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 14px; color: var(--ink); }
+.chart-key-dot { display: inline-block; width: 10px; height: 10px; border-radius: 4px; margin-inline-end: 6px; vertical-align: middle; }
+/* 447: the phone version of a two-series chart. The month gets a line of its own
+   and each branch gets one, so a long branch name is never squeezed into a
+   column wide enough for a single letter. */
+.chart-list { list-style: none; margin: 0; padding: 0; }
+.chart-list-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.chart-list-month { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.chart-list-line { margin: 2px 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
 
 /* Horizontal bars: the name gets its own column, so a long branch name is never
    cut and never has to be abbreviated. The bar follows the reading direction. */

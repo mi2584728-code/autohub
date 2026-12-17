@@ -98,6 +98,78 @@ function hBarChart(rows, { format = (value) => String(value) } = {}) {
   return `<ul class="hbar">${items}</ul>`;
 }
 
+/**
+ * 447: two series side by side, one pair of bars per month.
+ *
+ * The reports page could draw one set of bars and a table of branches; comparing
+ * two branches meant reading two rows and subtracting in your head. Here both
+ * branches share one scale, so the taller bar is the branch that took more, and
+ * each bar still prints its own number so nothing depends on the colour.
+ *
+ * rows:   [{ label: 'Aug 2026', values: [1200000, 800000] }]
+ * series: [{ name: 'Auto Hub Cairo', color: PALETTE[0] }, ...] - same order as values.
+ */
+function groupedBarChart(rows, { series = [], format = (value) => String(value), height = 206 } = {}) {
+  if (!rows.length || !series.length) return '<p class="muted small">No data yet.</p>';
+  const width = 520;
+  const pad = { top: 34, right: 6, bottom: 52, left: 6 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const all = rows.flatMap((row) => row.values.map((value) => Number(value) || 0));
+  const max = Math.max(1, ...all);
+  const gap = rows.length > 4 ? 12 : 18;
+  const groupWidth = (innerW - gap * (rows.length - 1)) / rows.length;
+  const barWidth = Math.max(6, (groupWidth - 4 * (series.length - 1)) / series.length);
+
+  const bars = rows
+    .map((row, index) => {
+      const groupX = pad.left + index * (groupWidth + gap);
+      const drawn = series
+        .map((line, lineIndex) => {
+          const value = Number(row.values[lineIndex]) || 0;
+          const barHeight = value > 0 ? Math.max(3, (value / max) * innerH) : 0;
+          const x = groupX + lineIndex * (barWidth + 4);
+          const y = pad.top + innerH - barHeight;
+          return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="4" fill="${line.color}"></rect>
+            <text class="chart-value" x="${(x + barWidth / 2).toFixed(1)}" y="${Math.max(y - 7, pad.top - 8).toFixed(1)}" text-anchor="middle">${escape(format(value))}</text>`;
+        })
+        .join('');
+      return `<g>${drawn}
+        <text class="chart-label" x="${(groupX + groupWidth / 2).toFixed(1)}" y="${height - 26}" text-anchor="middle">${escape(short(row.label))}</text>
+      </g>`;
+    })
+    .join('');
+
+  /* A phone cannot hold two numbers per month across 293 pixels, so the wide
+     drawing is paired with the same figures as ordinary text: the month on its
+     own line, then one line per branch. The branch name and the number are
+     separate elements on purpose - a name glued to its figure ("Auto Hub Cairo:
+     0") is a sentence no dictionary has an entry for, and it came out in English
+     in the middle of an Arabic page. */
+  const narrow = rows
+    .map(
+      (row) =>
+        `<li class="chart-list-row"><p class="chart-list-month">${escape(row.label)}</p>${series
+          .map(
+            (line, lineIndex) =>
+              `<p class="chart-list-line"><span class="chart-key-dot" style="background:${line.color}"></span>${escape(
+                line.name,
+              )} <strong>${escape(format(Number(row.values[lineIndex]) || 0))}</strong></p>`,
+          )
+          .join('')}</li>`,
+    )
+    .join('');
+
+  const key = `<ul class="chart-key">${series
+    .map((line) => `<li><span class="chart-key-dot" style="background:${line.color}"></span>${escape(line.name)}</li>`)
+    .join('')}</ul>`;
+
+  return `${key}<div class="chart chart-wide"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Two series bar chart">
+    <line class="chart-axis" x1="${pad.left}" y1="${pad.top + innerH}" x2="${width - pad.right}" y2="${pad.top + innerH}"></line>
+    ${bars}
+  </svg></div><div class="chart-narrow"><ul class="chart-list">${narrow}</ul></div>`;
+}
+
 /** Donut with a legend, for shares of a total. */
 function donutChart(rows, { size = 190 } = {}) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
@@ -149,4 +221,4 @@ function chartCard(title, chart, { note = '' } = {}) {
   </figure>`;
 }
 
-module.exports = { barChart, hBarChart, donutChart, chartCard, fullNumber, PALETTE };
+module.exports = { barChart, groupedBarChart, hBarChart, donutChart, chartCard, fullNumber, PALETTE };

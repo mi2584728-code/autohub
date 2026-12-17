@@ -572,6 +572,17 @@ const EXACT = {
   'Sales by month': 'المبيعات شهريًا',
   Month: 'الشهر',
   'Sales by branch': 'المبيعات حسب الفرع',
+  /* 447: two branches on one chart. */
+  'Two branches, one chart': 'فرعان في رسم واحد',
+  'First branch': 'الفرع الأول',
+  'Second branch': 'الفرع الثاني',
+  Compare: 'قارن',
+  Difference: 'الفرق',
+  'There is only one branch in scope, so there is nothing to compare it with.':
+    'لا يوجد سوى فرع واحد في نطاقك، فلا شيء تقارنه به.',
+  "Each pair of bars counts the live sales dated inside that Cairo month, one bar per branch, and the table repeats the same figures so the chart can be checked. A month with no sale reads 0. The demo's recorded sales start in August 2026, so the months before that are empty in this database rather than missing from the chart.":
+    'كل زوج أعمدة يحسب المبيعات المسجلة داخل ذلك الشهر الميلادي، عمود لكل فرع، والجدول يعيد نفس الأرقام حتى يمكن التحقق من الرسم. الشهر الذي لا بيع فيه يظهر بصفر. المبيعات المسجلة في بيانات العرض تبدأ من أغسطس ٢٠٢٦، فالشهور قبله فارغة في قاعدة البيانات وليست ناقصة من الرسم.',
+  'Two series bar chart': 'رسم أعمدة بمجموعتين',
   'Sales by brand': 'المبيعات حسب الماركة',
   'Employee performance': 'أداء الموظفين',
   Employee: 'الموظف',
