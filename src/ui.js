@@ -861,6 +861,8 @@ const ADMIN_NAV = [
   { href: '/admin/backups', label: 'Backups', icon: 'box' },
   { href: '/admin/demo', label: 'Demo data', icon: 'list' },
   { href: '/admin/settings', label: 'Settings', icon: 'cog' },
+  { href: '/admin/security', label: 'Security', icon: 'shield' },
+  { href: '/admin/status', label: 'Status', icon: 'cog' },
 ];
 
 /* The demo banner is a claim about the data on the page, so it is never on by

@@ -1410,6 +1410,11 @@ const PATTERNS = [
   [/^(\d+) instalments?\.$/, (m) => `${m[1]} قسط.`],
   // 153: the heading of a sale's own page, "Sale #1".
   [/^Sale #(\d+)$/, (m) => `بيعة #${m[1]}`],
+  // 498: the status page's live readings.
+  [/^Readable, in ([\d.]+) ms$/, (m) => `مقروءة في ${m[1]} مللي ثانية`],
+  [/^Readable, in under 0\.1 ms$/, () => 'مقروءة في أقل من 0.1 مللي ثانية'],
+  [/^(\d+) hours, (\d+) minutes$/, (m) => `${m[1]} ساعة و${m[2]} دقيقة`],
+  [/^(\d+) MB$/, (m) => `${m[1]} ميجابايت`],
   // 495: the lock-out rule stated up front on the login page. The numbers are
   // the guard's own, so the sentence is a pattern rather than a fixed string.
   [
@@ -1962,6 +1967,58 @@ Object.assign(EXACT, {
   Cut: 'التخفيض',
   Changed: 'اتغير',
   'No car over sixty days has been marked down.': 'مفيش عربية فوق الستين يوم اتخفض سعرها.',
+  // 491: the security page. The header explanations are data in
+  // src/security-headers.js, so each sentence is translated here by its text.
+  Security: 'الأمان',
+  'What the browser is told, and what is missing': 'اللي بيتبعت للمتصفح، واللي ناقص',
+  'Headers sent on every page': 'هيدرات بتتبعت مع كل صفحة',
+  'The request handler reads this list and sends it, and a test reads a real page back and fails if any of these is missing or different.':
+    'السيرفر بيقرأ القايمة دي ويبعتها، وفيه اختبار بيقرأ صفحة حقيقية ويفشل لو أي واحد منها ناقص أو مختلف.',
+  Header: 'الهيدر',
+  Value: 'القيمة',
+  'What it stops': 'بيمنع إيه',
+  'Headers this app does not send': 'هيدرات التطبيق مش بيبعتها',
+  'Each with the reason it is missing, so the gap is written down instead of found later.':
+    'كل واحد مع سبب غيابه، عشان النقص يبقى مكتوب بدل ما حد يكتشفه بعدين.',
+  'Why it is not there': 'ليه مش موجود',
+  'Two-factor sign-in': 'الدخول بخطوتين',
+  'Not built. The switch below is off and does nothing: it is here so the gap is visible to whoever picks this up, not hidden behind a promise.':
+    'مش مبني. المفتاح اللي تحت مقفول ومش بيعمل حاجة: موجود عشان النقص يبان لأي حد يكمّل، مش مستخبي ورا وعد.',
+  'Ask for a code after the password': 'اطلب كود بعد كلمة السر',
+  'Off - not built yet': 'مقفول - لسه مش مبني',
+  'What it would take: a secret per person stored with the account, a code checked on every sign-in, and a way to lose the phone without losing the account. It is also off on purpose here: the demo signs people in with one press, and a second factor in front of a one-press login would be a lock on a door with no wall.':
+    'اللي محتاجه: سر لكل شخص متخزن مع الحساب، وكود بيتأكد كل دخول، وطريقة تخسر بيها الموبايل من غير ما تخسر الحساب. وهو مقفول هنا بقصد كمان: الديمو بيدخّل الناس بضغطة واحدة، وطبقة تانية قدام دخول بضغطة تبقى قفل على باب من غير حيطة.',
+  'Stops a browser guessing that a file is a script when the server said it was text or an image.':
+    'بيمنع المتصفح يخمّن إن الملف سكريبت والسيرفر قال إنه نص أو صورة.',
+  'Stops another site putting this one in a frame and dressing it up as its own page.':
+    'بيمنع موقع تاني يحط الصفحة دي في إطار ويقدّمها كأنها صفحته.',
+  'Every page carries inline style and script blocks, so a policy needs a nonce threaded through the templates first. Adding one now would break the pages it is meant to protect.':
+    'كل صفحة فيها ستايل وسكريبت جوّاها، فالسياسة محتاجة nonce يعدي على كل القوالب الأول. إضافتها دلوقتي هتكسر الصفحات اللي المفروض تحميها.',
+  'Set by the host on the https service, not by the app. The app has no way to know whether it is being served over https.':
+    'بيتحط من الاستضافة على خدمة https، مش من التطبيق. والتطبيق مش عارف إذا كان بيتقدّم على https ولا لأ.',
+  'Nothing here links out with a token in the address, but a no-referrer policy is still missing.':
+    'مفيش حاجة هنا بتطلع لينك فيه توكن في العنوان، بس سياسة منع الـ referrer لسه ناقصة.',
+  'No page asks for the camera or the microphone, so the header is missing rather than wrong.':
+    'مفيش صفحة بتطلب الكاميرا أو المايك، فالهيدر ناقص مش غلط.',
+  // 498: the status page.
+  Status: 'الحالة',
+  "The app's own health, read from the app": 'صحة التطبيق، من التطبيق نفسه',
+  'The app right now': 'التطبيق دلوقتي',
+  Database: 'قاعدة البيانات',
+  'Up for': 'شغال من',
+  Node: 'نود',
+  'Memory in use': 'الذاكرة المستخدمة',
+  'Last backup': 'آخر نسخة احتياطية',
+  'What is in the tables': 'اللي في الجداول',
+  'Cars on the floor': 'عربيات في المعرض',
+  'Sales recorded': 'بيوع متسجلة',
+  Customers: 'العملاء',
+  Employees: 'الموظفين',
+  'Activity entries': 'سجلات النشاط',
+  'Could not be read': 'مقدرتش أقراها',
+  'No backup taken yet': 'مفيش نسخة احتياطية لسه',
+  'A monitor reads the same thing as JSON at': 'المونيتور بيقرأ نفس الحاجة JSON على',
+  ', which answers 503 when the database cannot be read.': '، وبيرد 503 لما قاعدة البيانات متتقراش.',
   "Days in stock": "أيام في المخزون",
   "Dead stock": "مخزون راكد",
   "Delivery centre for east Cairo and the new cities.": "مركز تسليم لشرق القاهرة والمدن الجديدة.",

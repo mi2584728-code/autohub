@@ -4,7 +4,7 @@ Every route the app registers, written by `node scripts/routes.mjs` from the rou
 itself rather than by hand. `tests/routes-list.test.mjs` fails when this file and the
 code disagree, so a new route either appears here or the suite says so.
 
-**237 routes.**
+**239 routes.**
 
 ## The API
 
@@ -48,8 +48,10 @@ code disagree, so a new route either appears here or the suite says so.
 | `GET` | `/admin/demo` |
 | `GET` | `/admin/exports` |
 | `POST` | `/admin/reset-demo` |
+| `GET` | `/admin/security` |
 | `GET` | `/admin/settings` |
 | `POST` | `/admin/settings` |
+| `GET` | `/admin/status` |
 | `GET` | `/admin/users` |
 | `POST` | `/admin/users` |
 | `POST` | `/admin/users/:id` |

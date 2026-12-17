@@ -905,6 +905,139 @@ function backupsPage(ctx) {
   );
 }
 
+/**
+ * 491: what the browser is told on every page, checked rather than claimed.
+ *
+ * The list is the same array the request handler sends, so this page cannot show
+ * a header the app does not set. The headers that are missing are listed with the
+ * reason, because a check page that only shows what passes is a page nobody can
+ * use.
+ */
+function securityPage(ctx) {
+  const { SENT, NOT_SENT } = require('../security-headers');
+  const sentRows = SENT.map(
+    ([name, value, why]) => `<tr>
+        <td><code>${h(name)}</code></td>
+        <td><code>${h(value)}</code></td>
+        <td>${h(why)}</td>
+      </tr>`,
+  ).join('');
+  const missingRows = NOT_SENT.map(
+    ([name, why]) => `<tr>
+        <td><code>${h(name)}</code></td>
+        <td>${h(why)}</td>
+      </tr>`,
+  ).join('');
+
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>Headers sent on every page</h2></div>
+    <p class="muted">The request handler reads this list and sends it, and a test reads a real page back and fails if any of these is missing or different.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Header</th><th>Value</th><th>What it stops</th></tr></thead>
+      <tbody>${sentRows}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Headers this app does not send</h2></div>
+    <p class="muted">Each with the reason it is missing, so the gap is written down instead of found later.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Header</th><th>Why it is not there</th></tr></thead>
+      <tbody>${missingRows}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Two-factor sign-in</h2></div>
+    <p class="muted">Not built. The switch below is off and does nothing: it is here so the gap is visible to whoever picks this up, not hidden behind a promise.</p>
+    <form class="stack">
+      <label class="field"><span>Ask for a code after the password</span>
+        <input class="input" type="text" value="Off - not built yet" disabled>
+      </label>
+      <p class="muted small">What it would take: a secret per person stored with the account, a code checked on every sign-in, and a way to lose the phone without losing the account. It is also off on purpose here: the demo signs people in with one press, and a second factor in front of a one-press login would be a lock on a door with no wall.</p>
+    </form>
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Security',
+      subtitle: 'What the browser is told, and what is missing',
+      body,
+      active: '/admin/security',
+      actions: ui.printButton(),
+    }),
+  );
+}
+
+/**
+ * 498: the app's own health, on a page rather than in a JSON body.
+ *
+ * The JSON answer at /health is for a monitor. This is the same reading for a
+ * person: whether the database can be read and how long it took, how long the
+ * process has been up, what is in the tables, and when the last backup was taken.
+ */
+function statusPage(ctx) {
+  const db = ctx.db;
+  const startedAt = process.hrtime.bigint();
+  let database = { ok: true };
+  try {
+    db.prepare('SELECT 1 AS one').get();
+    database = { ok: true, ms: Number(process.hrtime.bigint() - startedAt) / 1e6 };
+  } catch (err) {
+    database = { ok: false };
+  }
+  const count = (sql) => {
+    try {
+      return Number(db.prepare(sql).get().n).toLocaleString('en-US');
+    } catch (err) {
+      return '-';
+    }
+  };
+  const last = backups.listBackups()[0];
+  const uptime = Math.round(process.uptime());
+  const hours = Math.floor(uptime / 3600);
+  const minutes = Math.floor((uptime % 3600) / 60);
+
+  const body = `
+  <section class="card">
+    <div class="card-head"><h2>The app right now</h2></div>
+    <div class="table-wrap"><table class="data">
+      <tbody>
+        <tr><td>Database</td><td>${database.ok ? `Readable, in ${database.ms < 0.1 ? 'under 0.1' : database.ms.toFixed(1)} ms` : 'Could not be read'}</td></tr>
+        <tr><td>Up for</td><td>${hours} hours, ${minutes} minutes</td></tr>
+        <tr><td>Node</td><td>${h(process.version)}</td></tr>
+        <tr><td>Memory in use</td><td>${Math.round(process.memoryUsage().rss / 1048576)} MB</td></tr>
+        <tr><td>Last backup</td><td>${last ? `${h(last.fileName)} - ${h(fmtDate(last.modified))}` : 'No backup taken yet'}</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small"><span>A monitor reads the same thing as JSON at</span> <code>/health</code><span>, which answers 503 when the database cannot be read.</span></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>What is in the tables</h2></div>
+    <div class="table-wrap"><table class="data">
+      <tbody>
+        <tr><td>Cars on the floor</td><td class="num">${count("SELECT COUNT(*) AS n FROM Car WHERE DeletedAt IS NULL")}</td></tr>
+        <tr><td>Sales recorded</td><td class="num">${count('SELECT COUNT(*) AS n FROM LiveSale')}</td></tr>
+        <tr><td>Customers</td><td class="num">${count('SELECT COUNT(*) AS n FROM Customer')}</td></tr>
+        <tr><td>Employees</td><td class="num">${count('SELECT COUNT(*) AS n FROM Employee')}</td></tr>
+        <tr><td>Activity entries</td><td class="num">${count('SELECT COUNT(*) AS n FROM ActivityLog')}</td></tr>
+      </tbody>
+    </table></div>
+  </section>`;
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Status',
+      subtitle: "The app's own health, read from the app",
+      body,
+      active: '/admin/status',
+      actions: ui.printButton(),
+    }),
+  );
+}
+
 function backupCreate(ctx) {
   try {
     const backup = backups.createBackup(ctx.db, 'manual');
@@ -954,6 +1087,8 @@ module.exports = function registerOperations(app) {
   app.get('/staff/cancellations', requireStaff(cancellationsPage));
   app.post('/staff/cancellations', requireStaff(cancellationCreate));
 
+  app.get('/admin/security', requireAdmin(securityPage));
+  app.get('/admin/status', requireAdmin(statusPage));
   app.get('/admin/backups', requireAdmin(backupsPage));
   app.post('/admin/backups', requireAdmin(backupCreate));
   app.get('/admin/backups/:fileName', requireAdmin(backupDownload));

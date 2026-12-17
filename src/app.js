@@ -16,6 +16,7 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const { loadUser } = require('./auth');
 const ui = require('./ui');
+const SECURITY_HEADERS = require('./security-headers');
 const i18n = require('./i18n');
 const readOnlyView = require('./read-only-view');
 const permissions = require('./permissions');
@@ -708,8 +709,8 @@ class App {
       return;
     }
     headers['Content-Type'] = headers['Content-Type'] || 'text/html; charset=utf-8';
-    headers['X-Content-Type-Options'] = 'nosniff';
-    headers['X-Frame-Options'] = 'SAMEORIGIN';
+    /* 491: the list the security page prints and the test reads back. */
+    for (const [name, value] of SECURITY_HEADERS.SENT) headers[name] = value;
     const body = maybeGzip(req, headers, Buffer.from(String(result.body == null ? '' : result.body), 'utf8'));
     headers['Content-Length'] = body.length;
     res.writeHead(result.status || 200, headers);
