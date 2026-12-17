@@ -2931,6 +2931,7 @@ function partsStock(ctx) {
         </form>
       </section>`,
       active: '/staff/parts',
+      actions: '<a class="btn btn-ghost" href="/staff/scan">Scan a job card</a>',
     }),
   );
 }
@@ -3041,6 +3042,60 @@ function serviceReminders(ctx) {
       body: `<section class="card"><div class="card-head"><h2>Due in the next ${days} days</h2></div>${table}</section>`,
       active: '/staff/reminders',
       actions: '<a class="btn btn-ghost" href="/staff/maintenance">Service jobs</a>',
+    }),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * 445: the parts counter scans a job card.
+ *
+ * A hand scanner is a keyboard that types the code and presses Enter, so the
+ * page is a form with one field: it works with the scanner, with a phone's
+ * camera where the browser can read a barcode, and with somebody typing the
+ * number off a soggy card. The code on the card is the job's own number, so a
+ * scan lands on the job card the number belongs to - and a number from another
+ * branch is refused exactly like a job that does not exist, because a manager's
+ * scope applies to the paperwork as much as to the list.
+ * ------------------------------------------------------------------------- */
+function scanPage(ctx) {
+  const raw = typeof ctx.query.code === 'string' ? ctx.query.code.trim() : '';
+  let problem = '';
+  if (raw) {
+    const digits = (raw.match(/\d+/) || [''])[0];
+    const id = digits ? Number(digits) : NaN;
+    const job = Number.isFinite(id)
+      ? ctx.db
+          .prepare(
+            `SELECT m.MaintenanceID, c.BranchID FROM Maintenance m JOIN Car c ON c.CarID = m.CarID WHERE m.MaintenanceID = ?`,
+          )
+          .get(id)
+      : null;
+    const branchId = scopeBranch(ctx);
+    if (job && (!branchId || Number(branchId) === Number(job.BranchID))) {
+      return ctx.redirect(`/staff/maintenance/${job.MaintenanceID}/card`);
+    }
+    problem = `No job with the number "${raw}" in this branch.`;
+  }
+
+  return ctx.html(
+    ui.staffLayout(ctx, {
+      title: 'Scan a job card',
+      subtitle: 'The barcode on the card, straight to the job',
+      body: `<section class="card scan-card" data-scan>
+        <div class="card-head"><h2>Scan a job card</h2></div>
+        <p class="muted">Point the scanner at the barcode and it lands here by itself, or type the number from the card.</p>
+        ${problem ? `<p class="action-note action-note-warn" role="alert">${h(problem)}</p>` : ''}
+        <form method="get" action="/staff/scan" class="form-row">
+          <label class="field"><span>Job number</span>
+            <input class="input" type="text" name="code" value="${h(raw)}" dir="ltr" autocomplete="off" autofocus required placeholder="JOB-00001">
+          </label>
+          <button class="btn btn-primary" type="submit">Open the job</button>
+        </form>
+        <p class="scan-camera" hidden><button class="btn btn-ghost" type="button" data-scan-camera>Use the camera</button>
+          <span class="muted small" data-scan-note></span></p>
+      </section>`,
+      active: '/staff/parts',
+      actions: '<a class="btn btn-ghost" href="/staff/parts">Parts stock</a>',
     }),
   );
 }
@@ -6424,6 +6479,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/sales/:id/tax-invoice', requireStaff(documents.taxInvoice));
   app.get('/staff/sales/:id/tax-invoice.pdf', requireStaff(documents.taxInvoicePdf));
   app.get('/staff/parts', requireStaff(partsStock));
+  app.get('/staff/scan', requireStaff(scanPage));
   app.post('/staff/parts', requireStaff(partAdd));
   app.post('/staff/parts/:id/stock', requireStaff(partStockSave));
   app.get('/staff/reminders', requireStaff(serviceReminders));

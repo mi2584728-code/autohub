@@ -251,6 +251,55 @@ document.addEventListener('input', function (event) {
 
 document.querySelectorAll('[data-instalment]').forEach(updateInstalment);
 
+/* 445: the parts counter scans a job card. A hand scanner types the code and
+   presses Enter by itself, so the field is the whole feature; where the browser
+   can read a barcode from the camera, the button appears and fills the same
+   field, which keeps one path to the job and no second way to get it wrong. */
+(function () {
+  var card = document.querySelector('[data-scan]');
+  if (!card) return;
+  var button = card.querySelector('[data-scan-camera]');
+  var note = card.querySelector('[data-scan-note]');
+  var field = card.querySelector('input[name="code"]');
+  if (!button || !field) return;
+  var scanText = (window.document.documentElement.lang || '').indexOf('ar') === 0
+    ? { hold: 'خلي الباركود في الكادر.', unread: 'الكاميرا مقدرتش تقراه. اكتب الرقم.', refused: 'الكاميرا اترفضت. اكتب الرقم.' }
+    : { hold: 'Hold the barcode in the frame.', unread: 'The camera could not read it. Type the number instead.', refused: 'The camera was refused. Type the number instead.' };
+  var Detector = window.BarcodeDetector;
+  if (!Detector || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  button.parentNode.hidden = false;
+  button.addEventListener('click', function () {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (stream) {
+      var video = document.createElement('video');
+      video.setAttribute('playsinline', '');
+      video.muted = true;
+      video.srcObject = stream;
+      video.style.maxWidth = '100%';
+      video.style.borderRadius = '12px';
+      button.parentNode.insertBefore(video, note);
+      button.hidden = true;
+      note.textContent = scanText.hold;
+      var detector = new Detector({ formats: ['code_39'] });
+      var stop = function () { stream.getTracks().forEach(function (t) { t.stop(); }); video.remove(); };
+      var tick = function () {
+        detector.detect(video).then(function (codes) {
+          var hit = codes && codes[0];
+          if (hit && hit.rawValue) {
+            stop();
+            field.value = hit.rawValue;
+            field.form.submit();
+            return;
+          }
+          requestAnimationFrame(tick);
+        }).catch(function () { stop(); note.textContent = scanText.unread; });
+      };
+      video.play().then(tick).catch(stop);
+    }).catch(function () {
+      note.textContent = scanText.refused;
+    });
+  });
+})();
+
 /* ------------------------------------------------------------------ PWA
  * The app installs on a phone: the manifest is in the page head, and this
  * registers the service worker that keeps the design system and the offline

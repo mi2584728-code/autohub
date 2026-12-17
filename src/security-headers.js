@@ -18,6 +18,14 @@ const SENT = [
     'SAMEORIGIN',
     'Stops another site putting this one in a frame and dressing it up as its own page.',
   ],
+  /* 445: the parts counter reads a job card with the camera where the browser can
+     read a barcode, so the camera is allowed for this site and nothing else is.
+     Before that page existed there was no reason to send this header at all. */
+  [
+    'Permissions-Policy',
+    'camera=(self), microphone=()',
+    'Lets this site ask for the camera - the parts counter reads a job card barcode - and refuses the microphone and every other feature to anything embedded here.',
+  ],
 ];
 
 /**
@@ -37,10 +45,6 @@ const NOT_SENT = [
   [
     'Referrer-Policy',
     'Nothing here links out with a token in the address, but a no-referrer policy is still missing.',
-  ],
-  [
-    'Permissions-Policy',
-    'No page asks for the camera or the microphone, so the header is missing rather than wrong.',
   ],
 ];
 

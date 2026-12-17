@@ -1472,6 +1472,8 @@ Object.assign(EXACT, {
 });
 
 const PATTERNS = [
+  // 445: the scanner page says which number it could not find.
+  [/^No job with the number "(.+)" in this branch\.$/, (m) => `مفيش أمر شغل بالرقم "${m[1]}" في الفرع ده.`],
   ...MESSAGES,
 
   // 141: the plan's own count line, "60 instalments." The number is the live one.
@@ -3483,6 +3485,11 @@ Object.assign(EXACT, {
 Object.assign(EXACT, {
   'Job card': 'أمر شغل',
   'Job number': 'رقم أمر الشغل',
+  'Scan a job card': 'امسح أمر شغل',
+  'The barcode on the card, straight to the job': 'الباركود اللي على الكارت، على طول لأمر الشغل',
+  'Point the scanner at the barcode and it lands here by itself, or type the number from the card.': 'وجّه الماسح على الباركود وهو هيوصل هنا لوحده، أو اكتب الرقم اللي على الكارت.',
+  'Open the job': 'افتح أمر الشغل',
+  'Use the camera': 'استخدم الكاميرا',
   'Work to be done': 'الشغل المطلوب',
   Odometer: 'العداد',
   Technician: 'الفني',
