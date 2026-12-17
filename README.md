@@ -604,6 +604,28 @@ honest half of that job). WhatsApp Business messages are written to the outbox
 and marked "Not connected" until a Meta business account exists; the connections
 page lists exactly what each integration needs.
 
+## When something goes wrong
+
+The failures a person actually meets, and what to do about each.
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| `Auto Hub needs SQLite support` on start | Node is older than 22.13, so it has no built-in SQLite | Install the current LTS from <https://nodejs.org>, or `npm install better-sqlite3` |
+| `EADDRINUSE` when starting | Something else is already on port 3000 | Close the other copy, or start with `PORT=3001 npm start` |
+| `Auto Hub: PORT is set to "..."` | The environment names a value that is not a number | Fix or unset it; the message names the variable and what it expected |
+| The page loads with no styling | A cached stylesheet from an older version | Reload once; the stylesheet carries a version tag, so a hard reload fixes it |
+| "That upload is too large" | The picture is over 6 MB | Shrink it, or take the photo at a smaller size |
+| "The server just woke up" | The free host had put the app to sleep | Nothing: the next request is quick. See the note on the cold start below |
+| The demo data is full of your test rows | You have been clicking around | Reset it from `/admin/demo`, or `node server.js --reset` |
+| A login is locked | Five wrong passwords lock an account for a while | Wait it out, or reset the demo data |
+| A restore did nothing | The app was running and kept the old file open | Stop the app, run `node scripts/backup.mjs --restore latest`, start it again |
+| `no such table` after an update | The database file predates the change | It is migrated on start; if it still fails, reset the demo data |
+
+**The free host's cold start.** The demo runs on a free instance that sleeps when
+nobody has asked for a page for a while. The first visit after that takes a few
+seconds and the page says so; every visit after it is quick. A screenshot taken
+during the cold start is a screenshot of a slow page, not a broken one.
+
 ## Tested on
 
 Node 22.24 with its built-in SQLite 3.54, on Linux. The pages were checked in

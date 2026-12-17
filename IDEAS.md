@@ -446,8 +446,8 @@ money or publish anything without the owner's yes.
 [x] 370. A page that explains the roles with a table (already there: /staff/roles, «الأدوار», a matrix of what each role may do, held by tests/role-matrix.test.mjs)
 [x] 371. A page that explains the demo accounts (already there: the README's demo accounts table and the training guide at /staff/guide, which walks each role through what it can see)
 [x] 372. A one-page 'what to click in five minutes' sheet (already there: /tour, «خمس دقايق في أوتو هب», a five-stop walk through the site that a visitor can follow without an account)
-[ ] 373. A troubleshooting section for the common failures
-[ ] 374. A note about the free host's cold start
+[x] 373. A troubleshooting section for the common failures (done: a table in the README of the ten failures a person actually meets - an old Node, a port already taken, a bad environment value, a cached stylesheet, a picture over 6 MB, the free host waking up, test rows left in the demo, a locked login, a restore that did nothing because the app was running, a table missing after an update - each with what it means and what to do. A test checks the messages quoted are the ones the code prints)
+[x] 374. A note about the free host's cold start (done: the troubleshooting section explains that the free instance sleeps, that the first visit takes a few seconds and the page says so, and that a screenshot taken then is a slow page rather than a broken one. A test holds that the banner the app shows really says "The server just woke up")
 [ ] 375. A note about the photo sources and credits, which already exists
 [ ] 376. A note on what was cut and why
 [ ] 377. A note on what the team would do with another month
