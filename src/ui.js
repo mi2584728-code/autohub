@@ -679,6 +679,31 @@ function compareTray(ctx) {
   </div>`;
 }
 
+/* 390: the four pages a phone visitor moves between, within a thumb's reach.
+   384: the bar sits above the phone's own gesture area rather than under it, so
+   the home indicator never covers the last label. Hidden above 720px, where the
+   header's own menu does the job. */
+function tabBar(ctx) {
+  const user = ctx.user;
+  const path = (ctx && ctx.path) || '/';
+  const item = (href, label, iconName) => {
+    const active = path === href || (href !== '/' && !href.includes('#') && path.startsWith(href)) ? ' active' : '';
+    return `<a class="tab${active}" href="${href}"><span class="tab-icon">${icon(iconName, 20)}</span><span class="tab-label">${h(label)}</span></a>`;
+  };
+  const account =
+    user && user.role === 'customer'
+      ? item('/account', 'My account', 'users')
+      : user
+        ? item('/staff', 'Console', 'dashboard')
+        : item('/login', 'Log in', 'key');
+  return `<nav class="tabbar" aria-label="Main pages">
+    ${item('/cars', 'Cars', 'car')}
+    ${item('/branches', 'Branches', 'pin')}
+    ${item('/#services', 'Services', 'wrench')}
+    ${account}
+  </nav>`;
+}
+
 function layout(ctx, { title, body, active = '', meta = '', section = '' }) {
   const user = ctx.user;
   const { links, actions } = navFor(user, ctx.path, ctx.csrf);
@@ -748,6 +773,7 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
     </div>
   </div>
 </footer>
+${tabBar(ctx)}
 ${installPrompt()}
 <script src="/assets/app.js?v=${ASSET_VERSION}" defer></script>
 </body>

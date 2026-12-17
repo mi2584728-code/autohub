@@ -670,6 +670,33 @@ textarea.input { resize: vertical; min-height: 76px; }
 .status-chip { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 14px; font-weight: 600; }
 .status-arrow { color: var(--muted); font-size: 18px; line-height: 1.2; }
 
+/* 390: the four pages a phone visitor moves between, one tap from the thumb.
+   384: the bar clears the phone's own gesture area, so the home indicator never
+   sits on the last label. Hidden above 720px, where the header menu does the job. */
+.tabbar { display: none; }
+@media (max-width: 720px) {
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    padding-left: calc(6px + env(safe-area-inset-left));
+    padding-right: calc(6px + env(safe-area-inset-right));
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 10px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; min-width: 0; }
+  .tab-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tab.active { color: var(--accent); background: var(--accent-soft); }
+  .tab-icon { display: block; line-height: 1; }
+  /* Leave room so the footer is not hidden behind the bar. */
+  body.site { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
 /* 296: the console search sits above the menu on every console page, so it is
    reachable from wherever the person already is. It wears the sidebar's own
    colours rather than the page's white field. */
