@@ -17,7 +17,7 @@ const css = fs.readFileSync(nodePath.join(root, 'public', 'styles.css'), 'utf8')
 const app = fs.readFileSync(nodePath.join(root, 'public', 'app.js'), 'utf8');
 
 function phoneBlock() {
-  const match = /@media \(max-width: 720px\) \{\s*\.input, \.input-sm, select\.input, textarea\.input \{ font-size: 16px; \}[\s\S]*?\n\}/.exec(css);
+  const match = /@media screen and \(max-width: 720px\) \{\s*\.input, \.input-sm, select\.input, textarea\.input \{ font-size: 16px; \}[\s\S]*?\n\}/.exec(css);
   assert.ok(match, 'the phone field rule is missing');
   return match[0];
 }

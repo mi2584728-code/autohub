@@ -40,7 +40,7 @@ test('on a wide screen the labels divide by the scale the card applies', () => {
 
 test('a phone gets the same rows as horizontal bars, where every label has its own line', () => {
   assert.match(css, /\.chart-narrow \{ display: none; \}/, 'the narrow version is in the markup but hidden on a wide screen');
-  const phone = /@media \(max-width: 720px\) \{\s*\.chart-wide \{ display: none; \}\s*\.chart-narrow \{ display: block; \}/.exec(css);
+  const phone = /@media screen and \(max-width: 720px\) \{\s*\.chart-wide \{ display: none; \}\s*\.chart-narrow \{ display: block; \}/.exec(css);
   assert.ok(phone, 'and a phone shows it instead of the drawing');
   assert.match(
     charts,
