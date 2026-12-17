@@ -1448,6 +1448,10 @@ const PATTERNS = [
   [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/,
     (m) => `${['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][[...MONTH_NAMES].indexOf(m[1]) + 1]} ${m[2]}`],
   // 448: the forecast, and the refusal when the history is shorter than a year.
+  /* 451: a saved search describes itself as "Toyota · SUV · up to EGP 2,500,000".
+     The tail is written in lower case, so the dictionary's "Up to EGP" entry never
+     matched it and the Arabic page kept an English price. */
+  [/^(.+?) · up to (EGP [\d,]+)$/, (m) => `${translateText(m[1])} · حتى ${translateText(m[2])}`],
   /* 451: the digest's own counts, which carry live numbers. */
   [/^(\d+) price drops? across (\d+) days?, newest first\.$/, (m) => `${m[1]} انخفاض سعر في ${m[2]} يوم، الأحدث أولًا.`],
   [/^(\d+) drops?, (EGP [\d,]+) off in total$/, (m) => `${m[1]} انخفاض، بإجمالي ${translateText(m[2])} خصم`],
@@ -3486,6 +3490,9 @@ Object.assign(EXACT, {
   'Jump to a report': 'انتقل إلى تقرير',
   /* 451: the digest page. */
   'Your digest': 'ملخصك',
+  'Every car': 'كل السيارات',
+  /* The console's search button, which only appears when scripts are off. */
+  Go: 'بحث',
   'The last digest': 'آخر ملخص',
   /* Car, Was and Now already had entries ("Back to my account" too), so only the
      words the dictionary did not have are added here. A second key silently
