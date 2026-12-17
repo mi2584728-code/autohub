@@ -1,54 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import nodePath from 'node:path';
 import { root } from './helpers.mjs';
 
 /**
- * Idea 80: an English and an Arabic run guide, kept in step.
+ * 360: the English and the Arabic run guide stay in step.
  *
- * Two guides drift the moment one of them is edited alone, and the person who
- * finds out is the one who cannot read the other language. These tests compare
- * the two files on the things that must match: the numbered steps, the demo
- * accounts, and the numbers that describe the demo data.
+ * README-OFFLINE.md is the guide a person follows with no internet: Arabic first,
+ * then English. The two halves drift the moment one is edited alone, so this
+ * checks that each has the same number of steps, names the same files, and says
+ * the same thing about what has to be installed.
  */
+const text = () => fs.readFileSync(`${root}/README-OFFLINE.md`, 'utf8');
 
-const arabic = fs.readFileSync(nodePath.join(root, 'docs', 'run-guide-ar.md'), 'utf8');
-const english = fs.readFileSync(nodePath.join(root, 'docs', 'run-guide-en.md'), 'utf8');
+const half = (body, heading) => {
+  const start = body.indexOf(heading);
+  assert.ok(start >= 0, `the guide has a ${heading} half`);
+  const next = body.indexOf('\n## ', start + heading.length);
+  return body.slice(start, next < 0 ? body.length : next);
+};
 
-function numbered(text) {
-  return [...text.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]));
-}
-
-test('both guides walk through the same numbered steps', () => {
-  const a = numbered(arabic);
-  const e = numbered(english);
-  assert.ok(a.length >= 10, `the Arabic guide has only ${a.length} numbered steps`);
-  assert.deepEqual(e, a, 'the two guides do not have the same numbered steps');
+test('both halves of the offline guide are there', () => {
+  const body = text();
+  assert.ok(half(body, '## العربية').length > 200, 'the Arabic half has its steps');
+  assert.ok(half(body, '## English').length > 200, 'and so does the English one');
 });
 
-test('both guides sign the reader in with the same accounts', () => {
-  for (const account of ['admin@autohub.eg', 'karim@autohub.eg', 'customer@autohub.eg']) {
-    assert.ok(arabic.includes(account), `the Arabic guide does not mention ${account}`);
-    assert.ok(english.includes(account), `the English guide does not mention ${account}`);
+test('the two halves name the same files and the same version of Node', () => {
+  const body = text();
+  const arabic = half(body, '## العربية');
+  const english = half(body, '## English');
+  for (const name of ['autohub-source.zip', 'START-AutoHub.bat', 'start-autohub.command', 'start-autohub.sh']) {
+    assert.ok(arabic.includes(name), `the Arabic half names ${name}`);
+    assert.ok(english.includes(name), `the English half names ${name}`);
+  }
+  for (const part of [arabic, english]) {
+    assert.match(part, /22\.13/, 'both halves ask for the same Node version');
   }
 });
 
-test('both guides state the same size of demo data', () => {
-  for (const number of ['3,046', '696', '93']) {
-    assert.ok(arabic.includes(number), `the Arabic guide does not state ${number}`);
-    assert.ok(english.includes(number), `the English guide does not state ${number}`);
-  }
-});
-
-test('both guides carry the same extra sections', () => {
-  const a = (arabic.match(/^## /gm) || []).length;
-  const e = (english.match(/^## /gm) || []).length;
-  assert.equal(e, a, `the Arabic guide has ${a} sections and the English one ${e}`);
-});
-
-test('the README links both guides', () => {
-  const readme = fs.readFileSync(nodePath.join(root, 'README.md'), 'utf8');
-  assert.match(readme, /run-guide-ar\.md/, 'the README does not link the Arabic guide');
-  assert.match(readme, /run-guide-en\.md/, 'the README does not link the English guide');
+test('both halves count the same number of numbered steps', () => {
+  const body = text();
+  const count = (part) => (part.match(/^\d+\.\s/gm) || []).length;
+  const arabic = count(half(body, '## العربية'));
+  const english = count(half(body, '## English'));
+  assert.ok(arabic > 0 && english > 0, 'both halves are numbered');
+  assert.equal(arabic, english, `the halves have the same number of steps (${arabic} vs ${english})`);
 });

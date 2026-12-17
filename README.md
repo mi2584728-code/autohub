@@ -527,7 +527,9 @@ old price struck through, a link to the car and a button to stop watching. The s
 no e-mail or push channel, so the alert is deliberately in-account only: that is what the
 code can actually promise.
 
-**Demo data reset** (`/admin/demo`, admin console). One button writes the demo data again,
+**Demo data reset** (`/admin/demo`, admin console). It is manual on purpose: a demo that
+wipes itself on a schedule would take a visitor's work out from under them mid-visit, and
+the host offers no scheduler to do it safely. One button writes the demo data again,
 exactly as a fresh install has it, without restarting the app: `reseedDatabase()` in
 `src/db.js` re-runs the schema file (which drops and recreates every table) and the seed.
 The admin who presses it stays signed in. Use it right before a presentation.
