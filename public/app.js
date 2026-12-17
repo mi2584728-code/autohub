@@ -1676,3 +1676,174 @@ document.querySelectorAll('[data-spin]').forEach((viewer) => {
     });
   });
 })();
+
+/* ==========================================================================
+   398, 399 and 400: a photo going up from a phone.
+
+   A phone camera writes a 3 to 6 MB picture, which takes a long time to send
+   over a weak connection and often fails halfway. The page now shrinks the
+   picture before it leaves the phone, shows how far the upload has got, and
+   tries once more if the connection drops. Every part of it is an addition: if
+   the script never runs, the form submits exactly as it always did.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var AR = document.documentElement.lang === 'ar';
+  var T = AR ? {
+    shrinking: 'بنصغّر الصورة', uploading: 'بنرفع الصورة…', retrying: 'الاتصال قطع، بنحاول تاني…',
+    sent: 'تم الرفع', failed: 'الرفع ما كمّلش. جرّب تاني.', again: 'جرّب تاني'
+  } : {
+    shrinking: 'Shrinking the photo', uploading: 'Uploading the photo…', retrying: 'The connection dropped, trying again…',
+    sent: 'Uploaded', failed: 'The upload did not finish. Try again.', again: 'Try again'
+  };
+
+  /* 398: the long edge a car photo keeps. The catalogue shows a card at 400px
+     and the car page at 1200px, so 1600 leaves room to zoom on a desktop and
+     turns a 5 MB camera picture into a few hundred kilobytes. */
+  var MAX_EDGE = 1600;
+  var QUALITY = 0.85;
+  /* A file already this small gains nothing from another pass through a canvas. */
+  var SMALL = 300 * 1024;
+  /* 399: one more try. The first attempt is the original, so two in all. */
+  var TRIES = 2;
+  var ACCEPTED = /^image\/(jpeg|png|webp)$/;
+
+  function shrink(file, done) {
+    var canvas = document.createElement('canvas');
+    if (!ACCEPTED.test(file.type) || file.size <= SMALL || typeof canvas.toBlob !== 'function' || !window.URL) {
+      return done(file);
+    }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var edge = Math.max(img.naturalWidth, img.naturalHeight);
+      if (edge <= MAX_EDGE) {
+        URL.revokeObjectURL(url);
+        return done(file);
+      }
+      var scale = MAX_EDGE / edge;
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(function (blob) {
+        URL.revokeObjectURL(url);
+        if (!blob) return done(file);
+        var name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+        done(new File([blob], name, { type: 'image/jpeg' }));
+      }, 'image/jpeg', QUALITY);
+    };
+    /* A picture the browser cannot decode goes up as it is: the server has the
+       last word on what it accepts. */
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      done(file);
+    };
+    img.src = url;
+  }
+
+  /* 400: the bar. It is built the first time a photo is sent, so a page with no
+     photo form never carries it. */
+  function barFor(form) {
+    var box = form.querySelector('.upload-progress');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'upload-progress';
+      box.innerHTML = '<div class="upload-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
+        '<span class="upload-progress-fill"></span></div><p class="upload-note small" role="status"></p>';
+      form.appendChild(box);
+    }
+    var track = box.querySelector('.upload-progress-track');
+    var fill = box.querySelector('.upload-progress-fill');
+    var note = box.querySelector('.upload-note');
+    return {
+      note: function (text) { note.textContent = text; },
+      progress: function (part) {
+        var pct = Math.max(0, Math.min(100, Math.round(part * 100)));
+        fill.style.width = pct + '%';
+        track.setAttribute('aria-valuenow', String(pct));
+      },
+      reset: function () { box.remove(); }
+    };
+  }
+
+  function buttonOf(form) {
+    return form.querySelector('button[type="submit"], button:not([type])');
+  }
+
+  function enable(form) {
+    var button = buttonOf(form);
+    if (button) {
+      button.disabled = false;
+      button.removeAttribute('aria-disabled');
+    }
+    form.removeAttribute('aria-busy');
+  }
+
+  function send(form, file, attempt, ui) {
+    var data = new FormData(form);
+    if (file) data.set('photo', file, file.name);
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', form.getAttribute('action'), true);
+    xhr.timeout = 120000;
+    xhr.upload.onprogress = function (event) {
+      if (event.lengthComputable) ui.progress(event.loaded / event.total);
+    };
+    function again() {
+      if (attempt < TRIES) {
+        ui.note(T.retrying);
+        setTimeout(function () { send(form, file, attempt + 1, ui); }, 800);
+        return;
+      }
+      ui.note(T.failed);
+      enable(form);
+    }
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 400) {
+        /* The form posts and the server answers with a page carrying the
+           result: an error keeps the person on this page with the reason, a
+           success reloads so the new photo is in the grid. */
+        var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+        var flash = doc.querySelector('.flash');
+        if (flash && flash.className.indexOf('flash-error') !== -1) {
+          ui.note(flash.textContent.trim());
+          enable(form);
+          return;
+        }
+        ui.progress(1);
+        ui.note(T.sent);
+        setTimeout(function () { window.location.reload(); }, 600);
+        return;
+      }
+      again();
+    };
+    xhr.onerror = again;
+    xhr.ontimeout = again;
+    xhr.send(data);
+  }
+
+  var forms = document.querySelectorAll('form.photo-upload');
+  Array.prototype.forEach.call(forms, function (form) {
+    var input = form.querySelector('input[type="file"]');
+    if (!input) return;
+    form.addEventListener('submit', function (event) {
+      var file = input.files && input.files[0];
+      /* Nothing chosen, or a file the page cannot read: the browser and then
+         the server answer exactly as before. */
+      if (!file || !ACCEPTED.test(file.type)) return;
+      if (!window.FormData || !window.XMLHttpRequest || !window.File) return;
+      event.preventDefault();
+      var ui = barFor(form);
+      ui.note(T.shrinking);
+      var button = buttonOf(form);
+      if (button) {
+        button.disabled = true;
+        button.setAttribute('aria-disabled', 'true');
+      }
+      form.setAttribute('aria-busy', 'true');
+      shrink(file, function (small) {
+        ui.note(T.uploading);
+        send(form, small, 1, ui);
+      });
+    });
+  });
+})();

@@ -1765,6 +1765,18 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 }
 
 /* ---------------------------------------------------------------------------
+   400: the bar that shows a photo going up.
+   A 5 MB picture over a weak connection is a wait with nothing on the screen,
+   so the upload draws its own progress. The track is drawn from the palette
+   rather than a colour of its own, and the bar only appears once a photo is
+   actually being sent.
+   --------------------------------------------------------------------------- */
+.upload-progress { margin: 12px 0 0; }
+.upload-progress-track { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.upload-progress-fill { display: block; width: 0; height: 100%; background: var(--accent); transition: width 0.2s ease; }
+.upload-note { margin: 6px 0 0; color: var(--muted); }
+
+/* ---------------------------------------------------------------------------
    395: a form a thumb can fill.
    The forms already fold to one column on a phone; what they kept from the
    desktop was the size of their controls, and a 30px button is a miss waiting
