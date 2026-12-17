@@ -1806,6 +1806,9 @@ html, body { overflow-x: clip; }
 /* 202: the service reminder under a car in the garage. It carries a figure, so it
    sits at the 14px floor like every other number a person has to read. */
 .due-note { display: inline-block; margin: 6px 0 0; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #8a4b00; background: #fff3e0; border: 1px solid #f3d3a6; }
+/* 457: the count of cars due a service sits under the number in its own stat, so it
+   keeps the pill's own width instead of stretching to the card. */
+.stat > .due-note { align-self: flex-start; }
 
 /* The one action a message can carry: "Undo" next to what was just done. */
 .flash-action{background:none;border:0;padding:0;margin-inline-start:6px;font:inherit;

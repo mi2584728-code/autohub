@@ -350,13 +350,18 @@ function accountPage(ctx) {
   savedSearches.markSeen(db, userId);
   const savedSearchBlock = savedSearchRows(ctx, searches);
 
+  /* 457: how many of the customer's cars are due a service, worked out once so the
+     count in the stats and the reminder on each car cannot disagree. */
+  const dueByCar = new Map(myCars.map((car) => [car.CarID, serviceDueText(db, car.CarID)]));
+  const dueCount = [...dueByCar.values()].filter(Boolean).length;
+
   const carRows = myCars.length
     ? myCars
         .map(
           (car) => {
         /* 202: the reminder sits on the car it belongs to, in the customer's own
            garage, rather than in a list of alerts somewhere else. */
-        const due = serviceDueText(db, car.CarID);
+        const due = dueByCar.get(car.CarID);
         return `
       <div class="garage-item">
         ${carArt(car, 'garage-art')}
@@ -510,7 +515,11 @@ function accountPage(ctx) {
   }
 
   <div class="stat-row">
-    <div class="stat"><span class="stat-label">My cars</span><strong>${myCars.length}</strong></div>
+    <div class="stat"><span class="stat-label">My cars</span><strong>${myCars.length}</strong>${
+      dueCount
+        ? `<a class="due-note" href="#garage">${dueCount} car${dueCount === 1 ? '' : 's'} due a service</a>`
+        : ''
+    }</div>
     <div class="stat"><span class="stat-label">Open test drives</span><strong>${openDrives}</strong></div>
     <div class="stat"><span class="stat-label">Open services</span><strong>${openServices}</strong></div>
     <div class="stat"><span class="stat-label">Purchases</span><strong>${purchases.length}</strong></div>
@@ -542,7 +551,7 @@ function accountPage(ctx) {
   </section>`
     : ''}
 
-  <section class="card">
+  <section class="card" id="garage">
     <div class="card-head"><h2>My garage</h2></div>
     <div class="garage">${carRows}</div>
   </section>

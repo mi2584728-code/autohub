@@ -195,3 +195,36 @@ test('a customer cannot open a staff customer file', async (t) => {
   const response = await customer.request('/staff/customers/1');
   assert.equal(response.status, 403, 'the file is staff only');
 });
+
+test('457: the account page counts the cars that are due a service', async (t) => {
+  // The reminder on each car is only seen by somebody who scrolls to the garage.
+  // The count sits beside "My cars", where a customer looks first, and links to
+  // the garage so the reason is one tap away.
+  const app = await startApp();
+  t.after(() => app.close());
+  const db = app.db;
+  const customer = await login(app.base, ACCOUNTS.customer.email, ACCOUNTS.customer.password);
+  const car = db
+    .prepare(
+      `SELECT c.CarID FROM Car c JOIN LiveSale s ON s.CarID = c.CarID
+       JOIN Customer cu ON cu.CustomerID = s.CustomerID WHERE cu.Email = ? LIMIT 1`,
+    )
+    .get('customer@autohub.eg');
+
+  db.prepare(
+    `INSERT INTO ModelSchedule (Brand, Model, IntervalKm, IntervalMonths)
+     SELECT Brand, Model, 10000, 6 FROM Car WHERE CarID = ?
+     ON CONFLICT (Brand, Model) DO UPDATE SET IntervalKm = 10000, IntervalMonths = 6`,
+  ).run(car.CarID);
+  db.prepare("UPDATE Maintenance SET ServiceDate = '2026-05-01 10:00', Mileage = NULL WHERE CarID = ?").run(car.CarID);
+  db.prepare('UPDATE Car SET Mileage = NULL WHERE CarID = ?').run(car.CarID);
+
+  const page = await (await customer.request('/account')).text();
+  assert.match(page, /class="due-note" href="#garage">[٠-٩]+ سيارة تحتاج صيانة</, 'the count reads in Arabic digits beside My cars');
+  assert.match(page, /id="garage"/, 'and the badge lands on the garage it counts');
+
+  // One car serviced this month: the badge goes away rather than reading zero.
+  db.prepare("UPDATE Maintenance SET ServiceDate = '2026-12-15 10:00' WHERE CarID = ?").run(car.CarID);
+  const clean = await (await customer.request('/account')).text();
+  assert.ok(!/href="#garage">[٠-٩]+ سيارة/.test(clean), 'nothing due, no badge');
+});

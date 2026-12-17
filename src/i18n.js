@@ -1390,6 +1390,8 @@ const MESSAGES = [
   // search with a name: the word "search" alone must not be run through.
   [/^Saved (?!search$)(.+)$/, (m) => `محفوظ ${translateText(m[1])}`],
   [/^(\d+) new price drops?$/, (m) => `${m[1]} نزول سعر جديد`],
+  /* 457: the count of cars due a service, beside My cars on the account page. */
+  [/^(\d+) cars? due a service$/, (m) => `${m[1]} سيارة تحتاج صيانة`],
 
   // Saved cars and comparison.
   [/^(.+) removed from your saved cars\.$/, (m) => `تم حذف ${m[1]} من سياراتك المحفوظة.`],
