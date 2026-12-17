@@ -436,11 +436,11 @@ money or publish anything without the owner's yes.
 [x] 360. An English and an Arabic run guide kept in step (done: README-OFFLINE.md carries the Arabic half first and the English one after it; a test holds that both are there, that both name the same three start files and the same Node version, and that both halves have the same number of numbered steps, so one cannot be edited alone)
 [x] 361. A CONTRIBUTING note naming the team roles (already there: CONTRIBUTING.md, with tests/contributing.test.mjs holding what it promises)
 [x] 362. A licence line (done: the README ends with a Licence section saying MIT, that the code is the team's own, that the photographs carry their sources in docs/PHOTO-CREDITS.md, and that the demo data is invented)
-[ ] 363. A note on the browser versions tested
-[ ] 364. A note on the database versions tested
+[x] 363. A note on the browser versions tested (done: the README has a Tested on section saying the pages were checked in Chrome, headless, at 1440 and 390 wide, and that the screenshots in docs/screenshots are those renders; a test holds that the note names a browser)
+[x] 364. A note on the database versions tested (done: the same section names Node 22.24 and its built-in SQLite 3.54, and says nothing else was installed - no database server, no framework. A test reads the version the suite runs on and fails if the note drifts from it)
 [x] 365. A page that lists every API endpoint with an example (already there: /staff/api, «واجهة REST», built from the same table docs/api.md carries and linked from the console menu)
-[ ] 366. A Postman collection that matches the current endpoints
-[ ] 367. A note on how to import the Postman collection
+[x] 366. A Postman collection that matches the current endpoints (done: the collection was missing the token refresh request; it now carries 20 requests, and a test reads the endpoint table out of docs/api.md and fails when a documented path has no request in the collection, matching :id against a real id or a collection variable. A second test fails when the file on disk is not what scripts/postman.mjs would write)
+[x] 367. A note on how to import the Postman collection (done: four steps in the README - Import the file, set baseUrl, run Get token (admin) first because its script stores {{token}}, and refresh when a long session is about to expire - held by a test)
 [x] 368. A page that explains the ER diagram in words (already there: /staff/schema, «تصميم قاعدة البيانات», with docs/schema-notes.md generated from the schema beside it)
 [ ] 369. A page that explains the status rules with a diagram
 [x] 370. A page that explains the roles with a table (already there: /staff/roles, «الأدوار», a matrix of what each role may do, held by tests/role-matrix.test.mjs)

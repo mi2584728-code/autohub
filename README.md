@@ -604,6 +604,25 @@ honest half of that job). WhatsApp Business messages are written to the outbox
 and marked "Not connected" until a Meta business account exists; the connections
 page lists exactly what each integration needs.
 
+## Tested on
+
+Node 22.24 with its built-in SQLite 3.54, on Linux. The pages were checked in
+Chrome (headless, at 1440 and 390 wide) and the screenshots in `docs/screenshots`
+are those renders. Nothing else was installed: no database server, no framework,
+no browser driver beyond Chrome itself.
+
+The API is plain HTTP, so any client works; the Postman collection in
+`postman/` was checked against the running app.
+
+### Importing the Postman collection
+
+1. Open Postman, then **Import** and choose `postman/AutoHub.postman_collection.json`.
+2. Set the `baseUrl` variable to where the app runs - `http://localhost:3000` locally.
+3. Run **Auth / Get token (admin)** first: its test script stores the token in the
+   collection variable `{{token}}`, which every other request sends.
+4. **Auth / Refresh a token** swaps that token for a fresh one when a long session
+   is about to expire.
+
 ## Licence
 
 MIT. The code is the team's own; the photographs carry their sources and

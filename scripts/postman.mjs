@@ -73,6 +73,13 @@ pm.collectionVariables.set('token', body.token);`,
           tests: `pm.test('200 OK', () => pm.response.to.have.status(200));
 pm.collectionVariables.set('customerToken', pm.response.json().token);`,
         }),
+        request('Refresh a token', 'POST', '/api/token/refresh', {
+          description: 'Swap a valid token for a fresh one; the old token stops working at that moment. Send it after "Get token (admin)".',
+          tests: `pm.test('200 OK', () => pm.response.to.have.status(200));
+const body = pm.response.json();
+pm.test('a new token comes back', () => pm.expect(body.token).to.be.a('string'));
+pm.collectionVariables.set('token', body.token);`,
+        }),
         request('Wrong password is refused', 'POST', '/api/token', {
           auth: false,
           body: { email: 'admin@autohub.eg', password: 'not-the-password' },
