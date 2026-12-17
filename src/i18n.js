@@ -629,6 +629,8 @@ const EXACT = {
   "Technician's note": 'ملاحظة الفني',
   'Technician recorded on the job card.': 'تم تسجيل الفني على أمر الشغل.',
   'Not recorded': 'غير مسجل',
+  /* The test-drives page's button to the month view. */
+  'The month': 'الشهر',
   /* Payment review states, printed raw by the status pill until now. */
   'Awaiting review': 'مستني المراجعة',
   Rejected: 'مرفوض',
@@ -2781,6 +2783,11 @@ Object.assign(EXACT, {
 // 277: the toasts that name the job card they changed. The number changes, so
 // these are patterns rather than exact entries.
 PATTERNS.push([/^Warranty recorded on (JOB-\d+)\.$/, (m) => `الضمان اتسجل على ${m[1]}.`]);
+/* The status-rules page counts the states a car, a job and a test drive can be
+   in. The number is live, so it is a pattern: "4 states" and "5 outcomes" were
+   printed in English on an Arabic page. */
+PATTERNS.push([/^(\d+) states$/, (m) => `${m[1]} حالات`]);
+PATTERNS.push([/^(\d+) outcomes$/, (m) => `${m[1]} نتائج`]);
 PATTERNS.push([/^(JOB-\d+) is open again\.$/, (m) => `${m[1]} اتفتح تاني.`]);
 PATTERNS.push([/^Part added to (JOB-\d+)\.$/, (m) => `القطعة اتضافت على ${m[1]}.`]);
 PATTERNS.push([/^Technician recorded on (JOB-\d+)\.$/, (m) => `الفني اتسجل على ${m[1]}.`]);
