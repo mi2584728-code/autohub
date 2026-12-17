@@ -243,6 +243,7 @@ const EXACT = {
   'Mileage': 'العداد',
   'Mileage (km, optional)': 'العداد (كم، اختياري)',
   'VIN (optional)': 'رقم الهيكل (اختياري)',
+  'Ticks stay on the page you ticked them on.': 'الاختيار بيفضل في الصفحة اللي اخترت فيها بس.',
   'Up to 20,000 km': 'حتى 20,000 كم',
   'Up to 50,000 km': 'حتى 50,000 كم',
   'Up to 100,000 km': 'حتى 100,000 كم',
@@ -1525,6 +1526,9 @@ const PATTERNS = [
   [/^1 car in stock\.$/, () => 'سيارة واحدة في المخزون.'],
   // "0 results" under a list that has none.
   [/^([\d,]+)\s+results$/, (m) => `${m[1]} نتيجة`],
+  // 251: the staff car list counts cars, not results, with its thousands separated.
+  [/^([\d,]+)\s+cars$/, (m) => `${m[1]} عربية`],
+  [/^1 car$/, () => 'عربية واحدة'],
   [/^1 result$/, () => 'نتيجة واحدة'],
   // 135: the two lines of the test-drive day view. Both carry a live value (the
   // date, the count), so the whole line gets a pattern: the count and the date

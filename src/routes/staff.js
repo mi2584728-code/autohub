@@ -526,13 +526,25 @@ function reservedNote(db, car, cls = 'muted small') {
   return `<div class="${cls}"><span>Reserved for</span> <strong>${h(who.name)}</strong> ${detail}</div>`;
 }
 
+/** How many cars one page of the staff list carries. */
+const STOCK_PER_PAGE = 50;
+
 function carList(ctx) {
   const db = ctx.db;
   releaseExpiredHolds(db);
   // 113: the same query answers the list and the CSV download, so the file can
   // never disagree with the screen.
-  const { sql, params, status, search, branchId } = stockQuery(ctx);
-  const cars = db.prepare(sql).all(...params);
+  const { sql, countSql, params, status, search, branchId } = stockQuery(ctx);
+  /* 251: the list prints a page, not the whole stock. With six thousand cars the
+     old page was 8 MB of HTML built in 683 ms, which is slow by weight rather
+     than by query. The total is counted with the same filters, so the number
+     above the table is the whole stock and the table below it is a window into
+     it: the list never looks shorter than it is. The CSV download still takes
+     every matching car. */
+  const total = db.prepare(countSql).get(...params).n;
+  const pages = Math.max(1, Math.ceil(total / STOCK_PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(ctx.query.page, 10) || 1));
+  const cars = db.prepare(`${sql} LIMIT ? OFFSET ?`).all(...params, STOCK_PER_PAGE, (page - 1) * STOCK_PER_PAGE);
   photos.attachPhotos(db, cars);
 
   const rows = cars.length
@@ -580,12 +592,12 @@ function carList(ctx) {
       return text ? `?${text}` : '';
     })()}">Download these cars (CSV)</a>
     <a class="btn btn-ghost" href="/staff/cars/featured">Order the featured cars</a>
-    <span class="toolbar-count">${cars.length} cars</span>
+    <span class="toolbar-count">${total.toLocaleString('en-US')} cars</span>
   </form>
   <form method="post" action="/staff/cars/bulk" class="card bulk-card" id="bulk-form">
     ${csrfField(ctx)}
     <h2 class="form-title">Bulk edit</h2>
-    <p class="muted small">Tick the cars above, then change their price, their branch, or both. <strong id="bulk-count">Nothing picked yet</strong></p>
+    <p class="muted small">Tick the cars above, then change their price, their branch, or both. Ticks stay on the page you ticked them on. <strong id="bulk-count">Nothing picked yet</strong></p>
     <div class="bulk-grid">
       ${ui.selectField({
         label: 'Price',
@@ -617,6 +629,7 @@ function carList(ctx) {
         <tbody>${rows}</tbody>
       </table>
     </div>
+    ${ui.pagination(ctx, { page, pages, total, unit: 'car' })}
   </div>
   <script>
     (function () {
@@ -920,29 +933,45 @@ function csvCell(value) {
  * 113: the cars the list is showing, so a download is the same set of cars as
  * the screen - the same branch scope, the same status, the same search.
  */
-function stockQuery(ctx) {
+function stockFilters(ctx) {
   const branchId = scopeBranch(ctx);
   const status = typeof ctx.query.status === 'string' ? ctx.query.status : '';
   const search = typeof ctx.query.q === 'string' ? ctx.query.q.slice(0, 60) : '';
 
-  let sql = `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE c.DeletedAt IS NULL`;
+  let where = 'c.DeletedAt IS NULL';
   const params = [];
   if (branchId) {
-    sql += ' AND c.BranchID = ?';
+    where += ' AND c.BranchID = ?';
     params.push(branchId);
   }
   if (status) {
-    sql += ' AND c.Status = ?';
+    where += ' AND c.Status = ?';
     params.push(status);
   }
   if (search) {
     // 222: a plate is read out loud and typed with spaces in whatever places the
     // reader puts them, so both sides are compared with their spaces removed.
-    sql += " AND (c.Brand LIKE ? OR c.Model LIKE ? OR REPLACE(COALESCE(c.Plate, ''), ' ', '') LIKE ?)";
+    where += " AND (c.Brand LIKE ? OR c.Model LIKE ? OR REPLACE(COALESCE(c.Plate, ''), ' ', '') LIKE ?)";
     params.push(`%${search}%`, `%${search}%`, `%${search.replace(/\s+/g, '')}%`);
   }
-  sql += ' ORDER BY c.CarID DESC';
-  return { sql, params, status, search, branchId };
+  return { where, params, status, search, branchId };
+}
+
+/**
+ * The stock list, and the count of it. Both come from one set of filters, so the
+ * number above the table can never disagree with the rows below it, and the CSV
+ * download takes the whole list rather than the page on screen.
+ */
+function stockQuery(ctx) {
+  const { where, params, status, search, branchId } = stockFilters(ctx);
+  return {
+    sql: `SELECT c.*, b.Name AS BranchName FROM Car c JOIN Branch b ON b.BranchID = c.BranchID WHERE ${where} ORDER BY c.CarID DESC`,
+    countSql: `SELECT COUNT(*) AS n FROM Car c WHERE ${where}`,
+    params,
+    status,
+    search,
+    branchId,
+  };
 }
 
 /**

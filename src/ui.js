@@ -396,9 +396,15 @@ function csrfField(ctx) {
   return `<input type="hidden" name="_csrf" value="${h(ctx.csrf)}">`;
 }
 
-function pagination(ctx, { page, pages, total }) {
+/**
+ * `unit` names what is being counted, because a page of cars should say cars
+ * rather than results. The number is written the way the rest of the app writes
+ * figures, with its thousands separated.
+ */
+function pagination(ctx, { page, pages, total, unit = 'result' }) {
+  const counted = `${total.toLocaleString('en-US')} ${unit}${total === 1 ? '' : 's'}`;
   if (pages <= 1) {
-    return `<p class="muted small">${total} result${total === 1 ? '' : 's'}</p>`;
+    return `<p class="muted small">${counted}</p>`;
   }
   const link = (target, label, disabled) => {
     const query = { ...ctx.query, page: target };
@@ -410,7 +416,7 @@ function pagination(ctx, { page, pages, total }) {
   return `
     <div class="pagination">
       ${link(Math.max(1, page - 1), 'Previous', page <= 1)}
-      <span class="page-info">Page ${page} of ${pages} &middot; ${total} cars</span>
+      <span class="page-info">Page ${page} of ${pages} &middot; ${counted}</span>
       ${link(Math.min(pages, page + 1), 'Next', page >= pages)}
     </div>`;
 }

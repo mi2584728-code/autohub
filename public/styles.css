@@ -560,7 +560,9 @@ table.data th.num, table.data td.num { text-align: right; white-space: nowrap; }
    the thumbnails and the "similar cars" strips are screen furniture, and the
    link field would print a localhost address. */
 @media print {
-  .topbar, .footer, .tabbar, .cold-start, .demo-banner, .skip-link, .toast, .breadcrumb, .ah-crumbs { display: none !important; }
+  /* The demo banner stays on paper: a printed sheet of sample data that does not
+     say so is the one thing this block must not produce. */
+  .topbar, .footer, .tabbar, .cold-start, .skip-link, .toast, .breadcrumb, .ah-crumbs { display: none !important; }
   body { background: none; }
   .detail { display: block; }
   .detail-side { position: static; }

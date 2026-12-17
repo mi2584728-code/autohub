@@ -71,7 +71,7 @@ pages were requested five times each as the admin account:
 | --- | --- | --- |
 | `/staff/reports` | 127 ms | 126 ms |
 | `/staff/stock-ageing` | 1,577 ms | 12 ms |
-| `/staff/cars` | 683 ms (8.3 MB of HTML) | unchanged |
+| `/staff/cars` | 683 ms (8.3 MB of HTML) | 9 ms (82 KB) |
 | `/staff/reminders` | 166 ms | 166 ms |
 | `/staff/activity` | 2 ms | 2 ms |
 | `/cars` (public catalogue) | 12 ms | 12 ms |
@@ -82,6 +82,9 @@ cars read twenty thousand sales. Migration 035 adds `idx_sale_car`, and the
 same question is now a lookup. The reports page was already inside a fifth of a
 second at twenty thousand sales.
 
-`/staff/cars` is the remaining number: it prints every car on one page, so its
-weight is the whole stock in HTML rather than a slow query. That is a listing
-question (pages, or a cap with a count), not an index one.
+`/staff/cars` was the second: it printed every car on one page, so its weight
+was the whole stock in HTML rather than a slow query. It now prints fifty cars a
+page, counts the whole stock above the table so the list never looks shorter
+than it is, keeps the search and status filter when the page changes, and leaves
+the CSV download carrying every matching car. A page past the end shows the last
+page rather than an empty table.

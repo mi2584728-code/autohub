@@ -13,6 +13,22 @@ import { startApp, client, login, ACCOUNTS } from './helpers.mjs';
 
 const csrfOf = (html) => /name="_csrf" value="([^"]+)"/.exec(html)[1];
 
+/**
+ * 251: the staff list prints fifty cars a page, so a car found by its id in the
+ * database is not on page one. This walks the pages until the row shows up,
+ * which also proves the pager reaches every car.
+ */
+async function staffPageWith(admin, carId) {
+  // The walk stops at the page whose Next button is disabled, so it is bounded by
+  // the list itself and does not depend on how the pager words its count.
+  for (let page = 1; page <= 400; page += 1) {
+    const html = await (await admin.request(`/staff/cars?page=${page}`)).text();
+    if (html.includes(`/staff/cars/${carId}/edit`)) return html;
+    if (/class="page-btn is-disabled"[^>]*>(?:Next|التالي)</.test(html)) break;
+  }
+  return '';
+}
+
 test('a manager features a car and it heads the catalogue', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
@@ -36,8 +52,9 @@ test('a manager features a car and it heads the catalogue', async (t) => {
   const detail = await (await client(app.base).request(`/cars/${car.CarID}`)).text();
   assert.ok(detail.includes('مميزة'), 'the car page says it is featured, in Arabic');
 
-  // The staff list shows it too, and offers the way back.
-  const after = await (await admin.request('/staff/cars')).text();
+  // The staff list shows it too, on the page it lands on, and offers the way back.
+  const after = await staffPageWith(admin, car.CarID);
+  assert.ok(after, 'the staff list reaches the car');
   assert.ok(after.includes('مميزة'), 'the staff list marks it');
   assert.ok(after.includes('إلغاء التمييز'), 'the staff list offers to unfeature it');
 });

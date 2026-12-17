@@ -311,8 +311,14 @@ function acceptsGzip(req) {
 // Returns the body to write: gzipped when that is smaller and the client asked
 // for it, otherwise the original bytes. Sets the headers that describe it.
 function maybeGzip(req, headers, body) {
-  if (!Buffer.isBuffer(body) || body.length < 1024) return body;
-  if (!COMPRESSIBLE.test(String(headers['Content-Type'] || ''))) return body;
+  if (!Buffer.isBuffer(body)) return body;
+  const type = String(headers['Content-Type'] || '');
+  if (!COMPRESSIBLE.test(type)) return body;
+  /* A drawn car is a few hundred bytes of SVG and gzip still takes about a third
+     off it, so the floor for a drawing is lower than the one for a document.
+     Anything that would come out bigger is left alone below. */
+  const floor = /^image\/svg/i.test(type) ? 256 : 1024;
+  if (body.length < floor) return body;
   headers.Vary = 'Accept-Encoding';
   if (!acceptsGzip(req)) return body;
   const packed = zlib.gzipSync(body, { level: 6 });
