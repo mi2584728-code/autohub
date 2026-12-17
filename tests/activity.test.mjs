@@ -220,3 +220,48 @@ test('174: a sale cannot be deleted, only voided with a reason', async (t) => {
   assert.ok(after.VoidedAt, 'marked as voided');
   assert.equal(after.VoidReason, 'التمويل لم يُوافق', 'with the reason kept');
 });
+
+test('the feed can be narrowed to one person, and says whose trail it is', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  // Two people act, so a filter that does nothing would still show both.
+  const edit = await (await admin.request('/staff/cars/1/edit')).text();
+  const token = csrfFrom(edit);
+  await admin.request('/staff/cars/1', {
+    method: 'POST',
+    body: new URLSearchParams({
+      _csrf: token, brand: 'Toyota', model: 'Corolla', year: '2024', color: 'White', price: '900000', branchId: '1',
+    }),
+  });
+  const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  const salesEdit = await (await sales.request('/staff/cars/1/edit')).text();
+  await sales.request('/staff/cars/1', {
+    method: 'POST',
+    body: new URLSearchParams({
+      _csrf: csrfFrom(salesEdit), brand: 'Toyota', model: 'Corolla', year: '2024', color: 'White', price: '890000', branchId: '1',
+    }),
+  });
+
+  // The demo opens in Arabic; this test reads the English wording.
+  await admin.request('/language?lang=en&next=%2F');
+  const everyone = await (await admin.request('/staff/activity')).text();
+  // The branch picker is a select too, so the person picker is read from its own
+  // block rather than from the first select on the page.
+  const personBlock = /<select class="input input-sm" name="who">([\s\S]*?)<\/select>/.exec(everyone);
+  assert.ok(personBlock, 'the activity toolbar carries a person picker');
+  const options = [...personBlock[1].matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map((m) => [m[1], m[2]]);
+  assert.ok(options.length >= 1, 'the picker offers the people who acted');
+  const name = options[0];
+  const [value, label] = name;
+  const picked = await (await admin.request(`/staff/activity?who=${encodeURIComponent(value)}`)).text();
+  assert.match(picked, new RegExp(`Only what <strong>${label}</strong> did`), 'the page says whose trail it is');
+  assert.match(picked, new RegExp(`<option value="${value}" selected>`), 'and the picker keeps the choice');
+  const whoColumn = [...picked.matchAll(/<td>([^<]*)<div class="muted small">/g)].map((m) => m[1]);
+  assert.ok(whoColumn.length, 'the narrowed feed still has rows');
+  assert.deepEqual([...new Set(whoColumn)], [label], 'every row is that person');
+
+  const nobody = await (await admin.request('/staff/activity?who=Not%20A%20Person')).text();
+  assert.match(nobody, /Nothing recorded for this person in this range\./, 'an empty filter says so instead of looking broken');
+});

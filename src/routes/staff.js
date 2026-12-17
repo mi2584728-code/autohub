@@ -5188,25 +5188,47 @@ function activityFeed(ctx) {
   const remembered = typeof saved === 'string' && saved.includes('..') ? saved.split('..') : null;
   const range = remembered && isDate(remembered[0]) && isDate(remembered[1]) ? { from: remembered[0], to: remembered[1] } : null;
 
-  const rows = range
+  /* 484: one person's trail, when a name is picked. The list of names comes from
+     the same window as the log, so it never offers someone who did nothing in the
+     range on screen; the pick rides in the address bar rather than the saved
+     preference, because a forgotten name filter looks like an empty log. */
+  const who = typeof ctx.query.who === 'string' ? ctx.query.who.trim().slice(0, 80) : '';
+  const whoClause = who ? ' AND l.ActorName = ?' : '';
+  const bounds = range
+    ? [time.dayWindow(range.from).start, time.dayWindow(range.to).end]
+    : null;
+
+  const rows = bounds
     ? db
         .prepare(
           `SELECT l.LogID, l.ActorType, l.ActorName, l.Action, l.Details, l.CreatedAt
            FROM ActivityLog l
-           WHERE l.CreatedAt >= ? AND l.CreatedAt < ?
+           WHERE l.CreatedAt >= ? AND l.CreatedAt < ?${whoClause}
            ORDER BY l.CreatedAt DESC, l.LogID DESC
            LIMIT 200`,
         )
-        .all(time.dayWindow(range.from).start, time.dayWindow(range.to).end)
+        .all(...bounds, ...(who ? [who] : []))
     : db
         .prepare(
           `SELECT l.LogID, l.ActorType, l.ActorName, l.Action, l.Details, l.CreatedAt
            FROM ActivityLog l
-           WHERE l.CreatedAt >= datetime('now', '-24 hours')
+           WHERE l.CreatedAt >= datetime('now', '-24 hours')${whoClause}
            ORDER BY l.CreatedAt DESC, l.LogID DESC
            LIMIT 200`,
         )
-        .all();
+        .all(...(who ? [who] : []));
+
+  /* The picker offers the people who acted in the last month, not only those in
+     the range on screen: the demo's own history is a week old, and a picker with
+     one empty choice is no filter at all. The count is left off because it would
+     be a month's count next to a day's table. */
+  const people = db
+    .prepare(
+      `SELECT DISTINCT ActorName AS Name FROM ActivityLog
+       WHERE CreatedAt >= datetime('now', '-30 days') AND ActorName IS NOT NULL AND ActorName <> ''
+       ORDER BY ActorName LIMIT 60`,
+    )
+    .all();
 
   const counts = rows.reduce((tally, row) => {
     tally[row.Action] = (tally[row.Action] || 0) + 1;
@@ -5222,6 +5244,17 @@ function activityFeed(ctx) {
   <form class="toolbar" method="get" action="/staff/activity">
     <label class="muted small">From <input class="input input-sm" type="date" name="from" value="${range ? h(range.from) : ''}"></label>
     <label class="muted small">To <input class="input input-sm" type="date" name="to" value="${range ? h(range.to) : ''}"></label>
+    <label class="muted small">Who
+      <select class="input input-sm" name="who">
+        <option value="">Everyone</option>
+        ${people
+          .map(
+            (person) =>
+              `<option value="${h(person.Name)}"${person.Name === who ? ' selected' : ''}>${h(person.Name)}</option>`,
+          )
+          .join('')}
+      </select>
+    </label>
     <button class="btn btn-sm" type="submit">Show</button>
     ${range ? '<a class="btn btn-ghost btn-sm" href="/staff/activity?reset=1">Last 24 hours</a>' : ''}
   </form>
@@ -5230,6 +5263,7 @@ function activityFeed(ctx) {
   ${range
     ? `<p class="muted"><span>Showing</span> <strong>${h(time.formatDate(range.from))}</strong> <span>to</span> <strong>${h(time.formatDate(range.to))}</strong></p>`
     : '<p class="muted">Everything recorded in the last 24 hours, newest first.</p>'}
+  ${who ? `<p class="muted">Only what <strong>${h(who)}</strong> did, newest first.</p>` : ''}
   <div class="pill-row">${summary || '<span class="muted">Nothing has been changed yet today.</span>'}</div>
   <div class="table-wrap"><table class="data">
     <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
@@ -5245,7 +5279,7 @@ function activityFeed(ctx) {
       </tr>`,
             )
             .join('')
-        : '<tr><td colspan="4" class="muted">No activity in the last day.</td></tr>'
+        : `<tr><td colspan="4" class="muted">${who ? 'Nothing recorded for this person in this range.' : 'No activity in the last day.'}</td></tr>`
     }</tbody>
   </table></div>
   </section>`;

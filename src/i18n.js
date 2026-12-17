@@ -768,6 +768,11 @@ const EXTRA = {
   'Tokens last 12 hours. The JSON API authenticates with the token instead of the session cookie, which is why it does not need a CSRF token: there is no cookie to forge.': 'المفتاح صالح ١٢ ساعة. الواجهة بتتحقق بالمفتاح بدل كوكي الجلسة، ولذلك ما تحتاجش رمز حماية من التزوير: ما فيش كوكي يتزوّر.',
   'By': 'بواسطة',
   'Who': 'من',
+  // 484: the person filter on the activity log.
+  Everyone: 'الكل',
+  'Only what': 'بس اللي عمله',
+  'did, newest first.': 'الأحدث الأول.',
+  'Nothing recorded for this person in this range.': 'مفيش حاجة متسجلة للشخص ده في الفترة دي.',
   'You': 'أنت',
   'Copy': 'نسخ',
   'Path': 'المسار',
