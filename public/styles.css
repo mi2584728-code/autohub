@@ -58,6 +58,10 @@ iOS. It is asked for by code point only, so it never touches a letter. */
      --success, --success-soft   money in, a saved state
      --warning, --warning-soft   something to look at soon
      --danger, --danger-soft     a loss, a refusal, a deletion
+
+     --wall-bg, --wall-fg, --wall-line, --wall-panel   the wall screen (446):
+                         its own dark ground and light text, because every token
+                         above flips with the theme and a workshop wall does not
      --purple, --purple-soft     the one accent kept for "new" and for the
                          maintenance side of the console
      --radius, --radius-sm, --shadow-sm, --shadow-md   shape, not colour: card
@@ -92,6 +96,12 @@ iOS. It is asked for by code point only, so it never touches a letter. */
   --radius-sm: 9px;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-md: 0 10px 30px rgba(16, 24, 40, 0.08);
+  /* 446: the wall screen has its own colours. Every page token above flips with
+     the theme, and a screen on a workshop wall is dark whatever the theme says. */
+  --wall-bg: #0d1b2a;
+  --wall-fg: #f5f7fb;
+  --wall-line: rgba(255, 255, 255, 0.14);
+  --wall-panel: rgba(255, 255, 255, 0.06);
   --font: "AutoHub Numerals", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -1784,6 +1794,29 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 }
 .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
 .file-row.has-file .file-name { color: var(--ink); }
+
+/* ---------------------------------------------------------------------------
+   446: the console on a wall screen.
+   Read from three metres away, so the type is large and the ground is dark; the
+   page carries counts only, and refreshes itself with a meta refresh so a
+   device with no script running still stays current.
+   --------------------------------------------------------------------------- */
+.wall { min-height: 100vh; margin: 0; padding: 40px 48px; background: var(--wall-bg); color: var(--wall-fg); display: flex; flex-direction: column; gap: 28px; }
+.wall-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.wall-head h1 { margin: 0; font-size: 34px; color: var(--wall-fg); }
+.wall-when { margin: 0; font-size: 16px; color: var(--wall-fg); opacity: 0.7; }
+.wall-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.wall-stat { padding: 22px 24px; border: 1px solid var(--wall-line); border-radius: var(--radius); background: var(--wall-panel); }
+.wall-stat p { margin: 0; }
+.wall-label { font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--wall-fg); opacity: 0.75; }
+.wall-value { margin-top: 8px !important; font-size: 64px; font-weight: 700; line-height: 1.05; color: var(--wall-fg); font-variant-numeric: tabular-nums; }
+.wall-foot { margin-top: auto; font-size: 15px; color: var(--wall-fg); opacity: 0.65; }
+.wall-foot p { margin: 0; }
+@media (max-width: 720px) {
+  .wall { padding: 20px 20px; gap: 20px; }
+  .wall-head h1 { font-size: 24px; }
+  .wall-value { font-size: 44px; }
+}
 
 /* ---------------------------------------------------------------------------
    400: the bar that shows a photo going up.

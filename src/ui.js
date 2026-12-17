@@ -704,6 +704,35 @@ function tabBar(ctx) {
   </nav>`;
 }
 
+/**
+ * 446: the console on a wall screen.
+ *
+ * A screen on the workshop wall, read from three metres away: the day's counts
+ * in large type on a dark ground, the branch name, and the time the page was
+ * drawn. It refreshes itself every minute with a meta refresh, so it works on a
+ * device with no script running and nothing to install - the browser does the
+ * work. No money on it: a figure that changes while somebody is looking at it
+ * should be a count, not a total.
+ */
+function wallLayout(ctx, { title, body }) {
+  const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
+  return `<!doctype html>
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>${h(title)} &middot; Auto Hub</title>
+<link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0d1b2a">
+</head>
+<body class="wall">
+${body}
+</body>
+</html>`;
+}
+
 function layout(ctx, { title, body, active = '', meta = '', section = '' }) {
   const user = ctx.user;
   const { links, actions } = navFor(user, ctx.path, ctx.csrf);
@@ -1074,6 +1103,7 @@ function forbiddenPage(ctx) {
 }
 
 module.exports = {
+  wallLayout,
   colourSwatch, compareTray, COMPARE_LIMIT, carSpin, asset: versioned, assetVersion: ASSET_VERSION,
   h,
   siteOrigin,

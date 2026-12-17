@@ -3112,6 +3112,13 @@ Object.assign(EXACT, {
     'تشتغل من غير نت. فيه نسخة للقراءة بس بتفتح أوفلاين وما بتاخدش حاجة من السيرفر.',
   'Clean the data by itself. Putting the demo data back is a button on the admin page, and it is manual on purpose.':
     'تنضّف البيانات لوحدها. إرجاع بيانات العرض زرار في صفحة الأدمن، وهو يدوي عن قصد.',
+  'Cars available': 'عربيات متاحة',
+  'In the workshop': 'في الورشة',
+  'Test drives waiting': 'تجارب قيادة مستنية',
+  'Jobs open': 'أوامر شغل مفتوحة',
+  'Requests waiting': 'طلبات مستنية',
+  'Refreshes every minute. Nothing on this screen can be changed.':
+    'بتتحدث كل دقيقة. مفيش حاجة على الشاشة دي تتغيّر.',
   'How to sign in': 'طريقة الدخول',
   'The login form': 'فورم الدخول',
   'The demo accounts on paper': 'حسابات العرض على ورق',

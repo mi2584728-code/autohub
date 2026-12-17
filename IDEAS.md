@@ -535,7 +535,7 @@ money or publish anything without the owner's yes.
 [ ] 443. A WhatsApp message that confirms a test drive
 [ ] 444. A printed job card with a barcode
 [ ] 445. A barcode scanner page for the parts store
-[ ] 446. A dashboard on a wall screen that refreshes itself
+[x] 446. A dashboard on a wall screen that refreshes itself (done: /staff/wall - the branch in the session, five counts in large type on a dark ground (cars available, in the workshop, test drives waiting, jobs open, requests waiting), the time the page was drawn and a line saying it refreshes every minute. The refresh is a meta refresh, so a device with no script running stays current, and there is no money on it: a figure somebody reads from three metres away should be a count, not a total that changes under them. It has its own four colours in the palette, because every other token flips with the theme and a workshop wall does not. Seen at 1440 after the fix, and the first look caught the bug: the page had come out light with white labels on it)
 [ ] 447. A comparison of two branches on one chart
 [ ] 448. A forecast of next month's sales from the last year
 [ ] 449. A page that shows the schema as an interactive diagram

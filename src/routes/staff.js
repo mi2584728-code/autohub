@@ -1290,6 +1290,64 @@ function carChanges(before, after) {
   return changes;
 }
 
+/**
+ * 446: the console on a wall screen.
+ *
+ * The workshop wall wants the day at a glance, from across the room, and it
+ * wants it to stay current without anybody touching it. This is that page: the
+ * branch's counts in large type on a dark ground, the branch name, the time the
+ * page was drawn, and a meta refresh so the browser asks again every minute. It
+ * carries no money - a figure somebody is reading from three metres away should
+ * be a count, not a total that changes under them.
+ */
+function wallScreen(ctx) {
+  const db = ctx.db;
+  const branchId = scopeBranch(ctx);
+  const scope = branchId ? ' AND c.BranchID = ?' : '';
+  const params = branchId ? [branchId] : [];
+  const branch = branchId ? db.prepare('SELECT Name FROM Branch WHERE BranchID = ?').get(branchId) : null;
+
+  const available = db
+    .prepare(`SELECT COUNT(*) AS n FROM Car c WHERE c.DeletedAt IS NULL AND c.Status = 'Available'${scope}`)
+    .get(...params).n;
+  const inWorkshop = db
+    .prepare(`SELECT COUNT(*) AS n FROM Car c WHERE c.DeletedAt IS NULL AND c.Status = 'In Maintenance'${scope}`)
+    .get(...params).n;
+  const drivesWaiting = db
+    .prepare(`SELECT COUNT(*) AS n FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE t.Status = 'Pending'${scope}`)
+    .get(...params).n;
+  const jobsOpen = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM Maintenance m
+       LEFT JOIN ServiceStatus s ON s.MaintenanceID = m.MaintenanceID
+       JOIN Car c ON c.CarID = m.CarID
+       WHERE COALESCE(s.Status, 'Scheduled') IN ('Scheduled', 'In Progress')${scope}`,
+    )
+    .get(...params).n;
+  const requestsWaiting = db
+    .prepare(`SELECT COUNT(*) AS n FROM PurchaseRequest r JOIN Car c ON c.CarID = r.CarID WHERE r.Status = 'Pending'${scope}`)
+    .get(...params).n;
+
+  const stat = (label, value) =>
+    `<div class="wall-stat"><p class="wall-label">${h(label)}</p><p class="wall-value">${Number(value).toLocaleString('en-US')}</p></div>`;
+
+  const body = `
+  <header class="wall-head">
+    <h1>${h(branch ? branch.Name : 'All branches')}</h1>
+    <p class="wall-when">${h(time.formatDateTime(new Date().toISOString()))}</p>
+  </header>
+  <div class="wall-grid">
+    ${stat('Cars available', available)}
+    ${stat('In the workshop', inWorkshop)}
+    ${stat('Test drives waiting', drivesWaiting)}
+    ${stat('Jobs open', jobsOpen)}
+    ${stat('Requests waiting', requestsWaiting)}
+  </div>
+  <footer class="wall-foot"><p>Refreshes every minute. Nothing on this screen can be changed.</p></footer>`;
+
+  return ctx.html(ui.wallLayout(ctx, { title: branch ? branch.Name : 'All branches', body }));
+}
+
 function carEdit(ctx) {
   const car = findCarInScope(ctx, Number(ctx.params.id));
   if (!car) return ctx.notFound();
@@ -5971,6 +6029,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/profile/:id', requireStaff(profilePage));
   app.get('/staff/stock-ageing', requireStaff(stockAgeing));
   app.get('/staff/data-health', requireStaff(dataHealth));
+  app.get('/staff/wall', requireStaff(wallScreen));
   app.get('/staff/cars', requireStaff(carList));
   app.get('/staff/cars/export.csv', requireStaff(carListExport));
   app.get('/staff/cars/featured', requireStaff(featuredCarsPage));
