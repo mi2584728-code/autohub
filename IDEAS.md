@@ -552,17 +552,17 @@ money or publish anything without the owner's yes.
 [ ] 456. A branch map with pins
 [ ] 457. A service reminder badge on the account page
 [ ] 458. A documents folder with invoices and contracts
-[ ] 459. A download-the-invoice-as-PDF button
-[ ] 460. A print-the-contract view
+[x] 459. A download-the-invoice-as-PDF button (already there: the customer's own documents leave as PDF from three routes - /account/sales/:id/invoice.pdf, contract.pdf and receipt.pdf - generated in src/documents.js and reachable from the sale row in the account area)
+[x] 460. A print-the-contract view (already there: src/documents.js builds the sales contract and the invoice as printable documents - the numbered invoice, the five terms of the contract, the stamp block and the signatures - each with its own print page and the same content as the PDF)
 [ ] 461. A finance application form with validation
-[ ] 462. A reserve-for-48-hours hold on a car
-[ ] 463. A price history line on the car page
+[x] 462. A reserve-for-48-hours hold on a car (already there: Car.HoldUntil and HoldCustomerID, with the hold read and released in src/cars.js - a hold that has run out is cleared and the car is available again, and the car page shows who is holding it and until when)
+[x] 463. A price history line on the car page (already there: the car page reads CarPriceHistory and prints the line under the price - what it was and what it is now, with the date of the change - so a cut is visible rather than remembered)
 [ ] 464. A views counter per car for the staff report
-[ ] 465. A favourite heart on the car cards
+[x] 465. A favourite heart on the car cards (already there: the save button on the car page and on the cards, "Save this car" and "Saved to your cars", with /account/favourites listing what was saved)
 [ ] 466. A recently viewed strip
-[ ] 467. A similar cars row
-[ ] 468. A photo gallery with keyboard arrows
-[ ] 469. A 360 photo placeholder with a note
+[x] 467. A similar cars row (already there: "Cars like it" at the foot of a car page - same body type and a price band around this one, drawn from the same catalogue rather than a hand-picked list)
+[x] 468. A photo gallery with keyboard arrows (already there: the gallery moves with ArrowLeft and ArrowRight - and the arrows follow the page direction, so in Arabic the left arrow goes forward - in public/app.js)
+[x] 469. A 360 photo placeholder with a note (already there: a car with four or more photographs turns through them with a range control, and a car without them says so instead of showing a spin that does nothing)
 [ ] 470. A colour swatch picker on the car page
 [ ] 471. A spec sheet table
 [ ] 472. A safety rating block
