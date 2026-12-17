@@ -59,6 +59,11 @@ curl -X POST http://localhost:3000/api/token \
 `role` is `admin`, `sales` or `customer`, depending on which account signed in. A
 wrong email or password is `401 {"error":"invalid_credentials"}`.
 
+A token lasts twelve hours. A client that is still working when one is about to
+expire can call `POST /api/token/refresh` with the token it has and get a new one
+without the password; the token it presented stops working at that moment, so a
+copy of it is no more useful than the original would have been.
+
 ## Version
 
 Every answer carries `apiVersion`, including errors:
@@ -76,6 +81,7 @@ compare it before trusting a shape: a field that moves shows up here first.
 | --- | --- | --- | --- |
 | `GET` | `/api` | anyone | The endpoint list and the API version |
 | `POST` | `/api/token` | anyone | Get a token |
+| `POST` | `/api/token/refresh` | anyone with a token | Swap a valid token for a fresh one; the old one stops working |
 | `GET` | `/api/cars` | anyone | List cars: `status`, `brand`, `model`, `q`, `branch`, `limit`, `offset` |
 | `GET` | `/api/cars/:id` | anyone | One car with its photos and service history |
 
