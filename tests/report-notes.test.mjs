@@ -59,3 +59,18 @@ test('the reports page says what the data is not, in both languages', async (t) 
   assert.match(arHtml, /البيانات دي مش إيه/, 'the card is in Arabic on the Arabic console');
   assert.doesNotMatch(arHtml, /What this data is not/, 'with no English heading left');
 });
+
+test('the reports page carries a refresh button and says when it last ran', async (t) => {
+  // 260: the numbers are counted on every request, so the refresh is a reload,
+  // and the "Data as of" line under the header is the time they were counted.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  // The language is remembered per account, and an earlier test in this file
+  // leaves it in Arabic, so this one asks for English first.
+  await admin.request('/language?lang=en&next=/staff/reports');
+  const html = await (await admin.request('/staff/reports')).text();
+  assert.match(html, /data-refresh/, 'the page offers a refresh');
+  assert.match(html, />Refresh</, 'with a word on it');
+  assert.match(html, /Data as of/, 'and says when the numbers were counted');
+});

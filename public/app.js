@@ -1209,6 +1209,16 @@ if ('serviceWorker' in navigator) {
     btn.addEventListener('click', function () { window.print(); });
   });
 
+  /* 260: ask the page for its numbers again. The page counts them on every
+     request, so a reload is the refresh, and the "Data as of" line above the
+     cards moves to the time they were counted. */
+  document.querySelectorAll('[data-refresh]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      window.location.reload();
+    });
+  });
+
   /* 309: the audit also says which lists are empty, so a broken page is loud */
   if (/[?&]audit=1/.test(location.search) && window.ahAudit) {
     var empties = [];

@@ -379,6 +379,15 @@ function printButton() {
   return '<button class="btn btn-ghost" type="button" data-print>Print this page</button>';
 }
 
+/**
+ * 260: a refresh that says when it last ran. The reports are worked out on every
+ * request, so there is nothing to clear: the button asks the page again, and the
+ * "Data as of" line under the header carries the time the numbers were counted.
+ */
+function refreshButton() {
+  return '<button class="btn btn-ghost" type="button" data-refresh>Refresh</button>';
+}
+
 function emptyState(title, text = '', action = '') {
   return `<div class="empty"><p class="empty-title">${h(title)}</p>${text ? `<p class="muted">${h(text)}</p>` : ''}${action ? `<p class="empty-action">${action}</p>` : ''}</div>`;
 }
@@ -1174,6 +1183,7 @@ module.exports = {
   flashBlock,
   emptyState,
   printButton,
+  refreshButton,
   csrfField,
   pagination,
   field,

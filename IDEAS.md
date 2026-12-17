@@ -319,10 +319,10 @@ money or publish anything without the owner's yes.
 [x] 254. A chart that can be read without colour alone (already there: every bar prints its own value, and the label sits under it in ordinary text, so nothing depends on the fill colour)
 [x] 255. A table view of every chart, for printing (already there: each chart sits above the table it was drawn from, and the reports print view carries those tables - see 249)
 [x] 256. A report of staff activity per day (already there: Staff activity per day is one of the reports)
-[ ] 257. A report of exports, for the audit
+[x] 257. A report of exports, for the audit (already there: /admin/exports lists every file that left the shop - who, what, format, rows and when, in Cairo time - written by each file route through src/exports.js; tests/export-log.test.mjs holds it)
 [x] 258. A report of failed logins (already there: Failed logins is one of the reports)
 [ ] 259. A note on the dashboard when a report is out of date
-[ ] 260. A refresh button that says when it last ran
+[x] 260. A refresh button that says when it last ran (done: Refresh sits beside Print this page on /staff/reports and asks the page for its numbers again, and the "Data as of <time>" line under the header carries the moment they were counted - the reports are worked out on every request, so there is no cache to clear and nothing that can go quietly stale. In Arabic it reads تحديث, and tests/report-notes.test.mjs holds both the button and the line)
 [ ] 261. A cached report with a timestamp
 [ ] 262. A scheduled report that writes a file, if the host allows it
 [x] 263. A chart that works on a phone (already there: under 560px each chart swaps to .chart-narrow, a horizontal bar per row with the label on its own line, so nothing is squeezed into a column)

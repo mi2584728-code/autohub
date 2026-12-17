@@ -5252,7 +5252,7 @@ function reports(ctx) {
       subtitle: branchId ? 'Sales, inventory and maintenance for your branch' : 'Sales, inventory, employees and maintenance for every branch',
       body,
       active: '/staff/reports',
-      actions: ui.printButton(),
+      actions: `${ui.refreshButton()}${ui.printButton()}`,
     }),
   );
 }
