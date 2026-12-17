@@ -15,6 +15,7 @@ const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { CARRIED_OVER, jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
 const { serviceDue } = require('../service-due');
+const { MONTH_NAMES } = require('../i18n');
 const { checkPlate, countries: plateCountries, DEFAULT_COUNTRY } = require('../plate');
 const { requireStaff, readNamedPreference, saveNamedPreference } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor, backFromService } = require('../cars');
@@ -1781,7 +1782,9 @@ function testDriveCalendar(ctx) {
   const pad = (n) => String(n).padStart(2, '0');
   const previous = new Date(year, monthNumber - 2, 1);
   const next = new Date(year, monthNumber, 1);
-  const monthName = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  // 455: the month's name comes from the dictionary's own list, not from a
+  // locale call - the Arabic pattern matches "December 2026" and nothing else.
+  const monthName = `${MONTH_NAMES[monthNumber - 1]} ${year}`;
   const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   // Saturday first: getDay() is Sunday-first, so shift by one.
   const lead = (first.getDay() + 1) % 7;

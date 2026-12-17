@@ -3544,4 +3544,4 @@ Object.assign(EXACT, {
   'Job part removed': 'قطعة اتشالت من أمر شغل',
 });
 
-module.exports = { LANGUAGES, translatePage, translateText };
+module.exports = { LANGUAGES, MONTH_NAMES, translatePage, translateText };
