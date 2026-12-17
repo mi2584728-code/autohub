@@ -9,6 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const time = require('../time');
+const barcode = require('../barcode');
 const { Form } = require('../validate');
 const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
@@ -3116,7 +3117,10 @@ function jobCard(ctx) {
         <p class="sheet-brand">Auto Hub</p>
         <p class="muted small"><span>${h(job.BranchName)}</span> &middot; <span dir="ltr">${h(job.BranchPhone)}</span></p>
       </div>
-      <div class="sheet-stock"><span>Job number</span> <strong dir="ltr">${h(number)}</strong></div>
+      <div class="sheet-stock">
+        <span>Job number</span> <strong dir="ltr">${h(number)}</strong>
+        ${barcode.svg(number, { label: false })}
+      </div>
     </header>
     <h1 class="sheet-title">${h(job.Brand)} ${h(job.Model)}</h1>
     <p class="sheet-when">${h(fmtWallDateTime(job.ServiceDate))}</p>

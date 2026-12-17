@@ -1796,6 +1796,18 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
 .file-row.has-file .file-name { color: var(--ink); }
 
 /* ---------------------------------------------------------------------------
+   444: the barcode on the job card.
+   The parts store reads the card off the paper, so the number is drawn as Code
+   39 beside it. It prints at a fixed size - a barcode that shrinks with the
+   layout is one a scanner cannot read - and it is black on white whatever the
+   theme, because a scanner does not have a theme.
+   --------------------------------------------------------------------------- */
+.sheet-stock .barcode { display: block; margin-top: 6px; max-width: 100%; height: auto; }
+@media print {
+  .sheet-stock .barcode { width: 52mm; height: auto; }
+}
+
+/* ---------------------------------------------------------------------------
    446: the console on a wall screen.
    Read from three metres away, so the type is large and the ground is dark; the
    page carries counts only, and refreshes itself with a meta refresh so a
