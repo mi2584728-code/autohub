@@ -30,6 +30,10 @@ test('the manager reads the money pages', async (t) => {
   const console_ = await (await manager.request('/staff')).text();
   assert.ok(console_.includes('مدير فرع'), 'the console says which role this is');
   assert.ok(console_.includes('قراءة بس'), 'and that it is read-only');
+  assert.ok(
+    console_.includes('وتعدّل العربيات وصورها في فرعك'),
+    'and says what a manager may change: the cars and their photos, in their branch',
+  );
   assert.ok(!console_.includes('جولة للقراءة بس'), 'without calling a manager a tour');
 });
 

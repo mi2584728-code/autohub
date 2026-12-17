@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 
 const ROLES = {
   ADMIN: 'admin',
-  MANAGER: 'manager', // 187: reads the reports and the money, changes nothing
+  MANAGER: 'manager', // 187, 2026-12-17: reads the money, and edits cars in their own branch
   EMPLOYEE: 'employee',
   CUSTOMER: 'customer',
 };
@@ -63,12 +63,12 @@ function loadUser(db, session) {
   return {
     id: row.EmployeeID,
     role: roleFromEmployee(row),
-    /* 186: a demo login that may read every page and change nothing. 187: a
-       manager is read-only by role, so the same guard covers them. The demo flag
-       is kept apart because it means something more: a tour does not take files
-       out either (188). */
+    /* 186: a demo login that may read every page and change nothing. The demo
+       flag is kept apart because it means something more: a tour does not take
+       files out either (188). A manager is not read-only any more: their pen is
+       the cars, and src/permissions.js names exactly which addresses it covers. */
     demo: Boolean(row.ReadOnly),
-    readOnly: Boolean(row.ReadOnly) || roleFromEmployee(row) === ROLES.MANAGER,
+    readOnly: Boolean(row.ReadOnly),
     name: row.Name,
     email: row.LoginEmail,
     phone: row.Phone,

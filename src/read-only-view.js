@@ -26,8 +26,11 @@ const KEEPS = ['/logout', '/language', '/theme', '/branch', '/staff/branch'];
 const WRITE_SEGMENTS = ['new', 'edit', 'import', 'deleted', 'restore', 'add', 'create', 'bulk'];
 const WRITE_PAGES = [/^\/staff\/cars\/\d+\/edit$/, /^\/staff\/sales\/\d+\/edit$/];
 
-function isWriteTarget(target) {
+function isWriteTarget(target, keep) {
   const path = String(target || '').split('?')[0].replace(/\/+$/, '');
+  /* A role that may write somewhere keeps the way in to it: a manager edits the
+     cars, so the Edit link is theirs to follow. */
+  if (keep && keep(path)) return false;
   if (WRITE_PAGES.some((pattern) => pattern.test(path))) return true;
   const last = path.split('/').filter(Boolean).pop() || '';
   return WRITE_SEGMENTS.includes(last);
@@ -37,14 +40,18 @@ function isKept(action) {
   return KEEPS.includes(String(action || '').split('?')[0]);
 }
 
-function isWriteForm(tag) {
+function isWriteForm(tag, keep) {
   const method = /method="([^"]*)"/i.exec(tag);
   if (!method || method[1].toLowerCase() !== 'post') return false;
   const action = /action="([^"]*)"/i.exec(tag);
-  return !isKept(action && action[1]);
+  const target = action && action[1];
+  if (isKept(target)) return false;
+  /* A form whose action this role may post to stays exactly as it is. */
+  if (keep && keep(target)) return false;
+  return true;
 }
 
-function stripWriteForms(html) {
+function stripWriteForms(html, keep) {
   if (typeof html !== 'string' || html.indexOf('<form') === -1) return html;
 
   const out = [];
@@ -65,7 +72,7 @@ function stripWriteForms(html) {
         out.push(tag);
       }
     } else if (/^<form/i.test(tag)) {
-      const stripped = isWriteForm(tag);
+      const stripped = isWriteForm(tag, keep);
       open.push(stripped);
       if (stripped) {
         insideWrite += 1;
@@ -90,7 +97,7 @@ function stripWriteForms(html) {
       const href = /href="([^"]*)"/i.exec(link);
       if (!href) return link;
       const target = href[1].split('?')[0];
-      return isWriteTarget(target) ? '' : link;
+      return isWriteTarget(target, keep) ? '' : link;
     });
 }
 

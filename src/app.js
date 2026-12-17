@@ -18,6 +18,7 @@ const { loadUser } = require('./auth');
 const ui = require('./ui');
 const i18n = require('./i18n');
 const readOnlyView = require('./read-only-view');
+const permissions = require('./permissions');
 const carPhotos = require('./car-photos');
 
 const MIME_TYPES = {
@@ -578,11 +579,23 @@ class App {
       /* 186: the demo login may open every page and change nothing. The check
          sits here, before the route runs, so no handler can be forgotten: a
          form the page should not have shown is still refused by the server. */
-      if (ctx.user && ctx.user.readOnly && req.method !== 'GET' && req.method !== 'HEAD') {
-        const back = String(req.headers.referer || '');
-        const sameSite = back && back.includes(req.headers.host || '') ? back : '/staff';
-        ctx.flash('error', 'This is the read-only demo account: nothing here can be changed.');
-        return this.send(res, { kind: 'redirect', to: sameSite, status: 303 }, { sid, isNewSession: false, req });
+      if (ctx.user && req.method !== 'GET' && req.method !== 'HEAD') {
+        /* The demo login changes nothing at all. A manager changes the cars and
+           their photos inside their own branch, and nothing else - the list of
+           addresses is in src/permissions.js, beside the matrix that says so. */
+        const refused = ctx.user.readOnly
+          || (ctx.user.role === 'manager' && !permissions.managerMayWrite(req.method, pathname));
+        if (refused) {
+          const back = String(req.headers.referer || '');
+          const sameSite = back && back.includes(req.headers.host || '') ? back : '/staff';
+          ctx.flash(
+            'error',
+            ctx.user.readOnly
+              ? 'This is the read-only demo account: nothing here can be changed.'
+              : 'A manager edits cars and their photos. Everything else here is read-only.',
+          );
+          return this.send(res, { kind: 'redirect', to: sameSite, status: 303 }, { sid, isNewSession: false, req });
+        }
       }
       /* 171: every edit leaves a line, with the person's name on it.
 
@@ -604,8 +617,11 @@ class App {
       /* 198: a read-only login is not shown a button the server would refuse.
          The strip runs before the Arabic pass, so the words that come out are
          the ones still on the page. */
-      if (result.kind === 'html' && ctx.user && ctx.user.readOnly) {
-        result.body = readOnlyView.stripWriteForms(result.body);
+      if (result.kind === 'html' && ctx.user && (ctx.user.readOnly || ctx.user.role === 'manager')) {
+        result.body = readOnlyView.stripWriteForms(
+          result.body,
+          ctx.user.role === 'manager' ? (action) => permissions.managerMayWrite('POST', action) : null,
+        );
       }
       // Arabic mode: the finished page is translated in one pass (src/i18n.js).
       if (result.kind === 'html' && session.lang === 'ar') {

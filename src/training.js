@@ -37,16 +37,17 @@ const GUIDES = [
     key: 'manager',
     role: 'manager',
     label: 'Manager',
-    who: 'You read the numbers. You do not change them.',
+    who: 'You read the numbers, and you keep your branch\'s cars right.',
     intro:
-      'This login is for looking: the reports, the money, the stock and its ageing, and what changed. It is the login to hand somebody who needs to see how the shop is doing without being able to move a price or record a sale.',
+      'The reports, the money, the stock and its ageing, and what changed are all yours to read. You also edit the cars in your branch and their photos. Everything else - a sale, a transfer, a cancellation - is refused by the server.',
     start: [
       { href: '/staff', label: 'The dashboard', note: 'The day in one screen: stock, sales this month, the funnel and what is due.' },
+      { href: '/staff/cars', label: 'The cars', note: 'Your branch\'s stock: a price, a photo, a description.' },
       { href: '/staff/reports', label: 'The reports', note: 'Every report, with the file it leaves behind when you take one.' },
       { href: '/staff/inventory', label: 'The stock', note: 'What is on the floor in each branch and how long it has been standing.' },
       { href: '/staff/activity', label: 'What changed', note: 'Who did what, and when.' },
     ],
-    watch: 'Every write is refused by the server itself, not only hidden from the page. If a button is missing it is because the action would fail.',
+    watch: 'The server refuses every write except the cars: an edit or a photo in your branch goes through, a sale or a transfer does not. If a button is missing it is because the action would fail.',
   },
   {
     key: 'employee',

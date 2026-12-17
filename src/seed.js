@@ -42,7 +42,7 @@ const EMPLOYEES = [
   ['عمر شريف', 'Sales Employee', 16500, '+20 100 555 6677', 2, 'omar@autohub.eg', 'Sales@123'],
   ['ندى فؤاد', 'Sales Employee', 16800, '+20 100 666 7788', 4, 'nada@autohub.eg', 'Sales@123'],
   ['هاني مصطفى', 'Sales Employee', 16400, '+20 100 777 8899', 5, 'hany@autohub.eg', 'Sales@123'],
-  // 187: a manager reads the reports and the money and changes nothing.
+  // 187: a manager reads the reports and the money, and edits the cars in their branch.
   ['مدير الفرع', 'Manager', 22000, '+20 100 888 9900', 1, 'manager@autohub.eg', 'Manager@123'],
   // 186: the account a visitor is given to walk the console without changing it.
   ['زائر العرض', 'Admin', 0, '+20 100 000 0000', 1, 'demo@autohub.eg', 'Demo@123'],

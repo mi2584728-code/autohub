@@ -8,7 +8,7 @@ fresh deploy rebuilds it.
 | Role | Email | Password | What it is for | Start at |
 | --- | --- | --- | --- | --- |
 | Admin | `admin@autohub.eg` | `Admin@123` | Every branch, every number, the staff accounts and the activity log. | `/staff` |
-| Manager | `manager@autohub.eg` | `Manager@123` | Reads the reports and the money. Every write is refused by the server. | `/staff/reports` |
+| Manager | `manager@autohub.eg` | `Manager@123` | Reads the reports and the money, and edits the cars and their photos in their own branch. Every other write is refused by the server. | `/staff/reports` |
 | Sales employee | `karim@autohub.eg` | `Sales@123` | One branch: its cars, test drives, sales and count sheet. | `/staff/cars` |
 | Read-only tour | `demo@autohub.eg` | `Demo@123` | Every page open, every write refused. For showing the console to somebody. | `/staff` |
 | Customer | `customer@autohub.eg` | `Customer@123` | The customer side: cars bought, open test drives, a request in progress, alerts and a chat. | `/account` |
@@ -25,7 +25,7 @@ seen from more than one side.
   answered. Nothing on `/account` is an empty state.
 - **Sales employee**: sales, invoices, test drives and workshop jobs at their
   branch; a count sheet for that branch.
-- **Manager**: the same books to read, and no write that succeeds.
+- **Manager**: the same books to read, and the cars of their own branch to edit - price, photos, description. Every other write is refused, so the reports stay a place a manager reads.
 - **Admin**: the whole shop, including the role matrix and the training notes.
 
 ## Checking it still holds

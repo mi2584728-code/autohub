@@ -897,6 +897,8 @@ const EXTRA = {
   'See your own bookings, alerts and saved searches': 'شوف حجوزاتك وتنبيهاتك وأبحاثك المحفوظة',
   'See the test drives booked at the branch': 'شوف تجارب القيادة المحجوزة في الفرع',
   'Add, edit and delete cars': 'ضيف وعدّل واحذف عربيات',
+  'Add, edit and delete cars (a manager edits cars and their photos, in their own branch)':
+    'ضيف وعدّل واحذف عربيات (المدير بيعدّل العربيات وصورها في فرعه بس)',
   'Move stock between branches': 'انقل المخزون بين الفروع',
   'See reports and the owner dashboard': 'شوف التقارير ولوحة المالك',
   'See what changed in the last day': 'شوف إيه اللي اتغير في آخر يوم',
@@ -3081,6 +3083,16 @@ Object.assign(EXACT, {
 Object.assign(EXACT, {
   'Read-only tour': 'جولة للقراءة بس',
   'Read-only': 'قراءة بس',
+  "You read the numbers, and you keep your branch's cars right.":
+    'بتقرا الأرقام، وبتخلّي عربيات فرعك مظبوطة.',
+  'The reports, the money, the stock and its ageing, and what changed are all yours to read. You also edit the cars in your branch and their photos. Everything else - a sale, a transfer, a cancellation - is refused by the server.':
+    'التقارير والفلوس والمخزون وأعماره وسجل التغييرات كلها ليك للقراءة. وكمان بتعدّل عربيات فرعك وصورها. أي حاجة تانية - بيعة أو تحويل أو إلغاء - السيرفر بيرفضها.',
+  "Your branch's stock: a price, a photo, a description.":
+    'مخزون فرعك: سعر، صورة، وصف.',
+  'The server refuses every write except the cars: an edit or a photo in your branch goes through, a sale or a transfer does not. If a button is missing it is because the action would fail.':
+    'السيرفر بيرفض أي كتابة ما عدا العربيات: تعديل أو صورة في فرعك بتعدّي، بيعة أو تحويل لأ. لو زرار مش موجود فده لأن العملية هتفشل.',
+  'You can read every page, and edit the cars and their photos in your branch. Everything else is refused by the server, and the buttons for it are disabled.':
+    'تقدر تقرا كل الصفحات، وتعدّل العربيات وصورها في فرعك. أي حاجة تانية السيرفر بيرفضها والأزرار بتاعتها مقفولة.',
   'You can read every page and change nothing: the server refuses each write, and the buttons for them are disabled.':
     'تقدر تقرا كل صفحة وما تغيّر حاجة: السيرفر بيرفض أي تعديل، والزرار بتاعه متوقف.',
   'Every page is open and nothing can be changed: the forms are refused by the server, so the demo stays as the next visitor finds it.':

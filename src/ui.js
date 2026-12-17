@@ -913,10 +913,10 @@ ${ctx.coldStart ? '<div class="cold-start" role="status"><span>The server just w
     ${flashBlock(ctx.takeFlash())}
     ${
       user && user.readOnly
-        ? user.role === 'manager'
-          ? `<div class="read-only-note" role="status"><strong>Read-only</strong> <span>You can read every page and change nothing: the server refuses each write, and the buttons for them are disabled.</span></div>`
-          : `<div class="read-only-note" role="status"><strong>Read-only tour</strong> <span>Every page is open and nothing can be changed: the forms are refused by the server, so the demo stays as the next visitor finds it.</span></div>`
-        : ''
+        ? `<div class="read-only-note" role="status"><strong>Read-only tour</strong> <span>Every page is open and nothing can be changed: the forms are refused by the server, so the demo stays as the next visitor finds it.</span></div>`
+        : user && user.role === 'manager'
+          ? `<div class="read-only-note" role="status"><strong>Read-only</strong> <span>You can read every page, and edit the cars and their photos in your branch. Everything else is refused by the server, and the buttons for it are disabled.</span></div>`
+          : ''
     }
     ${body}
     ${pageRefreshed(ctx)}

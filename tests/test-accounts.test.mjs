@@ -80,21 +80,34 @@ test('the customer login owns the alerts, the chat and the trade-in the account 
   }
 });
 
-test('a manager and the tour login are refused when they write', async (t) => {
+test('the tour login is refused when it writes, and a manager outside the cars', async (t) => {
   const app = await startApp();
   t.after(() => app.close());
   const car = app.db.prepare('SELECT CarID FROM Car WHERE Status = ? LIMIT 1').get('Available');
-  for (const [role, account] of [['manager', ACCOUNTS.manager], ['demo', ACCOUNT_FOR.demo]]) {
-    const session = await login(app.base, account.email, account.password);
-    const page = await (await session.request(`/staff/cars/${car.CarID}/edit`)).text();
-    const csrf = /name="_csrf" value="([^"]+)"/.exec(page);
-    const before = app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price;
-    const response = await session.request(`/staff/cars/${car.CarID}`, {
-      method: 'POST',
-      body: new URLSearchParams({ _csrf: csrf ? csrf[1] : '', price: '1' }),
-    });
-    const after = app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price;
-    assert.equal(after, before, `the ${role} login changed nothing`);
-    assert.ok([302, 303, 403].includes(response.status), `the ${role} write is turned away`);
-  }
+
+  /* The tour login changes nothing at all. */
+  const demo = await login(app.base, ACCOUNT_FOR.demo.email, ACCOUNT_FOR.demo.password);
+  const page = await (await demo.request(`/staff/cars/${car.CarID}/edit`)).text();
+  const csrf = /name="_csrf" value="([^"]+)"/.exec(page);
+  const before = app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price;
+  const response = await demo.request(`/staff/cars/${car.CarID}`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: csrf ? csrf[1] : '', price: '1' }),
+  });
+  const after = app.db.prepare('SELECT Price FROM Car WHERE CarID = ?').get(car.CarID).Price;
+  assert.equal(after, before, 'the tour login changed nothing');
+  assert.ok([302, 303, 403].includes(response.status), 'and its write is turned away');
+
+  /* A manager edits the cars, and nothing else: a sale is refused and no row is
+     written. The car side is walked in tests/manager-edits-cars.test.mjs. */
+  const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const sales = await (await manager.request('/staff/sales/new')).text();
+  const token = (/name="_csrf" value="([^"]+)"/.exec(sales) || [])[1];
+  const salesBefore = app.db.prepare('SELECT COUNT(*) AS n FROM Sale').get().n;
+  const refused = await manager.request('/staff/sales', {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: token || '', carId: String(car.CarID), customerId: '1', amount: '1' }),
+  });
+  assert.ok([302, 303, 403].includes(refused.status), 'the manager\'s sale is turned away');
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale').get().n, salesBefore, 'and no sale is written');
 });
