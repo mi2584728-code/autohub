@@ -64,10 +64,15 @@ test('a booking nobody turned up for is marked, and the car comes back', async (
   assert.equal(statusOf(app, drive.id), 'NoShow', 'the booking records that nobody came');
   assert.equal(carStatusOf(app, drive.carId), 'Available', 'and the car is off hold again');
 
-  // The day's list says it in Arabic, and offers nothing further to do.
+  // The day's list says it in Arabic, and offers no further status to move to.
+  // 443 added the WhatsApp confirmation to every row, so the cell is not empty -
+  // but nothing on it can move a finished booking to another status.
   const after = await (await admin.request(`/staff/test-drives?day=${day}`)).text();
   assert.ok(after.includes('لم يحضر'), 'the row reads «لم يحضر»');
-  assert.ok(after.includes('بدون إجراء'), 'a no-show offers no next step');
+  const row = (after.match(/<tr>[\s\S]*?<\/tr>/g) || []).find((line) => line.includes('لم يحضر'));
+  assert.ok(row, 'the no-show has a row of its own');
+  assert.ok(!/\/status"/.test(row), 'a no-show offers no next status');
+  assert.ok(!/بدون إجراء/.test(row), 'and it no longer claims there is nothing to do at all');
 });
 
 test('a no-show is final, and a pending booking can be one too', async (t) => {
