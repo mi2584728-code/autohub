@@ -274,7 +274,7 @@ function staffPayments(ctx) {
           }</td>
           <td>${h(row.Method)}</td>
           <td>${h(row.Reference || '—')}</td>
-          <td>${row.ReceiptPath ? `<a href="${h(row.ReceiptPath)}" target="_blank" rel="noopener"><img class="receipt-thumb" src="${h(row.ReceiptPath)}" alt="Receipt"></a>` : '<span class="muted small">none</span>'}
+          <td>${row.ReceiptPath ? `<a href="${h(row.ReceiptPath)}" target="_blank" rel="noopener"><img class="receipt-thumb" src="${h(row.ReceiptPath)}" alt="Receipt"></a>` : '<span class="muted small">—</span>'}
             <div><a class="link small" href="/receipts/${row.PaymentID}">الإيصال</a></div></td>
           <td>${statusPill(row.Status)}</td>
           <td>${

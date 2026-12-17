@@ -629,6 +629,9 @@ const EXACT = {
   "Technician's note": 'ملاحظة الفني',
   'Technician recorded on the job card.': 'تم تسجيل الفني على أمر الشغل.',
   'Not recorded': 'غير مسجل',
+  /* Payment review states, printed raw by the status pill until now. */
+  'Awaiting review': 'مستني المراجعة',
+  Rejected: 'مرفوض',
   'Nothing yet': 'لسه مفيش',
   /* The backups page, before the first backup has been taken. */
   'No backup yet. Take the first one above.': 'مفيش نسخة احتياطية لسه. خد أول واحدة من فوق.',
