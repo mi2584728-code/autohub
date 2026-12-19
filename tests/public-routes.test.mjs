@@ -89,6 +89,13 @@ test('the showroom tools page is reachable from the navigation, and answers', as
   const body = await page.text();
   assert.ok(body.includes('أدوات المعرض'), 'and it is the tools page');
   assert.ok(body.includes('href="/"'), 'and it carries a way back to the showroom');
+  /* Served as application/octet-stream the browser downloads the file instead of
+     showing it, which is how a page can answer 200 and still be unusable. */
+  assert.match(String(page.headers.get('content-type')), /^text\/html/, 'and it is served as a page, not as a download');
+  for (const asset of ['/assets/tools.js', '/assets/styles.css']) {
+    const res = await shop.request(asset);
+    assert.equal(res.status, 200, `${asset} answers, so the page is not bare`);
+  }
 });
 
 test('the README names the public routes', () => {

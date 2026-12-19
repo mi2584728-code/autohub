@@ -23,6 +23,10 @@ const permissions = require('./permissions');
 const carPhotos = require('./car-photos');
 
 const MIME_TYPES = {
+  /* A page served as a generic download is a page that opens a save dialog
+     instead of the page: the tools page was being handed out as
+     application/octet-stream until it was asked for by name. */
+  '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
