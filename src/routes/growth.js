@@ -611,7 +611,7 @@ function calendarPage(ctx) {
   const body = `
   <div class="main-head">
     <div>
-      <h1>${h(monthName)}</h1>
+      <h2>${h(monthName)}</h2>
       <p class="muted">${drives.length} test drive${drives.length === 1 ? '' : 's'} and ${jobs.length} service job${jobs.length === 1 ? '' : 's'} this month.</p>
     </div>
     <div class="main-actions">${link(previous, 'Previous')}${link(following, 'Next')}</div>

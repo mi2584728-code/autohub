@@ -5745,7 +5745,11 @@ function changelogPage(ctx) {
   let html = '';
   let missing = '';
   try {
-    html = toHtml(fs.readFileSync(path.join(__dirname, '..', '..', 'CHANGELOG.md'), 'utf8'));
+    html = toHtml(fs.readFileSync(path.join(__dirname, '..', '..', 'CHANGELOG.md'), 'utf8'))
+      // The page already carries the word: the layout's heading and the card
+      // head above this text both say "Changelog", so the file's own first
+      // heading would be the third time on one page.
+      .replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/, '');
   } catch (err) {
     missing = 'The changelog file could not be read on this deployment.';
   }
@@ -5774,7 +5778,9 @@ function handoverPage(ctx) {
   let html = '';
   let missing = '';
   try {
-    html = toHtml(fs.readFileSync(path.join(__dirname, '..', '..', 'HANDOVER.md'), 'utf8'));
+    html = toHtml(fs.readFileSync(path.join(__dirname, '..', '..', 'HANDOVER.md'), 'utf8'))
+      // Same reason as the changelog: the heading is already on the page.
+      .replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/, '');
   } catch (err) {
     missing = 'The handover file could not be read on this deployment.';
   }
@@ -5809,7 +5815,6 @@ function trainingIndex(ctx) {
   ).join('');
   const body = `
   <section class="card">
-    <h1>Training notes</h1>
     <p class="muted">One page per role: what the role is for, where the day starts, and what the server refuses. Print it and hand it over with the login.</p>
     <ul class="guide-list">${cards}</ul>
   </section>`;
