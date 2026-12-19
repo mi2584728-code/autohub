@@ -95,7 +95,31 @@ test('the five reports show the figures they showed before', async (t) => {
   t.after(() => app.close());
   // A row straight from the driver has a null prototype; the fixture went through
   // JSON, so both sides are compared as plain data.
-  assert.deepEqual(JSON.parse(JSON.stringify(aggregates(app.db))), before.aggregates);
+  const live = JSON.parse(JSON.stringify(aggregates(app.db)));
+  /* Four of the five do not care what day it is, so they are compared to the
+     frozen capture exactly as before. */
+  const { dashboardByMonth, ...stable } = live;
+  const { dashboardByMonth: _frozenMonths, ...frozenStable } = before.aggregates;
+  assert.deepEqual(stable, frozenStable);
+  /* The fifth cannot be: the demo data is seeded at offsets from today, so a job
+     seeded forty-seven days back sat in October when the capture was taken and
+     sits in November a fortnight later. Comparing the buckets to a frozen list
+     made this gate go red on a day when nobody had changed any code, which is
+     worse than no gate at all. What is checked instead is what must be true on
+     any day: six months ending with this one, none of them negative, and their
+     sum equal to the cost of the completed jobs that fall inside those months. */
+  assert.equal(dashboardByMonth.length, 6, 'six months are shown');
+  const windows = time.monthWindows(6);
+  assert.deepEqual(dashboardByMonth.map((row) => row.label), windows.map((w) => w.key), 'the months are the last six, ending with this one');
+  for (const row of dashboardByMonth) assert.ok(Number(row.value) >= 0, `${row.label} is not negative`);
+  const inside = app.db
+    .prepare(
+      `SELECT COALESCE(SUM(m.Cost), 0) AS value FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+       WHERE m.ServiceDate >= ? AND m.ServiceDate < ?`,
+    )
+    .get(windows[0].start, windows[windows.length - 1].end).value;
+  const summed = dashboardByMonth.reduce((total, row) => total + Number(row.value), 0);
+  assert.equal(summed, Number(inside), 'the six months add up to the jobs inside them');
 });
 
 test('a carried-over line explains where an old typed total went', async (t) => {
