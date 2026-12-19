@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدوات المعرض — AutoHub</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  body { background: #f4f6f8; color: #16232f; font-family: Tahoma, Arial, sans-serif; margin: 0; }
+  .tw { max-width: 1040px; margin: 0 auto; padding: 16px 14px 60px; }
+  .tw h1 { font-size: 22px; margin: 8px 0 4px; }
+  .lead { color: #5b6b7a; font-size: 13.5px; margin: 0 0 16px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: #fff; border: 1px solid #e3e9ee; border-radius: 14px; padding: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 6px; }
+  .card p.h { font-size: 12.5px; color: #64778a; margin: 0 0 10px; }
+  label { display: block; font-size: 12px; color: #64778a; margin: 6px 0 4px; }
+  input, select { width: 100%; font-family: inherit; font-size: 13.5px; padding: 8px 10px; border: 1px solid #d6dee6; border-radius: 8px; box-sizing: border-box; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 110px; }
+  .out { margin-top: 10px; font-size: 13.5px; line-height: 1.9; }
+  .big { font-size: 24px; font-weight: 800; color: #0b5fa5; text-align: center; }
+  button.b { font: 700 12px/1 inherit; padding: 8px 12px; border-radius: 8px; border: 0; background: #0b5fa5; color: #fff; cursor: pointer; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="tw">
+  <h1>أدوات المعرض</h1>
+  <p class="lead">عشر أدوات للبيع والتمويل: قسط، مقدم، تقييم استبدال، تأمين، استهلاك بنزين، عقد مطبوع، وعمولة.</p>
+  <div class="grid">
+    <section class="card">
+      <h2>١. حاسبة القسط</h2>
+      <div class="row"><label>سعر العربية <input type="number" id="f-price" value="900000"></label><label>المقدم <input type="number" id="f-down" value="200000"></label></div>
+      <div class="row"><label>سنوات <input type="number" id="f-years" value="5" min="1" max="8"></label><label>فايدة % <input type="number" id="f-rate" value="16" step="0.5"></label></div>
+      <div id="f-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>٢. المقدم المطلوب</h2>
+      <div class="row"><label>سعر العربية <input type="number" id="d-price" value="900000"></label><label>قسط شهري مستهدف <input type="number" id="d-month" value="12000"></label></div>
+      <div class="row"><label>سنوات <input type="number" id="d-years" value="5" min="1"></label><label>فايدة % <input type="number" id="d-rate" value="16"></label></div>
+      <div id="d-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>٣. تقييم استبدال</h2>
+      <div class="row"><label>سعر الشراء <input type="number" id="t-buy" value="700000"></label><label>سنة الشراء <input type="number" id="t-year" value="2021"></label></div>
+      <div class="row"><label>كم قطع <input type="number" id="t-km" value="60000"></label><label>حالة (١٠) <input type="number" id="t-cond" value="8" min="1" max="10"></label></div>
+      <div id="t-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>٤. تقدير التأمين</h2>
+      <div class="row"><label>قيمة العربية <input type="number" id="i-value" value="900000"></label><label>نسبة % <input type="number" id="i-pct" value="3.5" step="0.1"></label></div>
+      <div id="i-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>٥. استهلاك البنزين</h2>
+      <div class="row"><label>كم شهريًا <input type="number" id="g-km" value="1200"></label><label>لتر/١٠٠كم <input type="number" id="g-l100" value="8"></label><label>سعر اللتر <input type="number" id="g-price" value="13.5" step="0.1"></label></div>
+      <div id="g-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>٦. مقارنة عربيتين</h2>
+      <div class="row"><label>سعر الأولى <input type="number" id="c-a" value="850000"></label><label>سعر التانية <input type="number" id="c-b" value="950000"></label></div>
+      <div class="row"><label>استهلاك الأولى <input type="number" id="c-af" value="7"></label><label>استهلاك التانية <input type="number" id="c-bf" value="9"></label></div>
+      <div id="c-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>٧. عمولة البيع</h2>
+      <div class="row"><label>سعر البيع <input type="number" id="m-price" value="900000"></label><label>عمولة % <input type="number" id="m-pct" value="1.5" step="0.1"></label></div>
+      <div id="m-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>٨. عقد بيع للطباعة</h2>
+      <div class="row"><label>اسم العميل <input id="k-name"></label><label>الموديل <input id="k-model"></label></div>
+      <div class="row"><label>السعر <input type="number" id="k-price" value="900000"></label><label>المقدم <input type="number" id="k-down" value="200000"></label></div>
+      <button class="b" id="k-print">اطبع العقد</button>
+    </section>
+    <section class="card">
+      <h2>٩. تصدير عرض سعر</h2>
+      <p class="h">نزّل أرقام الحاسبة الحالية في CSV للإرسال للعميل.</p>
+      <button class="b" id="e-csv">نزّل CSV</button>
+      <div id="e-out" class="out"></div>
+    </section>
+    <section class="card">
+      <h2>١٠. جدول السداد</h2>
+      <div id="s-out" class="out"></div>
+    </section>
+  </div>
+</div>
+<script src="/tools.js"></script>
+</body>
+</html>
