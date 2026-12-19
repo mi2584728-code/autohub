@@ -359,3 +359,23 @@ test('no word is translated twice in the dictionary', () => {
   }
   assert.deepEqual(twice, [], `words translated more than once: ${twice.join(', ')}`);
 });
+
+test('the car a person is moving says its branch in Arabic', async (t) => {
+  // The picker builds one string - brand, model, year, branch - and the page pass
+  // translates a text node as a whole, so a proper noun inside a sentence it does
+  // not know stayed English: an Arabic page listed "Abarth 595 2026 - Auto Hub
+  // Alexandria" while the branch switcher above it read in Arabic. The branch is
+  // now translated before it goes into the sentence.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const html = await (await admin.request('/staff/inventory')).text();
+  const picker = /<select[^>]*name="carId"[\s\S]*?<\/select>/.exec(html);
+  assert.ok(picker, 'the inventory page offers a car to move');
+  const options = [...picker[0].matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]);
+  assert.ok(options.length > 0, 'the picker has cars in it');
+  const latinBranch = options.filter((label) => /Auto Hub/.test(label));
+  assert.deepEqual(latinBranch, [], `a branch name is still English: ${latinBranch[0]}`);
+  assert.ok(options.some((label) => label.includes('أوتو هب')), 'and the branch reads in Arabic');
+  assert.ok(options.some((label) => /^[A-Za-z]/.test(label)), 'the car keeps the maker’s own name');
+});

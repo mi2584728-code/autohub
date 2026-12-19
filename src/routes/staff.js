@@ -15,7 +15,7 @@ const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, fmtMonth, statusPill, carArt, icon, csrfField, fmtWallDate, fmtWallDateTime} = ui;
 const { CARRIED_OVER, jobLines, recomputeJobCost, setJobLabour, round2 } = require('../job-costs');
 const { serviceDue } = require('../service-due');
-const { MONTH_NAMES } = require('../i18n');
+const { MONTH_NAMES, translateText } = require('../i18n');
 const { checkPlate, countries: plateCountries, DEFAULT_COUNTRY } = require('../plate');
 const { requireStaff, readNamedPreference, saveNamedPreference } = require('../auth');
 const { refreshCarStatus, nowString, releaseExpiredHolds, reservedFor, backFromService } = require('../cars');
@@ -4285,6 +4285,13 @@ function inventory(ctx) {
     )
     .join('');
 
+  const arabic = Boolean(ctx.session && ctx.session.lang === 'ar');
+  // A branch name is a proper noun the dictionary knows, so it is translated
+  // here, before it is put in a sentence the page pass would see as one
+  // string: otherwise an Arabic page listed "Abarth 595 2026 - Auto Hub
+  // Alexandria" in Latin while the branch switcher above it read in Arabic.
+  const branchName = (name) => (arabic ? translateText(name) : name);
+
   const body = `
   <div class="card">
     <div class="card-head"><h2>Stock by branch</h2></div>
@@ -4304,13 +4311,13 @@ function inventory(ctx) {
         label: 'Car',
         name: 'carId',
         value: '',
-        options: movable.map((car) => ({ value: car.CarID, label: `${car.Brand} ${car.Model} ${car.Year} - ${car.BranchName}` })),
+        options: movable.map((car) => ({ value: car.CarID, label: `${car.Brand} ${car.Model} ${car.Year} - ${branchName(car.BranchName)}` })),
       })}
       ${ui.selectField({
         label: 'Move to',
         name: 'branchId',
         value: '',
-        options: targets.map((branch) => ({ value: branch.BranchID, label: branch.Name })),
+        options: targets.map((branch) => ({ value: branch.BranchID, label: branchName(branch.Name) })),
       })}
       <div class="form-actions">
         <button class="btn btn-primary" type="submit" ${movable.length && targets.length ? '' : 'disabled'}>Transfer</button>
