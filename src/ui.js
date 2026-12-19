@@ -488,6 +488,9 @@ function navFor(user, path, csrf) {
   const links = [
     `<a href="/tour"${is('/tour')}>Five-minute tour</a>`,
     `<a href="/cars"${is('/cars')}>Browse cars</a>`,
+    /* The showroom tools page is a plain file in public/, so nothing here linked
+       it and it could only be reached by typing the address. */
+    `<a href="/tools.html"${is('/tools.html')}>Showroom tools</a>`,
     `<a href="/#services">Services</a>`,
     `<a href="/#branches">Branches</a>`,
     customerLinks,

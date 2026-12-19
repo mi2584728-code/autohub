@@ -52,6 +52,9 @@ const DEFAULT_LANG = 'ar';
 // generated documents, and the three things a phone fetches to install the app.
 const STATIC_PATHS = /^\/(assets|docs|icons)\//;
 const STATIC_FILES = new Set([
+  /* The showroom tools page is a plain file with its own script; it is public
+     like the catalogue, so it is named here rather than given a route. */
+  '/tools.html',
   '/manifest.webmanifest',
   '/sw.js',
   '/favicon.ico',

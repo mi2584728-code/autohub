@@ -24,6 +24,7 @@ const EXACT = {
   // Navigation and shell
   'Video': 'فيديو',
   'Browse cars': 'تصفح السيارات',
+  'Showroom tools': 'أدوات المعرض',
   'If it keeps happening, call the showroom:': 'لو بتتكرر، كلّم المعرض:',
   Services: 'الخدمات',
   Branches: 'الفروع',

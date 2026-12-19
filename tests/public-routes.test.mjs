@@ -73,6 +73,24 @@ test('a page without a login is either public on purpose or refused', async (t) 
   assert.deepEqual(leaked, [], leaked.join('; '));
 });
 
+test('the showroom tools page is reachable from the navigation, and answers', async (t) => {
+  /* The tools page is a plain file in public/, so it is not in the router's list
+     and nothing caught the fact that no page linked it: it existed and could only
+     be reached by typing the address. */
+  const app = await startApp();
+  t.after(() => app.close());
+  const shop = client(app.base);
+  for (const path of ['/', '/cars', '/branches']) {
+    const html = await (await shop.request(path)).text();
+    assert.ok(html.includes('href="/tools.html"'), `${path} links to the tools page`);
+  }
+  const page = await shop.request('/tools.html');
+  assert.equal(page.status, 200, 'the tools page answers without a login');
+  const body = await page.text();
+  assert.ok(body.includes('أدوات المعرض'), 'and it is the tools page');
+  assert.ok(body.includes('href="/"'), 'and it carries a way back to the showroom');
+});
+
 test('the README names the public routes', () => {
   const readme = fs.readFileSync(`${root}/README.md`, 'utf8');
   const start = readme.indexOf('### What is public');

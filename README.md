@@ -491,6 +491,7 @@ a visitor who has not signed in still has to be able to look:
 | `/branches` `/b/:slug` `/b/:slug/cars` `/models/:brand/:model` | Branch and model pages a search engine may index |
 | `/car-art/:file` | The generated car drawings the pages show |
 | `/tour` `/offline` | The first-run tour, and the page a phone shows with no network |
+| `/tools.html` | The showroom tools: instalment, deposit, trade-in, insurance, fuel, comparison, commission, contract, quote CSV and payment schedule |
 | `/login` `/guest` `/register` | Signing in, the read-only tour login, and creating an account |
 | `/notify-me` `/import-request` `/trade-in` `/finance` `/chat` | The five things a visitor may ask for without an account |
 | `/s/:token` | A shared short link to one car |
