@@ -2181,6 +2181,7 @@ Object.assign(EXACT, {
   "Last message": "آخر رسالة",
   "Leave your number and we call you the day the model you want arrives.": "اترك رقمك ونتصل بك يوم وصول الموديل الذي تريده.",
   "Message": "الرسالة",
+  "Request status": "حالة الطلب",
   "Message outbox": "صندوق الرسائل",
   "Mileage (km)": "العداد (كم)",
   "Mobile app": "تطبيق الموبايل",

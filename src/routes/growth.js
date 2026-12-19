@@ -516,7 +516,7 @@ function templatesPage(ctx) {
     .map(
       (template) => `<div class="card template-card">
       <h3>${h(template.title)}</h3>
-      <textarea class="input template-text" rows="7" readonly>${h(template.text)}</textarea>
+      <textarea class="input template-text" rows="7" readonly aria-label="${h(template.title)}">${h(template.text)}</textarea>
       <div class="form-actions"><button class="btn btn-ghost btn-sm" type="button" data-copy>Copy</button></div>
     </div>`,
     )

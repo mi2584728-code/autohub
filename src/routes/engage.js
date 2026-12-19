@@ -477,7 +477,7 @@ function chatPage(ctx) {
     </div>
     <form class="chat-form" data-chat-form method="post" action="/chat/messages">
       ${csrfField(ctx)}
-      <input class="input" name="message" placeholder="Ask anything, for example: قسط تيجو 8 كام؟" autocomplete="off" required maxlength="500">
+      <input class="input" name="message" aria-label="Message" placeholder="Ask anything, for example: قسط تيجو 8 كام؟" autocomplete="off" required maxlength="500">
       <button class="btn btn-primary" type="submit">Send</button>
     </form>
     <p class="muted small">The assistant answers from the showroom's own stock. When it cannot, a person takes over and the thread appears in the staff console.</p>
@@ -575,7 +575,7 @@ function staffChatThread(ctx) {
     </div>
     <form class="chat-form" method="post" action="/staff/chat/${thread.ThreadID}">
       ${csrfField(ctx)}
-      <input class="input" name="message" placeholder="Write the reply" required maxlength="500">
+      <input class="input" name="message" aria-label="Message" placeholder="Write the reply" required maxlength="500">
       <button class="btn btn-primary" type="submit">Reply</button>
     </form>
     <form method="post" action="/staff/chat/${thread.ThreadID}">
@@ -696,7 +696,7 @@ function staffRequests(ctx) {
             (row) => `${config.row(row).replace('</tr>', '')}
             <td><form class="inline-form" method="post" action="/staff/requests/${tab}/${row[config.key]}">
               ${csrfField(ctx)}
-              <select class="input input-sm" name="status">${config.statuses
+              <select class="input input-sm" name="status" aria-label="Request status">${config.statuses
                 .map((status) => `<option value="${h(status)}"${status === row.Status ? ' selected' : ''}>${h(status)}</option>`)
                 .join('')}</select>
               <button class="btn btn-ghost btn-sm" type="submit">Save</button>

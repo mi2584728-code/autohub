@@ -1915,7 +1915,7 @@ function customerApp(ctx) {
       <section class="card">
         <form class="toolbar" id="app-filters">
           <input class="input" type="search" id="app-q" aria-label="Brand, model or plate" placeholder="Brand, model or plate" autocomplete="off">
-          <select class="input" id="app-branch"><option value="">All branches</option></select>
+          <select class="input" id="app-branch" aria-label="Branch"><option value="">All branches</option></select>
           <button class="btn btn-ghost" type="submit">Search</button>
         </form>
         <p class="muted small" id="app-status">Loading cars from the API.</p>

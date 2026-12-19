@@ -595,7 +595,7 @@ function carList(ctx) {
   const body = `
   <form class="toolbar" method="get" action="/staff/cars">
     <input class="input" type="search" name="q" value="${h(search)}" aria-label="Brand, model or plate" placeholder="Brand, model or plate">
-    <select class="input" name="status">
+    <select class="input" name="status" aria-label="Status">
       <option value="">All statuses</option>
       ${CAR_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
     </select>
@@ -1951,7 +1951,7 @@ function testDriveList(ctx) {
     <a class="btn btn-ghost" href="${h(dayHref(prevDay))}" aria-label="The day before">&lsaquo;</a>
     <input class="input" type="date" name="day" value="${h(day)}" aria-label="The day" data-when>
     <a class="btn btn-ghost" href="${h(dayHref(nextDay))}" aria-label="The day after">&rsaquo;</a>
-    <select class="input" name="status">
+    <select class="input" name="status" aria-label="Status">
       <option value="">All statuses</option>
       ${DRIVE_STATUSES.map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(driveStatusLabel(value))}</option>`).join('')}
     </select>
@@ -3296,7 +3296,7 @@ function maintenanceList(ctx) {
 
   const body = `
   <form class="toolbar" method="get" action="/staff/maintenance">
-    <select class="input" name="status">
+    <select class="input" name="status" aria-label="Status">
       <option value="">All statuses</option>
       ${['Scheduled', 'In Progress', 'Completed', 'Cancelled'].map((value) => `<option value="${h(value)}"${status === value ? ' selected' : ''}>${h(value)}</option>`).join('')}
     </select>

@@ -506,7 +506,7 @@ function activityPage(ctx) {
 
   const body = `
   <form class="toolbar" method="get" action="/admin/activity">
-    <select class="input" name="action">
+    <select class="input" name="action" aria-label="Action">
       <option value="">Every action</option>
       ${actions.map((row) => `<option value="${h(row.Action)}"${action === row.Action ? ' selected' : ''}>${h(row.Action)}</option>`).join('')}
     </select>
