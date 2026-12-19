@@ -92,6 +92,8 @@ test('the sitemap lists the car page a crawler would be given', async (t) => {
   assert.ok(xml.includes(`${app.base}/cars/${car.CarID}<`), 'the car page is in the sitemap');
   const robots = await (await client(app.base).request('/robots.txt')).text();
   assert.match(robots, /Sitemap: .*\/sitemap\.xml/, 'and robots.txt points at the sitemap');
+  /* A public page that is not in the sitemap is a page a crawler has to guess. */
+  assert.ok(xml.includes(`${app.base}/tools.html<`), 'the showroom tools page is in the sitemap too');
   assert.match(robots, /Disallow: \/staff/, 'while the staff area stays out of it');
 });
 

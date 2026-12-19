@@ -88,7 +88,7 @@ function modelPage(ctx) {
 function sitemap(ctx) {
   const db = ctx.db;
   const base = publicBase(ctx);
-  const urls = [`${base}/`, `${base}/cars`, `${base}/branches`, `${base}/chat`, `${base}/trade-in`, `${base}/import-request`];
+  const urls = [`${base}/`, `${base}/cars`, `${base}/branches`, `${base}/chat`, `${base}/trade-in`, `${base}/import-request`, `${base}/tools.html`];
   for (const row of db.prepare('SELECT Slug FROM BranchDetail WHERE IsPublic = 1').all()) {
     urls.push(`${base}/b/${row.Slug}`);
   }
