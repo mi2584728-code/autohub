@@ -23,17 +23,19 @@ test('443: a local number becomes the international one WhatsApp wants', () => {
 });
 
 test('443: the message names the car, the branch and the time in the page language', () => {
-  const booking = { phone: '01012345678', customer: 'Ahmed', brand: 'Toyota', model: 'Corolla', when: '18 Dec 2026, 11:00', branch: 'Alexandria' };
+  const booking = { phone: '01012345678', customer: 'Ahmed', brand: 'Toyota', model: 'Corolla', when: '18 Dec 2026, 11:00', branch: 'Auto Hub Alexandria' };
   const english = confirmLink(booking, 'en');
   assert.match(english, /^https:\/\/wa\.me\/201012345678\?text=/);
   const said = decodeURIComponent(english.split('?text=')[1]);
   assert.match(said, /Toyota Corolla/);
   assert.match(said, /18 Dec 2026, 11:00/);
   assert.match(said, /Auto Hub Alexandria/);
+  assert.ok(!/Auto Hub Auto Hub/.test(said), 'the showroom is named once, not twice');
 
   const arabic = decodeURIComponent(confirmLink(booking, 'ar').split('?text=')[1]);
   assert.match(arabic, /تويوتا|Toyota/, 'the Arabic message still names the car it was given');
-  assert.match(arabic, /أوتو هب Alexandria/);
+  assert.match(arabic, /أوتو هب الإسكندرية/);
+  assert.ok(!/أوتو هب Auto Hub/.test(arabic), 'the Arabic message names the branch in Arabic');
   assert.notEqual(arabic, said, 'and it is not the English sentence');
   assert.match(confirmMessage(booking, 'ar'), /رد هنا/);
 });

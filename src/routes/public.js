@@ -726,7 +726,10 @@ function carMeta(ctx, car) {
   const lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
   const price = Number(car.Price).toLocaleString('en-US', { maximumFractionDigits: 0 });
   const specs = [car.BodyType, car.Fuel, car.Transmission].filter(Boolean).join(', ');
-  const english = `${car.Brand} ${car.Model} ${car.Year}${specs ? `, ${specs}` : ''} - EGP ${price} at Auto Hub ${car.BranchName}. Photographs, the full specification, the instalment calculator and a test drive on the car's page.`;
+  // The branch name already starts with the showroom's name, so the sentence
+  // says it once: "at Auto Hub Auto Hub Alexandria" was what a search result
+  // showed for every car.
+  const english = `${car.Brand} ${car.Model} ${car.Year}${specs ? `, ${specs}` : ''} - EGP ${price} at ${car.BranchName}. Photographs, the full specification, the instalment calculator and a test drive on the car's page.`;
   // The Arabic sentence names the car and its price and nothing else: the body
   // types in this database are English words ("SUV", "Electric"), and a sentence
   // that mixes them is the half-Arabic line this project keeps having to fix.
@@ -763,7 +766,7 @@ function carMeta(ctx, car) {
       priceCurrency: 'EGP',
       availability,
       url,
-      seller: { '@type': 'AutoDealer', name: `Auto Hub ${car.BranchName}` },
+      seller: { '@type': 'AutoDealer', name: car.BranchName },
     },
   };
   // The page's own language goes first, because that is the one a crawler reads;
@@ -1114,7 +1117,7 @@ function carDetail(ctx) {
  <section class="card">
  <div class="card-head"><h2>Where to find it</h2></div>
  <p>${h(car.BranchLocation)}</p>
- <p>${icon('phone')} ${ui.phoneText(car.BranchPhone)} · ${h(car.BranchName)}</p>
+ <p>${icon('phone')} ${ui.phoneText(car.BranchPhone)} · <span>${h(car.BranchName)}</span></p>
  </section>
 
  ${serviceSection}

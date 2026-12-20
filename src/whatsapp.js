@@ -13,6 +13,8 @@
  * an Egyptian number means swapping the leading zero for the country code.
  */
 
+const { translateText } = require('./i18n');
+
 /** A number wa.me will accept: digits only, with the country code. */
 function waNumber(phone, country = '20') {
   let digits = String(phone == null ? '' : phone).replace(/\D/g, '');
@@ -30,10 +32,13 @@ function waNumber(phone, country = '20') {
  */
 function confirmMessage(booking, lang = 'en') {
   const { customer, brand, model, when, branch } = booking;
+  /* The branch name already starts with the showroom's name - "Auto Hub
+     Alexandria" - so the sentence says it once. Prefixed, the customer read
+     "this is Auto Hub Auto Hub Alexandria". */
   if (lang === 'ar') {
-    return `أهلاً ${customer}، معك أوتو هب ${branch}. تجربة القيادة في ${brand} ${model} محجوزة في ${when}. رد هنا لو حبيت تغيّر الموعد أو تلغيه.`;
+    return `أهلاً ${customer}، معك ${translateText(branch)}. تجربة القيادة في ${brand} ${model} محجوزة في ${when}. رد هنا لو حبيت تغيّر الموعد أو تلغيه.`;
   }
-  return `Hello ${customer}, this is Auto Hub ${branch}. Your test drive in the ${brand} ${model} is booked for ${when}. Reply here if you need to change it or cancel.`;
+  return `Hello ${customer}, this is ${branch}. Your test drive in the ${brand} ${model} is booked for ${when}. Reply here if you need to change it or cancel.`;
 }
 
 /** The link that opens WhatsApp with the message filled in. */

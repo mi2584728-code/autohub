@@ -379,3 +379,35 @@ test('the car a person is moving says its branch in Arabic', async (t) => {
   assert.ok(options.some((label) => label.includes('أوتو هب')), 'and the branch reads in Arabic');
   assert.ok(options.some((label) => /^[A-Za-z]/.test(label)), 'the car keeps the maker’s own name');
 });
+
+test('the car page says which branch it is at, in Arabic', async (t) => {
+  // "Where to find it" printed the phone and then the branch name in one text
+  // node, so the Arabic pass saw "· Auto Hub Alexandria" as a sentence it did
+  // not know and left it in English, two lines under a branch name that had
+  // translated. The name is its own node now, like the one in the header.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const html = await (await admin.request('/cars/1')).text();
+  const body = html.slice(html.indexOf('<body')).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '');
+  const latinBranch = /Auto Hub (Alexandria|Cairo|Giza|New Cairo)/.exec(body);
+  assert.equal(latinBranch, null, `a branch name is still English: ${latinBranch && latinBranch[0]}`);
+  assert.match(body, /أوتو هب/, 'and the page names the branch in Arabic');
+});
+
+test('the showroom is named once, not twice', async (t) => {
+  // The English description and the structured data both put "Auto Hub" in
+  // front of a branch name that already begins with it, so every car's search
+  // result read "at Auto Hub Auto Hub Alexandria".
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  for (const pathname of ['/cars/1', '/cars']) {
+    const html = await (await admin.request(pathname)).text();
+    const twice = /Auto Hub Auto Hub/.exec(html);
+    assert.equal(twice, null, `${pathname} says the name twice`);
+  }
+  const car = await (await admin.request('/cars/1')).text();
+  assert.match(car, /content="[^"]*at Auto Hub Alexandria[^"]*"/, 'the description still says where the car is');
+  assert.match(car, /"seller":\{"@type":"AutoDealer","name":"Auto Hub Alexandria"\}/, 'and the structured data names the seller once');
+});
