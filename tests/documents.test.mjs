@@ -90,3 +90,28 @@ test('a number in an Arabic line keeps its digits, and stays where it was put', 
   assert.equal(drawn('ج.م 1,150,000'), '1,150,000 م.ج', 'a Latin amount keeps its order');
   assert.equal(shapeLine('ج.م 1,150,000').rtl, true, 'and the line still reads right to left');
 });
+
+test('the service history PDF follows the language of the session', async (t) => {
+  // The button on the car page is Arabic for an Arabic visitor, and every other
+  // document a customer can download has an Arabic version; this one was English
+  // only, so the sheet came back in the wrong language. Its owner line was also
+  // mixed into one string, which put "Owner" on the right of the Arabic name.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const pdf = async () => {
+    const response = await admin.request('/cars/1/history.pdf');
+    assert.equal(response.status, 200, 'the history downloads');
+    const buffer = Buffer.from(await response.arrayBuffer());
+    assert.equal(buffer.subarray(0, 4).toString(), '%PDF', 'it is a real PDF');
+    return buffer;
+  };
+
+  await admin.request('/language?lang=en&next=/cars/1');
+  const english = await pdf();
+  await admin.request('/language?lang=ar&next=/cars/1');
+  const arabic = await pdf();
+
+  assert.ok(!arabic.equals(english), 'the Arabic session gets a different document');
+  assert.ok(arabic.length > english.length, 'with the Arabic labels the English one does not carry');
+});

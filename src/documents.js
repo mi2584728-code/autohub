@@ -841,6 +841,67 @@ function historyPdf(ctx) {
   if (!isStaff && !isOwner) return ctx.forbidden();
 
   const records = serviceRecords(db, car.CarID);
+  const owner = sale ? db.prepare('SELECT Name FROM Customer WHERE CustomerID = ?').get(sale.CustomerID) : null;
+  const arabicPage = ctx.session && ctx.session.lang === 'ar';
+  if (arabicPage) {
+    /* The page this PDF is printed from is Arabic, and every other document a
+       customer can download has an Arabic version; this one was English only,
+       so an Arabic visitor pressed an Arabic button and got an English sheet.
+       The layout is mirrored the way the Arabic invoice's is: the showroom on
+       the right, the document's name and its numbers on the left. */
+    const ar = (value) => i18n.translateText(String(value == null ? '' : value));
+    const money = (value) => `${Number(value).toLocaleString('en-US')} ج.م`;
+    const arDoc = new PdfDoc(arabicFace());
+    arDoc.right('أوتو هب', 547, 62, { size: 22, bold: true });
+    arDoc.right(ar(car.BranchName), 547, 82, { size: 10 });
+    arDoc.right(ar(car.BranchLocation || ''), 547, 96, { size: 10 });
+    arDoc.text(ar('Service history'), 48, 62, { size: 16, bold: true });
+    arDoc.text(`${ar('Stock number')} AH-${String(car.CarID).padStart(4, '0')}`, 48, 84, { size: 10 });
+    arDoc.text(`${ar('Printed on')} ${time.today()}`, 48, 98, { size: 10 });
+    arDoc.line(48, 118, 547, 118, 1.2);
+
+    arDoc.right(`${car.Brand} ${car.Model} ${car.Year} - ${ar(car.Color)}`, 547, 144, { size: 13, bold: true });
+    if (owner) {
+      const label = `${ar('Owner')}:`;
+      arDoc.right(label, 547, 162, { size: 10 });
+      arDoc.right(owner.Name, 547 - arDoc.widthOf(label, { size: 10 }) - 6, 162, { size: 10 });
+    }
+
+    let ay = 198;
+    arDoc.rect(48, ay - 12, 499, 22);
+    arDoc.right(ar('Date'), 539, ay, { size: 10, bold: true });
+    arDoc.right(ar('Work done'), 380, ay, { size: 10, bold: true });
+    arDoc.right(ar('Status'), 175, ay, { size: 10, bold: true });
+    arDoc.right(ar('Cost'), 90, ay, { size: 10, bold: true });
+    ay += 26;
+
+    if (!records.length) {
+      arDoc.right(ar('No service records yet.'), 539, ay, { size: 10 });
+      ay += 18;
+    }
+    let arTotal = 0;
+    for (const record of records.slice(0, 22)) {
+      arDoc.right(time.wallDay(record.ServiceDate), 539, ay, { size: 9 });
+      arDoc.right(arDoc.fit(String(record.Description), 190, { size: 9 }), 380, ay, { size: 9 });
+      arDoc.right(ar(record.ServiceStatus), 175, ay, { size: 9 });
+      arDoc.right(money(record.Cost), 90, ay, { size: 9 });
+      if (record.ServiceStatus === 'Completed') arTotal += Number(record.Cost);
+      ay += 17;
+    }
+    ay += 10;
+    arDoc.line(48, ay, 547, ay);
+    ay += 18;
+    arDoc.right(`${ar('Total cost of completed work')}: ${money(arTotal)}`, 547, ay, { size: 11, bold: true });
+
+    return {
+      kind: 'binary',
+      status: 200,
+      body: arDoc.build(),
+      contentType: 'application/pdf',
+      headers: { 'Content-Disposition': `attachment; filename="service-history-AH-${String(car.CarID).padStart(4, '0')}-ar.pdf"` },
+    };
+  }
+
   const doc = new PdfDoc(arabicFace());
   const egp = (value) => `EGP ${Number(value).toLocaleString('en-US')}`;
 
@@ -854,8 +915,13 @@ function historyPdf(ctx) {
 
   doc.text(`${car.Brand} ${car.Model} ${car.Year} - ${car.Color}`, 48, 144, { size: 13, bold: true });
   if (sale) {
-    const owner = db.prepare('SELECT Name FROM Customer WHERE CustomerID = ?').get(sale.CustomerID);
-    if (owner) doc.text(`Owner: ${owner.Name}`, 48, 162, { size: 10 });
+    if (owner) {
+      /* The label and the name are two runs, not one string: mixed in a
+         single line, the bidi pass put "Owner" on the right of the Arabic
+         name, so the sheet read "أحمد سمير:Owner". */
+      doc.text('Owner:', 48, 162, { size: 10 });
+      doc.text(owner.Name, 48 + doc.widthOf('Owner:', { size: 10 }) + 6, 162, { size: 10 });
+    }
   }
 
   let y = 198;
