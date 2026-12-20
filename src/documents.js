@@ -440,7 +440,7 @@ function buildInvoicePdf(sale) {
  * ------------------------------------------------------------------------- */
 
 function arHeader(doc, sale, title, number) {
-  doc.right('أوتو هوب', 547, 62, { size: 22, bold: true });
+  doc.right('أوتو هب', 547, 62, { size: 22, bold: true });
   doc.right(ar(sale.BranchName), 547, 82, { size: 10 });
   doc.right(ar(sale.BranchLocation), 547, 96, { size: 10 });
   doc.right(sale.BranchPhone, 547, 110, { size: 10 });
@@ -501,7 +501,7 @@ function buildInvoicePdfArabic(sale) {
   arParties(doc, sale, 160);
   let y = arLineItem(doc, sale, 236);
   y += 40;
-  doc.right('شكرًا لاختيارك أوتو هوب. احتفظ بالفاتورة دي مع العقد.', 547, y, { size: 10 });
+  doc.right('شكرًا لاختيارك أوتو هب. احتفظ بالفاتورة دي مع العقد.', 547, y, { size: 10 });
   const stampY = y + 26;
   doc.rect(48, stampY, 220, 84);
   doc.right('ختم الفرع', 258, stampY + 18, { size: 9 });
@@ -510,7 +510,7 @@ function buildInvoicePdfArabic(sale) {
   doc.right('استلم بواسطة', 537, stampY + 18, { size: 9 });
   doc.line(337, stampY + 54, 537, stampY + 54);
   doc.right(ar(sale.CustomerName), 537, stampY + 74, { size: 10 });
-  doc.right('أوتو هوب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
+  doc.right('أوتو هب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
   return doc.build();
 }
 
@@ -533,8 +533,8 @@ function buildReceiptPdfArabic(sale) {
   let y = arLineItem(doc, sale, 236);
   y += 30;
   doc.right('مدفوع بالكامل', 547, y, { size: 12, bold: true });
-  doc.right('شكرًا لاختيارك أوتو هوب. الإيصال ده بيأكد الدفع اللي فوق.', 547, y + 26, { size: 10 });
-  doc.right('أوتو هوب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
+  doc.right('شكرًا لاختيارك أوتو هب. الإيصال ده بيأكد الدفع اللي فوق.', 547, y + 26, { size: 10 });
+  doc.right('أوتو هب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
   return doc.build();
 }
 
@@ -586,7 +586,7 @@ function buildContractPdfArabic(sale) {
     '١. يبيع البائع السيارة الموصوفة أعلاه إلى المشتري، ويشتريها المشتري، بالسعر المتفق عليه.',
     '٢. يقر المشتري أنه عاين السيارة وقبلها، بما في ذلك اللون وسنة الموديل ورقم المخزون.',
     '٣. السعر وطريقة السداد أعلاه نهائيان، وأي مبلغ متبقٍّ يستحق كما يتفق عليه مع الفرع.',
-    '٤. ضمان السيارة وجدول صيانتها هما ضمان وجدول المصنع، ويُحترمان في أي فرع من أوتو هوب.',
+    '٤. ضمان السيارة وجدول صيانتها هما ضمان وجدول المصنع، ويُحترمان في أي فرع من أوتو هب.',
     '٥. يخضع هذا العقد لأحكام قوانين جمهورية مصر العربية.',
   ];
   for (const term of terms) {
@@ -606,7 +606,7 @@ function buildContractPdfArabic(sale) {
   doc.rect(48, stampY, 220, 84);
   doc.right('ختم الفرع', 258, stampY + 18, { size: 9 });
   doc.right(ar(sale.BranchName), 258, stampY + 44, { size: 11, bold: true });
-  doc.right('أوتو هوب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
+  doc.right('أوتو هب - نظام إدارة معارض السيارات', 547, 800, { size: 8 });
   return doc.build();
 }
 

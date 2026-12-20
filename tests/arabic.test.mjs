@@ -429,3 +429,27 @@ test('the contract names the showroom in the language it is written in', async (
   const englishPage = await (await english.request('/staff/sales/1/contract')).text();
   assert.match(englishPage, / - Auto Hub<\/p>/, 'the English contract still ends that line with the name');
 });
+
+test('the showroom is spelled the same way everywhere in Arabic', () => {
+  // The PDF builders spelled it أوتو هوب in eight places - the invoice, the
+  // contract, the receipt and the tax invoice all printed the showroom's name
+  // wrong on paper - while every page on the site said أوتو هب. The two are one
+  // letter apart and neither reads as a mistake to an English reader, which is
+  // why it lasted: only the printed page showed it.
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (file.endsWith('.js')) files.push(file);
+    }
+  };
+  walk(`${root}/src`);
+  const wrong = [];
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8');
+    if (source.includes('أوتو هوب')) wrong.push(file.replace(`${root}/`, ''));
+  }
+  assert.deepEqual(wrong, [], `the showroom's name is misspelled in: ${wrong.join(', ')}`);
+  assert.ok(files.length > 10, 'and the scan really read the source');
+});

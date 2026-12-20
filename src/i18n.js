@@ -407,7 +407,7 @@ const EXACT = {
   'PAID IN FULL': 'مدفوع بالكامل',
   'Total received': 'إجمالي المستلم',
   'Thank you for choosing Auto Hub. This receipt confirms the payment above; keep it with your invoice and your contract.':
-    'شكرًا لاختيارك أوتو هوب. الإيصال ده بيأكد الدفع اللي فوق، احتفظ بيه مع الفاتورة والعقد.',
+    'شكرًا لاختيارك أوتو هب. الإيصال ده بيأكد الدفع اللي فوق، احتفظ بيه مع الفاتورة والعقد.',
   'All sales': 'كل المبيعات',
   'Purchase request': 'طلب شراء',
   'Trade-in received': 'استبدال مستلم',
