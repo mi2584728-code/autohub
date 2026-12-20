@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { startApp, client, login, ACCOUNTS, root } from './helpers.mjs';
+import { startApp, client, login, useEnglish, ACCOUNTS, root } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const { translateText } = require('../src/i18n.js');
@@ -410,4 +410,22 @@ test('the showroom is named once, not twice', async (t) => {
   const car = await (await admin.request('/cars/1')).text();
   assert.match(car, /content="[^"]*at Auto Hub Alexandria[^"]*"/, 'the description still says where the car is');
   assert.match(car, /"seller":\{"@type":"AutoDealer","name":"Auto Hub Alexandria"\}/, 'and the structured data names the seller once');
+});
+
+test('the contract names the showroom in the language it is written in', async (t) => {
+  // The line under the salesperson's name ended in "- Auto Hub", built into the
+  // same sentence, so an Arabic contract carried the Latin name at the foot of
+  // an otherwise Arabic page. The branch lines above it had translated all along.
+  const app = await startApp();
+  t.after(() => app.close());
+
+  const arabic = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const arabicPage = await (await arabic.request('/staff/sales/1/contract')).text();
+  const arabicBody = arabicPage.slice(arabicPage.indexOf('<body')).replace(/<script[\s\S]*?<\/script>/gi, '');
+  assert.equal(/Auto Hub/.test(arabicBody), false, 'no Latin showroom name on the Arabic contract');
+  assert.match(arabicBody, /أوتو هب/, 'and it is named in Arabic');
+
+  const english = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+  const englishPage = await (await english.request('/staff/sales/1/contract')).text();
+  assert.match(englishPage, / - Auto Hub<\/p>/, 'the English contract still ends that line with the name');
 });

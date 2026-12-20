@@ -189,7 +189,7 @@ function contract(ctx) {
       <div>
         <p class="doc-label">Seller</p>
         <p class="sign-line"></p>
-        <p class="muted small">${h(sale.EmployeeName)} - Auto Hub</p>
+        <p class="muted small">${h(sale.EmployeeName)} - ${sale.lang === 'ar' ? i18n.translateText('Auto Hub') : 'Auto Hub'}</p>
       </div>
       <div>
         <p class="doc-label">Buyer</p>
