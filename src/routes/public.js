@@ -2331,27 +2331,24 @@ function specSheet(ctx) {
  });
 
  // The offline page the service worker shows when the phone has no network.
- app.get('/offline', (ctx) =>
- ctx.html(` 
- 
- 
- 
- 
- Offline · Auto Hub 
- 
- 
- 
- 
- 
- Offline 
- No connection 
- Auto Hub could not reach the showroom. The cars you already opened are still here; check your connection and try again. 
- Try again 
- 
- 
- 
- `),
- );
+ // It is a whole document with its own styles on purpose: the phone is offline,
+ // so a second request for the stylesheet may not be answered, and the page that
+ // says so cannot be the one that arrives unstyled. Every word here is in the
+ // dictionary, so the Arabic copy of the same page reads in Arabic.
+ app.get('/offline', (ctx) => {
+ const arabic = Boolean(ctx.session && ctx.session.lang === 'ar');
+ return ctx.html(`<!doctype html><html lang="${arabic ? 'ar' : 'en'}" dir="${arabic ? 'rtl' : 'ltr'}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline \u00b7 Auto Hub</title>
+<body style="margin:0;font:16px/1.7 system-ui,-apple-system,'Segoe UI',sans-serif;background:#0b0f16;color:#e8eef8;display:flex;min-height:100vh;align-items:center;justify-content:center">
+<div style="max-width:520px;padding:32px;text-align:center">
+<p style="margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#7d8ba1">Offline</p>
+<h1 style="font-size:24px;margin:0 0 12px">No connection</h1>
+<p style="margin:0 0 20px;color:#a9b8cc">Auto Hub could not reach the showroom. The cars you already opened are still here; check your connection and try again.</p>
+<a href="/" style="display:inline-block;padding:10px 18px;border-radius:10px;background:#2f6fed;color:#fff;text-decoration:none">Try again</a>
+</div></body></html>`);
+ });
  /**
  * Idea 58: one page that answers "what do I click?" in five minutes.
  *
