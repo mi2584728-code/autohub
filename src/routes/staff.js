@@ -2986,7 +2986,7 @@ function carServiceBook(ctx) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${h(`${car.Brand} ${car.Model}`)} &middot; Auto Hub</title>
+<title>${h(`${lang === 'ar' ? translateText('Service book') : 'Service book'} \u00b7 ${car.Brand} ${car.Model}`)} &middot; Auto Hub</title>
 <link rel="stylesheet" href="/assets/styles.css?v=${ui.assetVersion}">
 </head>
 <body class="sheet-page">${body}
@@ -3469,7 +3469,7 @@ function jobCard(ctx) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${h(number)} &middot; Auto Hub</title>
+<title>${h(`${lang === 'ar' ? translateText('Job card') : 'Job card'} \u00b7 ${number}`)} &middot; Auto Hub</title>
 <link rel="stylesheet" href="/assets/styles.css?v=${ui.assetVersion}">
 </head>
 <body class="sheet-page"><div class="no-print">${ui.flashBlock(ctx.takeFlash())}</div>${body}

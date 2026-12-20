@@ -65,3 +65,28 @@ test('the console says it is the console, and the shop does not', async (t) => {
   assert.ok(!shop.includes('Staff console'), 'the public page does not');
   assert.notEqual(staff, shop, 'the two are different tabs');
 });
+
+test('a printed sheet says in the tab what kind of sheet it is', async (t) => {
+  // Both sheets were titled with the thing they are about - the car, the job
+  // number - and not with the document, so the tab read the same as the public
+  // car page and a PDF saved from it was called "Toyota Corolla - Auto Hub".
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+  const job = app.db.prepare('SELECT MaintenanceID FROM Maintenance LIMIT 1').get().MaintenanceID;
+
+  const book = title(await (await admin.request('/staff/cars/1/service-book')).text());
+  assert.match(book, /^Service book/, 'the service book names itself first');
+  assert.match(book, /Toyota Corolla/, 'and still says which car');
+  const card = title(await (await admin.request(`/staff/maintenance/${job}/card`)).text());
+  assert.match(card, /^Job card/, 'so does the job card');
+  assert.match(card, /JOB-/, 'with the number on it');
+
+  // The same two sheets on an Arabic page: the document's name is Arabic, the
+  // car and the job number are what they are.
+  const arabic = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const arabicBook = title(await (await arabic.request('/staff/cars/1/service-book')).text());
+  assert.match(arabicBook, /دفتر الصيانة/, 'the Arabic sheet is named in Arabic');
+  const arabicCard = title(await (await arabic.request(`/staff/maintenance/${job}/card`)).text());
+  assert.match(arabicCard, /أمر شغل/, 'and so is the job card');
+});
