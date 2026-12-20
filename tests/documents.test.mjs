@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { startApp, login, ACCOUNTS } from './helpers.mjs';
 
 const startsWithPdf = (buffer) => Buffer.from(buffer).subarray(0, 4).toString() === '%PDF';
@@ -67,4 +68,25 @@ test('the backup endpoint writes a file an admin can download', async (t) => {
 
   const list = await (await admin.request('/admin/backups')).text();
   assert.match(list, /autohub-\d{8}-\d{6}-manual\.db/, 'the new backup is listed');
+});
+
+test('a number in an Arabic line keeps its digits, and stays where it was put', () => {
+  // The PDF writer lays a line out itself, so it decides both the order of the
+  // digits and the end of the line the number lands on. Both were wrong:
+  // ٠-٩ live inside the Arabic block, so the Arabic test swallowed them and ٤١
+  // (41 El Nasr Street, on every invoice) came out ١٤; and a line that opened
+  // with the number was then laid out left to right, which moved the number to
+  // the wrong end of the sentence.
+  const { shapeLine } = createRequire(import.meta.url)('../src/pdf-arabic.js');
+  const drawn = (text) => shapeLine(text).glyphs.map((piece) => String.fromCodePoint(piece.cp)).join('');
+
+  // Drawn left to right, the way the page shows it: the number sits at the right
+  // end because it opens the sentence, and its digits read ٤ then ١.
+  assert.equal(drawn('٤١ شارع النصر'), 'رصنلا عراش ٤١', 'the street number opens the line, in order');
+  // A number in the middle keeps its own order too, and the full stop that ends
+  // the sentence lands on its left, not between it and the words.
+  assert.equal(drawn('رقم ٦٧ لسنة ٢٠١٦.'), '.٢٠١٦ ةنسل ٦٧ مقر', 'the year and the dot are where they belong');
+  // Latin digits are untouched by any of this.
+  assert.equal(drawn('ج.م 1,150,000'), '1,150,000 م.ج', 'a Latin amount keeps its order');
+  assert.equal(shapeLine('ج.م 1,150,000').rtl, true, 'and the line still reads right to left');
 });

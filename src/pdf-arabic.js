@@ -156,7 +156,16 @@ const isArabicChar = (cp) =>
   (cp >= 0x08a0 && cp <= 0x08ff) ||
   (cp >= 0xfb50 && cp <= 0xfdff) ||
   (cp >= 0xfe70 && cp <= 0xfeff);
-const isDigit = (cp) => cp >= 0x30 && cp <= 0x39;
+/* Arabic-Indic digits are digits: they are written left to right, like Latin
+   ones. Classified as Arabic they were reversed with the run they sat in, so
+   41 El Nasr Street printed as ١٤ and the tax law's ٢٠١٦ printed as ٦١٠٢ on
+   every Arabic document. */
+/* Punctuation that ends a sentence: in a right-to-left line it belongs on the
+   left of a number, not on its right. */
+const CLOSERS = new Set([0x2e, 0x2c, 0x3b, 0x3a, 0x21, 0x3f, 0x60c, 0x61b, 0x61f]);
+
+const isDigit = (cp) =>
+  (cp >= 0x30 && cp <= 0x39) || (cp >= 0x660 && cp <= 0x669) || (cp >= 0x6f0 && cp <= 0x6f9);
 const isLatin = (cp) =>
   (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a) || (cp >= 0xc0 && cp <= 0x24f);
 
@@ -201,8 +210,11 @@ function shapeLogical(cps) {
 function runsOf(text) {
   const cps = Array.from(text, (ch) => ch.codePointAt(0));
   const kindOf = (cp, index) => {
+    // Digits first: ٠-٩ live inside the Arabic block, so an Arabic test ahead of
+    // this one swallowed them and the whole number came out backwards.
+    if (isDigit(cp)) return 'ltr';
     if (isArabicChar(cp)) return 'rtl';
-    if (isLatin(cp) || isDigit(cp)) return 'ltr';
+    if (isLatin(cp)) return 'ltr';
     if ((cp === 0x2b || cp === 0x2d) && isDigit(cps[index + 1])) return 'ltr';
     return 'neutral';
   };
@@ -248,8 +260,11 @@ function shapeLine(text) {
   if (!hasArabic(str)) return { glyphs: [], rtl: false };
 
   const runs = runsOf(str);
-  const firstStrong = runs.find((run) => run.kind !== 'neutral');
-  const rtl = firstStrong ? firstStrong.kind === 'rtl' : true;
+  /* The line reads right to left because it contains Arabic - that is the only
+     way into this function. It must not be decided by the first run that is not
+     neutral: a line that opens with a number ("٤١ شارع النصر") would then be
+     laid out left to right, and the number would jump to the wrong end. */
+  const rtl = true;
 
   const shapedRuns = runs.map((run) =>
     run.kind === 'rtl'
@@ -265,10 +280,14 @@ function shapeLine(text) {
       pieces = run.pieces.slice().reverse();
     } else if (rtl) {
       // In a right-to-left line the space that followed a number sits on its
-      // left, so it is drawn before the digits rather than after them.
+      // left, so it is drawn before the digits rather than after them. So does
+      // the full stop that ends the sentence: "… لسنة ٢٠١٦." put the dot on the
+      // wrong side of the year until it was treated the same way.
       const trailing = [];
       pieces = run.pieces.slice();
-      while (pieces.length && pieces[pieces.length - 1].cp === 0x20) trailing.push(pieces.pop());
+      while (pieces.length && (pieces[pieces.length - 1].cp === 0x20 || CLOSERS.has(pieces[pieces.length - 1].cp))) {
+        trailing.push(pieces.pop());
+      }
       pieces = trailing.concat(pieces);
     } else {
       pieces = run.pieces;

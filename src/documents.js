@@ -729,6 +729,13 @@ function taxInvoice(ctx) {
 }
 
 function buildTaxInvoicePdf(sale, tax) {
+  /* The page this PDF belongs to is bilingual on purpose - an Egyptian tax
+     invoice carries both languages - but the PDF was English only, so the
+     Arabic session downloaded a document with no Arabic on it at all while the
+     invoice, the receipt and the contract beside it were Arabic. It carries the
+     same two Arabic lines the page carries: the document's name and the law it
+     is issued under. */
+  const arabic = sale && sale.lang === 'ar';
   const doc = new PdfDoc(arabicFace());
   // Amounts are printed without the currency inside the table so the columns
   // cannot collide; the header says the currency once.
@@ -741,8 +748,9 @@ function buildTaxInvoicePdf(sale, tax) {
   doc.text(`Tax registration no. ${tax.TaxRegistrationNumber}`, 48, 124, { size: 9 });
   doc.text(`Commercial register ${tax.CommercialRegister}`, 48, 137, { size: 9 });
   doc.right('TAX INVOICE', 547, 62, { size: 18, bold: true });
-  doc.right(`No. ${documentNumber('T', sale)}`, 547, 84, { size: 10 });
-  doc.right(`Date ${time.isoDate(sale.SaleDate)}`, 547, 98, { size: 10 });
+  if (arabic) doc.right('فاتورة ضريبية', 547, 80, { size: 11 });
+  doc.right(`No. ${documentNumber('T', sale)}`, 547, arabic ? 98 : 84, { size: 10 });
+  doc.right(`Date ${time.isoDate(sale.SaleDate)}`, 547, arabic ? 112 : 98, { size: 10 });
   doc.line(48, 150, 547, 150, 1.2);
 
   doc.text('Buyer', 48, 176, { size: 11, bold: true });
@@ -779,7 +787,8 @@ function buildTaxInvoicePdf(sale, tax) {
   doc.right(egp(total), 547, y, { size: 11, bold: true });
   y += 34;
   doc.text('Issued under the Egyptian Value Added Tax Law no. 67 of 2016.', 48, y, { size: 9 });
-  doc.text(`Payment method: ${sale.PaymentMethod}`, 48, y + 14, { size: 9 });
+  if (arabic) doc.text('صادرة وفقًا لقانون الضريبة على القيمة المضافة رقم ٦٧ لسنة ٢٠١٦.', 48, y + 13, { size: 9 });
+  doc.text(`Payment method: ${sale.PaymentMethod}`, 48, arabic ? y + 30 : y + 14, { size: 9 });
   return doc.build();
 }
 
@@ -787,6 +796,9 @@ function taxInvoicePdf(ctx) {
   const sale = loadSale(ctx.db, Number(ctx.params.id));
   if (!sale) return ctx.notFound();
   if (!canView(ctx, sale)) return ctx.forbidden();
+  // The document's language comes from the session, the way the contract page
+  // does it; loadSale does not know who is reading.
+  sale.lang = ctx.session && ctx.session.lang === 'ar' ? 'ar' : 'en';
   const tax = taxInfoFor(ctx.db, sale.CarID);
   return {
     kind: 'binary',
