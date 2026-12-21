@@ -600,6 +600,9 @@ const EXACT = {
   'Add a user': 'إضافة مستخدم',
   'All branches': 'كل الفروع',
   'My branch': 'فرعي',
+  'Your branch': 'فرعك',
+  'Branch to work in': 'الفرع اللي هتشتغل فيه',
+  '(closed)': '(مقفول)',
 
   // Statuses, payment methods, roles
   Available: 'متاحة',

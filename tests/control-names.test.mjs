@@ -128,3 +128,33 @@ test('the name is in Arabic when the page is', async (t) => {
   const chat = await (await arabic.request('/chat')).text();
   assert.match(chat, /aria-label="الرسالة"/, 'the chat box is named in Arabic');
 });
+
+test('an Arabic page names its controls in Arabic', async (t) => {
+  // The page pass translates text nodes, and an attribute is not one. The branch
+  // picker said "Your branch" in English on every Arabic page, and a closed
+  // branch said "(closed)" in English inside an Arabic option, because both were
+  // written into the markup rather than translated where they were composed.
+  const app = await startApp();
+  t.after(() => app.close());
+
+  const guest = client(app.base);
+  await guest.request('/language?lang=ar&next=%2Fcars');
+  for (const path of ['/', '/cars', '/branches']) {
+    const html = await (await guest.request(path)).text();
+    for (const tag of html.matchAll(/<(input|select|textarea)\b[^>]*>/g)) {
+      const label = /aria-label="([^"]*)"/.exec(tag[0]);
+      if (!label) continue;
+      assert.doesNotMatch(label[1], /[A-Za-z]/, `${path}: a control is named in English ("${label[1]}")`);
+    }
+  }
+
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  await admin.request('/language?lang=ar&next=%2Fstaff');
+  app.db.prepare('UPDATE Branch SET ClosedAt = ? WHERE BranchID = (SELECT MIN(BranchID) FROM Branch)').run(new Date().toISOString());
+  const staff = await (await admin.request('/staff/cars')).text();
+  const options = [...staff.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1]);
+  assert.ok(options.some((option) => option.includes('مقفول')), 'the closed branch says so in Arabic');
+  for (const option of options) {
+    assert.doesNotMatch(option, /[A-Za-z]/, `an option is in English: "${option}"`);
+  }
+});

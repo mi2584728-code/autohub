@@ -1,6 +1,7 @@
 'use strict';
 const { config } = require('./config');
 const time = require('./time');
+const { translateText } = require('./i18n');
 /**
  * Presentation layer helpers.
  *
@@ -558,9 +559,13 @@ function branchPill(ctx) {
       ),
     )
     .join('');
+  /* The page pass translates text nodes, and an attribute is not one: this
+     aria-label stayed English on every Arabic page until it was translated
+     where it is written. */
+  const branchLabel = ctx && ctx.session && ctx.session.lang === 'ar' ? translateText('Your branch') : 'Your branch';
   return `<form class="branch-pick" method="get" action="/branch">
       <input type="hidden" name="next" value="${h((ctx && ctx.path) || '/')}">
-      <select name="branch" aria-label="Your branch" data-branch-pick>${options}</select>
+      <select name="branch" aria-label="${h(branchLabel)}" data-branch-pick>${options}</select>
       <noscript><button class="pref-btn" type="submit">Go</button></noscript>
     </form>`;
 }
@@ -578,6 +583,7 @@ function staffBranchPick(ctx) {
     return '';
   }
   if (!branches.length) return '';
+  const arabic = ctx.session && ctx.session.lang === 'ar';
   const stored = ctx.session && ctx.session.staffBranch ? Number(ctx.session.staffBranch) : 0;
   // A branch that no longer exists is not a filter: the pages show everything,
   // so the picker has to say "All branches" rather than leave nothing selected.
@@ -586,13 +592,15 @@ function staffBranchPick(ctx) {
     .concat(
       branches.map(
         (branch) =>
-          `<option value="${branch.BranchID}"${Number(branch.BranchID) === chosen ? ' selected' : ''}>${h(branch.Name)}${branch.ClosedAt ? ' (closed)' : ''}</option>`,
+          /* A composed option is one text node, so the page pass cannot translate
+             the branch name inside it: it is translated here or it stays English. */
+          `<option value="${branch.BranchID}"${Number(branch.BranchID) === chosen ? ' selected' : ''}>${h(arabic ? translateText(branch.Name) : branch.Name)}${branch.ClosedAt ? ` ${h(arabic ? translateText('(closed)') : '(closed)')}` : ''}</option>`,
       ),
     )
     .join('');
   return `<form class="branch-pick staff-branch-pick" method="get" action="/staff/branch">
       <input type="hidden" name="next" value="${h((ctx && ctx.path) || '/staff')}">
-      <select name="branch" aria-label="Branch to work in" data-branch-pick>${options}</select>
+      <select name="branch" aria-label="${h(arabic ? translateText('Branch to work in') : 'Branch to work in')}" data-branch-pick>${options}</select>
       <noscript><button class="pref-btn" type="submit">Show</button></noscript>
     </form>`;
 }
