@@ -857,6 +857,10 @@ const STAFF_NAV = [
   { href: '/staff/test-drives', label: 'Test drives', icon: 'key' },
   { href: '/staff/sales', label: 'Sales', icon: 'receipt' },
   { href: '/staff/maintenance', label: 'Maintenance', icon: 'wrench' },
+  // Both pages existed and nothing linked to them: a page nobody can
+  // reach is a page that does not exist. Reminders sits beside the work it
+  // is about, the wall screen beside the schedule it shows.
+  { href: '/staff/reminders', label: 'Service reminders', icon: 'wrench' },
   { href: '/staff/inventory', label: 'Inventory', icon: 'box' },
   { href: '/staff/suppliers', label: 'Suppliers', icon: 'users' },
   { href: '/staff/purchase-orders', label: 'Purchase orders', icon: 'receipt' },
@@ -864,6 +868,7 @@ const STAFF_NAV = [
   { href: '/staff/cancellations', label: 'Cancellations', icon: 'list' },
   { href: '/staff/customers', label: 'Customers', icon: 'users' },
   { href: '/staff/calendar', label: 'Schedule', icon: 'dashboard' },
+  { href: '/staff/wall', label: 'Wall screen', icon: 'dashboard' },
   { href: '/staff/templates', label: 'Message templates', icon: 'receipt' },
   { href: '/staff/reports', label: 'Reports', icon: 'chart' },
   { href: '/staff/analytics', label: 'Analytics', icon: 'chart' },

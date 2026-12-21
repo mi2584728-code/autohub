@@ -50,3 +50,25 @@ test('a wide screen still shows the menu without a tap', async (t) => {
   assert.match(wide[0], /\.side-nav \{ display: contents/, 'on a tablet the links flow as before');
   assert.match(html, /id="side-nav"/);
 });
+
+test('every link in the menu opens a page, and the wall screen is one of them', async (t) => {
+  // A page nothing links to is a page that does not exist: the showroom's wall
+  // screen and the service reminders were both built, both worked, and neither
+  // could be reached from the console. The menu is also the one list that has to
+  // be right, so a link that goes nowhere fails here rather than in front of a
+  // customer.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+
+  const page = await (await admin.request('/staff')).text();
+  const links = [...page.matchAll(/class="side-link[^"]*"\s+href="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(links.length > 20, `the menu has its links (found ${links.length})`);
+  assert.ok(links.includes('/staff/wall'), 'the wall screen is reachable');
+  assert.ok(links.includes('/staff/reminders'), 'and so are the service reminders');
+
+  for (const href of links) {
+    const response = await admin.request(href);
+    assert.equal(response.status, 200, `${href} answers`);
+  }
+});

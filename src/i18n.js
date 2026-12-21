@@ -2182,6 +2182,8 @@ Object.assign(EXACT, {
   "Leave your number and we call you the day the model you want arrives.": "اترك رقمك ونتصل بك يوم وصول الموديل الذي تريده.",
   "Message": "الرسالة",
   "Request status": "حالة الطلب",
+  "Wall screen": "شاشة العرض",
+
   "Total cost of completed work": "إجمالي تكلفة الأعمال المكتملة",
 
   "Message outbox": "صندوق الرسائل",
