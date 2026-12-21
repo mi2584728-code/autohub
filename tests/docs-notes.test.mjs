@@ -129,3 +129,19 @@ test('the catalogue numbers in the documentation are the catalogue numbers', asy
   assert.equal(ROLES.length, 4, `there are ${ROLES.length} roles`);
   assert.ok(doc.includes('**Roles.** Four:'), 'and the document says four');
 });
+
+test('the documentation states the login lock the code keeps', () => {
+  // The "known gaps" paragraph said there is no rate limiting on the login form.
+  // There is: five wrong passwords lock that email for fifteen minutes. A gap the
+  // code has already closed undersells the project, so the numbers are read from
+  // the guard and checked against the sentence.
+  const src = fs.readFileSync(`${root}/src/login-guard.js`, 'utf8');
+  const max = Number(/const MAX_FAILS = (\d+)/.exec(src)[1]);
+  const minutes = Number(/const LOCK_MINUTES = (\d+)/.exec(src)[1]);
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  const doc = fs.readFileSync(`${root}/docs/AutoHub-Documentation.md`, 'utf8');
+  assert.ok(doc.includes(`${words[max]} wrong passwords`), `the document should say ${words[max]} wrong passwords`);
+  assert.ok(doc.includes(`${words[minutes]} minutes`), `and ${words[minutes]} minutes`);
+  assert.doesNotMatch(doc, /no rate limiting on the login form/, 'and must not claim the lock does not exist');
+});

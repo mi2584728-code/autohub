@@ -293,7 +293,7 @@ Two flows differ. File downloads (`ctx.file`) stream a Buffer with `Content-Disp
 
 **Sessions.** `SessionStore` in `src/app.js` holds sessions in memory, keyed by a random id, with a 12-hour cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`). A session carries the user id, the role, the CSRF token, a flash message, the language and the theme. Sessions are lost when the process restarts, which is acceptable for a demo and is listed in the limitations.
 
-**Roles.** Four: `customer`, `employee`, `manager`, `admin`. `Employee.Role` holds `Admin` or `Sales Employee`, and `roleFromEmployee` maps it. Every staff route is registered behind `guard('staff')`, every admin route behind `guard('admin')`. A customer hitting a staff URL gets the 403 page, which names the role that is needed, not a blank error.
+**Roles.** Four: `customer`, `employee`, `manager`, `admin`. `Employee.Role` holds `Admin` or `Sales Employee`, and `roleFromEmployee` maps it. Every staff route is wrapped in `requireStaff` and every admin route in `requireAdmin`, both built on `guard` in `src/auth.js`. A customer hitting a staff URL gets the 403 page, which names the role that is needed, not a blank error.
 
 **Branch scoping.** A sales employee sees their own branch's cars, test drives, sales and maintenance. `scopeBranch(ctx)` returns the branch id for an employee and `null` for an admin, and the list queries append `AND BranchID = ?` when it is set. A test asserts that a sales employee cannot read another branch's data, and another asserts that they cannot open another customer's car.
 
@@ -465,7 +465,7 @@ Beyond the six, the code also has:
 - **Body size limits.** 256 KB for a form, 8 MB for a photo upload.
 - **Response headers.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, a referrer policy and a content security policy.
 
-Known gaps, stated rather than hidden: sessions and API tokens live in memory, so a restart signs everyone out; there is no rate limiting on the login form or the public forms; there is no password reset by email because the system does not send email; and the activity log is not append-only.
+Known gaps, stated rather than hidden: sessions and API tokens live in memory, so a restart signs everyone out; the login form locks one email for fifteen minutes after five wrong passwords (`src/login-guard.js`), but the public forms - a test drive, a trade-in, a price alert - have no limit on how often they are sent; there is no password reset by email because the system does not send email; and the activity log is not append-only.
 
 ## 18. The test suite
 

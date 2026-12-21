@@ -7,7 +7,7 @@ import { startApp, client, root } from './helpers.mjs';
  * 349 and 350: every route needs a login unless it is public on purpose, and
  * the public ones are written down.
  *
- * The router knows all 235 routes, so this asks it rather than a list somebody
+ * The router knows every route, so this asks it rather than a list somebody
  * remembered to update: each GET route is requested with no session, and it has
  * to answer either as a page anyone may read or as a refusal. A route that
  * quietly becomes readable without a login, or a new public page nobody meant to
