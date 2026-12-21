@@ -1396,6 +1396,7 @@ function wallScreen(ctx) {
     <h1>${h(branch ? branch.Name : 'All branches')}</h1>
     <p class="wall-when">${h(time.formatDateTime(new Date().toISOString()))}</p>
   </header>
+  <main class="wall-main">
   <div class="wall-grid">
     ${stat('Cars available', available)}
     ${stat('In the workshop', inWorkshop)}
@@ -1403,6 +1404,7 @@ function wallScreen(ctx) {
     ${stat('Jobs open', jobsOpen)}
     ${stat('Requests waiting', requestsWaiting)}
   </div>
+  </main>
   <footer class="wall-foot"><p>Refreshes every minute. Nothing on this screen can be changed.</p></footer>`;
 
   return ctx.html(ui.wallLayout(ctx, { title: branch ? branch.Name : 'All branches', body }));

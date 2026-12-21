@@ -1998,16 +1998,32 @@ select, .input, input:not([type="checkbox"]):not([type="radio"]):not([type="hidd
    device with no script running still stays current.
    --------------------------------------------------------------------------- */
 .wall { min-height: 100vh; margin: 0; padding: 40px 48px; background: var(--wall-bg); color: var(--wall-fg); display: flex; flex-direction: column; gap: 28px; }
+/* The block of tiles sits in the middle of the screen rather than pinned under the
+   header, so a wall screen does not carry two thirds of an empty panel under it. */
+.wall-main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
 .wall-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-.wall-head h1 { margin: 0; font-size: 34px; color: var(--wall-fg); }
+.wall-head h1 { margin: 0; font-size: clamp(24px, 2.4vw, 52px); color: var(--wall-fg); }
 .wall-when { margin: 0; font-size: 16px; color: var(--wall-fg); opacity: 0.7; }
 .wall-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
-.wall-stat { padding: 22px 24px; border: 1px solid var(--wall-line); border-radius: var(--radius); background: var(--wall-panel); }
+/* A tile is its own container, so the number can be a share of the tile it sits
+   in: it grows with the panel, and it can never grow past the tile that holds it. */
+.wall-stat { container-type: inline-size; padding: 22px 24px; border: 1px solid var(--wall-line); border-radius: var(--radius); background: var(--wall-panel); min-width: 0; }
 .wall-stat p { margin: 0; }
-.wall-label { font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--wall-fg); opacity: 0.75; }
-.wall-value { margin-top: 8px !important; font-size: 64px; font-weight: 700; line-height: 1.05; color: var(--wall-fg); font-variant-numeric: tabular-nums; }
-.wall-foot { margin-top: auto; font-size: 15px; color: var(--wall-fg); opacity: 0.65; }
+.wall-label { font-size: clamp(15px, 0.95vw, 22px); letter-spacing: 0.06em; text-transform: uppercase; color: var(--wall-fg); opacity: 0.75; }
+.wall-value { margin-top: 8px !important; font-size: clamp(44px, 5.5vw, 110px); font-size: clamp(44px, 26cqw, 140px); font-weight: 700; line-height: 1.05; color: var(--wall-fg); font-variant-numeric: tabular-nums; }
+.wall-foot { font-size: 15px; color: var(--wall-fg); opacity: 0.65; }
 .wall-foot p { margin: 0; }
+/* A wall screen is a big panel, and the numbers have to grow with it: 64px is a
+   comfortable size on a laptop and a footnote on a 1080p television read from
+   three metres. Five tiles across a wide screen leave each number about 240px of
+   room, so a wide screen gets three columns instead - wider tiles, and a number
+   twice the size. */
+@media screen and (min-width: 721px) {
+  .wall-stat { padding: 30px 32px; }
+}
+@media screen and (min-width: 1100px) {
+  .wall-grid { grid-template-columns: repeat(3, 1fr); }
+}
 @media screen and (max-width: 720px) {
   .wall { padding: 20px 20px; gap: 20px; }
   .wall-head h1 { font-size: 24px; }
