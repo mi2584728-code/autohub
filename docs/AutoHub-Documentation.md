@@ -105,7 +105,7 @@ What we had to write ourselves, because nothing was installed:
 | HTML escaping, page shells, components, SVG icons | `src/ui.js` | 564 lines |
 | Real `.xlsx` writer (ZIP container, CRC32, worksheet XML) | `src/xlsx.js` | 194 lines |
 | PDF writer for contracts, invoices and history | `src/pdf.js` | 130 lines |
-| Studio plate and six view plates as SVG | `src/art.js` | 583 lines |
+| Studio plate and six view plates as SVG | `src/art.js` | 570 lines |
 | Charts as inline SVG | `src/charts.js` | 91 lines |
 | Form validation | `src/validate.js` | 165 lines |
 | The catalogue generator | `src/catalog.js`, `src/catalog-more.js` | 589 lines |
@@ -174,7 +174,7 @@ autohub/
     documents.js            contract, invoice, tax invoice, service history
     pdf.js                  the PDF writer
     xlsx.js                 the Excel writer
-    reports.js              the seven reports, plus Excel and PDF export
+    reports.js              the twelve reports, plus Excel and PDF export
     bot.js                  the rule-based assistant
     backup.js               database backups and the daily scheduler
     activity.js             the activity log
@@ -210,7 +210,7 @@ autohub/
 
 ## 7. Database design
 
-Forty-one tables. Seven are the assignment's entities, unchanged in name and purpose. The other thirty-four exist because the application does something that needs them.
+Sixty-one tables. Seven are the assignment's entities, unchanged in name and purpose. The other fifty-four exist because the application does something that needs them.
 
 ### 7.1 The seven original entities
 
@@ -293,7 +293,7 @@ Two flows differ. File downloads (`ctx.file`) stream a Buffer with `Content-Disp
 
 **Sessions.** `SessionStore` in `src/app.js` holds sessions in memory, keyed by a random id, with a 12-hour cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`). A session carries the user id, the role, the CSRF token, a flash message, the language and the theme. Sessions are lost when the process restarts, which is acceptable for a demo and is listed in the limitations.
 
-**Roles.** Three: `customer`, `employee`, `admin`. `Employee.Role` holds `Admin` or `Sales Employee`, and `roleFromEmployee` maps it. Every staff route is registered behind `guard('staff')`, every admin route behind `guard('admin')`. A customer hitting a staff URL gets the 403 page, which names the role that is needed, not a blank error.
+**Roles.** Four: `customer`, `employee`, `manager`, `admin`. `Employee.Role` holds `Admin` or `Sales Employee`, and `roleFromEmployee` maps it. Every staff route is registered behind `guard('staff')`, every admin route behind `guard('admin')`. A customer hitting a staff URL gets the 403 page, which names the role that is needed, not a blank error.
 
 **Branch scoping.** A sales employee sees their own branch's cars, test drives, sales and maintenance. `scopeBranch(ctx)` returns the branch id for an employee and `null` for an admin, and the list queries append `AND BranchID = ?` when it is set. A test asserts that a sales employee cannot read another branch's data, and another asserts that they cannot open another customer's car.
 
@@ -323,15 +323,15 @@ Every module exports a single `register(app)` function. `server.js` calls them i
 
 ---
 
-## 11. The catalogue: 695 models, 92 brands, 3,038 cars
+## 11. The catalogue: 695 models, 92 brands, 3,046 cars
 
 The catalogue is the part of the system that had to grow from 26 cars to a real showroom without slowing the site down.
 
 **Where the models come from.** `src/catalog.js` holds a hand-written base list: brand, model, body type, fuel, gearbox, seats, engine size, power, origin and a price. `src/catalog-more.js` generates the rest from a table of brand lines: for each brand a list of models, body types, engine sizes and a price band, expanded deterministically by a small hash of the name so the same install always produces the same catalogue. Merged, they give **695 models across 92 brands**, from a Dacia Sandero to a Bugatti Tourbillon.
 
-**How 695 models become 3,038 cars.** A model is a catalogue entry; a car is a physical unit on a branch floor. `expandCatalog()` walks the model list and creates four or five units per model (five for every third model). Each unit gets a year (`2026 - (k % 5)`), a colour from the paint list, a price (the model price, with a small step for later units), and a branch (`k % branches + 1`). The arithmetic is deterministic on purpose: the same install always produces the same stock, so screenshots, reports and the walkthrough stay reproducible. The seed writes **3,038 cars over five branches**, of which 3,023 are available; the rest are sold, reserved or in the workshop, which is what makes the reports real.
+**How 695 models become 3,046 cars.** A model is a catalogue entry; a car is a physical unit on a branch floor. `expandCatalog()` walks the model list and creates four or five units per model (five for every third model). Each unit gets a year (`2026 - (k % 5)`), a colour from the paint list, a price (the model price, with a small step for later units), and a branch (`k % branches + 1`). The arithmetic is deterministic on purpose: the same install always produces the same stock, so screenshots, reports and the walkthrough stay reproducible. The seed writes **3,046 cars over five branches**, of which 3,028 are available; the rest are sold, reserved or in the workshop, which is what makes the reports real.
 
-**How the pages stay fast.** The browse page reads one page of 24 rows at a time: `PER_PAGE = 24` in `src/routes/public.js`, a `COUNT(*)` for the total, `LIMIT ? OFFSET ?` for the page, and indexes on the columns the filters use. The page shows "3,023 cars in stock, page 1 of 126" and a **Load more cars** button that fetches the next page with `fetch` and appends it, so the browser never holds three thousand cards. The filters are brand, branch, body type, fuel, transmission, seats, price range and a free-text search, plus quick chips for body and fuel. Every filter is a parameterised `WHERE` clause; nothing is built by string concatenation.
+**How the pages stay fast.** The browse page reads one page of 24 rows at a time: `PER_PAGE = 24` in `src/routes/public.js`, a `COUNT(*)` for the total, `LIMIT ? OFFSET ?` for the page, and indexes on the columns the filters use. The page shows "3,028 cars in stock, page 1 of 127" and a **Load more cars** button that fetches the next page with `fetch` and appends it, so the browser never holds three thousand cards. The filters are brand, branch, body type, fuel, transmission, seats, price range and a free-text search, plus quick chips for body and fuel. Every filter is a parameterised `WHERE` clause; nothing is built by string concatenation.
 
 **The car page.** Six rendered studio views (section 15), specifications, the instalment calculator, a QR code that points at the car's URL, a WhatsApp link with the car and price already written, compare and save buttons, video slots, and the deposit button. If staff uploaded photographs, the photographs replace the renders in the gallery and the renders stay available.
 
@@ -365,7 +365,7 @@ Each row was checked against the code. "Tables" lists what the feature writes, n
 | 18 | A message outbox that shows the real state of every WhatsApp message | `commerce.js` (`queueMessage`, `messagesPage`) | Outbox |
 | 19 | A connections page that says what each integration needs | `commerce.js` (`CONNECTORS`, `integrationsPage`) | Setting |
 | 20 | Owner-editable settings, no code change needed | `commerce.js` (`settingsPage`, `settingsSave`), `admin.js` | Setting |
-| 21 | Seven reports with a real Excel download | `src/reports.js`, `src/xlsx.js`, `commerce.js` (`exportReport`) | reads the domain tables |
+| 21 | Twelve reports with a real Excel download | `src/reports.js`, `src/xlsx.js`, `commerce.js` (`exportReport`) | reads the domain tables |
 | 22 | Any report printed to a correct Arabic PDF through the browser | `commerce.js` (`reportPrint`), print stylesheet in `public/styles.css` | none |
 | 23 | A notification bell with the things that need attention | `growth.js` (`notifications`) | Notification |
 | 24 | A requests desk where staff work through every customer request | `engage.js` (`REQUEST_TABLES`, `staffRequests`, `staffRequestUpdate`) | the six request tables |
@@ -381,7 +381,7 @@ Two of these deserve a longer description because they carry the most code.
 
 ## 13. Reports and exports
 
-Seven reports, all in `src/reports.js`, each defined as a title, a description, column names and a SQL query:
+Twelve reports, all in `src/reports.js`, each defined as a title, a description, column names and a SQL query:
 
 | Report | What it answers |
 | --- | --- |
@@ -403,7 +403,7 @@ Each report is reachable three ways: a table on screen, an Excel file (`/staff/e
 
 ## 14. Contracts, invoices and service history
 
-`src/documents.js` builds four documents: the sale contract, the invoice, the tax invoice (with the branch's tax registration numbers from `BranchTaxInfo`) and a car's service history. Each is available as HTML for the screen and as a PDF, for the customer on their own purchase and for staff on any sale.
+`src/documents.js` builds six documents: the sale contract, the invoice, the sale receipt, the tax invoice (with the branch's tax registration numbers from `BranchTaxInfo`), a car's service history and the payment receipt. Each is available as HTML for the screen and as a PDF, for the customer on their own purchase and for staff on any sale.
 
 The PDF writer in `src/pdf.js` is hand-written: a PDF is a header, a set of objects (catalogue, pages, font, content streams), a cross-reference table and a trailer. `PdfDoc` accumulates text-positioning commands and emits them; `sendPdf` sets the headers. Text uses the standard Helvetica font and `escapeText` replaces every character outside the printable ASCII range with a question mark, because Helvetica's WinAnsi encoding is the only one a PDF can use without embedding a font file. That is the honest limitation: the server-side PDFs are Latin only. Arabic output goes through the browser print path described above, which embeds the font the system already has.
 
@@ -414,7 +414,7 @@ The PDF writer in `src/pdf.js` is hand-written: a PDF is a header, a set of obje
 Every card asks for a picture in three steps and the first answer wins.
 
 1. **The showroom's own photo.** If the car has a row in `CarPhoto` (the demo cars, or anything a staff member uploaded), that file is used.
-2. **A photograph of the model**, from `src/car-photos.js`. 662 of the 695 models are matched by name to a picture of that exact model. The other 33 use a recorded stand-in (`STAND_INS`): the same model in another trim, a rebadged twin, or the closest body style of the same brand. A stand-in car page prints "Representative photograph" under the picture, and `docs/PHOTO-CREDITS.md` names what each one shows. The catalogue photograph is the only image on the page unless staff upload real extra photographs. The files are stored in `public/photos/catalogue/` and each one is listed with its author and licence in `docs/PHOTO-CREDITS.md`.
+2. **A photograph of the model**, from `src/car-photos.js`. All 695 models are matched by name to a picture of that exact model: `MODEL_PHOTOS` has an entry for every one of them, and a test keeps it that way. A car whose name is not in the map gets the drawn artwork instead of a photograph of something else. `STAND_INS`, the list of nearest stand-ins from when the catalogue was smaller, is still in the file but no page reads it any more. The catalogue photograph is the only image on the page unless staff upload real extra photographs. The files are stored in `public/photos/catalogue/` and each one is listed with its author and licence in `docs/PHOTO-CREDITS.md`.
 3. **The studio plate** from `src/art.js`, which doubles as the fallback: a dark panel tinted with the brand colour, the brand wordmark small at the top and the model name set quietly in the middle. It is deliberately not an illustration: no drawn car, no wheels, no silhouette. The image carries an `onerror` handler that swaps in the plate if a photograph ever fails to load, so a dead link never leaves an empty card. Every image is `loading="lazy"` and `decoding="async"`, so a page of twenty-four cards fetches only what is on screen.
 
 `src/art.js` holds a colour per brand, a paint list, and a set of shapes chosen by body type (sedan, SUV, hatchback, pickup, coupe, van). `carArtSvg` draws the card artwork: a body, a roof, windows, wheels, lights, a floor shadow and the brand's colour band. `carViewSvg(car, view)` draws one of six views:
@@ -605,7 +605,7 @@ If there were another week: font embedding for Arabic PDFs, a session table so a
 
 - `/staff/schema` - the ER diagram, the table notes and the seven original entities marked.
 - `/staff/api` - the REST API reference and the Postman collection.
-- `/staff/reports` - the seven reports, with Excel and print next to each.
+- `/staff/reports` - the twelve reports, with Excel and print next to each.
 - `/staff/owner` - the owner dashboard.
 - `/staff/integrations` - what each third-party integration needs.
 - `/admin/settings` - the values the owner can change without code.

@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { root } from './helpers.mjs';
+import { createRequire } from 'node:module';
+import { root, startApp } from './helpers.mjs';
+
+const require = createRequire(import.meta.url);
 
 /**
  * 363, 364 and 367: what the app was tested on, and how to import the Postman
@@ -85,4 +88,44 @@ test('the documentation counts the test files that are there', () => {
   assert.doesNotMatch(doc, /three test files/, 'and not the number it had when it was written');
   const photos = fs.readdirSync(`${root}/public/photos/cars`).length;
   assert.ok(doc.includes(`${photos} pictures`), `the file tree should count the ${photos} photographs`);
+});
+
+test('the catalogue numbers in the documentation are the catalogue numbers', async () => {
+  // The document names the size of the catalogue and of the seeded stock: 695
+  // models, 92 brands, 3,046 cars. Each of those is a claim a reader can check in
+  // one query, so the test checks them instead of trusting the prose.
+  const { FULL_CATALOG } = require('../src/catalog.js');
+  const { MODEL_PHOTOS } = require('../src/car-photos.js');
+  const doc = fs.readFileSync(`${root}/docs/AutoHub-Documentation.md`, 'utf8');
+
+  const models = FULL_CATALOG.length;
+  const brands = new Set(FULL_CATALOG.map((row) => row[0])).size;
+  assert.ok(doc.includes('695 models, 92 brands'), 'the section heading counts the catalogue');
+  assert.equal(models, 695, `the catalogue holds ${models} models`);
+  assert.equal(brands, 92, `across ${brands} brands`);
+
+  // Every model has a photograph of that model: the document says so, and a car
+  // without one falls back to the drawn artwork rather than to a stand-in.
+  const without = FULL_CATALOG.map((row) => `${row[0]} ${row[1]}`).filter((name) => !MODEL_PHOTOS[name]);
+  assert.deepEqual(without, [], 'every catalogue model has a photograph of itself');
+
+  const app = await startApp();
+  try {
+    const cars = app.db.prepare('SELECT COUNT(*) AS n FROM Car').get().n;
+    assert.equal(cars, 3046, `the seed writes ${cars} cars`);
+    assert.ok(doc.includes('3,046 cars'), 'and the document says the same');
+    const available = app.db.prepare("SELECT COUNT(*) AS n FROM Car WHERE Status = 'Available' AND DeletedAt IS NULL").get().n;
+    assert.ok(doc.includes(`${available.toLocaleString('en-US')} are available`), `the document should say ${available} are available`);
+  } finally {
+    await app.close();
+  }
+
+  const { REPORTS } = require('../src/reports.js');
+  const reports = Object.keys(REPORTS).length;
+  assert.equal(reports, 12, `there are ${reports} reports`);
+  assert.ok(doc.includes('Twelve reports'), 'and the document says twelve');
+
+  const { ROLES } = require('../src/permissions.js');
+  assert.equal(ROLES.length, 4, `there are ${ROLES.length} roles`);
+  assert.ok(doc.includes('**Roles.** Four:'), 'and the document says four');
 });

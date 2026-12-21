@@ -31,7 +31,7 @@ and they check that Node.js is installed and new enough before they do.
 Then open **http://localhost:3000**.
 
 On the first start the app creates `data/autohub.db` and fills it with demo data
-(five branches, seven employees, six customers, 3,038 cars, sales, test drives, service records).
+(five branches, nine employees, six customers, 3,046 cars, sales, test drives, service records).
 Later starts reuse that file.
 
 | Command | What it does |
@@ -574,7 +574,7 @@ Arabic page.
 ## What round 2 added
 
 The catalogue is now the whole showroom: 695 models across 92 brands, from a
-Dacia Sandero to a Bugatti Tourbillon, and 3,038 physical cars spread over the
+Dacia Sandero to a Bugatti Tourbillon, and 3,046 physical cars spread over the
 five branches. Every car carries full specifications (body, fuel, gearbox,
 seats, engine, power, origin) and six rendered studio views: front, side, rear,
 interior, engine and chassis. Staff can upload real photographs for a car and
@@ -601,7 +601,7 @@ What a customer can do without phoning:
 What the staff and the owner get: a requests desk for every customer request,
 the chat inbox, deposit checking, a message outbox that shows the real delivery
 state of every WhatsApp message, Excel and printable (Arabic-correct PDF via the
-browser) exports of seven reports, an owner dashboard with profit per car, dead
+browser) exports of twelve reports, an owner dashboard with profit per car, dead
 stock, turnover and low-stock warnings, and a settings page for the values the
 owner should not need code to change.
 
