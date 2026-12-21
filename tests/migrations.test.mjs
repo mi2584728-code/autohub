@@ -149,3 +149,44 @@ test('the schema files carry every column the migrations add', () => {
     assert.match(mysql, new RegExp(`CREATE TABLE ${table} \\([\\s\\S]*?\\b${column}\\b`), `db/schema.sql has no ${entry}`);
   }
 });
+
+test('a database made before the catch-up features gains them', () => {
+  // Six tables and five columns were added to the schema file and to no
+  // migration, so a database created before them never got them: the home page
+  // reads Branch.ClosedAt, and an old database answered 500 on the front door.
+  // This is that database: built from the schema, then stripped back to the
+  // shape it had before those features shipped.
+  const db = schemaDatabase();
+  db.exec('PRAGMA foreign_keys = OFF');
+  for (const table of ['StockCountLine', 'StockCount', 'CarTransfer', 'ShiftDuty', 'UserPreference', 'ExportLog']) {
+    db.exec(`DROP TABLE IF EXISTS ${table}`);
+  }
+  for (const [table, column] of [
+    ['Branch', 'ClosedAt'],
+    ['Branch', 'CountEveryDays'],
+    ['Car', 'ArrivalDate'],
+    ['Car', 'Plate'],
+    ['StaffAccount', 'ReadOnly'],
+  ]) {
+    db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
+  }
+  db.exec('PRAGMA foreign_keys = ON');
+
+  const applied = applyMigrations(db);
+  assert.ok(applied.includes('037-old-databases-catch-up.sql'), 'the catch-up migration should run');
+
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name);
+  for (const table of ['StockCount', 'StockCountLine', 'CarTransfer', 'ShiftDuty', 'UserPreference', 'ExportLog']) {
+    assert.ok(tables.includes(table), `the old database is missing ${table}`);
+  }
+  const columns = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((row) => row.name);
+  assert.ok(columns('Branch').includes('ClosedAt'), 'the home page can read Branch.ClosedAt');
+  assert.ok(columns('Branch').includes('CountEveryDays'), 'and the counting interval');
+  assert.ok(columns('Car').includes('ArrivalDate'), 'Car.ArrivalDate');
+  assert.ok(columns('Car').includes('Plate'), 'Car.Plate');
+  assert.ok(columns('StaffAccount').includes('ReadOnly'), 'StaffAccount.ReadOnly');
+
+  // And the query the front door runs answers instead of throwing.
+  assert.doesNotThrow(() => db.prepare('SELECT b.* FROM Branch b WHERE b.ClosedAt IS NULL').all(), 'the home page query works');
+  db.close();
+});
