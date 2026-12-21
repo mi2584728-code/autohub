@@ -1196,6 +1196,7 @@ if ('serviceWorker' in navigator) {
     '.ah-crumbs span[aria-current]{color:#12202e;font-weight:600}';
   document.head.appendChild(css);
 
+  /* 292: a breadcrumb built from the path, on every page but the home page */
   /**
    * 292: the trail from the address, as [home, ...the segments].
    *
@@ -1218,7 +1219,6 @@ if ('serviceWorker' in navigator) {
     });
   }
 
-  /* 292: a breadcrumb built from the path, on every page but the home page */
   var path = location.pathname.replace(/\/+$/, '');
   // An error page is not a place in the site: a dead address has no trail, and
   // spelling the slug out put an English line on the Arabic 404.
