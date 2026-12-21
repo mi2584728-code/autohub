@@ -80,7 +80,7 @@ Three decisions shape everything else:
 
 **Server-rendered HTML, no client framework.** Every page is a string built in JavaScript and sent whole. `src/ui.js` holds the page shell (`layout`, `staffLayout`), the shared components (`carCard`, `pagination`, `statusPill`, `field`, `textField`, `selectField`, `icon`) and the escaping helper `h`. `public/app.js` is about a hundred lines: the load-more button, the chat form, the theme toggle and a few small behaviours. Nothing on the page needs a build step.
 
-**Route modules register themselves.** `server.js` imports eleven modules and calls each with the app object. A module calls `app.get('/cars', handler)` and `app.post('/cars', handler)`. The router matches on method plus a path pattern that can contain `:params`. There is no global route file to keep in sync, so a feature lives in one module from route to SQL.
+**Route modules register themselves.** `server.js` imports thirteen modules and calls each with the app object. A module calls `app.get('/cars', handler)` and `app.post('/cars', handler)`. The router matches on method plus a path pattern that can contain `:params`. There is no global route file to keep in sync, so a feature lives in one module from route to SQL.
 
 **A handler returns a response object.** `ctx.html(body, status)`, `ctx.redirect(url)`, `ctx.json(data)`, `ctx.file(buffer, name, type)`. `app.send` writes it, sets the session cookie and applies the security headers. A handler that returns nothing produces a clear 500 instead of a hung request, which is how we caught a whole class of bugs during development.
 
@@ -154,7 +154,7 @@ autohub/
   package.json              scripts: start, seed, test, docs; no dependencies
   Dockerfile, docker-compose.yml, .dockerignore
   db/
-    schema.sqlite.sql       the schema the app runs on (41 tables)
+    schema.sqlite.sql       the schema the app runs on (61 tables)
     schema.sql              the same design for MySQL
   src/
     app.js                  HTTP server, sessions, CSRF, router, static files
@@ -528,7 +528,7 @@ If there were another week: font embedding for Arabic PDFs, a session table so a
 
 ---
 
-## 21. Appendix: the forty-one tables
+## 21. Appendix: the sixty-one tables
 
 | Table | Purpose |
 | --- | --- |
@@ -558,6 +558,26 @@ If there were another week: font embedding for Arabic PDFs, a session table so a
 | BranchDetail | opening hours, map link, photograph |
 | CarVideo | a video link for a car |
 | StockAlert | "tell me when it is available" |
+| UserPreference | the theme a customer or a member of staff chose |
+| LoginAttempt | failed sign-ins per address, and the lock that follows |
+| SaleTradeIn | the car a customer handed over as part of a sale |
+| DiscountApproval | a discount a salesperson asked a manager to approve |
+| TestDriveNote | a note left on a test drive |
+| JobPart | a part used on a workshop job |
+| JobAdjustment | an extra charge on a job, once the customer agrees |
+| JobPhoto | a photograph of the fault on a job |
+| JobReopen | a job reopened after it was closed, and why |
+| ServiceBay | a bay in the workshop |
+| Technician | a technician at a branch |
+| Part | a part on the shelf, with the level that wants reordering |
+| ModelSchedule | how often a model is due a service |
+| ShiftDuty | when a member of staff started and ended a shift |
+| ShiftHandover | a line for the next shift to pick up |
+| ShiftNote | the note one shift leaves the next for a day |
+| CarTransfer | a car moved between branches, and whether it arrived |
+| StockCount | a stock count at a branch |
+| StockCountLine | one car in a stock count, seen or not |
+| ExportLog | who exported which report, when, and how many rows |
 | PriceAlert | "tell me when the price drops" |
 | ImportRequest | a request to import a model |
 | TradeIn | a trade-in valuation |

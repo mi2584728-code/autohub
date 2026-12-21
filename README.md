@@ -277,8 +277,9 @@ The seven tables of the assignment diagram are implemented exactly as drawn:
 `Branch`, `Employee`, `Customer`, `Car`, `Sale`, `TestDrive`, `Maintenance`, with the
 same primary keys, foreign keys and attributes.
 
-Four supporting tables are added for things the diagram does not model, so that the
-seven entities stay untouched:
+Fifteen supporting tables are added for things the diagram does not model, so that the
+seven entities stay untouched. The schema has grown to sixty-one tables since, and
+`docs/AutoHub-Documentation.md` lists every one with what it holds:
 
 | Table | Why it exists |
 | --- | --- |
