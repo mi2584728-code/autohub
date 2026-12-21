@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, client, login, useEnglish, ACCOUNTS } from './helpers.mjs';
+import fs from 'node:fs';
+import nodePath from 'node:path';
+import { startApp, client, login, useEnglish, ACCOUNTS, root } from './helpers.mjs';
 
 test('the public pages render', async (t) => {
   const app = await startApp();
@@ -250,4 +252,37 @@ test('a car back from a service says so, and one in the workshop does not', asyn
     const busy = await (await visitor.request(`/cars/${open.CarID}`)).text();
     assert.doesNotMatch(busy, /Back in stock after a service/, 'a car in the workshop is not back in stock');
   }
+});
+
+test('the breadcrumb never says the same name twice in a row', () => {
+  // The trail is built in the browser from the address, so a test on the served
+  // HTML cannot see it. This runs the builder itself, out of public/app.js, on
+  // the addresses that can produce a repeat: a page the list knows, a page it
+  // does not (the page's own heading becomes the name), and an address with two
+  // segments where both fall back to that one heading - which is exactly what a
+  // page opened from a local file looks like, and how the repeat was found.
+  const src = fs.readFileSync(nodePath.join(root, 'public', 'app.js'), 'utf8');
+  const source = /function crumbTrail\([\s\S]*?\n  \}/.exec(src);
+  assert.ok(source, 'the breadcrumb builder is in app.js');
+  const crumbTrail = new Function(`${source[0]}; return crumbTrail;`)();
+  const PAGES = { cars: 'السيارات', staff: 'لوحة الموظفين', login: 'تسجيل الدخول' };
+  const T = { home: 'الرئيسية', cars: 'السيارات' };
+
+  const cases = [
+    [['cars'], 'السيارات'],
+    [['staff', 'reminders'], 'تذكيرات الصيانة'],
+    [['cars', '12'], 'BMW 320i'],
+    [['tmp', 'g-p-cars.html'], 'السيارات'],
+    [['login'], ''],
+  ];
+  for (const [parts, heading] of cases) {
+    const trail = crumbTrail(parts, PAGES, T, heading);
+    const where = parts.join('/');
+    assert.equal(trail[0].label, T.home, `${where}: the trail starts at home`);
+    for (let i = 1; i < trail.length; i += 1) {
+      assert.notEqual(trail[i].label, trail[i - 1].label, `${where}: "${trail[i].label}" repeats the name before it`);
+    }
+  }
+  assert.equal(crumbTrail(['tmp', 'g-p-cars.html'], PAGES, T, 'السيارات').length, 2, 'home, then the page once');
+  assert.equal(crumbTrail(['cars'], PAGES, T, 'السيارات').length, 2, 'and the catalogue is home then cars');
 });

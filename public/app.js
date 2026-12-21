@@ -1196,6 +1196,28 @@ if ('serviceWorker' in navigator) {
     '.ah-crumbs span[aria-current]{color:#12202e;font-weight:600}';
   document.head.appendChild(css);
 
+  /**
+   * 292: the trail from the address, as [home, ...the segments].
+   *
+   * Two neighbours with the same name say nothing - the page's own name twice in
+   * a row - and an address the page list does not know falls back to the page's
+   * heading, so that is easy to produce. The second one is dropped.
+   */
+  function crumbTrail(parts, PAGES, T, heading) {
+    var trail = [{ label: T.home, href: '/' }];
+    var running = '';
+    parts.forEach(function (p, i) {
+      running += '/' + p;
+      var label = PAGES[p];
+      if (i === 0 && p === 'cars') label = T.cars;
+      else if (!label) label = /^\d+$/.test(p) && !heading ? '#' + p : (heading || p.replace(/-/g, ' '));
+      trail.push({ label: label, href: running });
+    });
+    return trail.filter(function (crumb, i) {
+      return i === 0 || crumb.label !== trail[i - 1].label;
+    });
+  }
+
   /* 292: a breadcrumb built from the path, on every page but the home page */
   var path = location.pathname.replace(/\/+$/, '');
   // An error page is not a place in the site: a dead address has no trail, and
@@ -1206,25 +1228,15 @@ if ('serviceWorker' in navigator) {
     var crumbs = document.createElement('nav');
     crumbs.className = 'ah-crumbs';
     crumbs.setAttribute('aria-label', T.here);
-    var html = '<a href="/">' + T.home + '</a>';
-    var running = '';
-    parts.forEach(function (p, i) {
-      running += '/' + p;
-      var label = PAGES[p];
-      if (i === 0 && p === 'cars') label = T.cars;
-      else if (/^\d+$/.test(p)) {
-        var h1 = document.querySelector('main h1');
-        label = h1 ? h1.textContent.trim().slice(0, 40) : ('#' + p);
-      } else if (!label) {
-        // A page this list does not know: its own heading is a better name
-        // than the address, and it is already in the reader's language.
-        var pageH1 = document.querySelector('main h1');
-        label = pageH1 ? pageH1.textContent.trim().slice(0, 40) : p.replace(/-/g, ' ');
-      }
-      html += ' <span aria-hidden="true">›</span> ';
-      html += (i === parts.length - 1)
-        ? '<span aria-current="page">' + label + '</span>'
-        : '<a href="' + running + '">' + label + '</a>';
+    var h1El = document.querySelector('main h1');
+    var heading = h1El ? h1El.textContent.trim().slice(0, 40) : '';
+    var trail = crumbTrail(parts, PAGES, T, heading);
+    var html = '';
+    trail.forEach(function (crumb, i) {
+      if (i) html += ' <span aria-hidden="true">›</span> ';
+      html += (i === trail.length - 1)
+        ? '<span aria-current="page">' + crumb.label + '</span>'
+        : '<a href="' + crumb.href + '">' + crumb.label + '</a>';
     });
     crumbs.innerHTML = html;
     var mainEl = document.querySelector('main.page') || document.querySelector('main');
