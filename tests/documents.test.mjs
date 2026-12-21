@@ -115,3 +115,28 @@ test('the service history PDF follows the language of the session', async (t) =>
   assert.ok(!arabic.equals(english), 'the Arabic session gets a different document');
   assert.ok(arabic.length > english.length, 'with the Arabic labels the English one does not carry');
 });
+
+test('the payment receipt PDF follows the language of the session', async (t) => {
+  // The receipt was Arabic only, words and layout both, so a visitor reading the
+  // site in English downloaded an Arabic document - the mirror of the service
+  // history, which was English only.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const id = app.db.prepare('SELECT PaymentID FROM Payment LIMIT 1').get().PaymentID;
+  const pdf = async () => {
+    const response = await admin.request(`/receipts/${id}/receipt.pdf`);
+    assert.equal(response.status, 200, 'the receipt downloads');
+    const buffer = Buffer.from(await response.arrayBuffer());
+    assert.equal(buffer.subarray(0, 4).toString(), '%PDF', 'it is a real PDF');
+    return buffer;
+  };
+
+  await admin.request('/language?lang=en&next=/account');
+  const english = await pdf();
+  await admin.request('/language?lang=ar&next=/account');
+  const arabic = await pdf();
+
+  assert.ok(!arabic.equals(english), 'the two sessions get different documents');
+  assert.ok(arabic.length > 0 && english.length > 0, 'and both have content');
+});

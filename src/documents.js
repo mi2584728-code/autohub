@@ -1111,11 +1111,110 @@ function paymentReceipt(ctx) {
   return docShell(ctx, RECEIPT_WORDS.title, body, `${ctx.path}/receipt.pdf`);
 }
 
+/**
+ * The same receipt, for a visitor reading the site in English.
+ *
+ * The Arabic receipt is drawn right to left and its words are Arabic, so an
+ * English session downloaded an Arabic document. This is the same sheet
+ * mirrored: the showroom on the left, the document's name on the right, every
+ * label against its own margin. It is a separate builder rather than a switch
+ * inside the Arabic one, so the sheet that already prints correctly cannot be
+ * disturbed by it.
+ */
+function buildPaymentReceiptPdfEnglish(payment, totals) {
+  const doc = new PdfDoc(arabicFace());
+  const RIGHT = 547;
+  const LEFT = 48;
+  // The shared egp() writes the Arabic currency mark; on the English sheet the
+  // amount reads EGP, the way the other English documents write it.
+  const egp = (value) => `EGP ${Number(value).toLocaleString('en-US')}`;
+  const statusWord = (status) =>
+    status === 'Confirmed' ? 'Confirmed' : status === 'Rejected' ? 'Rejected' : 'Under review';
+
+  const labelValue = (label, value, y, { size = 10, valueSize = 9, gap = 8 } = {}) => {
+    doc.text(label, LEFT, y, { size });
+    doc.right(value, RIGHT, y, { size: valueSize });
+    return gap;
+  };
+
+  doc.text('Auto Hub', LEFT, 62, { size: 22, bold: true });
+  doc.text(payment.BranchName || 'Auto Hub', LEFT, 84, { size: 10 });
+  doc.text(payment.BranchLocation || '', LEFT, 98, { size: 10 });
+  doc.text(payment.BranchPhone || '', LEFT, 112, { size: 10 });
+
+  doc.right('PAYMENT RECEIPT', RIGHT, 62, { size: 18, bold: true });
+  doc.right(`Receipt no. ${receiptNumber(payment)}`, RIGHT, 86, { size: 10 });
+  doc.right(`Date ${time.isoDate(payment.CreatedAt)}`, RIGHT, 100, { size: 10 });
+  doc.line(48, 128, 547, 128, 1.2);
+
+  doc.text('Received from', LEFT, 158, { size: 11, bold: true });
+  doc.text(payment.CustomerName, LEFT, 176, { size: 11 });
+  doc.text(payment.CustomerEmail || '', LEFT, 192, { size: 9 });
+  doc.text(payment.CustomerPhone || '', LEFT, 206, { size: 9 });
+
+  doc.right('Against', RIGHT, 158, { size: 11, bold: true });
+  doc.right(`${payment.Brand || ''} ${payment.Model || ''} ${payment.Year || ''}`.trim(), RIGHT, 176, { size: 11 });
+  doc.right(`AH-${String(payment.CarID || '').padStart(4, '0')}`, RIGHT, 192, { size: 9 });
+  doc.right(payment.Method, RIGHT, 206, { size: 9 });
+  doc.right(payment.Reference || '-', RIGHT, 220, { size: 9 });
+
+  doc.rect(48, 232, 499, 22);
+  doc.text('Description', 56, 247, { size: 10, bold: true });
+  doc.right('Amount', 539, 247, { size: 10, bold: true });
+  doc.text('Deposit against the price of the car', 56, 278, { size: 10 });
+  doc.right(egp(payment.Amount), 539, 278, { size: 10 });
+  doc.line(48, 294, 547, 294);
+
+  let y = 318;
+  for (const [label, value] of [
+    ['Car price', totals.price],
+    ['Paid and confirmed so far', totals.paid],
+    ['Under review', totals.pending],
+  ]) {
+    doc.text(label, 56, y, { size: 10 });
+    doc.right(egp(value), 539, y, { size: 10 });
+    y += 20;
+  }
+  y += 8;
+  doc.text('Remaining', 56, y, { size: 12, bold: true });
+  doc.right(egp(totals.balance), 539, y, { size: 12, bold: true });
+
+  y += 32;
+  labelValue('Status', statusWord(payment.Status), y, { valueSize: 10 });
+  y += 18;
+  labelValue('Payment method', payment.Method, y, { valueSize: 10 });
+  y += 18;
+  labelValue('Reference', payment.Reference || '-', y, { valueSize: 10 });
+
+  const stampY = y + 36;
+  doc.rect(327, stampY, 220, 84);
+  doc.text('Branch stamp', 337, stampY + 18, { size: 9 });
+  doc.text(payment.BranchName || 'Auto Hub', 337, stampY + 46, { size: 11, bold: true });
+  doc.rect(48, stampY, 220, 84);
+  doc.text('Received', 58, stampY + 18, { size: 9 });
+  doc.line(58, stampY + 54, 258, stampY + 54);
+  doc.text(payment.CustomerName, 58, stampY + 72, { size: 10 });
+
+  doc.text('Thank you for choosing Auto Hub. This receipt covers a deposit against the total price of the car.', 48, stampY + 122, { size: 9 });
+  doc.text('Auto Hub - car showroom management system', 48, 800, { size: 9 });
+  return doc.build();
+}
+
 function paymentReceiptPdf(ctx) {
   const payment = loadPayment(ctx.db, Number(ctx.params.id));
   if (!payment) return ctx.notFound();
   if (!canSeePayment(ctx, payment)) return ctx.forbidden();
   const totals = paymentTotals(ctx.db, payment);
+  const english = ctx.session && ctx.session.lang === 'en';
+  if (english) {
+    return {
+      kind: 'binary',
+      status: 200,
+      body: buildPaymentReceiptPdfEnglish(payment, totals),
+      contentType: 'application/pdf',
+      headers: { 'Content-Disposition': `attachment; filename="receipt-${receiptNumber(payment)}.pdf"` },
+    };
+  }
   const W = RECEIPT_WORDS;
   const RIGHT = 547;
   const LEFT = 48;
