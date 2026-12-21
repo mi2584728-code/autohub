@@ -74,3 +74,15 @@ test('the README counts the supporting tables it lists', () => {
   assert.ok(words.includes(word), `the count is a number word ("${word}")`);
   assert.equal(word, words[names.length], `the README says ${word} and lists ${names.length}`);
 });
+
+test('the documentation counts the test files that are there', () => {
+  // Section 18 said "three test files, fifteen tests" long after the suite had
+  // grown to a file per area: a reader who runs the suite sees a different number.
+  const files = fs.readdirSync(`${root}/tests`).filter((name) => name.endsWith('.test.mjs')).length;
+  const doc = fs.readFileSync(`${root}/docs/AutoHub-Documentation.md`, 'utf8');
+  assert.ok(doc.includes(`${files} files, node --test`), `the file tree should say ${files} files`);
+  assert.ok(doc.includes(`over ${files} test files`), `section 18 should say ${files} test files`);
+  assert.doesNotMatch(doc, /three test files/, 'and not the number it had when it was written');
+  const photos = fs.readdirSync(`${root}/public/photos/cars`).length;
+  assert.ok(doc.includes(`${photos} pictures`), `the file tree should count the ${photos} photographs`);
+});

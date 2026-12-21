@@ -198,10 +198,10 @@ autohub/
   public/
     styles.css              the whole design system, light, dark and RTL
     app.js                  the small amount of client JavaScript
-    photos/cars/            the twenty-six seeded photographs
+    photos/cars/            the seeded photographs: 28 pictures of 26 cars
     docs/                   ER diagrams, schema notes, Postman collection, API notes
     manifest.webmanifest, sw.js, icons/
-  tests/                    three test files, fifteen tests, node --test
+  tests/                    one file per area, 240 files, node --test
   scripts/                  generators for the ER diagram, schema notes, Postman
   screenshots/              the live-demo capture used in the README
 ```
@@ -469,7 +469,10 @@ Known gaps, stated rather than hidden: sessions and API tokens live in memory, s
 
 ## 18. The test suite
 
-`npm test` runs `node --test` over three test files: fifteen tests, all passing.
+`npm test` runs `node --test` over 240 test files - 942 tests at the last full run, on
+21 December 2026, all passing. One file per area, so a failure names the area it is in.
+
+Three of them, to show the shape:
 
 | File | What it covers |
 | --- | --- |
@@ -477,7 +480,9 @@ Known gaps, stated rather than hidden: sessions and API tokens live in memory, s
 | `tests/documents.test.mjs` | the contract, invoice and tax invoice PDFs download for the owner of the sale and not for anyone else; the service history page and its PDF |
 | `tests/pages.test.mjs` | the public pages render; search and filters narrow the list; the staff area needs a login and the admin area needs an admin; the schema and API pages show the deliverables inside the app; a form post without the CSRF token is refused |
 
-`tests/helpers.mjs` starts the app on a random port with a fresh in-memory database, gives each test a client that keeps cookies, and exposes `login(email, password)` and `post(path, body)`. A test reads like the behaviour it checks: log in as the sales employee, ask for another branch's car, expect a 403.
+`tests/helpers.mjs` starts the app on a random port with a fresh seeded database in a temporary
+file, gives each test a client that keeps cookies, and exposes `login(email, password)` and
+`post(path, body)`. A test reads like the behaviour it checks: log in as the sales employee, ask for another branch's car, expect a 403.
 
 ---
 
