@@ -568,7 +568,7 @@ function carList(ctx) {
           (car) => `<tr>
             <td class="pick-cell"><input type="checkbox" name="ids" value="${car.CarID}" aria-label="Pick ${h(car.Brand)} ${h(car.Model)}" data-bulk-pick></td>
             <td class="thumb-cell">${carArt(car, 'thumb')}</td>
-            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong>${car.Featured ? ' <span class="pill pill-featured">Featured</span>' : ''}<div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
+            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong>${car.Featured ? ' <span class="pill pill-featured">Featured</span>' : ''}<div class="muted small">${ui.stockNo(car.CarID)}</div></td>
             <td>${h(car.Year)}</td>
             <td class="num">${money(car.Price)}</td>
             <td>${statusPill(car.Status)}${reservedNote(db, car)}</td>
@@ -1225,7 +1225,7 @@ function featuredCarsPage(ctx, { errors = {} } = {}) {
         .map(
           (car, index) => `<tr>
             <td class="num">${index + 1}</td>
-            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
+            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">${ui.stockNo(car.CarID)}</div></td>
             <td>${h(car.Year)}</td>
             <td>${h(car.BranchName)}</td>
             <td>
@@ -1517,7 +1517,7 @@ function carBulkPreview(ctx) {
           ${plan.rows
             .map(
               (row) => `<tr>
-            <td>${h(row.car.Brand)} ${h(row.car.Model)} <span class="muted small">AH-${String(row.car.CarID).padStart(4, '0')}</span></td>
+            <td>${h(row.car.Brand)} ${h(row.car.Model)} <span class="muted small">${ui.stockNo(row.car.CarID)}</span></td>
             <td class="num">${money(row.oldPrice)}</td>
             <td class="num">${row.priceChanged ? money(row.newPrice) : `<span class="muted">${money(row.oldPrice)}</span>`}</td>
             <td class="num">${row.priceChanged ? delta(row) : '<span class="muted">-</span>'}</td>
@@ -1686,7 +1686,7 @@ function deletedCars(ctx) {
         .map(
           (car) => `<tr>
         <td class="thumb-cell">${carArt(car, 'thumb')}</td>
-        <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></td>
+        <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">${ui.stockNo(car.CarID)}</div></td>
         <td>${h(car.BranchName)}</td>
         <td>${h(car.Year)}</td>
         <td class="num">${money(car.Price)}</td>
@@ -2177,7 +2177,7 @@ function saleList(ctx) {
     .map(
       (request) => `<tr>
         <td><strong>${h(documents.requestNumber(request))}</strong><div class="muted small">${h(fmtDateTime(request.RequestedAt))}</div></td>
-        <td><strong>${h(request.Brand)} ${h(request.Model)}</strong><div class="muted small">AH-${String(request.CarID).padStart(4, '0')}</div></td>
+        <td><strong>${h(request.Brand)} ${h(request.Model)}</strong><div class="muted small">${ui.stockNo(request.CarID)}</div></td>
         <td>${h(request.CustomerName)}</td>
         <td>${h(request.BranchName)}</td>
         <td>${h(request.PaymentMethod)}</td>
@@ -2211,7 +2211,7 @@ function saleList(ctx) {
         .map(
           (sale) => `<tr>
             <td>${h(fmtDateTime(sale.SaleDate))}</td>
-            <td><a href="/staff/sales/${sale.SaleID}"><strong>${h(sale.Brand)} ${h(sale.Model)}</strong></a><div class="muted small">AH-${String(sale.CarID).padStart(4, '0')}${sale.VoidedAt ? ' &middot; <span class="pill pill-cancelled">Voided</span>' : ''}</div></td>
+            <td><a href="/staff/sales/${sale.SaleID}"><strong>${h(sale.Brand)} ${h(sale.Model)}</strong></a><div class="muted small">${ui.stockNo(sale.CarID)}${sale.VoidedAt ? ' &middot; <span class="pill pill-cancelled">Voided</span>' : ''}</div></td>
             <td>${h(sale.CustomerName)}${sale.TradeBrand ? `<div class="muted small">Trade-in: ${h(sale.TradeBrand)} ${h(sale.TradeModel)} ${h(String(sale.TradeYear))}</div>` : ''}</td>
             <td>${h(sale.EmployeeName)}<div class="muted small">${h(sale.BranchName)}</div></td>
             <td>${h(sale.PaymentMethod)}</td>
@@ -2252,7 +2252,7 @@ function saleList(ctx) {
   const approvalRows = approvals
     .map(
       (row) => `<tr>
-        <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">AH-${String(row.CarID).padStart(4, '0')}</div></td>
+        <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${ui.stockNo(row.CarID)}</div></td>
         <td>${h(row.CustomerName)}</td>
         <td>${h(row.EmployeeName)}</td>
         <td class="num">${money(row.AskingPrice)}</td>
@@ -2461,7 +2461,7 @@ function salePage(ctx) {
   </div>
   <div class="card">
     <div class="card-head"><h2>${h(sale.Brand)} ${h(sale.Model)} ${sale.Year}</h2></div>
-    <p class="muted">${h(sale.Color)} &middot; AH-${String(sale.CarID).padStart(4, '0')}${sale.VIN ? ` &middot; ${h(sale.VIN)}` : ''}</p>
+    <p class="muted">${h(sale.Color)} &middot; ${ui.stockNo(sale.CarID)}${sale.VIN ? ` &middot; ${h(sale.VIN)}` : ''}</p>
     <p>${h(sale.CustomerName)} &middot; ${ui.phoneText(sale.CustomerPhone)} &middot; ${h(sale.CustomerEmail)}</p>
   </div>
   <div class="card">
@@ -2961,11 +2961,11 @@ function carServiceBook(ctx) {
         <p class="sheet-brand">Auto Hub</p>
         <p class="muted small"><span>${h(car.BranchName)}</span> &middot; <span dir="ltr">${h(car.BranchPhone)}</span></p>
       </div>
-      <div class="sheet-stock"><span>Service book</span> <strong dir="ltr">AH-${String(car.CarID).padStart(4, '0')}</strong></div>
+      <div class="sheet-stock"><span>Service book</span> <strong dir="ltr">${ui.stockNo(car.CarID)}</strong></div>
     </header>
     <h1 class="sheet-title">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</h1>
     <dl class="sheet-grid">
-      <div><dt>Stock number</dt><dd>AH-${String(car.CarID).padStart(4, '0')}</dd></div>
+      <div><dt>Stock number</dt><dd>${ui.stockNo(car.CarID)}</dd></div>
       ${car.VIN ? `<div><dt>VIN</dt><dd dir="ltr">${h(car.VIN)}</dd></div>` : ''}
       <div><dt>Colour</dt><dd>${h(car.Color || '-')}</dd></div>
       <div><dt>Odometer</dt><dd>${car.Mileage ? `${h(Number(car.Mileage).toLocaleString('en-US'))} km` : '-'}</dd></div>
@@ -3150,7 +3150,7 @@ function serviceReminders(ctx) {
           ? rows
               .map(
                 (row) => `<tr>
-          <td><a href="/staff/cars/${row.CarID}/edit">${h(row.Brand)} ${h(row.Model)} ${h(row.Year)}</a> <span class="muted small">AH-${String(row.CarID).padStart(4, '0')}</span></td>
+          <td><a href="/staff/cars/${row.CarID}/edit">${h(row.Brand)} ${h(row.Model)} ${h(row.Year)}</a> <span class="muted small">${ui.stockNo(row.CarID)}</span></td>
           <td>${h(row.CustomerName || '-')}</td>
           <td dir="ltr">${h(row.CustomerPhone || '-')}</td>
           <td>${h(row.BranchName)}</td>
@@ -3284,7 +3284,7 @@ function maintenanceList(ctx) {
             .join('');
           return `<tr>
             <td>${h(fmtWallDateTime(job.ServiceDate))}</td>
-            <td><strong>${h(job.Brand)} ${h(job.Model)}</strong><div class="muted small">AH-${String(job.CarID).padStart(4, '0')}</div></td>
+            <td><strong>${h(job.Brand)} ${h(job.Model)}</strong><div class="muted small">${ui.stockNo(job.CarID)}</div></td>
             <td>${h(job.CustomerName)}</td>
             <td>${h(job.Description)}</td>
             <td>${h(job.BranchName)}</td>
@@ -3365,7 +3365,7 @@ function jobCard(ctx) {
     .prepare('SELECT AdjustmentID, Amount, Reason, ApprovedAt FROM JobAdjustment WHERE MaintenanceID = ? ORDER BY AdjustmentID')
     .all(job.MaintenanceID);
   const rows = [
-    ['Stock number', `AH-${String(job.CarID).padStart(4, '0')}`],
+    ['Stock number', `${ui.stockNo(job.CarID)}`],
     ['Job number', number],
     ['Customer', h(job.CustomerName)],
     ['Phone', `<span dir="ltr">${h(job.CustomerPhone || '-')}</span>`],
@@ -5399,7 +5399,7 @@ function reports(ctx) {
   const serviceCarTable = table(
     ['Car', 'Jobs', 'Cost'],
     topServiceCars.map(
-      (row) => `<tr><td>${h(row.Brand)} ${h(row.Model)} <span class="muted small">AH-${String(row.CarID).padStart(4, '0')}</span></td><td class="num">${row.Jobs}</td><td class="num">${money(row.Cost)}</td></tr>`,
+      (row) => `<tr><td>${h(row.Brand)} ${h(row.Model)} <span class="muted small">${ui.stockNo(row.CarID)}</span></td><td class="num">${row.Jobs}</td><td class="num">${money(row.Cost)}</td></tr>`,
     ),
     'No service jobs.',
   );
@@ -6621,7 +6621,7 @@ function consoleSearch(ctx) {
     .map(
       (car) => `<tr>
         <td><a href="/staff/cars/${car.CarID}/edit"><strong>${h(car.Brand)} ${h(car.Model)}</strong></a>
-          <div class="muted small">AH-${String(car.CarID).padStart(4, '0')}${car.Plate ? ` &middot; ${h(car.Plate)}` : ''}</div></td>
+          <div class="muted small">${ui.stockNo(car.CarID)}${car.Plate ? ` &middot; ${h(car.Plate)}` : ''}</div></td>
         <td>${h(car.Year)}</td>
         <td>${h(car.BranchName)}</td>
         <td>${statusPill(car.Status)}</td>

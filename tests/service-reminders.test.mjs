@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import fs from 'node:fs';
+import nodePath from 'node:path';
+import { startApp, login, ACCOUNTS, root } from './helpers.mjs';
 
 /**
  * 220: the reminder list for the next month. It is a call list, so it holds cars
@@ -74,4 +76,22 @@ test("a sales employee sees only their own branch", async (t) => {
   for (const name of others) {
     assert.ok(!body.includes(name), `another branch (${name}) is not on their list`);
   }
+});
+
+test('the stock number stays in one piece on a phone', async (t) => {
+  // On a phone every row of this table becomes a card, and the car column is
+  // narrow: "AH-0012" has a hyphen in it, a hyphen is a legal place to break a
+  // line, and the number came out as "AH-" with "0012" under it. The number is a
+  // bdi with a class that refuses to break, so it reads as one piece in both
+  // languages.
+  const app = await startApp();
+  t.after(() => app.close());
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const html = await (await admin.request('/staff/reminders')).text();
+  const body = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
+  assert.match(body, /<bdi class="stock">AH-\d{4}<\/bdi>/, 'the stock number is one unbreakable piece');
+  assert.doesNotMatch(body, />AH-\d{4}<\/span>/, 'and not a bare code that can break at its hyphen');
+
+  const css = fs.readFileSync(nodePath.join(root, 'public', 'styles.css'), 'utf8');
+  assert.match(css, /\.stock \{ white-space: nowrap; \}/, 'the class that keeps it whole');
 });

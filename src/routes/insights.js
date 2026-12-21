@@ -34,7 +34,7 @@ function analyticsPage(ctx) {
           (row, index) => `<tr>
         <td class="num">${index + 1}</td>
         <td><a href="/cars/${row.CarID}">${h(row.Brand)} ${h(row.Model)}</a>
-          <div class="muted small">stock AH-${String(row.CarID).padStart(4, '0')}</div></td>
+          <div class="muted small">stock ${ui.stockNo(row.CarID)}</div></td>
         <td class="num">${row.Views}</td>
         <td class="muted small">${h(fmtDateTime(row.LastView))}</td>
       </tr>`,

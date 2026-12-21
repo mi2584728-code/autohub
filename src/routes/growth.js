@@ -155,7 +155,7 @@ function comparePage(ctx) {
   ];
 
   const head = cars
-    .map((car) => `<th><a href="/cars/${car.CarID}">${h(car.Brand)} ${h(car.Model)}</a><div class="muted small">AH-${String(car.CarID).padStart(4, '0')}</div></th>`)
+    .map((car) => `<th><a href="/cars/${car.CarID}">${h(car.Brand)} ${h(car.Model)}</a><div class="muted small">${ui.stockNo(car.CarID)}</div></th>`)
     .join('');
   const bodyRows = rows
     .map(([label, render]) => `<tr><td><strong>${h(label)}</strong></td>${cars.map((car) => `<td>${render(car)}</td>`).join('')}</tr>`)

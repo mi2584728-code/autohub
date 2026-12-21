@@ -142,6 +142,9 @@ img { max-width: 100%; display: block; }
 ul { margin: 0; padding: 0; }
 
 .muted { color: var(--muted); }
+/* A stock number is one piece: "AH-0012" must not break after its hyphen when a
+   console table turns into a card on a phone. */
+.stock { white-space: nowrap; }
 /* 503: nothing numeric below 14px. The Arabic-Indic zero is a dot, so a
    figure set small loses digits: ٣٠٤٦ reads as ٣٤٦. */
 .small { font-size: 14px; }

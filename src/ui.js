@@ -57,6 +57,19 @@ function h(value) {
   return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 
+/**
+ * The stock number, as one piece.
+ *
+ * "AH-0012" has a hyphen in it, and a hyphen is a legal place to break a line:
+ * in the phone layout of a console table every row becomes a card, the column is
+ * narrow, and the number came out as "AH-" with "0012" under it. A bdi keeps it
+ * in one piece (the sheet class sets white-space: nowrap) and isolates it from the
+ * Arabic around it, so the code reads the same way in both languages.
+ */
+function stockNo(id) {
+  return `<bdi class="stock">AH-${String(id).padStart(4, '0')}</bdi>`;
+}
+
 function money(value) {
   const number = Number(value || 0);
   return `EGP ${number.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
@@ -1190,6 +1203,7 @@ function forbiddenPage(ctx) {
 
 module.exports = {
   wallLayout,
+  stockNo,
   colourSwatch, compareTray, COMPARE_LIMIT, carSpin, asset: versioned, assetVersion: ASSET_VERSION,
   h,
   siteOrigin,

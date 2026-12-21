@@ -367,7 +367,7 @@ function accountPage(ctx) {
         ${carArt(car, 'garage-art')}
         <div class="garage-body">
           <p class="garage-title">${h(car.Brand)} ${h(car.Model)} ${h(car.Year)}</p>
-          <p class="muted small">${h(car.Color)} &middot; stock AH-${String(car.CarID).padStart(4, '0')} &middot; bought ${h(fmtDateTime(car.SaleDate))}</p>
+          <p class="muted small">${h(car.Color)} &middot; stock ${ui.stockNo(car.CarID)} &middot; bought ${h(fmtDateTime(car.SaleDate))}</p>
           ${due ? `<p class="due-note">${h(due)}</p>` : ''}
           ${scheduleLine(db, car.CarID)}
         </div>
@@ -433,7 +433,7 @@ function accountPage(ctx) {
     ? payments
         .map(
           (row) => `<tr>
-        <td>${row.CarID ? `<strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">AH-${String(row.CarID).padStart(4, '0')}</div>` : '<span class="muted small">—</span>'}</td>
+        <td>${row.CarID ? `<strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${ui.stockNo(row.CarID)}</div>` : '<span class="muted small">—</span>'}</td>
         <td class="num">${money(row.Amount)}</td>
         <td>${statusPill(row.Status)}</td>
         <td class="num">${row.CarPrice ? money(Math.max(0, Number(row.CarPrice) - payments.filter((p) => p.CarID === row.CarID && p.Status === 'Confirmed').reduce((sum, p) => sum + Number(p.Amount), 0))) : '—'}</td>
@@ -540,7 +540,7 @@ function accountPage(ctx) {
         <tbody>${holds
           .map(
             (row) => `<tr>
-          <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">AH-${String(row.CarID).padStart(4, '0')} · ${h(row.BranchName)}</div></td>
+          <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${ui.stockNo(row.CarID)} · ${h(row.BranchName)}</div></td>
           <td>${h(fmtDateTime(row.HoldUntil))}</td>
           <td>${h(holdLeftText(holdRemaining(row.HoldUntil)))}</td>
           <td><a class="btn btn-ghost btn-sm" href="/cars/${row.CarID}">Open the car</a></td>
@@ -840,7 +840,7 @@ function documentsFolder(ctx) {
               ({ sale, label, slug }) => `<tr>
         <td><strong>${h(label)}</strong></td>
         <td><a href="/cars/${sale.CarID}">${h(sale.Brand)} ${h(sale.Model)} ${h(sale.Year)}</a>
-          <span class="muted small">AH-${String(sale.CarID).padStart(4, '0')}</span></td>
+          <span class="muted small">${ui.stockNo(sale.CarID)}</span></td>
         <td>${h(fmtWallDate(sale.SaleDate))}</td>
         <td class="row-actions">
           <a class="btn btn-ghost btn-sm" href="/account/sales/${sale.SaleID}/${slug}">View</a>

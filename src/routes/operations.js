@@ -626,7 +626,7 @@ function compliancePage(ctx) {
       const licenceDays = daysUntil(car.LicenceExpiry);
       const attention = (insuranceDays !== null && insuranceDays <= 30) || (licenceDays !== null && licenceDays <= 30);
       return `<tr${attention ? ' class="row-attention"' : ''}>
-        <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">AH-${String(car.CarID).padStart(4, '0')} &middot; ${h(car.BranchName)}</div></td>
+        <td><strong>${h(car.Brand)} ${h(car.Model)}</strong><div class="muted small">${ui.stockNo(car.CarID)} &middot; ${h(car.BranchName)}</div></td>
         <td>${h(car.InsuranceProvider || '-')}<div class="muted small">${h(car.PolicyNumber || '')}</div></td>
         <td>${car.InsuranceExpiry ? fmtDate(car.InsuranceExpiry) : '-'}<div>${expiryPill(car.InsuranceExpiry)}</div></td>
         <td>${car.LicenceExpiry ? fmtDate(car.LicenceExpiry) : '-'}<div>${expiryPill(car.LicenceExpiry)}</div></td>
