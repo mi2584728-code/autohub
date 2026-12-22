@@ -9,6 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const time = require('../time');
+const { csvCell } = require('../csv');
 const barcode = require('../barcode');
 const { Form } = require('../validate');
 const ui = require('../ui');
@@ -940,11 +941,6 @@ function csvCells(line) {
   return cells.map((cell) => cell.trim());
 }
 
-/** Wrap one value for a CSV cell: quote it when it carries a comma, a quote or a line break. */
-function csvCell(value) {
-  const text = value === null || value === undefined ? '' : String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
 
 /**
  * 113: the cars the list is showing, so a download is the same set of cars as

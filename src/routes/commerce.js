@@ -19,6 +19,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const exportPolicy = require('../exports');
+const { csvCell } = require('../csv');
 const { Form } = require('../validate');
 const ui = require('../ui');
 const documents = require('../documents');
@@ -369,12 +370,8 @@ function exportReport(ctx) {
   }
   if (format === 'csv') {
     // A byte-order mark first, so Excel opens the Arabic columns correctly.
-    const cell = (value) => {
-      const text = String(value === null || value === undefined ? '' : value);
-      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-    };
-    const lines = [titled.columns.map(cell).join(',')]
-      .concat(report.rows.map((row) => row.map(cell).join(',')));
+    const lines = [titled.columns.map(csvCell).join(',')]
+      .concat(report.rows.map((row) => row.map(csvCell).join(',')));
     exportPolicy.record(ctx.db, ctx.user, {
       reportKey: report.key,
       reportName: report.title,

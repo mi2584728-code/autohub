@@ -1,5 +1,6 @@
 'use strict';
 const time = require('../time');
+const { csvCell } = require('../csv');
 /**
  * Operations (approved extras): suppliers and purchase orders, inventory
  * import/export, database backups, price change history, insurance and licence
@@ -406,10 +407,6 @@ function purchaseOrderStatus(ctx) {
 
 const CSV_COLUMNS = ['Brand', 'Model', 'Year', 'Color', 'Price', 'Branch', 'Status'];
 
-function csvCell(value) {
-  const text = String(value === null || value === undefined ? '' : value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
 
 function inventoryExport(ctx) {
   const db = ctx.db;
