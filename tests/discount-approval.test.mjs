@@ -190,3 +190,58 @@ test('an employee cannot approve a discount, and the owner does not need to ask'
     'the owner sells without asking himself',
   );
 });
+
+test('the words name the owner, because the owner is who can approve', async (t) => {
+  // The flash used to say "have a manager record the sale themselves". The
+  // manager role is read-only on money (cars and their photos are theirs), so
+  // a salesperson following that advice asked someone who could not do it, and
+  // the queue is only on the owner's page.
+  const { app, sales, admin } = await ready(t);
+  setSetting(app, 'discount.approvalLimit', '25000');
+  setSetting(app, 'discount.overLimit', 'approval');
+  const car = sellableCar(app);
+  await propose(sales, app, car, Number(car.Price) - 60000);
+
+  const page = await (await sales.request('/staff/sales')).text();
+  // The session reads in Arabic, so the flash arrives translated. Read the flash
+  // itself, not the page: the commission note also says "the owner".
+  const flash = /class="flash[^"]*"[^>]*>([\s\S]{0,240}?)</.exec(page);
+  assert.ok(flash, 'the flash is on the page');
+  const said = flash[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.ok(said.startsWith('البيعة اتبعتت لموافقة صاحب المعرض'), `the flash names the owner, not a manager: ${said}`);
+  assert.ok(!said.includes('المدير'), 'and not a role that cannot approve it');
+
+  const approval = app.db.prepare('SELECT * FROM DiscountApproval WHERE CarID = ?').get(car.CarID);
+  assert.ok(approval, 'the deal is waiting');
+  const ownerPage = await (await admin.request('/staff/sales')).text();
+  assert.ok(ownerPage.includes('خصومات مستنية موافقتك'), "the queue is on the owner's page, in Arabic");
+});
+
+test('a manager cannot record a sale, which is why the flash cannot send anyone to one', async (t) => {
+  const app = await startApp();
+  t.after(() => app.close());
+  const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const who = app.db
+    .prepare('SELECT e.EmployeeID AS EmployeeID, e.BranchID AS BranchID FROM StaffAccount s JOIN Employee e ON e.EmployeeID = s.EmployeeID WHERE s.Email = ?')
+    .get(ACCOUNTS.manager.email);
+  const car = app.db.prepare("SELECT * FROM Car WHERE Status = 'Available' AND BranchID = ? ORDER BY CarID LIMIT 1").get(who.BranchID);
+  const customer = app.db.prepare('SELECT CustomerID FROM Customer ORDER BY CustomerID LIMIT 1').get();
+  const before = app.db.prepare('SELECT COUNT(*) AS n FROM DiscountApproval WHERE CarID = ?').get(car.CarID).n;
+  const form = await (await manager.request('/staff/sales/new')).text();
+  await manager.request('/staff/sales', {
+    method: 'POST',
+    body: new URLSearchParams({
+      _csrf: csrfOf(form),
+      carId: String(car.CarID),
+      customerId: String(customer.CustomerID),
+      amount: String(Number(car.Price) - 60000),
+      paymentMethod: 'Cash',
+    }),
+  });
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ?').get(car.CarID).n, 0, 'no sale was written');
+  assert.equal(
+    app.db.prepare('SELECT COUNT(*) AS n FROM DiscountApproval WHERE CarID = ?').get(car.CarID).n,
+    before,
+    'and nothing new was queued either',
+  );
+});

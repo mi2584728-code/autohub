@@ -232,7 +232,7 @@ Sixty-one tables. Seven are the assignment's entities, unchanged in name and pur
 | Staff shifts | `ShiftDuty`, `ShiftHandover`, `ShiftNote` | who was on duty in a branch and from when to when, the handover list one shift leaves for the next with who ticked an item done, and a note for a day |
 | Car detail | `CarSpec`, `CarPhoto`, `CarVideo`, `CarPriceHistory`, `CarIntake`, `CarTransfer` | specifications, photographs, videos, price changes, the landed cost and arrival date that profit and demand reports use, and a car's move from one branch to another with who sent and who received it |
 | Branch detail | `BranchDetail`, `BranchTaxInfo` | opening hours and map link; tax registration numbers for invoices |
-| Buying | `Supplier`, `PurchaseOrder`, `PurchaseOrderItem`, `PurchaseRequest`, `DiscountApproval` | suppliers, orders and their lines, the internal request that starts an order, and a price cut below the asking price that a manager has to approve |
+| Buying | `Supplier`, `PurchaseOrder`, `PurchaseOrderItem`, `PurchaseRequest`, `DiscountApproval` | suppliers, orders and their lines, the internal request that starts an order, and a price cut below the asking price that the owner has to approve |
 | Selling | `SaleCancellation`, `Signature`, `SaleTradeIn` | a cancelled sale with its reason, the signature record kept with a contract, and the car a customer handed over as part of the payment |
 | Workshop | `ServiceStatus`, `ServiceRating`, `ServiceBay`, `Technician`, `Part`, `JobPart`, `JobAdjustment`, `JobPhoto`, `JobReopen`, `ModelSchedule` | the queue states and the customer's rating of a completed job, the bays and the technicians of a branch, the parts it keeps with a reorder level, the parts and the added or deducted charge on a job with who approved it, photographs of the job, a job reopened with its reason, and the service interval each model is due at |
 | Test drives | `TestDriveNote` | what an employee wrote after a test drive |
@@ -569,7 +569,7 @@ If there were another week: font embedding for Arabic PDFs, a session table so a
 | UserPreference | the theme a customer or a member of staff chose |
 | LoginAttempt | failed sign-ins per address, and the lock that follows |
 | SaleTradeIn | the car a customer handed over as part of a sale |
-| DiscountApproval | a discount a salesperson asked a manager to approve |
+| DiscountApproval | a discount a salesperson asked the owner to approve |
 | TestDriveNote | a note left on a test drive |
 | JobPart | a part used on a workshop job |
 | JobAdjustment | an extra charge on a job, once the customer agrees |

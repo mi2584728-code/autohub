@@ -56,5 +56,5 @@ test('an admin opens any staff account and gets the team list', async (t) => {
   assert.ok(page.includes(employee.Name), 'the person is named');
   assert.ok(page.includes('الفريق'), 'the team list is there');
   assert.ok(page.includes('كل حسابات الموظفين، بالفرع'), 'with its Arabic subtitle');
-  assert.ok(page.includes('خصومات مستنية موافقة المدير') || !page.includes('Discounts waiting'), 'any pending count reads in Arabic');
+  assert.ok(page.includes('خصومات مستنية موافقة صاحب المعرض') || !page.includes('Discounts waiting'), 'any pending count reads in Arabic');
 });

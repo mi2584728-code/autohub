@@ -2981,12 +2981,12 @@ PATTERNS.push(
 // a money node of its own, and the result says ج.م rather than EGP.
 PATTERNS.push(
   [
-    /^The sale went to a manager for approval \(a discount of EGP ([\d,]+)\)\. It does not count as a sale until they approve it\.$/,
-    (m) => `البيعة اتبعتت لموافقة المدير (خصم ${m[1]} ج.م). مش هتتحسب في المبيعات غير لما يوافق.`,
+    /^The sale went to the owner for approval \(a discount of EGP ([\d,]+)\)\. It does not count as a sale until the owner approves it\.$/,
+    (m) => `البيعة اتبعتت لموافقة صاحب المعرض (خصم ${m[1]} ج.م). مش هتتحسب في المبيعات غير لما يوافق.`,
   ],
   [
-    /^The discount is above the limit \(EGP ([\d,]+)\)\. Lower it, or have a manager record the sale themselves\.$/,
-    (m) => `الخصم أكبر من الحد المسموح (${m[1]} ج.م). قلّل الخصم، أو خلي المدير يسجل البيع بنفسه.`,
+    /^The discount is above the limit \(EGP ([\d,]+)\)\. Lower it, or have the owner record the sale themselves\.$/,
+    (m) => `الخصم أكبر من الحد المسموح (${m[1]} ج.م). قلّل الخصم، أو خلي صاحب المعرض يسجل البيع بنفسه.`,
   ],
 );
 
@@ -3089,7 +3089,7 @@ Object.assign(EXACT, {
   'The team': 'الفريق',
   'Every staff account, by branch': 'كل حسابات الموظفين، بالفرع',
   'The branch and the role this account carries': 'الفرع والدور اللي الحساب ده شايله',
-  'Discounts waiting for a manager': 'خصومات مستنية موافقة المدير',
+  'Discounts waiting for the owner': 'خصومات مستنية موافقة صاحب المعرض',
 });
 
 PATTERNS.push([
@@ -3515,7 +3515,7 @@ PATTERNS.push([
   (m) => `${arNum(m[1])} ${arCount(Number(m[1]), 'عربية على الورقة', 'عربيتين على الورقة', 'عربيات على الورقة', 'عربية على الورقة')}`,
 ]);
 
-// The count beside "Discounts waiting for a manager" on the profile page.
+// The count beside "Discounts waiting for the owner" on the profile page.
 PATTERNS.push([
   /^(\d+) waiting$/,
   (m) => `${arNum(m[1])} ${arCount(Number(m[1]), 'مستنية', 'مستنيين', 'مستنية', 'مستنية')}`,

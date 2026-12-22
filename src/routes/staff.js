@@ -2671,7 +2671,7 @@ function saleCreate(ctx) {
     if (discount.mode === 'refuse') {
       ctx.flash(
         'error',
-        `The discount is above the limit (${money(discount.limit)}). Lower it, or have a manager record the sale themselves.`,
+        `The discount is above the limit (${money(discount.limit)}). Lower it, or have the owner record the sale themselves.`,
       );
       return ctx.redirect(`/staff/sales/new?car=${carId}`);
     }
@@ -2689,7 +2689,7 @@ function saleCreate(ctx) {
     );
     ctx.flash(
       'success',
-      `The sale went to a manager for approval (a discount of ${money(discount.gap)}). It does not count as a sale until they approve it.`,
+      `The sale went to the owner for approval (a discount of ${money(discount.gap)}). It does not count as a sale until the owner approves it.`,
     );
     void approval;
     return ctx.redirect('/staff/sales');
@@ -2742,7 +2742,7 @@ function saleCreate(ctx) {
 function approvalDecide(ctx) {
   const db = ctx.db;
   if (ctx.user.role !== 'admin') {
-    ctx.flash('error', 'الموافقة على الخصم شغل المدير.');
+    ctx.flash('error', 'الموافقة على الخصم شغل صاحب المعرض.');
     return ctx.redirect('/staff/sales');
   }
   const approval = db.prepare('SELECT * FROM DiscountApproval WHERE ApprovalID = ?').get(Number(ctx.params.id));
@@ -6340,7 +6340,7 @@ function profilePage(ctx) {
       ${row('Phone', `<span class="num-ltr" dir="ltr">${h(person.Phone)}</span>`)}
       ${row('Salary', money(person.Salary))}
       ${row('Sold this month', `${sold.n} <span class="muted small">${money(sold.total)} in total</span>`)}
-      ${waiting ? row('Discounts waiting for a manager', `${waiting} waiting`) : ''}
+      ${waiting ? row('Discounts waiting for the owner', `${waiting} waiting`) : ''}
     </dl>
   </section>
   ${
