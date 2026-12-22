@@ -174,3 +174,25 @@ test('the security table says four roles, and the PDF row says Arabic', () => {
   assert.ok(doc.includes('Noto Naskh Arabic'), 'and the document says so');
   assert.doesNotMatch(doc, /Helvetica text, Latin only/, 'the Latin-only claim is gone');
 });
+
+test('section 7.2 groups every supporting table, and the heading says how many', () => {
+  // The heading said "thirty-four" while the prose above it said fifty-four, and the
+  // grouping named only 31 of the 54 tables the schema creates beyond the seven
+  // entities. A reader counting rows in that table got a different answer each time.
+  const doc = fs.readFileSync(`${root}/docs/AutoHub-Documentation.md`, 'utf8');
+  const lines = doc.split('\n');
+  const start = lines.findIndex((l) => l.startsWith('### 7.2'));
+  assert.ok(start > 0, 'section 7.2 is there');
+  const end = lines.findIndex((l, i) => i > start && l.startsWith('### '));
+  const block = lines.slice(start, end).join('\n');
+  assert.match(lines[start], /fifty-four supporting tables/);
+
+  const schema = fs.readFileSync(`${root}/db/schema.sqlite.sql`, 'utf8');
+  const tables = [...schema.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?"?([A-Za-z_]+)/gi)].map((m) => m[1]);
+  assert.equal(tables.length, 61, 'the schema creates sixty-one tables');
+  const originals = ['Branch', 'Employee', 'Customer', 'Car', 'Sale', 'TestDrive', 'Maintenance'];
+  const supporting = tables.filter((t) => !originals.includes(t));
+  assert.equal(supporting.length, 54, 'fifty-four of them are supporting');
+  const named = new Set([...block.matchAll(/`([A-Z][A-Za-z]+)`/g)].map((m) => m[1]));
+  assert.deepEqual(supporting.filter((t) => !named.has(t)), [], 'every supporting table is grouped');
+});

@@ -224,20 +224,23 @@ Sixty-one tables. Seven are the assignment's entities, unchanged in name and pur
 | `TestDrive` | car, customer, employee, date, time, status | joins Car, Customer, Employee |
 | `Maintenance` | car, customer, employee, date, type, cost, status | joins Car, Customer, Employee |
 
-### 7.2 The thirty-four supporting tables, grouped by what they add
+### 7.2 The fifty-four supporting tables, grouped by what they add
 
 | Group | Tables | Why |
 | --- | --- | --- |
-| Staff access | `StaffAccount` | separates a login from the Employee record so a password never sits in the entity the assignment defines |
-| Car detail | `CarSpec`, `CarPhoto`, `CarVideo`, `CarPriceHistory`, `CarIntake` | specifications, photographs, videos, price changes, and the landed cost and arrival date that profit and dead stock need |
+| Staff access | `StaffAccount`, `LoginAttempt` | separates a login from the Employee record so a password never sits in the entity the assignment defines; and counts failed sign-ins per email so the lockout has something to count |
+| Staff shifts | `ShiftDuty`, `ShiftHandover`, `ShiftNote` | who was on duty in a branch and from when to when, the handover list one shift leaves for the next with who ticked an item done, and a note for a day |
+| Car detail | `CarSpec`, `CarPhoto`, `CarVideo`, `CarPriceHistory`, `CarIntake`, `CarTransfer` | specifications, photographs, videos, price changes, the landed cost and arrival date that profit and demand reports use, and a car's move from one branch to another with who sent and who received it |
 | Branch detail | `BranchDetail`, `BranchTaxInfo` | opening hours and map link; tax registration numbers for invoices |
-| Buying | `Supplier`, `PurchaseOrder`, `PurchaseOrderItem`, `PurchaseRequest` | suppliers, orders and their lines, and the internal request that starts an order |
-| Selling | `SaleCancellation`, `Signature` | a cancelled sale with its reason, and the signature record kept with a contract |
-| Service | `ServiceStatus`, `ServiceRating` | the workshop queue states and the customer's rating of a completed job |
-| Customer behaviour | `Favourite`, `InteractionLog` | saved cars, and every contact note staff add about a customer |
-| Customer requests | `StockAlert`, `PriceAlert`, `ImportRequest`, `TradeIn`, `FinanceApplication`, `Payment` | the six request types a customer can send, each its own table so it can be queried and reported on |
+| Buying | `Supplier`, `PurchaseOrder`, `PurchaseOrderItem`, `PurchaseRequest`, `DiscountApproval` | suppliers, orders and their lines, the internal request that starts an order, and a price cut below the asking price that a manager has to approve |
+| Selling | `SaleCancellation`, `Signature`, `SaleTradeIn` | a cancelled sale with its reason, the signature record kept with a contract, and the car a customer handed over as part of the payment |
+| Workshop | `ServiceStatus`, `ServiceRating`, `ServiceBay`, `Technician`, `Part`, `JobPart`, `JobAdjustment`, `JobPhoto`, `JobReopen`, `ModelSchedule` | the queue states and the customer's rating of a completed job, the bays and the technicians of a branch, the parts it keeps with a reorder level, the parts and the added or deducted charge on a job with who approved it, photographs of the job, a job reopened with its reason, and the service interval each model is due at |
+| Test drives | `TestDriveNote` | what an employee wrote after a test drive |
+| Stock and movement | `StockCount`, `StockCountLine` | a stocktake: how many cars the system showed against how many were actually seen, with a line per car |
+| Customer behaviour | `Favourite`, `InteractionLog`, `UserPreference`, `CarView`, `SavedSearch`, `SavedSearchHit` | saved cars, every contact note staff add about a customer, the customer's saved display preference, a row per car page view for the most-viewed list, a saved search with its filters, and the cars that newly match it with the old and the new price |
+| Customer requests | `StockAlert`, `PriceAlert`, `ImportRequest`, `TradeIn`, `FinanceApplication`, `Payment` | the six request types a customer can send, each its own table so it can be queried and worked on its own |
 | Conversations | `ChatThread`, `ChatMessage`, `Outbox`, `Notification` | chat threads and messages, the message outbox with its real delivery state, and in-app notifications |
-| Configuration and audit | `Setting`, `ActivityLog`, `CarCompliance` | owner-editable settings, the audit trail, and insurance and licence expiry dates |
+| Configuration and audit | `Setting`, `ActivityLog`, `CarCompliance`, `ExportLog` | owner-editable settings, the audit trail, insurance and licence expiry dates, and every export a staff member ran with its report, format and row count |
 
 ### 7.3 Keys, constraints and indexes
 
@@ -469,8 +472,8 @@ Known gaps, stated rather than hidden: sessions and API tokens live in memory, s
 
 ## 18. The test suite
 
-`npm test` runs `node --test` over 240 test files - 942 tests at the last full run, on
-21 December 2026, all passing. One file per area, so a failure names the area it is in.
+`npm test` runs `node --test` over 240 test files - 948 tests at the last full run, on
+22 December 2026, all passing. One file per area, so a failure names the area it is in.
 
 Three of them, to show the shape:
 
