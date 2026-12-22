@@ -463,7 +463,7 @@ Beyond the six, the code also has:
 - **CSRF protection.** Every form carries a per-session token and any write with a wrong or missing token is refused with a 400 before anything is saved. The JSON API is exempt because it authenticates with a bearer token and carries no ambient cookie.
 - **Session cookie flags.** `HttpOnly`, `SameSite=Lax`, 12-hour expiry, random 24-byte id.
 - **Body size limits.** 256 KB for a form, 8 MB for a photo upload.
-- **Response headers.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, a referrer policy and a content security policy.
+- **Response headers.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, and a `Permissions-Policy` that lets this site ask for the camera - the parts counter reads a job card barcode - and refuses the microphone and every other feature to anything embedded here. It does not send `Content-Security-Policy`, `Strict-Transport-Security` or `Referrer-Policy`: the reasons are written on the page that shows these headers, and a test reads a real response so the list and the code cannot drift apart.
 
 Known gaps, stated rather than hidden: sessions and API tokens live in memory, so a restart signs everyone out; the login form locks one email for fifteen minutes after five wrong passwords (`src/login-guard.js`), but the public forms - a test drive, a trade-in, a price alert - have no limit on how often they are sent; there is no password reset by email because the system does not send email; and the activity log is not append-only.
 

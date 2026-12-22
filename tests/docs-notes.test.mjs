@@ -145,3 +145,20 @@ test('the documentation states the login lock the code keeps', () => {
   assert.ok(doc.includes(`${words[minutes]} minutes`), `and ${words[minutes]} minutes`);
   assert.doesNotMatch(doc, /no rate limiting on the login form/, 'and must not claim the lock does not exist');
 });
+
+test('the documentation lists the security headers the app sends', () => {
+  // The security bullet claimed "a referrer policy and a content security policy".
+  // Neither is sent: src/security-headers.js lists them under NOT_SENT with the
+  // reason. A document that claims a protection the app does not have is worse
+  // than one that undersells it, so the list and the sentence are checked together.
+  const { SENT, NOT_SENT } = require('../src/security-headers.js');
+  const doc = fs.readFileSync(`${root}/docs/AutoHub-Documentation.md`, 'utf8');
+  const bullet = doc.slice(doc.indexOf('- **Response headers.**'), doc.indexOf('\n', doc.indexOf('- **Response headers.**')));
+  for (const [name] of SENT) {
+    assert.ok(bullet.includes(name), `the document should name ${name}`);
+  }
+  for (const [name] of NOT_SENT) {
+    assert.ok(bullet.includes(name), `the document should say ${name} is not sent`);
+  }
+  assert.doesNotMatch(bullet, /a referrer policy and a content security policy/, 'and must not claim them');
+});
