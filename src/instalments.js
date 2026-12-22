@@ -26,17 +26,29 @@ function plan({ price, downPercent = 20, years = 5, from = new Date() } = {}) {
   const term = Math.min(7, Math.max(1, Math.round(Number(years) || 5)));
   const rate = ANNUAL_RATE / 12;
   const months = term * 12;
-  const deposit = (cash * down) / 100;
+  /* Whole pounds from the first figure to the last. The page prints rounded
+     money, so a plan computed in fractions printed a total no reader could
+     arrive at: sixty instalments of 27,335 plus a deposit of 250,000 came to
+     1,890,100 while the total line said 1,890,123. Every figure below is the
+     one the page prints, so the column adds up to the total under it. */
+  const deposit = Math.round((cash * down) / 100);
   const financed = cash - deposit;
-  const monthly = rate > 0 ? (financed * rate) / (1 - Math.pow(1 + rate, -months)) : financed / months;
+  const monthly = Math.round(rate > 0 ? (financed * rate) / (1 - Math.pow(1 + rate, -months)) : financed / months);
   const total = deposit + monthly * months;
 
   const rows = [];
   let remaining = financed;
   for (let n = 1; n <= months; n += 1) {
     const due = new Date(from.getFullYear(), from.getMonth() + n, 1);
-    const interest = remaining * rate;
-    const principal = Math.min(remaining, monthly - interest);
+    let interest = Math.round(remaining * rate);
+    let principal = monthly - interest;
+    if (n === months || principal > remaining) {
+      /* The last instalment clears what is left, and its interest is the rest
+         of the payment. The balance after it is zero to the pound, and the
+         interest column still adds up to the total minus the cash price. */
+      principal = remaining;
+      interest = monthly - principal;
+    }
     remaining = Math.max(0, remaining - principal);
     rows.push({
       n,

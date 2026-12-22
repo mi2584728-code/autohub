@@ -11,6 +11,7 @@ const ui = require('../ui');
 const { h, money, fmtDate, fmtDateTime, csrfField, statusPill, COMPARE_LIMIT, fmtWallDate, fmtWallDateTime} = ui;
 const { requireCustomer, requireStaff } = require('../auth');
 const { logUserActivity } = require('../activity');
+const instalments = require('../instalments');
 
 const COMMISSION_RATE = 0.015; // 1.5% of the sale value
 
@@ -151,7 +152,7 @@ function comparePage(ctx) {
     ['Colour', (car) => h(car.Color)],
     ['Status', (car) => statusPill(car.Status)],
     ['Branch', (car) => h(car.BranchName)],
-    ['Estimated monthly, 5 years', (car) => money(Math.round(((Number(car.Price) * 0.8) * (1 + 0.215 * 5)) / 60))],
+    ['Estimated monthly, 5 years', (car) => money(instalments.plan({ price: car.Price, downPercent: 20, years: 5 }).monthly)],
   ];
 
   const head = cars

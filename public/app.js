@@ -231,8 +231,11 @@ function updateInstalment(box) {
   /* 19: the monthly figure alone hides what the term costs. Show the total
      paid once the last instalment clears, and how much of it is the price of
      borrowing. Deposit plus every instalment, against the cash price. */
-  var deposit = price * (down / 100);
-  var total = deposit + monthly * months;
+  /* Whole pounds, exactly as src/instalments.js computes them, so the total
+     here is the number the written plan prints and the instalments add up to
+     it: deposit rounded, monthly rounded, then multiplied. */
+  var deposit = Math.round(price * (down / 100));
+  var total = deposit + Math.round(monthly) * months;
   var extra = total - price;
   var money = function (n) {
     var v = arDigits(Math.round(n).toLocaleString('en-US'));
