@@ -136,7 +136,10 @@ test('a customer books a test drive on an available car', async (t) => {
   const booked = await fetch(`${app.base}/api/test-drives`, {
     method: 'POST',
     headers: { authorization: `Bearer ${customer}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ carId: available, date: '2026-12-30 11:00' }),
+    // A date the seed cannot produce: its test drives are placed relative to
+    // today, so a date a few days out collides with one of them on the day the
+    // two land together (it did, on 22 December, and the suite went red).
+    body: JSON.stringify({ carId: available, date: '2027-06-15 11:00' }),
   });
   assert.equal(booked.status, 201);
   const drive = (await booked.json()).testDrive;
@@ -144,7 +147,7 @@ test('a customer books a test drive on an available car', async (t) => {
 
   const stored = app.db.prepare('SELECT * FROM TestDrive WHERE TestDriveID = ?').get(drive.id);
   assert.equal(stored.CarID, available);
-  assert.equal(stored.DriveDate, '2026-12-30 11:00');
+  assert.equal(stored.DriveDate, '2027-06-15 11:00');
 
   const badDate = await fetch(`${app.base}/api/test-drives`, {
     method: 'POST',
