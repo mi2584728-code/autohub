@@ -17,7 +17,8 @@ const { buildWorkbook } = require('./xlsx');
 const { driveStatusLabel } = require('./statuses');
 const time = require('./time');
 
-const today = () => new Date().toISOString().slice(0, 10);
+/* The day a report is dated, in Cairo, from the one module that knows the zone. */
+const today = () => time.today();
 
 /* ---------------------------------------------------------------------------
  * Report definitions

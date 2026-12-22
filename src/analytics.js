@@ -14,6 +14,8 @@
  * describe customers rather than the people running the showroom.
  */
 
+const time = require('./time');
+
 function pad(n) {
   return String(n).padStart(2, '0');
 }
@@ -45,16 +47,10 @@ function trackView(db, car) {
   }
 }
 
-/** The last `days` days as 'YYYY-MM-DD', oldest first, today included. */
+/** The last `days` Cairo days, oldest first, today included - from src/time.js,
+ *  so the chart ends on the day a person in Cairo is living in. */
 function lastDays(days) {
-  const out = [];
-  const today = new Date();
-  for (let back = days - 1; back >= 0; back -= 1) {
-    const date = new Date(today);
-    date.setDate(date.getDate() - back);
-    out.push(dayString(date));
-  }
-  return out;
+  return time.lastDays(days);
 }
 
 /**

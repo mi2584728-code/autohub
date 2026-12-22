@@ -1768,8 +1768,10 @@ function testDriveCalendar(ctx) {
   const db = ctx.db;
   const branchId = scopeBranch(ctx);
   const asked = typeof ctx.query.month === 'string' && /^\d{4}-\d{2}$/.test(ctx.query.month) ? ctx.query.month : '';
-  const today = new Date();
-  const month = asked || `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  /* The month and the day ring come from the Cairo calendar, not the UTC one:
+     a showroom open at 00:30 is already in the new month. */
+  const todayKey = time.today();
+  const month = asked || todayKey.slice(0, 7);
   const [year, monthNumber] = month.split('-').map(Number);
   const first = new Date(year, monthNumber - 1, 1);
   const daysInMonth = new Date(year, monthNumber, 0).getDate();
@@ -1799,7 +1801,6 @@ function testDriveCalendar(ctx) {
   // 455: the month's name comes from the dictionary's own list, not from a
   // locale call - the Arabic pattern matches "December 2026" and nothing else.
   const monthName = `${MONTH_NAMES[monthNumber - 1]} ${year}`;
-  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   // Saturday first: getDay() is Sunday-first, so shift by one.
   const lead = (first.getDay() + 1) % 7;
 

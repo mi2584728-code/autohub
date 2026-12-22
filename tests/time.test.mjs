@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import { startApp, login, ACCOUNTS, root } from './helpers.mjs';
 import time from '../src/time.js';
 import { createRequire } from 'node:module';
 
@@ -85,4 +85,28 @@ test('the dashboard prints the duty line in Cairo time', async (t) => {
   const page = await (await sales.request('/staff')).text();
   assert.match(page, /في الخدمة من ١:٤٠ م/, 'the start time is the Cairo clock');
   assert.ok(!/١١:٤٠/.test(page), 'and not the UTC clock');
+});
+
+test('the last seven days end on the day Cairo is in, not the UTC day', () => {
+  /* 22:30 UTC on the 22nd is 00:30 on the 23rd in Cairo: the chart's last day
+     is the 23rd, not the 22nd, and the seven days end there. */
+  const days = time.lastDays(7, new Date('2026-12-22T22:30:00Z'));
+  assert.equal(days.length, 7);
+  assert.equal(days[days.length - 1], '2026-12-23', 'the chart ends on the Cairo day');
+  assert.equal(days[0], '2026-12-17', 'and starts six days before it');
+  assert.deepEqual(time.lastDays(3, new Date('2026-12-22T10:00:00Z')), ['2026-12-20', '2026-12-21', '2026-12-22'], 'in the middle of the day both agree');
+});
+
+test('the pages take their day from the one module that knows the zone', () => {
+  // A report's date, the analytics chart and the date input each worked the day
+  // out from the server clock, which is UTC, so between midnight and two in the
+  // morning Cairo they were a day behind the rest of the app.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const ui = require('../src/ui');
+  assert.equal(ui.todayInput(), time.today(), 'the date input default is the Cairo day');
+  const reports = fs.readFileSync(path.join(root, 'src/reports.js'), 'utf8');
+  assert.ok(!reports.includes('toISOString().slice(0, 10)'), 'the report does not take its own UTC day');
+  const analytics = fs.readFileSync(path.join(root, 'src/analytics.js'), 'utf8');
+  assert.ok(analytics.includes('time.lastDays'), 'the chart asks src/time.js for its days');
 });

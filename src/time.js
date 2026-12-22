@@ -108,6 +108,21 @@ function today(now = new Date()) {
   return parts;
 }
 
+/** The last `days` Cairo days, oldest first, today included.
+ *  A chart drawn at 00:30 must end on the day the person is living in, not on
+ *  the UTC day that is still yesterday. */
+function lastDays(days, now = new Date()) {
+  const count = Math.max(1, Math.round(Number(days) || 7));
+  const out = [];
+  const base = new Date(`${today(now)}T12:00:00Z`);
+  for (let back = count - 1; back >= 0; back -= 1) {
+    const date = new Date(base);
+    date.setUTCDate(date.getUTCDate() - back);
+    out.push(date.toISOString().slice(0, 10));
+  }
+  return out;
+}
+
 /** A moment as the Cairo calendar day it happened on, 'YYYY-MM-DD'. */
 function isoDate(value) {
   const date = asDate(value);
@@ -260,6 +275,7 @@ function monthWindows(count, now = new Date()) {
 }
 
 module.exports = {
+  lastDays,
   ZONE,
   asDate,
   isDateOnly,
