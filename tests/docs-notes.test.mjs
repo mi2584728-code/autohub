@@ -162,3 +162,15 @@ test('the documentation lists the security headers the app sends', () => {
   }
   assert.doesNotMatch(bullet, /a referrer policy and a content security policy/, 'and must not claim them');
 });
+
+test('the security table says four roles, and the PDF row says Arabic', () => {
+  // Two rows of the same document were written before the manager role and before
+  // the Arabic PDF writer existed: "three roles" and "Helvetica text, Latin only".
+  const doc = fs.readFileSync(`${root}/docs/AutoHub-Documentation.md`, 'utf8');
+  assert.doesNotMatch(doc, /three roles \(/, 'the roles are four, in the table as well as the prose');
+  assert.ok(doc.includes('`requireStaff`'), 'the staff guard is named the way the code names it');
+  const pdf = fs.readFileSync(`${root}/src/pdf.js`, 'utf8');
+  assert.match(pdf, /NotoNaskhArabic/, 'the writer embeds the Arabic font');
+  assert.ok(doc.includes('Noto Naskh Arabic'), 'and the document says so');
+  assert.doesNotMatch(doc, /Helvetica text, Latin only/, 'the Latin-only claim is gone');
+});

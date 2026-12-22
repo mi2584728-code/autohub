@@ -138,7 +138,7 @@ This table separates what we wrote from what the platform provides. It exists be
 | Charts | inline SVG bar and donut | yes |  |  |
 | Car artwork | SVG studio plate, six views, brand tint | yes |  |  |
 | Excel export | ZIP container, CRC32, worksheet XML | yes |  |  |
-| PDF output | objects, xref table, Helvetica text, Latin only | yes |  |  |
+| PDF output | objects, xref table, Helvetica for Latin and an embedded Noto Naskh Arabic, shaped and reordered by hand, for Arabic | yes |  |  |
 | QR codes | encoder |  |  | yes, MIT |
 | Test runner | `node --test` | tests yes | runner yes |  |
 
@@ -452,7 +452,7 @@ The brief names six security measures. This section takes them in the order the 
 | Measure in the brief | How the project meets it | Where | Status |
 | --- | --- | --- | --- |
 | Password hashing | scrypt with a 16-byte random salt and a 64-byte hash, stored as `scrypt$salt$hash`; comparison with `crypto.timingSafeEqual`; no password is ever stored, logged or shown in clear | `src/auth.js` - `hashPassword`, `verifyPassword` | Met |
-| Role-based access control | three roles (`customer`, `employee`, `admin`); every staff route behind `guard('staff')`, every admin route behind `guard('admin')`; a sales employee is additionally scoped to their own branch by `scopeBranch`; the JSON API checks the same roles through its bearer token | `src/auth.js` - `guard`, `loadUser`; `src/routes/*.js` | Met, and tested (a sales employee cannot read another branch, a customer cannot open another customer's record) |
+| Role-based access control | four roles (`customer`, `employee`, `manager`, `admin`); every staff route wrapped in `requireStaff`, every admin route in `requireAdmin`, both built on `guard`; a sales employee is additionally scoped to their own branch by `scopeBranch`; the JSON API checks the same roles through its bearer token | `src/auth.js` - `guard`, `loadUser`; `src/routes/*.js` | Met, and tested (a sales employee cannot read another branch, a customer cannot open another customer's record) |
 | HTTPS for data in transit | the application does not terminate TLS itself. It is written to sit behind a reverse proxy (nginx or Caddy) that does, and it already sends the security headers a proxy deployment expects | deployment concern, see section 19 | **Not met in the local demo**: it runs on `http://localhost`. Nothing is exposed to a network, and TLS is a deployment step, not code |
 | Input validation against SQL injection and XSS | every query uses a prepared statement with bound parameters, and no SQL is built by joining user input; every form field is validated for type, length, range or a whitelist before it reaches the database; every value written into HTML passes through `h()`, which escapes `& < > " '`; uploads are checked against a type whitelist and a size cap | `src/validate.js` - `Form`; `src/ui.js` - `h`; `src/photos.js` | Met, and tested (a form post without the CSRF token is refused; a sold car cannot be deleted or booked) |
 | Automated database backups | a backup copies the database file into `data/backups/` with a timestamp, keeps the newest ten and deletes older ones; a scheduler runs it on an interval while the server is up, and an admin can also download any backup from the console | `src/backup.js` - `createBackup`, `pruneOld`, `startScheduler`; `src/routes/operations.js` | Met, with one honest limit: the scheduler runs inside the app process, so it backs up while the app is running. A real deployment would put it in cron or a systemd timer |
