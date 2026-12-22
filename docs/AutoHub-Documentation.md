@@ -472,7 +472,7 @@ Known gaps, stated rather than hidden: sessions and API tokens live in memory, s
 
 ## 18. The test suite
 
-`npm test` runs `node --test` over 240 test files - 950 tests at the last full run, on
+`npm test` runs `node --test` over 240 test files - 952 tests at the last full run, on
 22 December 2026, all passing. One file per area, so a failure names the area it is in.
 
 Three of them, to show the shape:
