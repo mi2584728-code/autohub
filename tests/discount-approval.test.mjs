@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, ACCOUNTS } from './helpers.mjs';
+import { startApp, login, useEnglish, ACCOUNTS } from './helpers.mjs';
 
 /**
  * 165: a discount past the shop's limit needs a manager.
@@ -215,6 +215,25 @@ test('the words name the owner, because the owner is who can approve', async (t)
   assert.ok(approval, 'the deal is waiting');
   const ownerPage = await (await admin.request('/staff/sales')).text();
   assert.ok(ownerPage.includes('خصومات مستنية موافقتك'), "the queue is on the owner's page, in Arabic");
+});
+
+test('the settings label names the owner too, not a role that cannot approve', async (t) => {
+  // The flash and the document were corrected on 22 Dec; the label over the
+  // discount limit on the settings page still said "needs a manager", which is
+  // the same wrong advice in a second place. The label is the setting's name in
+  // the shop's own words, so it has to name the person who can say yes.
+  const app = await startApp();
+  t.after(() => app.close());
+
+  const english = await useEnglish(await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password));
+  const settings = await (await english.request('/admin/settings')).text();
+  assert.ok(settings.includes('Discount over this amount needs the owner (EGP, empty = no limit)'), 'the label names the owner');
+  assert.ok(!settings.includes('needs a manager'), 'and not a role that cannot approve a discount');
+
+  const arabic = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
+  const arabicSettings = await (await arabic.request('/admin/settings')).text();
+  assert.ok(arabicSettings.includes('محتاج المالك'), 'the Arabic label names the owner as well');
+  assert.ok(!arabicSettings.includes('محتاج مدير'), 'no Arabic label still sends anyone to a manager');
 });
 
 test('a manager cannot record a sale, which is why the flash cannot send anyone to one', async (t) => {

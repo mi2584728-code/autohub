@@ -698,8 +698,8 @@ function seed(db) {
       // 165: the owner sets the discount limit and what happens over it. 5,000
       // EGP is the shop's default and it is his to change on the settings page;
       // clearing it is how the shop turns the rule off.
-      ['discount.approvalLimit', '5000', 'A discount above this many EGP needs a manager. Empty = no limit.'],
-      ['discount.overLimit', 'approval', 'approval = the sale waits for a manager; refuse = the sale is blocked.'],
+      ['discount.approvalLimit', '5000', 'A discount above this many EGP needs the owner. Empty = no limit.'],
+      ['discount.overLimit', 'approval', 'approval = the sale waits for the owner; refuse = the sale is blocked.'],
     ];
     const insertSetting = db.prepare('INSERT INTO Setting (Key, Value, UpdatedAt) VALUES (?, ?, ?)');
     for (const [key, value] of SETTINGS) insertSetting.run(key, value, at(-40, 9));

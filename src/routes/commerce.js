@@ -64,9 +64,9 @@ const SETTING_LABELS = {
   'whatsapp.connected': 'WhatsApp Business connected (1 = yes, 0 = no)',
   'whatsapp.businessNumber': 'WhatsApp Business number',
   'app.version': 'Version shown in the footer',
-  // 165: what counts as a discount that needs a manager, and what happens to a
+  // 165: what counts as a discount that needs the owner, and what happens to a
   // sale that goes over it.
-  'discount.approvalLimit': 'Discount over this amount needs a manager (EGP, empty = no limit)',
+  'discount.approvalLimit': 'Discount over this amount needs the owner (EGP, empty = no limit)',
   'discount.overLimit': 'A discount over the limit: approval (waits for a manager) or refuse (blocked)',
   // 188: who may download a report, as a comma list of roles.
   'reports.exportRoles': 'Who may export a report (comma list: admin, employee, manager)',

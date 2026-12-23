@@ -267,13 +267,12 @@ test('the dashboard ratios and the chart note read in Arabic, with the number st
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
 
   const html = await (await admin.request('/staff')).text();
-  assert.ok(html.includes('من الاستفسارات'), 'the test-drive step explains its ratio in Arabic');
-  assert.ok(html.includes('من تجارب القيادة'), 'the sales step explains its ratio in Arabic');
-  assert.ok(!/of (enquiries|drives)/.test(html), 'no English ratio wording is left');
+  assert.ok(html.includes('من اللي سألوا'), 'both steps explain their ratio in Arabic');
+  assert.ok(!/of (enquiries|drives|the people who asked)/.test(html), 'no English ratio wording is left');
   // The whole ratio is one string, so the number sits at the start of the
   // Arabic line instead of being pushed to the far end by the bidi order.
   // A percentage is a quantity, so it is written in Arabic digits now.
-  assert.match(html, /<em>[٠-٩]+% من تجارب القيادة<\/em>/, 'the sales ratio reads number first, in Arabic digits');
+  assert.match(html, /<em>[٠-٩]+% من اللي سألوا<\/em>/, 'the ratio reads number first, in Arabic digits');
   assert.ok(html.includes('نسبة العربيات اللي اتباعت، لكل موديل.'), 'the chart note is one Arabic sentence');
 });
 

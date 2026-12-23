@@ -17,7 +17,7 @@ function setting(db, key, fallback) {
   return row ? row.Value : fallback;
 }
 
-/** The discount over which a sale needs a manager, or null when there is no limit. */
+/** The discount over which a sale needs the owner's approval, or null when there is no limit. */
 function limitOf(db) {
   const raw = String(setting(db, 'discount.approvalLimit', '') || '').replace(/[^\d.]/g, '');
   if (!raw) return null;

@@ -63,6 +63,8 @@ const EXACT = {
   Devices: 'الأجهزة',
   'Sign out': 'خروج',
   'Sales funnel': 'مسار البيع',
+  'Each step counts customers, not bookings, so no step can be bigger than the one above it.':
+    'كل خطوة بتعدّ عملاء مش حجوزات، فمستحيل خطوة تطلع أكبر من اللي قبلها.',
   'Asked about a car': 'سأل عن عربية',
   'Nothing picked yet': 'مفيش عربيات مختارة',
   'Download these cars (CSV)': 'نزّل العربيات دي (CSV)',
@@ -656,7 +658,7 @@ const EXACT = {
   'WhatsApp Business connected (1 = yes, 0 = no)': 'واتساب بزنس متوصل (1 = أيوه، 0 = لأ)',
   'WhatsApp Business number': 'رقم واتساب بزنس',
   'Version shown in the footer': 'الإصدار اللي يظهر في الفوتر',
-  'Discount over this amount needs a manager (EGP, empty = no limit)': 'خصم أكبر من المبلغ ده محتاج مدير (بالجنيه، فاضي = مفيش حد)',
+  'Discount over this amount needs the owner (EGP, empty = no limit)': 'خصم أكبر من المبلغ ده محتاج المالك (بالجنيه، فاضي = مفيش حد)',
   'A discount over the limit: approval (waits for a manager) or refuse (blocked)': 'خصم فوق الحد: موافقة (يستنى مدير) أو رفض (يتقفل)',
   'Who may export a report (comma list: admin, employee, manager)': 'مين يقدر ينزّل تقرير (بفاصلة: admin، employee، manager)',
   /* The test-drives page's button to the month view. */
@@ -1595,10 +1597,9 @@ const PATTERNS = [
   // The ratio under a step of the sales funnel: "110% of drives". The number is
   // the live one, so a dictionary entry cannot hold the line; the whole line is
   // one string so the number keeps its place at the start of the Arabic.
-  [/^(\d+)% of enquiries$/, (m) => `${m[1]}% من الاستفسارات`],
-  [/^(\d+)% of drives$/, (m) => `${m[1]}% من تجارب القيادة`],
-  [/^\u2014 of enquiries$/, () => '\u2014 من الاستفسارات'],
-  [/^\u2014 of drives$/, () => '\u2014 من تجارب القيادة'],
+  [/^(\d+)% of the people who asked$/, (m) => `${m[1]}% من اللي سألوا`],
+  [/^\u2014 of the people who asked$/, () => '\u2014 من اللي سألوا'],
+  [/^(\d+) bought without a test drive\.$/, (m) => `${m[1]} اشتروا من غير تجربة قيادة.`],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
   // 164: the gap between what the shop asked and what the customer paid, in
   // money and as a share. Both numbers are live, so each line is one pattern.

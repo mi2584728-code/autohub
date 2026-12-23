@@ -268,11 +268,32 @@ function dashboard(ctx) {
   /* 23: the three numbers a manager reads as one story - how many people asked,
      how many drove, how many bought - with the two conversion rates between
      them, so a weak step shows up instead of hiding in separate cards. */
+  /* 23, corrected 23 Dec: the three steps count customers, not rows. They used
+     to count a purchase request, a test drive and a sale from three tables and
+     divide one by the other, which read "157% of enquiries" on the dashboard -
+     a booking is not a subset of a request, and a buyer need not have asked or
+     driven first. Every step is now a count of customers, and the two that
+     follow the first are subsets of it, so no step can be larger than the one
+     above it and no rate can pass 100%. A buyer who never drove is said out
+     loud instead of being folded into a rate that hides him. */
   const countIn = (sql) => db.prepare(sql).get(...params).n;
+  const askedSql = `SELECT r.CustomerID FROM PurchaseRequest r JOIN Car c ON c.CarID = r.CarID WHERE 1 = 1${scope}
+    UNION SELECT t.CustomerID FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE 1 = 1${scope}
+    UNION SELECT s.CustomerID FROM LiveSale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`;
+  const reachedSql = (table, alias) =>
+    `SELECT COUNT(DISTINCT ${alias}.CustomerID) AS n FROM ${table} ${alias} JOIN Car c ON c.CarID = ${alias}.CarID WHERE 1 = 1${scope}`;
   const funnel = {
-    enquiries: countIn(`SELECT COUNT(*) AS n FROM PurchaseRequest r JOIN Car c ON c.CarID = r.CarID WHERE 1 = 1${scope}`),
-    drives: countIn(`SELECT COUNT(*) AS n FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE 1 = 1${scope}`),
-    sales: countIn(`SELECT COUNT(*) AS n FROM LiveSale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}`),
+    enquiries: db.prepare(`SELECT COUNT(*) AS n FROM (${askedSql})`).get(...params, ...params, ...params).n,
+    drives: countIn(reachedSql('TestDrive', 't')),
+    sales: countIn(reachedSql('LiveSale', 's')),
+    boughtWithoutDrive: db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM (
+           SELECT s.CustomerID FROM LiveSale s JOIN Car c ON c.CarID = s.CarID WHERE 1 = 1${scope}
+           EXCEPT
+           SELECT t.CustomerID FROM TestDrive t JOIN Car c ON c.CarID = t.CarID WHERE 1 = 1${scope})`,
+      )
+      .get(...params, ...params).n,
   };
   const rate = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
 
@@ -405,9 +426,10 @@ function dashboard(ctx) {
     <div class="card-head"><h2>Sales funnel</h2></div>
     <ol class="funnel">
       <li class="funnel-step"><span class="funnel-count">${funnel.enquiries}</span><span class="funnel-label">Asked about a car</span></li>
-      <li class="funnel-step"><span class="funnel-count">${funnel.drives}</span><span class="funnel-label">Booked a test drive <em>${rate(funnel.drives, funnel.enquiries)} of enquiries</em></span></li>
-      <li class="funnel-step"><span class="funnel-count">${funnel.sales}</span><span class="funnel-label">Bought <em>${rate(funnel.sales, funnel.drives)} of drives</em></span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.drives}</span><span class="funnel-label">Booked a test drive <em>${rate(funnel.drives, funnel.enquiries)} of the people who asked</em></span></li>
+      <li class="funnel-step"><span class="funnel-count">${funnel.sales}</span><span class="funnel-label">Bought <em>${rate(funnel.sales, funnel.enquiries)} of the people who asked</em></span></li>
     </ol>
+    <p class="muted small">Each step counts customers, not bookings, so no step can be bigger than the one above it.${funnel.boughtWithoutDrive ? ` ${funnel.boughtWithoutDrive} bought without a test drive.` : ''}</p>
   </section>
 
   ${(() => {
