@@ -1151,6 +1151,12 @@ function readCarCsv(db, text) {
   }
 
   const rows = [];
+  /* 510: a VIN is one car. The check below already refused a VIN that is on a
+     car in the showroom, but a file could carry the same VIN on two lines and
+     both would be called ready - the second car would then claim the first
+     car's identity. The file's own VINs are remembered here, so a repeat is
+     refused at the line that repeats it. */
+  const vinLines = new Map();
   for (let i = 1; i < lines.length; i += 1) {
     const cells = csvCells(lines[i]);
     const get = (name) => {
@@ -1179,8 +1185,15 @@ function readCarCsv(db, text) {
     if (!branch) row.problems.push(`no branch called ${row.branch || '(blank)'}`);
     else row.branchId = Number(branch.BranchID);
     if (row.vin) {
-      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(row.vin)) row.problems.push('VIN is not 17 letters and digits');
-      else if (db.prepare('SELECT CarID FROM Car WHERE VIN = ?').get(row.vin)) row.problems.push('VIN is already on a car');
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(row.vin)) {
+        row.problems.push('VIN is not 17 letters and digits');
+      } else if (vinLines.has(row.vin)) {
+        row.problems.push(`VIN is on line ${vinLines.get(row.vin)} of this file`);
+      } else {
+        vinLines.set(row.vin, row.line);
+        const holder = db.prepare('SELECT CarID, Brand, Model FROM Car WHERE VIN = ?').get(row.vin);
+        if (holder) row.problems.push(`VIN is already on car #${holder.CarID}, a ${holder.Brand} ${holder.Model}`);
+      }
     }
     row.year = year;
     row.price = price;

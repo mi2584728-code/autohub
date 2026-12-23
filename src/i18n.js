@@ -1617,6 +1617,8 @@ const PATTERNS = [
   // one string so the number keeps its place at the start of the Arabic.
   [/^(\d+)% of the people who asked$/, (m) => `${m[1]}% من اللي سألوا`],
   [/^\u2014 of the people who asked$/, () => '\u2014 من اللي سألوا'],
+  [/^VIN is already on car #(\d+), a (.+) (.+)$/, (m) => `الشاسيه ده موجود على العربية رقم ${m[1]}، ${m[2]} ${m[3]}`],
+  [/^VIN is on line (\d+) of this file$/, (m) => `الشاسيه ده متكرر في الملف، في السطر ${m[1]}`],
   [
     /^That plate is already on car #(\d+), a (.+) (.+)\.$/,
     (m) => `النمرة دي متسجلة على العربية رقم ${m[1]}، ${m[2]} ${m[3]}.`,

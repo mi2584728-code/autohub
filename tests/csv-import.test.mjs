@@ -127,3 +127,41 @@ test('the preview explains a bad row in Arabic too', async (t) => {
   assert.match(page, /مفيش فرع اسمه No Such Branch/, 'and the branch reason carries the name');
   assert.ok(!page.includes('price is not a price'), 'with no English left behind');
 });
+
+test('a VIN already on a car is refused, and the refusal names that car', async (t) => {
+  // 510: the import said "VIN is already on a car" and nothing more, so the desk
+  // had to go looking for which one. It now names the car, the way the form does.
+  const app = await startApp();
+  t.after(() => app.close());
+  const { session, html } = await staff(app);
+  const token = csrfFrom(html);
+  const branch = app.db.prepare('SELECT Name FROM Branch LIMIT 1').get().Name;
+  const held = app.db
+    .prepare("SELECT CarID, Brand, Model, VIN FROM Car WHERE VIN IS NOT NULL AND VIN != '' ORDER BY CarID LIMIT 1")
+    .get();
+  assert.ok(held, 'the demo stock has a car with a VIN');
+
+  const csv = `brand,model,year,color,price,branch,vin
+Kia,Sportage,2025,Red,1200000,${branch},${held.VIN}`;
+  const preview = await (await post(session, [['_csrf', token], ['step', 'preview'], ['csv', csv]])).text();
+  assert.match(preview, new RegExp(`already on car #${held.CarID}`), 'the row names the car that holds the VIN');
+  assert.match(preview, new RegExp(held.Brand), 'and its make');
+  assert.match(preview, /0 of 1 rows are ready/, 'the row is not ready to add');
+});
+
+test('one VIN twice in one file is refused at the second line', async (t) => {
+  // A file could carry the same VIN on two lines and both were called ready,
+  // because each row was only checked against the database.
+  const app = await startApp();
+  t.after(() => app.close());
+  const { session, html } = await staff(app);
+  const token = csrfFrom(html);
+  const branch = app.db.prepare('SELECT Name FROM Branch LIMIT 1').get().Name;
+  const vin = 'JTDBR32E720123456';
+  const csv = `brand,model,year,color,price,branch,vin
+Kia,Sportage,2025,Red,1200000,${branch},${vin}
+Kia,Sportage,2025,Red,1200000,${branch},${vin}`;
+  const preview = await (await post(session, [['_csrf', token], ['step', 'preview'], ['csv', csv]])).text();
+  assert.match(preview, /on line 2 of this file/, 'the second row points at the first');
+  assert.match(preview, /1 of 2 rows are ready/, 'only the first row is ready');
+});
