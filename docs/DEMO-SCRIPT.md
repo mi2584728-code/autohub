@@ -150,8 +150,8 @@ every name and price here is sample data."
 - **Somebody left a mess in the data.** Sign in as the admin and press
   **إرجاع بيانات العرض** on `/admin/demo`.
 - **A write is refused.** Read the message: it names the reason. A manager can
-  edit cars and nothing else; the tour login can change nothing; a salesperson is
-  held to their own branch.
+  edit cars, record a sale and approve a discount, and nothing else; the tour
+  login can change nothing; a salesperson is held to their own branch.
 - **You need the accounts on paper.** `docs/test-accounts.md` has every login,
   what it is for and where it starts.
 

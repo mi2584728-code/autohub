@@ -84,14 +84,18 @@ const GUIDES = [
 /**
  * The rows of the matrix this role may do, and the ones it may not.
  *
- * A manager and the read-only tour may open the pages but not the actions
- * behind them, so for those two every write lands in the "may not" list even
- * though the matrix lets them reach the page.
+ * The read-only tour may open the pages but not the actions behind them, so for
+ * it every write lands in the "may not" list even though the matrix lets it
+ * reach the page. A manager carries out the writes the guard actually allows -
+ * the cars, a sale, a discount approval - and nothing else on the list.
  */
 function capabilitiesFor(role) {
   if (!role) return { can: REAL.filter((row) => !row.write), cannot: REAL.filter((row) => row.write) };
   if (role === 'manager') {
-    return { can: REAL.filter((row) => !row.write), cannot: REAL.filter((row) => row.write) };
+    return {
+      can: REAL.filter((row) => !row.write || row.managerWrite),
+      cannot: REAL.filter((row) => row.write && !row.managerWrite),
+    };
   }
   return {
     can: REAL.filter((row) => row.roles.includes(role)),

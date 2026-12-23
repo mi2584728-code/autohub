@@ -96,7 +96,11 @@ test('the list of allowed writes and the matrix agree', async () => {
   assert.ok(managerMayWrite('POST', '/staff/cars/12/photos'), 'an upload is allowed');
   assert.ok(managerMayWrite('POST', '/staff/cars/12/photos/order'), 'reordering is allowed');
   assert.ok(managerMayWrite('POST', '/staff/cars/12/photos/7/primary'), 'a main photo is allowed');
-  for (const path of ['/staff/sales', '/staff/inventory/transfer', '/staff/cancellations', '/admin/users', '/staff/cars/12/delete', '/staff/cars']) {
+  /* 507 (the owner's call, 23 Dec): a manager records a sale and answers the
+     discount queue, so those two are allowed now. Everything else stays shut. */
+  assert.ok(managerMayWrite('POST', '/staff/sales'), 'recording a sale is allowed');
+  assert.ok(managerMayWrite('POST', '/staff/approvals/7/approve'), 'approving a discount is allowed');
+  for (const path of ['/staff/inventory/transfer', '/staff/cancellations', '/admin/users', '/staff/cars/12/delete', '/staff/cars', '/staff/duty', '/staff/shift-note']) {
     assert.equal(managerMayWrite('POST', path), false, `${path} stays refused for a manager`);
   }
   assert.equal(managerMayWrite('GET', '/staff/cars/12'), false, 'and only a POST is ever asked about');

@@ -236,31 +236,73 @@ test('the settings label names the owner too, not a role that cannot approve', a
   assert.ok(!arabicSettings.includes('محتاج مدير'), 'no Arabic label still sends anyone to a manager');
 });
 
-test('a manager cannot record a sale, which is why the flash cannot send anyone to one', async (t) => {
+test('a manager records a sale and approves the desk\'s discount, but not their own', async (t) => {
+  // 507 (the owner's call, 23 Dec): a manager is no longer read-only on money.
+  // The control is the trail, not the refusal: the desk's over-limit deal waits,
+  // a manager says yes to it, and their own over-limit deal goes to the owner,
+  // because nobody approves their own discount.
   const app = await startApp();
   t.after(() => app.close());
+  setSetting(app, 'discount.approvalLimit', '25000');
+  setSetting(app, 'discount.overLimit', 'approval');
   const manager = await login(app.base, ACCOUNTS.manager.email, ACCOUNTS.manager.password);
+  const sales = await login(app.base, ACCOUNTS.sales.email, ACCOUNTS.sales.password);
+  const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   const who = app.db
     .prepare('SELECT e.EmployeeID AS EmployeeID, e.BranchID AS BranchID FROM StaffAccount s JOIN Employee e ON e.EmployeeID = s.EmployeeID WHERE s.Email = ?')
     .get(ACCOUNTS.manager.email);
-  const car = app.db.prepare("SELECT * FROM Car WHERE Status = 'Available' AND BranchID = ? ORDER BY CarID LIMIT 1").get(who.BranchID);
-  const customer = app.db.prepare('SELECT CustomerID FROM Customer ORDER BY CustomerID LIMIT 1').get();
-  const before = app.db.prepare('SELECT COUNT(*) AS n FROM DiscountApproval WHERE CarID = ?').get(car.CarID).n;
-  const form = await (await manager.request('/staff/sales/new')).text();
-  await manager.request('/staff/sales', {
+
+  // The desk proposes, the manager approves: the sale is written with the
+  // numbers that were offered, and the log carries the manager's name.
+  const deskCar = app.db
+    .prepare("SELECT * FROM Car WHERE Status = 'Available' AND BranchID = ? AND CarID NOT IN (SELECT CarID FROM DiscountApproval) ORDER BY CarID LIMIT 1")
+    .get(who.BranchID);
+  assert.ok(deskCar, 'the manager branch has a car to sell');
+  const proposed = await propose(sales, app, deskCar, Number(deskCar.Price) - 60000);
+  assert.equal(proposed.status, 303, 'the desk records the sale');
+  const waiting = app.db.prepare('SELECT * FROM DiscountApproval WHERE CarID = ?').get(deskCar.CarID);
+  assert.ok(waiting, 'the discount over the limit waits for a yes');
+
+  const queue = await (await manager.request('/staff/sales')).text();
+  const decided = await manager.request(`/staff/approvals/${waiting.ApprovalID}/approve`, {
     method: 'POST',
-    body: new URLSearchParams({
-      _csrf: csrfOf(form),
-      carId: String(car.CarID),
-      customerId: String(customer.CustomerID),
-      amount: String(Number(car.Price) - 60000),
-      paymentMethod: 'Cash',
-    }),
+    body: new URLSearchParams({ _csrf: /name="_csrf" value="([^"]+)"/.exec(queue)[1], decision: 'approve' }),
   });
-  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ?').get(car.CarID).n, 0, 'no sale was written');
+  assert.equal(decided.status, 303, 'the manager answers the queue');
+  const sale = app.db.prepare('SELECT * FROM Sale WHERE CarID = ?').get(deskCar.CarID);
+  assert.ok(sale, 'the sale is written once the manager says yes');
+  assert.equal(sale.Amount, Number(deskCar.Price) - 60000, 'with the numbers that were offered');
+  const line = app.db
+    .prepare("SELECT * FROM ActivityLog WHERE Action LIKE 'Discount%' AND Details LIKE ? ORDER BY LogID DESC LIMIT 1")
+    .get(`%${waiting.ApprovalID}%`);
+  assert.ok(line, 'the approval leaves a line');
+  assert.equal(line.ActorID, who.EmployeeID, 'with the manager on it');
+
+  // The manager's own over-limit deal queues, and they cannot sign it off.
+  const ownCar = app.db
+    .prepare("SELECT * FROM Car WHERE Status = 'Available' AND BranchID = ? AND CarID NOT IN (SELECT CarID FROM DiscountApproval) ORDER BY CarID LIMIT 1")
+    .get(who.BranchID);
+  assert.ok(ownCar, 'there is a second car for the manager to sell');
+  await propose(manager, app, ownCar, Number(ownCar.Price) - 60000);
+  const mine = app.db.prepare('SELECT * FROM DiscountApproval WHERE CarID = ?').get(ownCar.CarID);
+  assert.ok(mine, 'the manager own deal waits like everyone else');
+  const ownQueue = await (await manager.request('/staff/sales')).text();
+  await manager.request(`/staff/approvals/${mine.ApprovalID}/approve`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: /name="_csrf" value="([^"]+)"/.exec(ownQueue)[1], decision: 'approve' }),
+  });
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM Sale WHERE CarID = ?').get(ownCar.CarID).n, 0, 'a manager cannot approve their own discount');
   assert.equal(
-    app.db.prepare('SELECT COUNT(*) AS n FROM DiscountApproval WHERE CarID = ?').get(car.CarID).n,
-    before,
-    'and nothing new was queued either',
+    app.db.prepare('SELECT Status FROM DiscountApproval WHERE ApprovalID = ?').get(mine.ApprovalID).Status,
+    'Pending',
+    'it is still waiting for the owner',
   );
+
+  // And the owner can finish it.
+  const ownerQueue = await (await admin.request('/staff/sales')).text();
+  await admin.request(`/staff/approvals/${mine.ApprovalID}/approve`, {
+    method: 'POST',
+    body: new URLSearchParams({ _csrf: /name="_csrf" value="([^"]+)"/.exec(ownerQueue)[1], decision: 'approve' }),
+  });
+  assert.ok(app.db.prepare('SELECT * FROM Sale WHERE CarID = ?').get(ownCar.CarID), 'the owner approves it');
 });

@@ -29,11 +29,14 @@ test('the manager reads the money pages', async (t) => {
   assert.ok(reports.includes('ديسمبر'), 'the revenue report renders its months');
   const console_ = await (await manager.request('/staff')).text();
   assert.ok(console_.includes('مدير فرع'), 'the console says which role this is');
-  assert.ok(console_.includes('قراءة بس'), 'and that it is read-only');
   assert.ok(
     console_.includes('وتعدّل العربيات وصورها في فرعك'),
     'and says what a manager may change: the cars and their photos, in their branch',
   );
+  /* 507 (the owner's call, 23 Dec): a manager records a sale and approves a
+     discount, so the banner names both instead of calling the whole console
+     read-only. */
+  assert.ok(console_.includes('وتسجّل بيعة وتوافق على خصم'), 'and names the sale and the approval');
   assert.ok(!console_.includes('جولة للقراءة بس'), 'without calling a manager a tour');
 });
 

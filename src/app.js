@@ -629,7 +629,7 @@ class App {
             'error',
             ctx.user.readOnly
               ? 'This is the read-only demo account: nothing here can be changed.'
-              : 'A manager edits cars and their photos. Everything else here is read-only.',
+              : 'A manager edits cars, records sales and approves discounts. Everything else here is read-only.',
           );
           return this.send(res, { kind: 'redirect', to: sameSite, status: 303 }, { sid, isNewSession: false, req });
         }

@@ -128,10 +128,16 @@ test('a guide promises only what the matrix allows, and says what the server ref
     assert.ok(adminGuide.cannot.includes(translate(row.what)), `and leaves out ${row.what}`);
   }
 
-  /* A manager may open the pages and not the actions: every write row belongs in
-     the refused list, because that is what the server does (187). */
+  /* A manager carries out the writes the guard allows (the cars, a sale, a
+     discount approval - 507) and the guide must say exactly that: the allowed
+     ones in the "can" column, every other write in the refused one. */
   const managerGuide = await readGuide('manager');
   for (const row of CAPABILITIES.filter((item) => item.write)) {
+    if (row.managerWrite) {
+      assert.ok(managerGuide.can.includes(translate(row.what)), `the manager guide allows ${row.what}`);
+      assert.ok(!managerGuide.cannot.includes(translate(row.what)), `and does not refuse it: ${row.what}`);
+      continue;
+    }
     assert.ok(managerGuide.cannot.includes(translate(row.what)), `the manager guide refuses ${row.what}`);
     assert.ok(!managerGuide.can.includes(translate(row.what)), `and does not promise it: ${row.what}`);
   }

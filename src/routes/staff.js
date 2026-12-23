@@ -2767,6 +2767,8 @@ function saleCreate(ctx) {
      stored as proposed and only becomes a sale when someone approves it. The
      owner does not need to approve his own sale. */
   const discount = discounts.checkDiscount(db, car.Price, amount);
+  /* 507: the owner does not approve his own sale; everybody else's over-limit
+     deal queues, a manager's included, because the queue is the control. */
   if (discount.over && ctx.user.role !== 'admin') {
     if (discount.mode === 'refuse') {
       ctx.flash(
@@ -2841,12 +2843,21 @@ function saleCreate(ctx) {
  * ------------------------------------------------------------------------- */
 function approvalDecide(ctx) {
   const db = ctx.db;
-  if (ctx.user.role !== 'admin') {
-    ctx.flash('error', 'الموافقة على الخصم شغل صاحب المعرض.');
+  /* 507: the owner's call, 23 Dec - a manager approves too, and the yes is
+     written to the activity log with their name on it. */
+  if (ctx.user.role !== 'admin' && ctx.user.role !== 'manager') {
+    ctx.flash('error', 'الموافقة على الخصم شغل صاحب المعرض أو المدير.');
     return ctx.redirect('/staff/sales');
   }
   const approval = db.prepare('SELECT * FROM DiscountApproval WHERE ApprovalID = ?').get(Number(ctx.params.id));
   if (!approval) return ctx.notFound();
+  /* 507: nobody approves their own discount. A manager can say yes to the
+     desk's deals, and their own goes to the owner - otherwise the queue is a
+     formality and the trail says nothing. */
+  if (ctx.user.role === 'manager' && Number(approval.EmployeeID) === Number(ctx.user.id)) {
+    ctx.flash('error', 'مينفعش توافق على خصم انت اللي طلبته. صاحب المعرض هو اللي يوافق عليه.');
+    return ctx.redirect('/staff/sales');
+  }
   if (approval.Status !== 'Pending') {
     ctx.flash('error', 'الطلب ده اتحسم قبل كده.');
     return ctx.redirect('/staff/sales');

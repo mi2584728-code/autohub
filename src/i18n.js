@@ -993,6 +993,8 @@ const EXTRA = {
   'Add, edit and delete cars': 'ضيف وعدّل واحذف عربيات',
   'Add, edit and delete cars (a manager edits cars and their photos, in their own branch)':
     'ضيف وعدّل واحذف عربيات (المدير بيعدّل العربيات وصورها في فرعه بس)',
+  'A manager edits cars, records sales and approves discounts. Everything else here is read-only.':
+    'المدير بيعدّل العربيات، بيسجل بيعة، وبيوافق على الخصم. أي حاجة تانية هنا للقراءة بس.',
   'Move stock between branches': 'انقل المخزون بين الفروع',
   'See reports and the owner dashboard': 'شوف التقارير ولوحة المالك',
   'See what changed in the last day': 'شوف إيه اللي اتغير في آخر يوم',
@@ -3254,6 +3256,7 @@ Object.assign(EXACT, {
   'Your branch, the cars in it, and the day ahead.': 'فرعك، وعربياته، واليوم اللي جاي.',
   'What you have, what it costs, and the one you are about to sell.': 'اللي عندك، بسعره، والواحدة اللي هتبيعها.',
   'Record a sale': 'سجّل بيعة',
+  'Approve a discount over the shop limit': 'وافق على خصم أكبر من حد المعرض',
   'The customer, the car and the money, in one form.': 'العميل والعربية والفلوس في فورم واحد.',
   'The test drives': 'تجارب القيادة',
   'Who is coming in, and when.': 'مين جاي امتى.',
@@ -3433,8 +3436,8 @@ Object.assign(EXACT, {
     'مخزون فرعك: سعر، صورة، وصف.',
   'The server refuses every write except the cars: an edit or a photo in your branch goes through, a sale or a transfer does not. If a button is missing it is because the action would fail.':
     'السيرفر بيرفض أي كتابة ما عدا العربيات: تعديل أو صورة في فرعك بتعدّي، بيعة أو تحويل لأ. لو زرار مش موجود فده لأن العملية هتفشل.',
-  'You can read every page, and edit the cars and their photos in your branch. Everything else is refused by the server, and the buttons for it are disabled.':
-    'تقدر تقرا كل الصفحات، وتعدّل العربيات وصورها في فرعك. أي حاجة تانية السيرفر بيرفضها والأزرار بتاعتها مقفولة.',
+  'You can read every page, edit the cars and their photos in your branch, record a sale and approve a discount. Everything else is refused by the server, and the buttons for it are disabled.':
+    'تقدر تقرا كل الصفحات، وتعدّل العربيات وصورها في فرعك، وتسجّل بيعة وتوافق على خصم. أي حاجة تانية السيرفر بيرفضها والأزرار بتاعتها مقفولة.',
   'You can read every page and change nothing: the server refuses each write, and the buttons for them are disabled.':
     'تقدر تقرا كل صفحة وما تغيّر حاجة: السيرفر بيرفض أي تعديل، والزرار بتاعه متوقف.',
   'Every page is open and nothing can be changed: the forms are refused by the server, so the demo stays as the next visitor finds it.':
