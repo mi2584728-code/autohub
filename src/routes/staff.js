@@ -883,6 +883,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
       <a class="btn btn-ghost" href="/staff/cars">Cancel</a>
     </div>
   </form>
+  ${car ? waitersCard(ctx, car) : ''}
   ${car ? copyCarCard(ctx, car) : ''}
   ${car ? backFromServiceNote(ctx.db, car) : ''}
   ${car ? ownerHistoryCard(ctx, car) : ''}
@@ -896,6 +897,75 @@ function carForm(ctx, car, errors = {}, values = {}) {
       active: '/staff/cars',
     }),
   );
+}
+
+/* 511: who is waiting for this car.
+ *
+ * A customer can ask to be told when a model arrives (the stock alerts on the
+ * notify-me page), and until now nobody ever told them: the wait was collected
+ * and never acted on. This card finds the waits that match this car - same make
+ * and model, the body type if the alert named one, the branch if the alert named
+ * one, and an alert that named nothing matches anything - and one button marks
+ * them all told, with the count on the activity log.
+ */
+function waitingFor(db, car) {
+  const spec = db.prepare('SELECT BodyType FROM CarSpec WHERE CarID = ?').get(car.CarID);
+  const bodyType = spec && spec.BodyType ? spec.BodyType : null;
+  return db
+    .prepare(
+      `SELECT s.AlertID, s.Name, s.Phone, s.CreatedAt, b.Name AS BranchName
+       FROM StockAlert s LEFT JOIN Branch b ON b.BranchID = s.BranchID
+       WHERE s.Status = 'Waiting'
+         AND (s.Brand IS NULL OR s.Brand = '' OR s.Brand = ? COLLATE NOCASE)
+         AND (s.Model IS NULL OR s.Model = '' OR s.Model = ? COLLATE NOCASE)
+         AND (s.BodyType IS NULL OR s.BodyType = '' OR s.BodyType = ?)
+         AND (s.BranchID IS NULL OR s.BranchID = ?)
+       ORDER BY s.AlertID`,
+    )
+    .all(car.Brand, car.Model, bodyType, car.BranchID);
+}
+
+function waitersCard(ctx, car) {
+  const waiters = waitingFor(ctx.db, car);
+  if (!waiters.length) return '';
+  return `
+  <section class="card waiters">
+    <div class="card-head"><h2>Waiting for this model</h2><span class="muted small">${waiters.length}</span></div>
+    <p class="muted small">These customers asked to be told when a ${h(car.Brand)} ${h(car.Model)} arrives. Marking them told moves each one out of the waiting list; it does not send anything by itself.</p>
+    <ul class="waiter-list">
+      ${waiters
+        .map(
+          (w) =>
+            `<li><strong>${h(w.Name)}</strong> ${ui.phoneText(w.Phone)} <span class="muted small">${h(fmtWallDate(w.CreatedAt))}${w.BranchName ? ` · ${h(w.BranchName)}` : ''}</span></li>`,
+        )
+        .join('')}
+    </ul>
+    <form method="post" action="/staff/cars/${car.CarID}/notify-waiters" class="inline">
+      ${csrfField(ctx)}
+      <button class="btn btn-primary btn-sm" type="submit">Mark them told</button>
+    </form>
+  </section>`;
+}
+
+/**
+ * 511: the button behind the card. Every matching wait becomes Notified, and one
+ * line says how many, because the desk asked for it and the log is where a
+ * "did anybody call them?" question gets answered.
+ */
+function notifyWaiters(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  const waiters = waitingFor(db, car);
+  if (!waiters.length) {
+    ctx.flash('error', 'Nobody is waiting for this model.');
+    return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
+  }
+  const mark = db.prepare("UPDATE StockAlert SET Status = 'Notified' WHERE AlertID = ?");
+  for (const waiter of waiters) mark.run(waiter.AlertID);
+  logUserActivity(db, ctx.user, 'Stock alerts notified', `${waiters.length} waiting for ${car.Brand} ${car.Model} marked as told`);
+  ctx.flash('success', 'The waiting customers were marked as told.');
+  return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
 }
 
 /* 483: the copy button lives in its own form, not inside the edit form - a form
@@ -6947,6 +7017,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/cars/:id/service-book', requireStaff(carServiceBook));
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));
   app.post('/staff/cars/:id/copy', requireStaff(carCopy));
+  app.post('/staff/cars/:id/notify-waiters', requireStaff(notifyWaiters));
   app.post('/staff/cars/:id', requireStaff(carUpdate));
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
   app.post('/staff/cars/:id/feature', requireStaff(carFeature));

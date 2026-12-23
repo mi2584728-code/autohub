@@ -75,6 +75,10 @@ const EXACT = {
   'Each number counts one Cairo day, midnight to midnight, for the branch you are in.':
     'كل رقم بيعد يوم القاهرة، من نص الليل لنص الليل، للفرع اللي انت فيه.',
   'Copy this car': 'انسخ العربية دي',
+  'Waiting for this model': 'مستنيين الموديل ده',
+  'Mark them told': 'علّم إنهم اتقالهم',
+  'Nobody is waiting for this model.': 'مفيش حد مستني الموديل ده.',
+  'The waiting customers were marked as told.': 'العملاء اللي كانوا مستنيين اتعلّموا إنهم اتقالهم.',
   'A copy of the car was added. Its VIN and plate are empty for the paperwork.':
     'اتضافت نسخة من العربية. الشاسيه والنمرة فاضيين لحد ما تتحط من الورق.',
   'Adds a second car with the same model, price, branch, specification and photos. The VIN and plate stay empty, because they belong to one car.':
