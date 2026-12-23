@@ -51,11 +51,13 @@ test('the car form refuses a bad plate and stores a good one the same way', asyn
   // The form hands back a fresh token, and a reused one is refused.
   const good = await admin.request('/staff/cars', {
     method: 'POST',
-    body: new URLSearchParams({ _csrf: csrfOf(badPage), brand: 'Kia', model: 'RioTest223', year: '2025', color: 'White', price: '900000', plate: 'أبج1234', branchId: '1' }),
+    body: new URLSearchParams({ _csrf: csrfOf(badPage), brand: 'Kia', model: 'RioTest223', year: '2025', color: 'White', price: '900000', plate: 'غظض9876', branchId: '1' }),
   });
   assert.ok([302, 303, 200].includes(good.status));
   const saved = app.db.prepare("SELECT Plate FROM Car WHERE Model = 'RioTest223' ORDER BY CarID DESC LIMIT 1").get();
-  assert.equal(saved.Plate, 'أ ب ج 1234', 'stored in one shape, whatever was typed');
+  // A plate no seeded car wears: since 506 a plate that is already on a car is
+  // refused, and the point of this test is the shape, not the clash.
+  assert.equal(saved.Plate, 'غ ظ ض 9876', 'stored in one shape, whatever was typed');
 });
 
 test('the same number is judged by the country it belongs to', () => {

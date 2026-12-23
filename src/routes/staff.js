@@ -941,6 +941,20 @@ function validateCar(ctx, { carId = null } = {}) {
     if (checked.ok) plate = checked.plate;
     else form.fail('plate', checked.reason);
   }
+  /* 506: the shape check above says the number is a plate; this says it is not
+     somebody else's. Two cars wearing one plate is the same physical car entered
+     twice, or a digit typed wrong, and either way the stock list stops being
+     trustworthy. The country is part of the key because the country is what the
+     shape was judged against. A deleted car keeps its identifiers, exactly as the
+     VIN rule beside this one treats them: the plate still exists in the world. */
+  if (plate) {
+    const clash = db
+      .prepare('SELECT CarID, Brand, Model FROM Car WHERE Plate = ? AND PlateCountry = ? AND CarID != ?')
+      .get(plate, plateCountry, Number(carId) || 0);
+    if (clash) {
+      form.fail('plate', `That plate is already on car #${clash.CarID}, a ${clash.Brand} ${clash.Model}.`);
+    }
+  }
   const chosenBranch = branchId || form.int('branchId', 'Branch', { min: 1 });
   if (chosenBranch && !db.prepare('SELECT BranchID FROM Branch WHERE BranchID = ?').get(chosenBranch)) {
     form.fail('branchId', 'Choose an existing branch.');
