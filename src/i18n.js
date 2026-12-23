@@ -1633,6 +1633,7 @@ const PATTERNS = [
     /^That plate is already on car #(\d+), a (.+) (.+)\.$/,
     (m) => `النمرة دي متسجلة على العربية رقم ${m[1]}، ${m[2]} ${m[3]}.`,
   ],
+  [/^(\d+) waiting$/, (m) => `${m[1]} مستنيين`],
   [/^(\d+) of their targets are met at the price here\.$/, (m) => `${m[1]} من الأسعار اللي طالبينها اتحققت بالسعر الحالي.`],
   [/^(\d+) sold yesterday$/, (m) => `${m[1]} اتباعوا امبارح`],
   [

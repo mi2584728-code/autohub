@@ -639,13 +639,27 @@ function carList(ctx) {
     for (const row of counted) viewCounts.set(Number(row.CarID), Number(row.n));
   }
 
+  /* 513: how many people are waiting for this model. The waiting list is on the
+     car's own page (511), but the desk decides what to order from this list, so
+     the count belongs here too - one query for the whole page, not one per row. */
+  const waitingByModel = new Map(
+    db
+      .prepare("SELECT Brand, Model, COUNT(*) AS n FROM StockAlert WHERE Status = 'Waiting' AND Brand IS NOT NULL AND Model IS NOT NULL GROUP BY Brand, Model")
+      .all()
+      .map((row) => [`${String(row.Brand).toLowerCase()}|${String(row.Model).toLowerCase()}`, row.n]),
+  );
+
   const rows = cars.length
     ? cars
         .map(
           (car) => `<tr>
             <td class="pick-cell"><input type="checkbox" name="ids" value="${car.CarID}" aria-label="Pick ${h(car.Brand)} ${h(car.Model)}" data-bulk-pick></td>
             <td class="thumb-cell">${carArt(car, 'thumb')}</td>
-            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong>${car.Featured ? ' <span class="pill pill-featured">Featured</span>' : ''}<div class="muted small">${ui.stockNo(car.CarID)}</div></td>
+            <td><strong>${h(car.Brand)} ${h(car.Model)}</strong>${car.Featured ? ' <span class="pill pill-featured">Featured</span>' : ''}${
+              waitingByModel.get(`${String(car.Brand).toLowerCase()}|${String(car.Model).toLowerCase()}`)
+                ? ` <span class="pill pill-pending">${waitingByModel.get(`${String(car.Brand).toLowerCase()}|${String(car.Model).toLowerCase()}`)} waiting</span>`
+                : ''
+            }<div class="muted small">${ui.stockNo(car.CarID)}</div></td>
             <td>${h(car.Year)}</td>
             <td class="num">${money(car.Price)}</td>
             <td>${statusPill(car.Status)}${reservedNote(db, car)}</td>
