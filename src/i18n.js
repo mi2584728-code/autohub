@@ -2731,6 +2731,14 @@ Object.assign(EXACT, SERVICE_WORK, {
   'A sale whose discount went past the limit waits here. Approving writes the sale with the numbers the salesperson offered.':
     'البيعة اللي خصمها عدّى الحد بتستنى هنا. لو وافقت، بتتسجل بالأسعار اللي الموظف عرضها بالظبط.',
   Salesperson: 'موظف المبيعات',
+  Decision: 'القرار',
+  'Decided by': 'اتقرر بواسطة',
+  When: 'إمتى',
+  Approved: 'اتوافق عليه',
+  Rejected: 'اترفض',
+  'Discounts already decided': 'خصومات اتقررت خلاص',
+  'Who said yes or no, and when. The same line is in the activity log.':
+    'مين وافق أو رفض، وإمتى. نفس السطر موجود في سجل النشاط.',
   'Asking price': 'سعر الطلب',
   Offered: 'المعروض',
   Discount: 'الخصم',

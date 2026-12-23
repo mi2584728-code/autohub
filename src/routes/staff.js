@@ -2331,10 +2331,13 @@ function saleList(ctx) {
         .join('')
     : `<tr><td colspan="${commissionColumn ? 8 : 7}" class="muted">No sales recorded.</td></tr>`;
 
-  /* 165: the manager's queue, on the page where sales happen. Only an admin sees
-     it, because only an admin can say yes. */
+  /* 165: the manager's queue, on the page where sales happen. 507 opened it to a
+     manager too, because a manager can now say yes - and a control nobody can
+     see is not a control, so the card carries the decisions already taken with
+     the name of the person who took them. */
+  const seesApprovals = ctx.user.role === 'admin' || ctx.user.role === 'manager';
   const approvals =
-    ctx.user.role === 'admin'
+    seesApprovals
       ? db
           .prepare(
             `SELECT a.*, c.Brand, c.Model, cu.Name AS CustomerName, e.Name AS EmployeeName
@@ -2346,6 +2349,20 @@ function saleList(ctx) {
           )
           .all()
       : [];
+  const decided = seesApprovals
+    ? db
+        .prepare(
+          `SELECT a.*, c.Brand, c.Model, cu.Name AS CustomerName, e.Name AS EmployeeName,
+                  d.Name AS DecidedByName
+           FROM DiscountApproval a
+           JOIN Car c ON c.CarID = a.CarID
+           JOIN Customer cu ON cu.CustomerID = a.CustomerID
+           JOIN Employee e ON e.EmployeeID = a.EmployeeID
+           LEFT JOIN Employee d ON d.EmployeeID = a.DecidedBy
+           WHERE a.Status != 'Pending' ORDER BY a.DecidedAt DESC LIMIT 10`,
+        )
+        .all()
+    : [];
   const approvalRows = approvals
     .map(
       (row) => `<tr>
@@ -2370,6 +2387,20 @@ function saleList(ctx) {
       </tr>`,
     )
     .join('');
+  const decidedRows = (seesApprovals ? decided : [])
+    .map(
+      (row) => `<tr>
+        <td><strong>${h(row.Brand)} ${h(row.Model)}</strong><div class="muted small">${ui.stockNo(row.CarID)}</div></td>
+        <td>${h(row.CustomerName)}</td>
+        <td>${h(row.EmployeeName)}</td>
+        <td class="num">${money(row.Amount)}</td>
+        <td>${row.Status === 'Approved' ? '<span class="pill pill-available">Approved</span>' : '<span class="pill pill-cancelled">Rejected</span>'}</td>
+        <td>${h(row.DecidedByName || '—')}</td>
+        <td class="muted small">${h(fmtWallDateTime(row.DecidedAt))}</td>
+      </tr>`,
+    )
+    .join('');
+
   const approvalCard = approvals.length
     ? `<section class="card">
         <div class="card-head"><h2>Discounts waiting for you</h2><span class="muted small">${approvals.length}</span></div>
@@ -2380,8 +2411,31 @@ function saleList(ctx) {
             <tbody>${approvalRows}</tbody>
           </table>
         </div>
+        ${
+          decidedRows
+            ? `<h3 class="sub-head">Discounts already decided</h3>
+        <p class="muted small">Who said yes or no, and when. The same line is in the activity log.</p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Car</th><th>Customer</th><th>Salesperson</th><th class="num">Offered</th><th>Decision</th><th>Decided by</th><th>When</th></tr></thead>
+            <tbody>${decidedRows}</tbody>
+          </table>
+        </div>`
+            : ''
+        }
       </section>`
-    : '';
+    : decidedRows
+      ? `<section class="card">
+        <div class="card-head"><h2>Discounts already decided</h2><span class="muted small">${decided.length}</span></div>
+        <p class="muted small">Who said yes or no, and when. The same line is in the activity log.</p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Car</th><th>Customer</th><th>Salesperson</th><th class="num">Offered</th><th>Decision</th><th>Decided by</th><th>When</th></tr></thead>
+            <tbody>${decidedRows}</tbody>
+          </table>
+        </div>
+      </section>`
+      : '';
 
   const body = `
   ${approvalCard}
