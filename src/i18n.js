@@ -63,6 +63,17 @@ const EXACT = {
   Devices: 'الأجهزة',
   'Sign out': 'خروج',
   'Sales funnel': 'مسار البيع',
+  'Today so far': 'النهارده لحد دلوقتي',
+  'Purchase requests today': 'طلبات شراء النهارده',
+  'asked about a car since midnight': 'سألوا عن عربية من نص الليل',
+  'Test drives booked today': 'تجارب قيادة اتحجزت النهارده',
+  "on the desk's calendar": 'على تقويم المكتب',
+  "Service jobs on today's sheet": 'شغل صيانة في جدول النهارده',
+  'cars in the workshop today': 'عربيات في الورشة النهارده',
+  'Waiting on the desk': 'مستني المكتب',
+  'requests and drives to confirm': 'طلبات وتجارب محتاجة تأكيد',
+  'Each number counts one Cairo day, midnight to midnight, for the branch you are in.':
+    'كل رقم بيعد يوم القاهرة، من نص الليل لنص الليل، للفرع اللي انت فيه.',
   'Copy this car': 'انسخ العربية دي',
   'A copy of the car was added. Its VIN and plate are empty for the paperwork.':
     'اتضافت نسخة من العربية. الشاسيه والنمرة فاضيين لحد ما تتحط من الورق.',
@@ -1609,6 +1620,9 @@ const PATTERNS = [
   [
     /^That plate is already on car #(\d+), a (.+) (.+)\.$/,
     (m) => `النمرة دي متسجلة على العربية رقم ${m[1]}، ${m[2]} ${m[3]}.`,
+  ],
+  [/^(\d+) sold yesterday$/, (m) => `${m[1]} اتباعوا امبارح`],
+  [
     /^(\d+) bought without a test drive\.$/,
     (m) => (m[1] === '1' ? 'واحد اشترى من غير تجربة قيادة.' : m[1] === '2' ? 'اتنين اشتروا من غير تجربة قيادة.' : `${m[1]} اشتروا من غير تجربة قيادة.`),
   ],

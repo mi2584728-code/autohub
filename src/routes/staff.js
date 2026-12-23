@@ -109,6 +109,48 @@ function dashboard(ctx) {
     )
     .get(...params).n;
 
+  /* 509: the day's briefing, at the top of the console home. The desk opens the
+     console in the morning and wants one line per thing that moved since it last
+     looked, not six totals it has to compare from memory. Every number counts one
+     Cairo day - midnight to midnight, from src/time.js, because the server runs
+     UTC - and every row says what it counts. Nothing here is a second opinion
+     about money: the counts are the day's, and the money stays on the reports. */
+  const todayKey = time.today();
+  const todayWindow = time.dayWindow(todayKey);
+  const yesterdayWindow = time.dayWindow(time.lastDays(2)[0]);
+  const countBetween = (sql, win) => db.prepare(sql).get(win.start, win.end, ...params).n;
+  const briefing = {
+    soldToday: countBetween(
+      `SELECT COUNT(*) AS n FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+       WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}`,
+      todayWindow,
+    ),
+    soldYesterday: countBetween(
+      `SELECT COUNT(*) AS n FROM LiveSale s JOIN Car c ON c.CarID = s.CarID
+       WHERE s.SaleDate >= ? AND s.SaleDate < ?${scope}`,
+      yesterdayWindow,
+    ),
+    requestsToday: countBetween(
+      `SELECT COUNT(*) AS n FROM PurchaseRequest r JOIN Car c ON c.CarID = r.CarID
+       WHERE r.RequestedAt >= ? AND r.RequestedAt < ?${scope}`,
+      todayWindow,
+    ),
+    drivesToday: countBetween(
+      `SELECT COUNT(*) AS n FROM TestDrive t JOIN Car c ON c.CarID = t.CarID
+       WHERE t.DriveDate >= ? AND t.DriveDate < ?${scope}`,
+      todayWindow,
+    ),
+    // A service date is a wall-clock day a person typed, not a moment, so it is
+    // matched on its own date part rather than against the window's timestamps.
+    jobsToday: db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM Maintenance m JOIN Car c ON c.CarID = m.CarID
+         WHERE substr(m.ServiceDate, 1, 10) = ?${scope}`,
+      )
+      .get(todayKey, ...params).n,
+    waiting: pendingRequests + pendingDrives,
+  };
+
   const openServices = db
     .prepare(
       `SELECT COUNT(*) AS n FROM Maintenance m
@@ -413,6 +455,18 @@ function dashboard(ctx) {
            <p class="muted small">Nothing for today. <a href="/staff/shift-note">Write the note the next shift should see</a>.</p></section>`
   }
   ${countNote}
+  <section class="card briefing">
+    <div class="card-head"><h2>Today so far</h2><span class="muted small">${h(fmtWallDate(todayKey))}</span></div>
+    <ul class="briefing-list">
+      <li><strong>${briefing.soldToday}</strong><span>Cars sold today<em>${briefing.soldYesterday} sold yesterday</em></span></li>
+      <li><strong>${briefing.requestsToday}</strong><span>Purchase requests today<em>asked about a car since midnight</em></span></li>
+      <li><strong>${briefing.drivesToday}</strong><span>Test drives booked today<em>on the desk's calendar</em></span></li>
+      <li><strong>${briefing.jobsToday}</strong><span>Service jobs on today's sheet<em>cars in the workshop today</em></span></li>
+      <li><strong>${briefing.waiting}</strong><span>Waiting on the desk<em>requests and drives to confirm</em></span></li>
+    </ul>
+    <p class="muted small">Each number counts one Cairo day, midnight to midnight, for the branch you are in.</p>
+  </section>
+
   <div class="stat-row">
     <div class="stat"><span class="stat-label">Available</span><strong>${countCars('Available')}</strong><span class="muted small">cars in stock</span></div>
     <div class="stat"><span class="stat-label">Reserved</span><strong>${countCars('Reserved')}</strong><span class="muted small">held for a customer</span></div>
