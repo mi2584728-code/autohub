@@ -829,6 +829,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
       <a class="btn btn-ghost" href="/staff/cars">Cancel</a>
     </div>
   </form>
+  ${car ? copyCarCard(ctx, car) : ''}
   ${car ? backFromServiceNote(ctx.db, car) : ''}
   ${car ? ownerHistoryCard(ctx, car) : ''}
   ${car ? photoManager(ctx, car) : ''}`;
@@ -841,6 +842,20 @@ function carForm(ctx, car, errors = {}, values = {}) {
       active: '/staff/cars',
     }),
   );
+}
+
+/* 483: the copy button lives in its own form, not inside the edit form - a form
+   inside a form is invalid, and a button that posts the half-typed edits to the
+   copy route would copy what nobody saved. */
+function copyCarCard(ctx, car) {
+  return `
+  <section class="card copy-car">
+    <form method="post" action="/staff/cars/${car.CarID}/copy" class="inline">
+      ${csrfField(ctx)}
+      <button class="btn btn-ghost" type="submit">Copy this car</button>
+    </form>
+    <p class="muted small">Adds a second car with the same model, price, branch, specification and photos. The VIN and plate stay empty, because they belong to one car.</p>
+  </section>`;
 }
 
 /* 225: a car that has just come back from the workshop says so, with the day and
@@ -1432,6 +1447,55 @@ function carEdit(ctx) {
   const car = findCarInScope(ctx, Number(ctx.params.id));
   if (!car) return ctx.notFound();
   return carForm(ctx, car);
+}
+
+/**
+ * 483: a second car of the same model, without retyping the listing.
+ *
+ * A delivery often brings two of the same model, colour and price, and the desk
+ * types the same car twice - then uploads the same photos again. This copies
+ * the listing: the model details, the price, the branch, the spec row and the
+ * photos. The identifiers are deliberately not copied. A VIN and a plate belong
+ * to one car; copying them would make two cars claim one identity, which is the
+ * one thing a stock list must never allow. The copy starts with them empty and
+ * the desk fills them from the paperwork. Mileage comes across, because two cars
+ * of the same age on one delivery read the same.
+ */
+function carCopy(ctx) {
+  const db = ctx.db;
+  const source = findCarInScope(ctx, Number(ctx.params.id));
+  if (!source) return ctx.notFound();
+
+  const result = db
+    .prepare(
+      "INSERT INTO Car (Brand, Model, Year, Color, Price, Status, BranchID, ArrivalDate, Mileage) VALUES (?, ?, ?, ?, ?, 'Available', ?, ?, ?)",
+    )
+    .run(
+      source.Brand,
+      source.Model,
+      source.Year,
+      source.Color,
+      source.Price,
+      source.BranchID,
+      time.today(),
+      source.Mileage === undefined ? null : source.Mileage,
+    );
+  const carId = Number(result.lastInsertRowid);
+
+  db.prepare(
+    `INSERT INTO CarSpec (CarID, BodyType, Fuel, Transmission, Seats, EngineCC, Power, Origin, SafetyRating, WarrantyMonths)
+     SELECT ?, BodyType, Fuel, Transmission, Seats, EngineCC, Power, Origin, SafetyRating, WarrantyMonths
+     FROM CarSpec WHERE CarID = ?`,
+  ).run(carId, source.CarID);
+  db.prepare(
+    `INSERT INTO CarPhoto (CarID, Url, FileName, Caption, IsPrimary, SortOrder, UploadedAt)
+     SELECT ?, Url, FileName, Caption, IsPrimary, SortOrder, UploadedAt FROM CarPhoto WHERE CarID = ?`,
+  ).run(carId, source.CarID);
+
+  refreshCarStatus(db, carId);
+  logUserActivity(db, ctx.user, 'Car copied', `${source.Brand} ${source.Model} copied from car #${source.CarID} as #${carId}`);
+  ctx.flash('success', 'A copy of the car was added. Its VIN and plate are empty for the paperwork.');
+  return ctx.redirect(`/staff/cars/${carId}/edit`);
 }
 
 /**
@@ -6736,6 +6800,7 @@ module.exports = function registerStaff(app) {
   app.post('/staff/cars/import', requireStaff(carImport));
   app.get('/staff/cars/:id/service-book', requireStaff(carServiceBook));
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));
+  app.post('/staff/cars/:id/copy', requireStaff(carCopy));
   app.post('/staff/cars/:id', requireStaff(carUpdate));
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
   app.post('/staff/cars/:id/feature', requireStaff(carFeature));

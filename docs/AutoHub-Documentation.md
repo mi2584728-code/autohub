@@ -201,7 +201,7 @@ autohub/
     photos/cars/            the seeded photographs: 28 pictures of 26 cars
     docs/                   ER diagrams, schema notes, Postman collection, API notes
     manifest.webmanifest, sw.js, icons/
-  tests/                    one file per area, 240 files, node --test
+  tests/                    one file per area, 241 files, node --test
   scripts/                  generators for the ER diagram, schema notes, Postman
   screenshots/              the live-demo capture used in the README
 ```
@@ -472,7 +472,7 @@ Known gaps, stated rather than hidden: sessions and API tokens live in memory, s
 
 ## 18. The test suite
 
-`npm test` runs `node --test` over 240 test files - 956 tests at the last full run, on
+`npm test` runs `node --test` over 241 test files - 960 tests at the last full run, on
 22 December 2026, all passing. One file per area, so a failure names the area it is in.
 
 Three of them, to show the shape:

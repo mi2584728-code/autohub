@@ -63,6 +63,11 @@ const EXACT = {
   Devices: 'الأجهزة',
   'Sign out': 'خروج',
   'Sales funnel': 'مسار البيع',
+  'Copy this car': 'انسخ العربية دي',
+  'A copy of the car was added. Its VIN and plate are empty for the paperwork.':
+    'اتضافت نسخة من العربية. الشاسيه والنمرة فاضيين لحد ما تتحط من الورق.',
+  'Adds a second car with the same model, price, branch, specification and photos. The VIN and plate stay empty, because they belong to one car.':
+    'بيضيف عربية تانية بنفس الموديل والسعر والفرع والمواصفات والصور. الشاسيه والنمرة بيفضلوا فاضيين لأنهم بتاع عربية واحدة.',
   'Each step counts customers, not bookings, so no step can be bigger than the one above it.':
     'كل خطوة بتعدّ عملاء مش حجوزات، فمستحيل خطوة تطلع أكبر من اللي قبلها.',
   'Asked about a car': 'سأل عن عربية',
