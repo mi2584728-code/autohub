@@ -1599,7 +1599,10 @@ const PATTERNS = [
   // one string so the number keeps its place at the start of the Arabic.
   [/^(\d+)% of the people who asked$/, (m) => `${m[1]}% من اللي سألوا`],
   [/^\u2014 of the people who asked$/, () => '\u2014 من اللي سألوا'],
-  [/^(\d+) bought without a test drive\.$/, (m) => `${m[1]} اشتروا من غير تجربة قيادة.`],
+  [
+    /^(\d+) bought without a test drive\.$/,
+    (m) => (m[1] === '1' ? 'واحد اشترى من غير تجربة قيادة.' : m[1] === '2' ? 'اتنين اشتروا من غير تجربة قيادة.' : `${m[1]} اشتروا من غير تجربة قيادة.`),
+  ],
   [/^AH-C-(\d{4})-(\d+)$/, (m) => `AH-C-${m[1]}-${m[2]}`],
   // 164: the gap between what the shop asked and what the customer paid, in
   // money and as a share. Both numbers are live, so each line is one pattern.

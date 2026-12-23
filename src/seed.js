@@ -59,6 +59,11 @@ const CUSTOMERS = [
   ['داليا فتحي', '+20 106 552 8899', 'dalia.fathy@example.com', 'Customer@123'],
   ['طارق نبيل', '+20 109 330 1122', 'tarek.nabil@example.com', 'Customer@123'],
   ['نورهان عادل', '+20 115 664 7788', 'nourhan.adel@example.com', 'Customer@123'],
+  // 23 Dec: two customers who stop early, so the sales funnel on the dashboard
+  // has a real drop-off instead of six customers who all did everything. Selma
+  // asks and goes quiet; Omar drives and does not buy.
+  ['سلمى ماهر', '+20 100 447 9901', 'salma.maher@example.com', 'Customer@123'],
+  ['عمر شريف', '+20 106 219 3344', 'omar.sherif@example.com', 'Customer@123'],
 ];
 
 const CARS = [
@@ -181,6 +186,8 @@ const PURCHASE_REQUESTS = [
   [2, 4, 2, -1, 10, 890000, 'Cash', 'Pending'],
   [10, 5, 4, -1, 13, 980000, 'Card', 'Pending'],
   [6, 6, 2, -40, 9, 1050000, 'Cash', 'Cancelled'],
+  // Selma asked about the Tucson and has not booked a drive since.
+  [19, 7, 3, -3, 12, 1240000, 'Installments', 'Pending'],
 ];
 
 const TEST_DRIVES = [
@@ -191,13 +198,14 @@ const TEST_DRIVES = [
   [9, 2, -25, 10, 'Completed'],
   [11, 4, -14, 15, 'Cancelled'],
   [15, 5, -9, 13, 'Completed'],
-  [22, 6, 6, 17, 'Pending'],
   [17, 1, 8, 11, 'Pending'],
   [24, 3, -33, 14, 'Completed'],
   [26, 4, 10, 10, 'Pending'],
   // 134: somebody who booked and did not come. The day view offers the state, so
   // the demo data has to contain it, or the pill and the report count never show.
   [13, 5, -6, 15, 'NoShow'],
+  // Omar drove the Sportage, liked it, and has not bought anything since.
+  [19, 8, -4, 12, 'Completed'],
 ];
 
 const MAINTENANCE = [
