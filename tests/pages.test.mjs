@@ -105,6 +105,15 @@ test('the staff area needs a login, and the admin area needs an admin', async (t
   const admin = await login(app.base, ACCOUNTS.admin.email, ACCOUNTS.admin.password);
   assert.equal((await admin.request('/admin/users')).status, 200);
   assert.equal((await admin.request('/staff/reports')).status, 200);
+
+  // Every admin page lives under /admin, so people type the root of that tree.
+  // It used to answer 404; it now sends them to the console.
+  const rootOfAdmin = await admin.request('/admin');
+  assert.ok([302, 303].includes(rootOfAdmin.status), '/admin sends an admin to the console');
+  assert.match(rootOfAdmin.headers.get('location'), /^\/staff/);
+  const adminRootForVisitor = await client(app.base).request('/admin');
+  assert.ok([302, 303].includes(adminRootForVisitor.status), '/admin sends a visitor to the login page too');
+  assert.match(adminRootForVisitor.headers.get('location'), /^\/staff/);
 });
 
 test('the schema and API pages show the deliverables inside the app', async (t) => {
