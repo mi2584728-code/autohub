@@ -4,7 +4,7 @@ Every route the app registers, written by `node scripts/routes.mjs` from the rou
 itself rather than by hand. `tests/routes-list.test.mjs` fails when this file and the
 code disagree, so a new route either appears here or the suite says so.
 
-**252 routes.**
+**253 routes.**
 
 ## The API
 
@@ -79,6 +79,7 @@ code disagree, so a new route either appears here or the suite says so.
 | `GET` | `/staff/cars/:id/edit` |
 | `POST` | `/staff/cars/:id/feature` |
 | `POST` | `/staff/cars/:id/notify-waiters` |
+| `POST` | `/staff/cars/:id/notify-watchers` |
 | `POST` | `/staff/cars/:id/photos` |
 | `POST` | `/staff/cars/:id/photos/:photoId/delete` |
 | `POST` | `/staff/cars/:id/photos/:photoId/move` |

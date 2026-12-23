@@ -76,6 +76,12 @@ const EXACT = {
     'كل رقم بيعد يوم القاهرة، من نص الليل لنص الليل، للفرع اللي انت فيه.',
   'Copy this car': 'انسخ العربية دي',
   'Waiting for this model': 'مستنيين الموديل ده',
+  "Watching this car's price": 'متابعين سعر العربية دي',
+  'The customers watching this car were marked as told.': 'العملاء اللي كانوا متابعين سعر العربية اتعلّموا إنهم اتقالهم.',
+  'Nobody is watching this car.': 'مفيش حد متابع سعر العربية دي.',
+  'no target given': 'مفيش سعر مستهدف',
+  'These customers asked to hear when the price drops. Marking them told moves each one out of the watching list; it does not send anything by itself.':
+    'العملاء دول طلبوا يعرفوا لما السعر ينزل. لما تعلّم إنهم اتقالهم بيخرجوا من قايمة المتابعة؛ مش بيتبعتلهم حاجة لوحدها.',
   'Mark them told': 'علّم إنهم اتقالهم',
   'Nobody is waiting for this model.': 'مفيش حد مستني الموديل ده.',
   'The waiting customers were marked as told.': 'العملاء اللي كانوا مستنيين اتعلّموا إنهم اتقالهم.',
@@ -1627,6 +1633,7 @@ const PATTERNS = [
     /^That plate is already on car #(\d+), a (.+) (.+)\.$/,
     (m) => `النمرة دي متسجلة على العربية رقم ${m[1]}، ${m[2]} ${m[3]}.`,
   ],
+  [/^(\d+) of their targets are met at the price here\.$/, (m) => `${m[1]} من الأسعار اللي طالبينها اتحققت بالسعر الحالي.`],
   [/^(\d+) sold yesterday$/, (m) => `${m[1]} اتباعوا امبارح`],
   [
     /^(\d+) bought without a test drive\.$/,

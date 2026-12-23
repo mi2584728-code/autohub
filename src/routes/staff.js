@@ -884,6 +884,7 @@ function carForm(ctx, car, errors = {}, values = {}) {
     </div>
   </form>
   ${car ? waitersCard(ctx, car) : ''}
+  ${car ? priceWatchCard(ctx, car) : ''}
   ${car ? copyCarCard(ctx, car) : ''}
   ${car ? backFromServiceNote(ctx.db, car) : ''}
   ${car ? ownerHistoryCard(ctx, car) : ''}
@@ -945,6 +946,69 @@ function waitersCard(ctx, car) {
       <button class="btn btn-primary btn-sm" type="submit">Mark them told</button>
     </form>
   </section>`;
+}
+
+/* 512: who is watching this car's price.
+ *
+ * The price alert is the same shape as the stock alert - a customer asks, the
+ * wait is collected, and nothing on the car ever says who is waiting. The card
+ * lists the watchers with the price each one named, says how many of those the
+ * price on this car already meets, and one button marks them told when the desk
+ * has changed it.
+ */
+function priceWatchers(db, car) {
+  return db
+    .prepare(
+      `SELECT PriceAlertID, Phone, TargetPrice, CreatedAt
+       FROM PriceAlert WHERE CarID = ? AND Status = 'Watching'
+       ORDER BY PriceAlertID`,
+    )
+    .all(car.CarID);
+}
+
+function priceWatchCard(ctx, car) {
+  const watchers = priceWatchers(ctx.db, car);
+  if (!watchers.length) return '';
+  const met = watchers.filter((w) => w.TargetPrice !== null && Number(car.Price) <= Number(w.TargetPrice)).length;
+  return `
+  <section class="card watchers">
+    <div class="card-head"><h2>Watching this car's price</h2><span class="muted small">${watchers.length}</span></div>
+    <p class="muted small">These customers asked to hear when the price drops. Marking them told moves each one out of the watching list; it does not send anything by itself.</p>
+    ${met ? `<p class="muted small due-note">${met} of their targets are met at the price here.</p>` : ''}
+    <ul class="waiter-list">
+      ${watchers
+        .map(
+          (w) =>
+            `<li>${ui.phoneText(w.Phone)} <span class="muted small">${w.TargetPrice === null ? 'no target given' : money(w.TargetPrice)} · ${h(fmtWallDate(w.CreatedAt))}</span></li>`,
+        )
+        .join('')}
+    </ul>
+    <form method="post" action="/staff/cars/${car.CarID}/notify-watchers" class="inline">
+      ${csrfField(ctx)}
+      <button class="btn btn-primary btn-sm" type="submit">Mark them told</button>
+    </form>
+  </section>`;
+}
+
+/**
+ * 512: the button behind the price card. Each watcher of this car becomes
+ * Notified with the moment it happened, and one line says how many.
+ */
+function notifyWatchers(ctx) {
+  const db = ctx.db;
+  const car = findCarInScope(ctx, Number(ctx.params.id));
+  if (!car) return ctx.notFound();
+  const watchers = priceWatchers(db, car);
+  if (!watchers.length) {
+    ctx.flash('error', 'Nobody is watching this car.');
+    return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
+  }
+  const mark = db.prepare("UPDATE PriceAlert SET Status = 'Notified', NotifiedAt = ? WHERE PriceAlertID = ?");
+  const stamp = nowString();
+  for (const watcher of watchers) mark.run(stamp, watcher.PriceAlertID);
+  logUserActivity(db, ctx.user, 'Price watchers notified', `${watchers.length} watching car #${car.CarID} marked as told`);
+  ctx.flash('success', 'The customers watching this car were marked as told.');
+  return ctx.redirect(`/staff/cars/${car.CarID}/edit`);
 }
 
 /**
@@ -7018,6 +7082,7 @@ module.exports = function registerStaff(app) {
   app.get('/staff/cars/:id/edit', requireStaff(carEdit));
   app.post('/staff/cars/:id/copy', requireStaff(carCopy));
   app.post('/staff/cars/:id/notify-waiters', requireStaff(notifyWaiters));
+  app.post('/staff/cars/:id/notify-watchers', requireStaff(notifyWatchers));
   app.post('/staff/cars/:id', requireStaff(carUpdate));
   app.post('/staff/cars/:id/delete', requireStaff(carDelete));
   app.post('/staff/cars/:id/feature', requireStaff(carFeature));
