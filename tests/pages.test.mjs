@@ -112,8 +112,8 @@ test('the staff area needs a login, and the admin area needs an admin', async (t
   assert.ok([302, 303].includes(rootOfAdmin.status), '/admin sends an admin to the console');
   assert.match(rootOfAdmin.headers.get('location'), /^\/staff/);
   const adminRootForVisitor = await client(app.base).request('/admin');
-  assert.ok([302, 303].includes(adminRootForVisitor.status), '/admin sends a visitor to the login page too');
-  assert.match(adminRootForVisitor.headers.get('location'), /^\/staff/);
+  assert.equal(adminRootForVisitor.status, 303, '/admin sends a visitor to the login page');
+  assert.match(adminRootForVisitor.headers.get('location'), /^\/login/);
 });
 
 test('the schema and API pages show the deliverables inside the app', async (t) => {

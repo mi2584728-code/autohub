@@ -528,9 +528,10 @@ function activityPage(ctx) {
 
 module.exports = function registerAdmin(app) {
   /* Every admin page lives under /admin, but the root of that tree had no page,
-     so anyone who typed the obvious URL landed on the 404. It now goes to the
-     console, which asks a guest to sign in and shows an admin the console. */
-  app.get('/admin', (ctx) => ctx.redirect('/staff'));
+     so anyone who typed the obvious URL landed on the 404. It is guarded like
+     the pages under it: a visitor is sent to the login page, a customer is
+     refused, and an admin lands on the console. */
+  app.get('/admin', requireAdmin((ctx) => ctx.redirect('/staff')));
   app.get('/admin/users', requireAdmin((ctx) => usersPage(ctx)));
   app.post('/admin/users', requireAdmin(employeeCreate));
   app.get('/admin/users/:id/edit', requireAdmin(employeeEdit));
