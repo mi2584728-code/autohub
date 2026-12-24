@@ -662,6 +662,14 @@ const REQUEST_TABLES = {
       `<tr><td>${h(row.Brand)} ${h(row.Model)} ${h(row.ModelYear)}<br><span class="muted small">${h(Number(row.Mileage).toLocaleString('en-US'))} km · ${h(row.Condition)}</span></td>
        <td>${money(row.OfferLow)} – ${money(row.OfferHigh)}</td>
        <td>${h(row.Name)}<br><span class="muted small">${ui.phoneText(row.Phone)}</span></td>`,
+    /* 514: a valuation the shop accepted is a car it now owns. The link opens the
+       ordinary add-car form with what the valuation already knows, so the desk
+       fills the colour and the asking price and the stock list hears about it -
+       one creation path, not a second one that skips the checks. */
+    extra: (row) =>
+      row.Status === 'Accepted'
+        ? `<a class="btn btn-ghost btn-sm" href="/staff/cars/new?fromTradeIn=${row.TradeInID}">Add to stock</a>`
+        : '',
   },
   finance: {
     table: 'FinanceApplication',
@@ -700,7 +708,7 @@ function staffRequests(ctx) {
                 .map((status) => `<option value="${h(status)}"${status === row.Status ? ' selected' : ''}>${h(status)}</option>`)
                 .join('')}</select>
               <button class="btn btn-ghost btn-sm" type="submit">Save</button>
-            </form></td></tr>`,
+            </form>${config.extra ? config.extra(row) : ''}</td></tr>`,
           )
           .join('')}</tbody></table></div>`
     : emptyState('Nothing here yet', 'Requests from customers appear on this tab as they arrive.');

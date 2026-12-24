@@ -1571,8 +1571,21 @@ function featuredCarsSave(ctx) {
   return ctx.redirect('/staff/cars/featured');
 }
 
+/* 514: the add-car form can arrive from an accepted trade-in. The valuation knows
+   the make, the model, the year and the mileage, so those are filled in; the
+   colour and the asking price are the desk's, and nothing is created until the
+   ordinary form is submitted, so the same checks run. */
 function carNew(ctx) {
-  return carForm(ctx, null);
+  const fromTradeIn = Number((ctx.query && ctx.query.fromTradeIn) || 0);
+  if (!fromTradeIn) return carForm(ctx, null);
+  const trade = ctx.db.prepare('SELECT * FROM TradeIn WHERE TradeInID = ?').get(fromTradeIn);
+  if (!trade) return carForm(ctx, null);
+  return carForm(ctx, null, {}, {
+    brand: trade.Brand,
+    model: trade.Model,
+    year: trade.ModelYear,
+    mileage: trade.Mileage,
+  });
 }
 
 function carCreate(ctx) {

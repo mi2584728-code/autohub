@@ -76,6 +76,7 @@ const EXACT = {
     'كل رقم بيعد يوم القاهرة، من نص الليل لنص الليل، للفرع اللي انت فيه.',
   'Copy this car': 'انسخ العربية دي',
   'Waiting for this model': 'مستنيين الموديل ده',
+  'Add to stock': 'ضيفه للمخزون',
   "Watching this car's price": 'متابعين سعر العربية دي',
   'The customers watching this car were marked as told.': 'العملاء اللي كانوا متابعين سعر العربية اتعلّموا إنهم اتقالهم.',
   'Nobody is watching this car.': 'مفيش حد متابع سعر العربية دي.',
