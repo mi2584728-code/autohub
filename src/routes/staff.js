@@ -1577,15 +1577,30 @@ function featuredCarsSave(ctx) {
    ordinary form is submitted, so the same checks run. */
 function carNew(ctx) {
   const fromTradeIn = Number((ctx.query && ctx.query.fromTradeIn) || 0);
-  if (!fromTradeIn) return carForm(ctx, null);
-  const trade = ctx.db.prepare('SELECT * FROM TradeIn WHERE TradeInID = ?').get(fromTradeIn);
-  if (!trade) return carForm(ctx, null);
-  return carForm(ctx, null, {}, {
-    brand: trade.Brand,
-    model: trade.Model,
-    year: trade.ModelYear,
-    mileage: trade.Mileage,
-  });
+  if (fromTradeIn) {
+    const trade = ctx.db.prepare('SELECT * FROM TradeIn WHERE TradeInID = ?').get(fromTradeIn);
+    if (!trade) return carForm(ctx, null);
+    return carForm(ctx, null, {}, {
+      brand: trade.Brand,
+      model: trade.Model,
+      year: trade.ModelYear,
+      mileage: trade.Mileage,
+    });
+  }
+  /* 515: an import request the shop ordered, arriving as stock. The request knows
+     the make, the model and the year the customer asked for; the price and the
+     branch are the desk's, and the ordinary form still does the creating. */
+  const fromImport = Number((ctx.query && ctx.query.fromImport) || 0);
+  if (fromImport) {
+    const request = ctx.db.prepare('SELECT * FROM ImportRequest WHERE ImportRequestID = ?').get(fromImport);
+    if (!request) return carForm(ctx, null);
+    return carForm(ctx, null, {}, {
+      brand: request.Brand,
+      model: request.Model,
+      year: request.ModelYear || '',
+    });
+  }
+  return carForm(ctx, null);
 }
 
 function carCreate(ctx) {

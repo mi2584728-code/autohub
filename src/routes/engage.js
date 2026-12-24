@@ -651,6 +651,14 @@ const REQUEST_TABLES = {
       `<tr><td>${h(row.Brand)} ${h(row.Model)}${row.ModelYear ? ` (${h(row.ModelYear)})` : ''}<br><span class="muted small">${h(row.Notes || '')}</span></td>
        <td>${h(row.Name)}<br><span class="muted small">${ui.phoneText(row.Phone)}</span></td>
        <td>${row.Budget ? money(row.Budget) : '—'}</td>`,
+    /* 515: an import the shop ordered is a car on its way, and when it lands the
+       stock list has to hear about it. The link opens the ordinary add-car form
+       with what the request already knows, so the price and the branch are the
+       desk's and the same checks run - the same shape as the trade-in (514). */
+    extra: (row) =>
+      row.Status === 'Ordered'
+        ? `<a class="btn btn-ghost btn-sm" href="/staff/cars/new?fromImport=${row.ImportRequestID}">Add to stock</a>`
+        : '',
   },
   tradeins: {
     table: 'TradeIn',
